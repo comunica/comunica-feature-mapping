@@ -29,6 +29,7 @@ export abstract class ActorRmlReferenceFormulation<TS = undefined>
 }
 
 /**
+ * TODO: why not use streams like everywhere else in comunica? Or is this something else? If positional arguments are here, describe them
  * The values of each reference in a single record, as literals with the natural datatype of the data.
  * A reference without a value has no entry.
  */
@@ -40,15 +41,17 @@ export interface IActionRmlReferenceFormulation extends IAction {
    */
   referenceFormulation: string;
   /**
-   * The raw data of the logical source.
+   * The raw data of the logical source. e.g. stream of csv file
    */
   data: NodeJS.ReadableStream;
   /**
    * The expression selecting the records of the data, if the reference formulation needs one.
+   * @example TODO
    */
   iterator?: string;
   /**
    * The references to evaluate on each record.
+   * @example TODO
    */
   references: string[];
 }
