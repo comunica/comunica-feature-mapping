@@ -18,6 +18,12 @@ import { ArrayIterator } from 'asynciterator';
 import { JSONPath } from 'jsonpath-plus';
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
+const MEMBER_NAME_PATH = /^(?:\$\.)?([A-Z_a-z]\w*)$/u;
+
+/**
+ * Evaluates one JSONPath expression on JSON values.
+ */
+export type JsonPathEvaluator = (json: unknown) => unknown[];
 
 /**
  * A comunica JSONPath RML Reference Formulation Actor.
@@ -43,13 +49,16 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
     }
     const records: unknown[] = ActorRmlReferenceFormulationJsonPath
       .evaluate(action.iterator ?? '$', JSON.parse(chunks.join('')));
+    // The references are analyzed once, and not for every record
+    const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
+      [ reference, ActorRmlReferenceFormulationJsonPath.createEvaluator(reference) ]);
 
     const referencedValues: AsyncIterator<RmlReferencedValues> = new ArrayIterator(records, { autoStart: false })
       .transform({
         autoStart: false,
         transform(record, done, push) {
           try {
-            push(ActorRmlReferenceFormulationJsonPath.getReferencedValues(record, action.references, dataFactory));
+            push(ActorRmlReferenceFormulationJsonPath.getReferencedValues(record, referenceEvaluators, dataFactory));
           } catch (error: unknown) {
             referencedValues.destroy(<Error> error);
           }
@@ -62,18 +71,18 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
   /**
    * Evaluate the references on a record.
    * @param record The JSON value of a record.
-   * @param references The JSONPath expressions to evaluate.
+   * @param referenceEvaluators The references, each with the evaluator of its JSONPath expression.
    * @param dataFactory The factory to create literals with.
    * @return The referenced values of the record.
    */
   public static getReferencedValues(
     record: unknown,
-    references: string[],
+    referenceEvaluators: [reference: string, evaluator: JsonPathEvaluator][],
     dataFactory: ComunicaDataFactory,
   ): RmlReferencedValues {
     const referencedValues: RmlReferencedValues = {};
-    for (const reference of references) {
-      const literals = ActorRmlReferenceFormulationJsonPath.evaluate(reference, record)
+    for (const [ reference, evaluator ] of referenceEvaluators) {
+      const literals = evaluator(record)
         .map(value => ActorRmlReferenceFormulationJsonPath.toLiteral(value, dataFactory))
         .filter(literal => literal !== undefined);
       if (literals.length > 0) {
@@ -81,6 +90,25 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
       }
     }
     return referencedValues;
+  }
+
+  /**
+   * Create the evaluator of a JSONPath expression.
+   * An expression that only names a member, such as `name` or `$.name`, is read from an object without the library.
+   * @param path The JSONPath expression.
+   * @return A function that gives the values that the expression selects in a JSON value.
+   */
+  public static createEvaluator(path: string): JsonPathEvaluator {
+    const memberName = MEMBER_NAME_PATH.exec(path)?.[1];
+    if (memberName === undefined) {
+      return json => ActorRmlReferenceFormulationJsonPath.evaluate(path, json);
+    }
+    return (json) => {
+      if (typeof json !== 'object' || json === null || Array.isArray(json)) {
+        return ActorRmlReferenceFormulationJsonPath.evaluate(path, json);
+      }
+      return Object.hasOwn(json, memberName) ? [ (<Record<string, unknown>> json)[memberName] ] : [];
+    };
   }
 
   /**

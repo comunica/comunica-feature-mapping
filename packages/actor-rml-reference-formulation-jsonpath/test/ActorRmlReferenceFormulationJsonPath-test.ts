@@ -92,4 +92,46 @@ describe('ActorRmlReferenceFormulationJsonPath', () => {
         .rejects.toThrow(SyntaxError);
     });
   });
+
+  describe('createEvaluator', () => {
+    const record = {
+      name: 'Alice',
+      'first-name': 'A',
+      tags: [ 'a', 'b' ],
+      city: null,
+      address: { street: 'Main' },
+    };
+    const paths = [
+      'name',
+      '$.name',
+      'tags',
+      '$.tags',
+      'city',
+      'missing',
+      '$.missing',
+      '$.first-name',
+      '$.tags[*]',
+      '$.address.street',
+      `$['name']`,
+    ];
+
+    it.each(paths)('should select the same values as the library for the path %s', (path) => {
+      const evaluator = ActorRmlReferenceFormulationJsonPath.createEvaluator(path);
+      for (const json of [ record, [ record ], 'Alice', 1, null ]) {
+        expect(evaluator(json)).toEqual(ActorRmlReferenceFormulationJsonPath.evaluate(path, json));
+      }
+    });
+
+    it('should not select members that an object inherits', () => {
+      expect(ActorRmlReferenceFormulationJsonPath.createEvaluator('toString')(record)).toEqual([]);
+    });
+
+    it('should read a member name from an object without the library', () => {
+      const evaluate = jest.spyOn(ActorRmlReferenceFormulationJsonPath, 'evaluate');
+      expect(ActorRmlReferenceFormulationJsonPath.createEvaluator('$.name')(record)).toEqual([ 'Alice' ]);
+      expect(ActorRmlReferenceFormulationJsonPath.createEvaluator('name')(record)).toEqual([ 'Alice' ]);
+      expect(evaluate).not.toHaveBeenCalled();
+      evaluate.mockRestore();
+    });
+  });
 });
