@@ -85,14 +85,6 @@ interface IRmlQuadMap {
 }
 
 /**
- * An operation, and the quad patterns to instantiate with each of its bindings.
- */
-interface IRmlQuadsOperation {
-  operation: Algebra.Operation;
-  patterns: Algebra.Pattern[];
-}
-
-/**
  * The references to read from a logical source, each bound to a variable of its own.
  */
 class RmlLogicalSourceReferences {
@@ -141,7 +133,6 @@ export class RmlMappingToAlgebraTranslator {
   private readonly dataFactory: ComunicaDataFactory;
   private readonly algebraFactory: AlgebraFactory;
   private readonly options: IRmlMappingToAlgebraTranslatorOptions;
-  private quadsOperationCount = 0;
 
   /**
    * @param dataFactory The factory to create terms with.
@@ -161,7 +152,7 @@ export class RmlMappingToAlgebraTranslator {
   /**
    * Translate an RML mapping.
    * @param mappingQuads The quads of the RML mapping.
-   * @return A distinct construct operation that gives the quads the mapping generates.
+   * @return A distinct union of construct operations, which gives the quads the mapping generates.
    * @throws Error if the mapping is invalid, or uses a feature that is not supported.
    */
   public translate(mappingQuads: RDF.Quad[]): Algebra.Distinct {
@@ -176,25 +167,21 @@ export class RmlMappingToAlgebraTranslator {
     if (triplesMaps.length === 0) {
       throw new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
     }
-    const quadsOperations = triplesMaps.flatMap(triplesMap => this.translateTriplesMap(mapping, triplesMap));
+    const constructs = triplesMaps.flatMap(triplesMap => this.translateTriplesMap(mapping, triplesMap));
 
-    // The operations bind different variables, so the bindings of one only instantiate its own patterns.
-    // An RDF dataset is a set, while instantiating the patterns gives a bag.
-    return this.algebraFactory.createDistinct(this.algebraFactory.createConstruct(
-      quadsOperations.length > 0 ?
-        this.algebraFactory.createUnion(quadsOperations.map(({ operation }) => operation)) :
-        this.algebraFactory.createValues([], []),
-      quadsOperations.flatMap(({ patterns }) => patterns),
-    ));
+    // An RDF dataset is a set, while instantiating the quad patterns gives a bag
+    return this.algebraFactory.createDistinct(constructs.length > 0 ?
+      this.algebraFactory.createUnion(constructs) :
+      this.algebraFactory.createConstruct(this.algebraFactory.createValues([], []), []));
   }
 
   /**
-   * Translate a triples map into one operation for all its quads without a join, and one per joining object map.
+   * Translate a triples map into one construct for all its quads without a join, and one per joining object map.
    * @param mapping The RML mapping.
    * @param triplesMap The triples map to translate.
-   * @return The operations that generate quads, each with their quad patterns.
+   * @return The construct operations that generate the quads of the triples map.
    */
-  protected translateTriplesMap(mapping: RmlMappingGraph, triplesMap: RDF.Term): IRmlQuadsOperation[] {
+  protected translateTriplesMap(mapping: RmlMappingGraph, triplesMap: RDF.Term): Algebra.Construct[] {
     const logicalSource = this.getLogicalSource(mapping, triplesMap);
     const baseIRI = this.getBaseIri(mapping, triplesMap);
     const subjectMap = this.getSubjectMap(mapping, triplesMap);
@@ -225,26 +212,24 @@ export class RmlMappingToAlgebraTranslator {
       quadMaps.filter(quadMap => !isJoining(quadMap)),
       ...quadMaps.filter(isJoining).map(quadMap => [ quadMap ]),
     ]
-      .filter(operationQuadMaps => operationQuadMaps.length > 0)
-      .map(operationQuadMaps => this.createQuadsOperation(logicalSource, subjectMap.termMap, operationQuadMaps));
+      .filter(constructQuadMaps => constructQuadMaps.length > 0)
+      .map(constructQuadMaps => this.createConstruct(logicalSource, subjectMap.termMap, constructQuadMaps));
   }
 
   /**
-   * Create the operation that reads a logical source once, and generates the terms of all given quad maps.
+   * Create the construct that reads a logical source once, and generates the quads of all given quad maps.
    * @param logicalSource The logical source of the triples map.
    * @param subjectMap The map generating the subjects.
    * @param quadMaps The maps generating the predicates, objects and graphs; a joining one must be the only one.
-   * @return The operation binding a variable per generated term, and the quad patterns over these variables.
+   * @return A construct with a pattern per quad map, over an operation that binds a variable per generated term.
    */
-  protected createQuadsOperation(
+  protected createConstruct(
     logicalSource: IRmlLogicalSource,
     subjectMap: RmlTermMap,
     quadMaps: IRmlQuadMap[],
-  ): IRmlQuadsOperation {
-    // Variables are unique per operation, so that bindings do not instantiate the patterns of other operations
-    const variablePrefix = `map${this.quadsOperationCount++}_`;
-    const references = new RmlLogicalSourceReferences(this.dataFactory, `${variablePrefix}reference`);
-    const parentReferences = new RmlLogicalSourceReferences(this.dataFactory, `${variablePrefix}parentReference`);
+  ): Algebra.Construct {
+    const references = new RmlLogicalSourceReferences(this.dataFactory, 'reference');
+    const parentReferences = new RmlLogicalSourceReferences(this.dataFactory, 'parentReference');
 
     // Creating the expressions collects the references to read from the logical sources
     const termExpressions: [variable: RDF.Variable, expression: Algebra.Expression][] = [];
@@ -252,7 +237,7 @@ export class RmlMappingToAlgebraTranslator {
     const createTermVariable = (termMap: RmlTermMap, termReferences = references): RDF.Variable => {
       let variable = termVariables.get(termMap);
       if (!variable) {
-        variable = this.dataFactory.variable(`${variablePrefix}term${termVariables.size}`);
+        variable = this.dataFactory.variable(`term${termVariables.size}`);
         termVariables.set(termMap, variable);
         termExpressions.push([ variable, this.createTermMapExpression(termMap, termReferences) ]);
       }
@@ -264,8 +249,7 @@ export class RmlMappingToAlgebraTranslator {
         termMap.constant :
         createTermVariable(termMap);
 
-    // The subject is always a variable, so that every pattern only generates quads for records of this operation
-    const subject = createTermVariable(subjectMap);
+    const subject = createTerm(subjectMap);
     let joiningObjectMap: IRmlReferencingObjectMap | undefined;
     const defaultGraph = this.dataFactory.defaultGraph();
     const patterns = quadMaps.flatMap(({ predicateMap, objectMap, graphMaps }) => {
@@ -288,17 +272,16 @@ export class RmlMappingToAlgebraTranslator {
     });
 
     let operation = joiningObjectMap ?
-      this.createJoinOperation(variablePrefix, logicalSource, references, joiningObjectMap, parentReferences) :
+      this.createJoinOperation(logicalSource, references, joiningObjectMap, parentReferences) :
       this.createLogicalSourceOperation(logicalSource, references);
     for (const [ variable, expression ] of termExpressions) {
       operation = this.algebraFactory.createExtend(operation, variable, expression);
     }
-    return { operation, patterns };
+    return this.algebraFactory.createConstruct(operation, patterns);
   }
 
   /**
    * Create the join of the records of a logical source with those of the parent logical source of an object map.
-   * @param variablePrefix The prefix of the variables that the join values are bound to.
    * @param logicalSource The logical source of the triples map.
    * @param references The references of the logical source, to which those of the join conditions are added.
    * @param objectMap The object map that refers to a parent triples map.
@@ -306,7 +289,6 @@ export class RmlMappingToAlgebraTranslator {
    * @return The join operation.
    */
   protected createJoinOperation(
-    variablePrefix: string,
     logicalSource: IRmlLogicalSource,
     references: RmlLogicalSourceReferences,
     objectMap: IRmlReferencingObjectMap,
@@ -314,7 +296,7 @@ export class RmlMappingToAlgebraTranslator {
   ): Algebra.Operation {
     // The values of a join condition are equal, so both sources bind them to the same variable
     const joinVariables = objectMap.joinConditions
-      .map((joinCondition, index) => this.dataFactory.variable(`${variablePrefix}joinValue${index}`));
+      .map((joinCondition, index) => this.dataFactory.variable(`joinValue${index}`));
     const childJoinValues = objectMap.joinConditions
       .map(({ child }) => this.createValueExpression(child, references));
     const parentJoinValues = objectMap.joinConditions
