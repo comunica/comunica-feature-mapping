@@ -20,8 +20,8 @@ import type * as RDF from '@rdfjs/types';
 
 /**
  * A comunica Extend Chain Query Operation Actor.
- * It evaluates a chain of nested extend operations in a single pass over the bindings of the innermost input,
- * which creates one bindings object per input bindings instead of one per extend operation.
+ * It evaluates a chain of nested extend operations in a single pass over the bindings of the innermost input.
+ * Extend operations that do not depend on each other are added to the bindings at once.
  */
 export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMediated<Algebra.Extend> {
   public readonly mediatorExpressionEvaluatorFactory: MediatorExpressionEvaluatorFactory;
@@ -41,7 +41,8 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
 
-    const { extends: chain, input } = ActorQueryOperationExtendChain.getIndependentExtendChain(operation);
+    const { layers, input } = ActorQueryOperationExtendChain.getExtendLayers(operation);
+    const chain = layers.flat();
     const output = getSafeBindings(await this.mediatorQueryOperation.mediate({ operation: input, context }));
 
     // Throw if a variable has already been bound
@@ -53,29 +54,35 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
       boundVariables.add(variable.value);
     }
 
-    const evaluators = await Promise.all(chain.map(async({ variable, expression }) => ({
-      variable,
-      evaluator: await this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context }),
-    })));
+    const evaluatorLayers = await Promise.all(layers.map(layer => Promise.all(layer
+      .map(async({ variable, expression }) => ({
+        variable,
+        evaluator: await this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context }),
+      })))));
 
-    // Evaluate all expressions on the input bindings, and add their results at once
+    // Evaluate the expressions of each layer on the bindings of the previous one, and add their results at once
     const transform = async(bindings: Bindings, next: () => void, push: (pushed: Bindings) => void): Promise<void> => {
-      const extensions: [RDF.Variable, RDF.Term][] = [];
-      for (const { variable, evaluator } of evaluators) {
-        try {
-          extensions.push([ variable, await evaluator.evaluate(bindings) ]);
-        } catch (error: unknown) {
-          if (!isExpressionError(<Error> error)) {
-            bindingsStream.emit('error', error);
-            return next();
+      for (const evaluatorLayer of evaluatorLayers) {
+        const extensions: [RDF.Variable, RDF.Term][] = [];
+        for (const { variable, evaluator } of evaluatorLayer) {
+          try {
+            extensions.push([ variable, await evaluator.evaluate(bindings) ]);
+          } catch (error: unknown) {
+            if (!isExpressionError(<Error> error)) {
+              bindingsStream.emit('error', error);
+              return next();
+            }
+            // An expression error leaves the variable unbound, according to the spec
+            this.logWarn(context, `Expression error for extend operation (${(<Error> error).message})` +
+              `with bindings '${bindingsToString(bindings)}'`);
           }
-          // An expression error leaves the variable unbound, according to the spec
-          this.logWarn(context, `Expression error for extend operation (${(<Error> error).message})` +
-            `with bindings '${bindingsToString(bindings)}'`);
+        }
+        if (extensions.length > 0) {
+          // The variables are not bound yet, so merging can not conflict
+          bindings = bindings.merge(bindingsFactory.bindings(extensions))!;
         }
       }
-      // The variables are not bound yet, so merging can not conflict
-      push(extensions.length > 0 ? bindings.merge(bindingsFactory.bindings(extensions))! : bindings);
+      push(bindings);
       next();
     };
 
@@ -98,23 +105,36 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
   }
 
   /**
-   * Collect the nested extend operations of which no expression uses the variable of another one.
+   * Group nested extend operations into layers, such that an expression only uses variables of earlier layers.
+   * The number of layers is the length of the longest chain of extend operations that depend on each other.
    * @param operation The outermost extend operation.
-   * @return The collected extend operations from inner to outer, and the input of the innermost one.
+   * @return The layers in evaluation order, and the input of the innermost extend operation.
    */
-  public static getIndependentExtendChain(operation: Algebra.Extend):
-  { extends: Algebra.Extend[]; input: Algebra.Operation } {
+  public static getExtendLayers(operation: Algebra.Extend): { layers: Algebra.Extend[][]; input: Algebra.Operation } {
     const chain = [ operation ];
     let { input } = operation;
     while (input.type === Algebra.Types.EXTEND) {
-      const inner = <Algebra.Extend> input;
-      if (chain.some(({ expression }) => ActorQueryOperationExtendChain.mayUseVariable(expression, inner.variable))) {
-        break;
-      }
-      chain.unshift(inner);
-      input = inner.input;
+      chain.unshift(<Algebra.Extend> input);
+      input = (<Algebra.Extend> input).input;
     }
-    return { extends: chain, input };
+
+    const layers: Algebra.Extend[][] = [];
+    const layerIndexes: number[] = [];
+    for (const [ index, { variable, expression }] of chain.entries()) {
+      let layerIndex = 0;
+      for (const [ innerIndex, inner ] of chain.slice(0, index).entries()) {
+        if (ActorQueryOperationExtendChain.mayUseVariable(expression, inner.variable)) {
+          // The expression needs the variable of the inner operation to be bound
+          layerIndex = Math.max(layerIndex, layerIndexes[innerIndex] + 1);
+        } else if (ActorQueryOperationExtendChain.mayUseVariable(inner.expression, variable)) {
+          // The expression of the inner operation must not see this variable, which is bound after it
+          layerIndex = Math.max(layerIndex, layerIndexes[innerIndex]);
+        }
+      }
+      layerIndexes.push(layerIndex);
+      (layers[layerIndex] ??= []).push(chain[index]);
+    }
+    return { layers, input };
   }
 
   /**

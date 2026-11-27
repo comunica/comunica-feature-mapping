@@ -4,8 +4,8 @@
 
 A [Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation) actor
 that evaluates a chain of nested [Extend](https://www.w3.org/TR/sparql11-query/#sparqlAlgebra) operations in a single pass.
-It creates one bindings object per input bindings, instead of one per extend operation.
-Extend operations of which the expression uses the variable of an inner one are evaluated separately.
+Extend operations that do not depend on each other are added to the bindings at once,
+so it creates as many bindings objects per input bindings as the longest chain of dependent extend operations.
 
 It replaces [`@comunica/actor-query-operation-extend`](https://github.com/comunica/comunica/tree/master/packages/actor-query-operation-extend).
 

@@ -20,8 +20,7 @@ export abstract class ActorRmlReferenceFormulation<TS = undefined>
   /**
    * @param args -
    *   \ @defaultNested {<default_bus> a <cc:components/Bus.jsonld#Bus>} bus
-   *   \ @defaultNested {RML reference formulation failed: no configured actor supports the reference formulation
-   *  ${action.referenceFormulation}} busFailMessage
+   *   \ @defaultNested {RML reference formulation failed: no configured actor supports the reference formulation ${action.referenceFormulation}} busFailMessage
    */
   /* eslint-enable max-len */
   public constructor(args: IActorRmlReferenceFormulationArgs<TS>) {

@@ -71,7 +71,7 @@ describe('ActorQueryOperationExtendChain', () => {
       .resolves.toPassTestVoid();
   });
 
-  it('should evaluate independent nested extend operations at once', async() => {
+  it('should evaluate nested extend operations in one pass', async() => {
     const operation = AF.createExtend(
       AF.createExtend(INPUT, DF.variable('b'), variable('a')),
       DF.variable('c'),
@@ -121,17 +121,52 @@ describe('ActorQueryOperationExtendChain', () => {
       .rejects.toThrow(`Illegal binding to variable 'b' that has already been bound`);
   });
 
-  describe('getIndependentExtendChain', () => {
-    it('should stop at an extend operation of which an outer expression uses the variable', () => {
-      const inner = AF.createExtend(INPUT, DF.variable('b'), literal('x'));
-      const middle = AF.createExtend(
-        inner,
-        DF.variable('c'),
-        AF.createOperatorExpression('str', [ literal('y'), variable('b') ]),
-      );
-      const outer = AF.createExtend(middle, DF.variable('d'), literal('z'));
-      expect(ActorQueryOperationExtendChain.getIndependentExtendChain(outer))
-        .toEqual({ extends: [ middle, outer ], input: inner });
+  it('should evaluate dependent extend operations on the results of the ones they depend on', async() => {
+    const operation = AF.createExtend(
+      AF.createExtend(INPUT, DF.variable('b'), literal('x')),
+      DF.variable('c'),
+      variable('b'),
+    );
+    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+
+    expect(mediatorQueryOperation.mediate).toHaveBeenCalledTimes(1);
+    await expect(output.bindingsStream).toEqualBindingsStream([
+      BF.bindings([
+        [ DF.variable('a'), DF.literal('1') ],
+        [ DF.variable('b'), DF.literal('x') ],
+        [ DF.variable('c'), DF.literal('x') ],
+      ]),
+      BF.bindings([
+        [ DF.variable('b'), DF.literal('x') ],
+        [ DF.variable('c'), DF.literal('x') ],
+      ]),
+    ]);
+  });
+
+  describe('getExtendLayers', () => {
+    const extend = (input: Algebra.Operation, name: string, ...usedVariables: string[]): Algebra.Extend =>
+      AF.createExtend(input, DF.variable(name), AF.createOperatorExpression('concat', usedVariables.map(variable)));
+
+    it('should create as many layers as the longest chain of dependent extend operations', () => {
+      const extendA = extend(INPUT, 'a');
+      const extendB = extend(extendA, 'b', 'a');
+      const extendC = extend(extendB, 'c', 'b');
+      const extendD = extend(extendC, 'd');
+      const extendF = extend(extendD, 'f', 'd');
+      expect(ActorQueryOperationExtendChain.getExtendLayers(extendF)).toEqual({
+        layers: [[ extendA, extendD ], [ extendB, extendF ], [ extendC ]],
+        input: INPUT,
+      });
+    });
+
+    it('should not bind a variable before an inner expression that uses it', () => {
+      const extendA = extend(INPUT, 'a');
+      const extendB = extend(extendA, 'b', 'a', 'c');
+      const extendC = extend(extendB, 'c');
+      expect(ActorQueryOperationExtendChain.getExtendLayers(extendC)).toEqual({
+        layers: [[ extendA ], [ extendB, extendC ]],
+        input: INPUT,
+      });
     });
   });
 
