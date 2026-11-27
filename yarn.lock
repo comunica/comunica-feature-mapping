@@ -1380,6 +1380,19 @@
     asyncjoin "^2.0.1"
     rdf-string "^2.0.1"
 
+"@comunica/actor-rdf-join-inner-merge@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-merge/-/actor-rdf-join-inner-merge-5.5.1.tgz#098f2ee145600167e35a21ba3879391650eaeeb1"
+  integrity sha512-ukRYyhfPexmYYKL5SisSMGIxdoxRPT7Kt1LHyNynyLNqeMxYYBTJScs2y8IyQDdtMF3pf4AT1y1lOrbajS/DsA==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
 "@comunica/actor-rdf-join-inner-multi-empty@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-empty/-/actor-rdf-join-inner-multi-empty-5.5.1.tgz#f04ae0546a013fd73407732667e37eb2acbf06da"
@@ -1391,6 +1404,21 @@
     "@comunica/mediatortype-join-coefficients" "^5.5.1"
     "@comunica/types" "^5.5.1"
     "@comunica/utils-metadata" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-join-inner-multi-merge@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-merge/-/actor-rdf-join-inner-multi-merge-5.5.1.tgz#650b10da3b7c6cb9af243532ba0fe551b55947db"
+  integrity sha512-wOK/V2Nh+hnBbva7IxJFma92WHvEneypsz/YCPxuNOoZqQcI3u22jAeaqh6OPQ12E8xFetPrGke1m9Wz1SS4/w==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-iterator" "^5.5.1"
     "@rdfjs/types" "*"
     asynciterator "^3.10.0"
 
