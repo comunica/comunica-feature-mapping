@@ -5,6 +5,7 @@
     "packages/utils-rml"
   ],
   "ignoreComponents": [
+    "ExpressionFunctionBase",
     "TermFunctionBase"
   ],
   "modulePrefix": {}

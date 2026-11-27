@@ -5,7 +5,7 @@ import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/util
 import {
   createRmlLogicalSource,
   FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_RML_ENCODE_FOR_IRI,
+  FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
 } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
@@ -369,17 +369,20 @@ export class RmlMappingToAlgebraTranslator {
     const baseIRI = this.algebraFactory.createTermExpression(this.dataFactory.literal(termMap.baseIRI));
 
     // Referenced values must not change the structure of a generated IRI
-    const encodeForIri = (value: Algebra.Expression): Algebra.Expression =>
-      createNamedExpression(FUNCTION_RML_ENCODE_FOR_IRI, [ value ]);
     const encodeForUri = (value: Algebra.Expression): Algebra.Expression =>
       this.algebraFactory.createOperatorExpression('encode_for_uri', [ value ]);
 
     switch (termMap.termType) {
       case RmlVocabulary.IRI:
-        return createNamedExpression(
-          FUNCTION_RML_TO_IRI,
-          [ this.createValueExpression(termMap, references, encodeForIri), baseIRI ],
-        );
+        // A single function generates the IRI of a template, and encodes its referenced values
+        return 'template' in termMap ?
+          createNamedExpression(FUNCTION_RML_TEMPLATE_IRI, [
+            baseIRI,
+            ...parseRmlTemplate(termMap.template).map(part => this.algebraFactory.createTermExpression('text' in part ?
+              this.dataFactory.literal(part.text) :
+              references.getVariable(part.reference))),
+          ]) :
+          createNamedExpression(FUNCTION_RML_TO_IRI, [ this.createValueExpression(termMap, references), baseIRI ]);
       case RmlVocabulary.URI:
         return createNamedExpression(
           FUNCTION_RML_TO_IRI,

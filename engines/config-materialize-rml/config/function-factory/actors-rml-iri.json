@@ -1,8 +1,8 @@
 {
   "@context": [
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
-
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-function-factory-term-rml-iri/^5.0.0/components/context.jsonld"
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-function-factory-term-rml-iri/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-function-factory-expression-rml-template-iri/^5.0.0/components/context.jsonld"
   ],
   "@id": "urn:comunica:default:Runner",
   "@type": "Runner",
@@ -10,6 +10,10 @@
     {
       "@id": "urn:comunica:default:function-factory/actors#term-function-rml-iri",
       "@type": "ActorFunctionFactoryTermRmlIri"
+    },
+    {
+      "@id": "urn:comunica:default:function-factory/actors#expression-function-rml-template-iri",
+      "@type": "ActorFunctionFactoryExpressionRmlTemplateIri"
     }
   ]
 }

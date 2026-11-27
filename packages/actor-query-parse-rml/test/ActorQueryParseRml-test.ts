@@ -7,7 +7,7 @@ import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/util
 import {
   createRmlLogicalSource,
   FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_RML_ENCODE_FOR_IRI,
+  FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
   KeysQueryParseRml,
 } from '@comunica/utils-rml';
@@ -39,7 +39,15 @@ function named(name: string, args: Algebra.Expression[]): Algebra.Expression {
   return AF.createNamedExpression(DF.namedNode(name), args);
 }
 const str = (name: string): Algebra.Expression => operator('str', [ variable(name) ]);
-const encodeForIri = (name: string): Algebra.Expression => named(FUNCTION_RML_ENCODE_FOR_IRI, [ str(name) ]);
+/**
+ * The call of the template IRI function, for parts that are fixed text or the variable of a reference.
+ */
+function templateIri(parts: (string | { reference: string })[], baseIRI = ''): Algebra.Expression {
+  return named(FUNCTION_RML_TEMPLATE_IRI, [
+    literal(baseIRI),
+    ...parts.map(part => (typeof part === 'string' ? literal(part) : variable(part.reference))),
+  ]);
+}
 function toIri(value: Algebra.Expression, baseIRI = ''): Algebra.Expression {
   return named(FUNCTION_RML_TO_IRI, [ value, literal(baseIRI) ]);
 }
@@ -53,7 +61,7 @@ function reference(name: string, referenceExpression: string): RmlLogicalSourceR
 }
 const DEFAULT_GRAPH_EXPRESSION = term(DF.defaultGraph());
 function personIri(baseIRI = ''): Algebra.Expression {
-  return toIri(operator('concat', [ literal('http://example.org/person/'), encodeForIri('reference0') ]), baseIRI);
+  return templateIri([ 'http://example.org/person/', { reference: 'reference0' }], baseIRI);
 }
 const CSV = 'http://w3id.org/rml/CSV';
 
@@ -209,7 +217,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
         operator('strlang', [ str('reference2'), literal('en') ]),
         operator('concat', [ str('reference3'), literal(' '), str('reference2') ]),
         named(FUNCTION_INTERNAL_BLANK_NODE, [ operator('concat', [ literal('address '), str('reference3') ]) ]),
-        toIri(literal('http://example.org/static')),
+        templateIri([ 'http://example.org/static' ]),
         toIri(operator('concat', [
           literal('http://example.org/'),
           operator('encode_for_uri', [ str('reference3') ]),
@@ -217,7 +225,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
         operator('iri', [ str('reference4') ]),
         operator('strdt', [
           str('reference1'),
-          toIri(operator('concat', [ literal('http://example.org/'), encodeForIri('reference5') ])),
+          templateIri([ 'http://example.org/', { reference: 'reference5' }]),
         ]),
         operator('strlang', [ str('reference2'), variable('reference6') ]),
       ]);
@@ -255,7 +263,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ;
         iri('http://example.org/subjectGraph'),
         iri('http://example.org/subjectGraph'),
         DEFAULT_GRAPH_EXPRESSION,
-        toIri(operator('concat', [ literal('http://example.org/graph/'), encodeForIri('reference0') ])),
+        templateIri([ 'http://example.org/graph/', { reference: 'reference0' }]),
       ]);
       expect(quads[0].predicate).toEqual(iri('http://www.w3.org/1999/02/22-rdf-syntax-ns#type'));
     });
@@ -304,12 +312,12 @@ ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
         AF.createFilter(parent, bound('joinValue0', 'joinValue1')),
       ]));
       expect(quad.subject).toEqual(personIri());
-      expect(quad.object).toEqual(toIri(operator('concat', [
-        literal('http://example.org/'),
-        encodeForIri('parentReference0'),
-        literal('/'),
-        encodeForIri('parentReference1'),
-      ])));
+      expect(quad.object).toEqual(templateIri([
+        'http://example.org/',
+        { reference: 'parentReference0' },
+        '/',
+        { reference: 'parentReference1' },
+      ]));
     });
 
     it('should read a parent triples map without join conditions from the same logical source', async() => {
@@ -323,7 +331,7 @@ ex:CityMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org
         reference('reference1', 'city'),
       ]));
       expect(quad.object).toEqual(
-        toIri(operator('concat', [ literal('http://example.org/city/'), encodeForIri('reference1') ])),
+        templateIri([ 'http://example.org/city/', { reference: 'reference1' }]),
       );
     });
 
