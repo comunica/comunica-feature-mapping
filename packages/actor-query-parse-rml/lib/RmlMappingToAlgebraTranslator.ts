@@ -3,10 +3,10 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/utils-rml';
 import {
-  createRmlLogicalSource,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
+  RmlAlgebraFactory,
 } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import { resolve } from 'relative-to-absolute-iri';
@@ -132,6 +132,7 @@ export interface IRmlMappingToAlgebraTranslatorOptions {
 export class RmlMappingToAlgebraTranslator {
   private readonly dataFactory: ComunicaDataFactory;
   private readonly algebraFactory: AlgebraFactory;
+  private readonly rmlAlgebraFactory = new RmlAlgebraFactory();
   private readonly options: IRmlMappingToAlgebraTranslatorOptions;
 
   /**
@@ -448,7 +449,7 @@ export class RmlMappingToAlgebraTranslator {
     logicalSource: IRmlLogicalSource,
     references: RmlLogicalSourceReferences,
   ): RmlLogicalSource {
-    return createRmlLogicalSource(
+    return this.rmlAlgebraFactory.createRmlLogicalSource(
       logicalSource.sourceUrl,
       logicalSource.referenceFormulation,
       references.references,

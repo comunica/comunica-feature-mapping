@@ -7,7 +7,6 @@ import type {
 import {
   ActorFunctionFactoryDedicated,
 } from '@comunica/bus-function-factory';
-import { TermFunctionRmlEncodeForIri } from './TermFunctionRmlEncodeForIri';
 import { TermFunctionRmlToIri } from './TermFunctionRmlToIri';
 
 /**
@@ -17,16 +16,13 @@ export class ActorFunctionFactoryTermRmlIri extends ActorFunctionFactoryDedicate
   public constructor(args: IActorFunctionFactoryArgs) {
     super({
       ...args,
-      functionNames: [ TermFunctionRmlToIri.FUNCTION_NAME, TermFunctionRmlEncodeForIri.FUNCTION_NAME ],
+      functionNames: [ TermFunctionRmlToIri.FUNCTION_NAME ],
       termFunction: true,
     });
   }
 
-  public async run<T extends IActionFunctionFactory>(action: T):
+  public async run<T extends IActionFunctionFactory>(_: T):
   Promise<T extends { requireTermExpression: true } ? IActorFunctionFactoryOutputTerm : IActorFunctionFactoryOutput> {
-    // TODO; is this first check needed? Do other dedcated EE actors do it?
-    return action.functionName === TermFunctionRmlToIri.FUNCTION_NAME ?
-      new TermFunctionRmlToIri() :
-      new TermFunctionRmlEncodeForIri();
+    return new TermFunctionRmlToIri();
   }
 }

@@ -46,12 +46,12 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
 
   public async runOperation(operation: RmlLogicalSource, context: IActionContext):
   Promise<IQueryOperationResult> {
-    // TODO: this note applies to almost all actors `run`, but very concise single line docs on what is happening
-    //  might proof usefull.
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
 
+    // Fetch the raw data of the source
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: operation.sourceUrl, context });
+    // Let the actor of the reference formulation split the data in records, and evaluate the references on each
     const { referencedValues, estimatedRecordCount } = await this.mediatorRmlReferenceFormulation.mediate({
       referenceFormulation: operation.referenceFormulation,
       data,
@@ -61,6 +61,7 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
       context,
     });
 
+    // Bind the referenced values of each record to the variables of the references
     const bindingsStream: BindingsStream = referencedValues.transform<Bindings>({
       autoStart: false,
       transform(recordValues, done, push) {

@@ -32,6 +32,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
+    // Parse the Turtle document of the mapping into quads
     const { handle } = await this.mediatorRdfParse.mediate({
       context: action.context,
       handle: {
@@ -43,6 +44,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
 
+    // Translate the quads of the mapping into an algebra operation
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const translator = new RmlMappingToAlgebraTranslator(
       dataFactory,

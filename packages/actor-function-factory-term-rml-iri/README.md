@@ -3,11 +3,12 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-function-factory-term-rml-iri.svg)](https://www.npmjs.com/package/@comunica/actor-function-factory-term-rml-iri)
 
 A [function factory](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory) actor
-that constructs the [term functions](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory/lib/ActorFunctionFactory.ts)
+that constructs the [term function](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory/lib/ActorFunctionFactory.ts)
 with which [RML](https://w3id.org/rml/portal) mappings generate IRIs:
+`<internal://rml/to-iri>(?value, ?base)` resolves a value against a base IRI, and fails the query if the result is not a valid IRI.
 
-* `<internal://rml/to-iri>(?value, ?base)` resolves a value against a base IRI, and fails the query if the result is not a valid IRI.
-* `<internal://rml/encode-for-iri>(?value)` percent-encodes the characters that are not allowed everywhere in an IRI, which keeps non-ASCII characters unlike `ENCODE_FOR_URI`.
+It also exports `encodeForIri`, which percent-encodes the characters that are not allowed everywhere in an IRI.
+Unlike `ENCODE_FOR_URI`, it keeps non-ASCII characters.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

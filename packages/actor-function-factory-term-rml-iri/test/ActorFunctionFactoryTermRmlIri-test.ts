@@ -1,7 +1,7 @@
 import { Bus } from '@comunica/core';
 import { isExpressionError, NamedNode, StringLiteral } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
-import { ActorFunctionFactoryTermRmlIri, TermFunctionRmlEncodeForIri, TermFunctionRmlToIri } from '../lib';
+import { ActorFunctionFactoryTermRmlIri, encodeForIri, TermFunctionRmlToIri } from '../lib';
 
 describe('ActorFunctionFactoryTermRmlIri', () => {
   let actor: ActorFunctionFactoryTermRmlIri;
@@ -49,21 +49,9 @@ describe('ActorFunctionFactoryTermRmlIri', () => {
     });
   });
 
-  describe('<internal://rml/encode-for-iri>', () => {
-    let encodeForIri: TermFunctionRmlEncodeForIri;
-
-    beforeEach(async() => {
-      encodeForIri = <TermFunctionRmlEncodeForIri> await actor
-        .run(<any> { functionName: 'internal://rml/encode-for-iri' });
-    });
-
-    it('should be created for its function name', () => {
-      expect(encodeForIri).toBeInstanceOf(TermFunctionRmlEncodeForIri);
-    });
-
+  describe('encodeForIri', () => {
     it('should percent-encode reserved characters, and keep unreserved and non-ASCII characters', () => {
-      expect(encodeForIri.applyOnTerms([ new StringLiteral('Zoë Krüger/a-b_c.d~e?(1)') ], evaluator))
-        .toEqual(new StringLiteral('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29'));
+      expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
     });
   });
 });

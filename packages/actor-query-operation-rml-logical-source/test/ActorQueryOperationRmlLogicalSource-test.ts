@@ -7,7 +7,7 @@ import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getSafeBindings } from '@comunica/utils-query-operation';
-import { createRmlLogicalSource } from '@comunica/utils-rml';
+import { RmlAlgebraFactory } from '@comunica/utils-rml';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorQueryOperationRmlLogicalSource } from '../lib/ActorQueryOperationRmlLogicalSource';
@@ -15,6 +15,7 @@ import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
+const RAF = new RmlAlgebraFactory();
 const BF = new BindingsFactory(DF);
 
 describe('ActorQueryOperationRmlLogicalSource', () => {
@@ -50,7 +51,7 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
   });
 
   it('should test on RML logical sources', async() => {
-    await expect(actor.test({ operation: createRmlLogicalSource('data.csv', 'ex:CSV', []), context }))
+    await expect(actor.test({ operation: RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []), context }))
       .resolves.toPassTestVoid();
   });
 
@@ -61,7 +62,7 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
   });
 
   it('should bind every combination of the referenced values of each record', async() => {
-    const operation = createRmlLogicalSource('data.csv', 'ex:CSV', [
+    const operation = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', [
       { variable: DF.variable('id'), reference: 'id' },
       { variable: DF.variable('sameId'), reference: 'id' },
       { variable: DF.variable('tag'), reference: 'tag' },
@@ -109,7 +110,7 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
   it('should take the estimated number of records as cardinality', async() => {
     mediatorRmlReferenceFormulation.mediate
       .mockResolvedValue({ referencedValues: new ArrayIterator([], { autoStart: false }), estimatedRecordCount: 12 });
-    const operation = createRmlLogicalSource('data.csv', 'ex:CSV', []);
+    const operation = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []);
     const output = getSafeBindings(await actor.run({ operation, context }, undefined));
     await expect(output.metadata()).resolves.toMatchObject({ cardinality: { type: 'estimate', value: 12 }});
   });

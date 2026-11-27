@@ -2,21 +2,22 @@ import { ActionContext } from '@comunica/core';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
 import { DataFactory } from 'rdf-data-factory';
 import {
-  createRmlLogicalSource,
   FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_RML_ENCODE_FOR_IRI,
+  FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
   KeysQueryParseRml,
+  RmlAlgebraFactory,
   TypesRml,
 } from '../lib';
 
 const DF = new DataFactory();
+const RAF = new RmlAlgebraFactory();
 
 describe('utils-rml', () => {
-  describe('createRmlLogicalSource', () => {
+  describe('RmlAlgebraFactory', () => {
     it('should create a logical source with an iterator', () => {
       const references = [{ variable: DF.variable('v'), reference: 'r' }];
-      expect(createRmlLogicalSource('data.json', 'ex:JSONPath', references, '$.items[*]')).toEqual({
+      expect(RAF.createRmlLogicalSource('data.json', 'ex:JSONPath', references, '$.items[*]')).toEqual({
         type: TypesRml.RML_LOGICAL_SOURCE,
         sourceUrl: 'data.json',
         referenceFormulation: 'ex:JSONPath',
@@ -26,7 +27,7 @@ describe('utils-rml', () => {
     });
 
     it('should create a logical source without an iterator', () => {
-      const source = createRmlLogicalSource('data.csv', 'ex:CSV', []);
+      const source = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []);
       expect(source.iterator).toBeUndefined();
       expect(source.references).toEqual([]);
     });
@@ -34,7 +35,7 @@ describe('utils-rml', () => {
     it('should be copied by the algebra transformer of Comunica without breaking its terms or metadata', () => {
       const AF = new AlgebraFactory(DF);
       const variable = DF.variable('v');
-      const source = createRmlLogicalSource('data.csv', 'ex:CSV', [{ variable, reference: 'r' }]);
+      const source = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', [{ variable, reference: 'r' }]);
       // Metadata often holds actors, which have cyclic references and must not be traversed
       const cyclicMetadata: Record<string, unknown> = {};
       cyclicMetadata.self = cyclicMetadata;
@@ -59,7 +60,7 @@ describe('utils-rml', () => {
 
   describe('function names', () => {
     it('should be unique internal IRIs', () => {
-      const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI, FUNCTION_RML_ENCODE_FOR_IRI ];
+      const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI, FUNCTION_RML_TEMPLATE_IRI ];
       expect(new Set(names).size).toBe(3);
       expect(names.every(name => name.startsWith('internal://'))).toBe(true);
     });

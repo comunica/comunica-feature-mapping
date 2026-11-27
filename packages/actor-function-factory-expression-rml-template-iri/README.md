@@ -9,8 +9,8 @@ Its first argument is the base IRI, and the next ones are the parts of the templ
 a term is fixed text, and a variable is a reference of which the value is percent-encoded.
 The result is resolved against the base IRI, and the query fails if it is not a valid IRI.
 
-It gives the same IRI as `<internal://rml/to-iri>` over a `CONCAT` of the parts,
-with `<internal://rml/encode-for-iri>` around the references, but with one function call instead of one per part.
+It gives the same IRI as `<internal://rml/to-iri>` over a `CONCAT` of the parts with percent-encoded references,
+but with one function call instead of one per part.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

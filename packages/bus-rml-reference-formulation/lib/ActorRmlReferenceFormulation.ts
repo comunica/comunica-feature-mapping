@@ -29,10 +29,10 @@ export abstract class ActorRmlReferenceFormulation<TS = undefined>
 }
 
 /**
- * TODO: why not use streams like everywhere else in comunica? Or is this something else? If positional arguments are
- *  here, describe them
- * The values of each reference in a single record, as literals with the natural datatype of the data.
- * A reference without a value has no entry.
+ * The values of a single record: for each reference, the values it selects in the record,
+ * as literals with the natural datatype of the data. A reference without a value has no entry.
+ * The records themselves are streamed, see IActorRmlReferenceFormulationOutput.referencedValues.
+ * @example `{ name: [ "Alice" ], '$.tags[*]': [ "a", "b" ] }`
  */
 export type RmlReferencedValues = Record<string, RDF.Literal[]>;
 
@@ -42,7 +42,7 @@ export interface IActionRmlReferenceFormulation extends IAction {
    */
   referenceFormulation: string;
   /**
-   * The raw data of the logical source. e.g. stream of csv file
+   * The raw data of the logical source, such as the bytes of a CSV file.
    */
   data: NodeJS.ReadableStream;
   /**
@@ -51,19 +51,19 @@ export interface IActionRmlReferenceFormulation extends IAction {
   dataSize?: number;
   /**
    * The expression selecting the records of the data, if the reference formulation needs one.
-   * @example TODO
+   * @example `$.people[*]` for JSONPath, and none for CSV, where every row is a record.
    */
   iterator?: string;
   /**
    * The references to evaluate on each record.
-   * @example TODO
+   * @example `[ 'id', 'name' ]` for CSV columns, or `[ '$.id', '$.address.city' ]` for JSONPath.
    */
   references: string[];
 }
 
 export interface IActorRmlReferenceFormulationOutput extends IActorOutput {
   /**
-   * The referenced values of each record, in the order of the data.
+   * A stream with the referenced values of each record, in the order of the data.
    */
   referencedValues: AsyncIterator<RmlReferencedValues>;
   /**

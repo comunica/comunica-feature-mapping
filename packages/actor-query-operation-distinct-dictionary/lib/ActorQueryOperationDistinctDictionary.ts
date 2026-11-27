@@ -27,6 +27,7 @@ export class ActorQueryOperationDistinctDictionary extends ActorQueryOperationTy
   }
 
   public async runOperation(operation: Algebra.Distinct, context: IActionContext): Promise<IQueryOperationResult> {
+    // Evaluate the input, and filter out the quads or bindings that occurred before
     const output = await this.mediatorQueryOperation.mediate({ operation: operation.input, context });
     if (output.type === 'quads') {
       const outputQuads = getSafeQuads(output);

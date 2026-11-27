@@ -5,11 +5,11 @@ import type { IActionContext } from '@comunica/types';
 import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/utils-rml';
 import {
-  createRmlLogicalSource,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
   KeysQueryParseRml,
+  RmlAlgebraFactory,
 } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
@@ -21,6 +21,7 @@ import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
+const RAF = new RmlAlgebraFactory();
 
 const PREFIXES = `
 @prefix rml: <http://w3id.org/rml/> .
@@ -148,7 +149,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
       }));
       const subject = DF.variable('term0');
       const object = DF.variable('reference1');
-      let quadsOperation: Algebra.Operation = createRmlLogicalSource('people.csv', CSV, [
+      let quadsOperation: Algebra.Operation = RAF.createRmlLogicalSource('people.csv', CSV, [
         reference('reference0', 'id'),
         reference('reference1', 'name'),
       ]);
@@ -163,7 +164,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
       const { inputs: [ input ] } = await translate(`
 ex:PersonMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
   rml:logicalSource [ rml:source [ rml:path "people.xml" ] ; rml:referenceFormulation rml:XPath ; rml:iterator "//p" ] .`);
-      expect(input).toEqual(createRmlLogicalSource(
+      expect(input).toEqual(RAF.createRmlLogicalSource(
         'people.xml',
         'http://w3id.org/rml/XPath',
         [ reference('reference0', 'id') ],
@@ -290,7 +291,7 @@ ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/{name}/{population}" ] .`);
 
       const joinVariables = [ DF.variable('joinValue0'), DF.variable('joinValue1') ];
-      let child: Algebra.Operation = createRmlLogicalSource('people.csv', CSV, [
+      let child: Algebra.Operation = RAF.createRmlLogicalSource('people.csv', CSV, [
         reference('reference0', 'id'),
         reference('reference1', 'city'),
         reference('reference2', 'country'),
@@ -301,7 +302,7 @@ ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
         joinVariables[1],
         operator('concat', [ str('reference2'), literal('-'), str('reference0') ]),
       );
-      let parent: Algebra.Operation = createRmlLogicalSource('cities.csv', CSV, [
+      let parent: Algebra.Operation = RAF.createRmlLogicalSource('cities.csv', CSV, [
         reference('parentReference0', 'name'),
         reference('parentReference1', 'population'),
       ]);
@@ -326,7 +327,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
   rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [ rml:parentTriplesMap ex:CityMap ] ] .
 ex:CityMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`);
 
-      expect(input).toEqual(createRmlLogicalSource('people.csv', CSV, [
+      expect(input).toEqual(RAF.createRmlLogicalSource('people.csv', CSV, [
         reference('reference0', 'id'),
         reference('reference1', 'city'),
       ]));
@@ -343,8 +344,8 @@ ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`);
 
       expect(input).toEqual(AF.createJoin([
-        createRmlLogicalSource('people.csv', CSV, [ reference('reference0', 'id') ]),
-        createRmlLogicalSource('cities.csv', CSV, [ reference('parentReference0', 'city') ]),
+        RAF.createRmlLogicalSource('people.csv', CSV, [ reference('reference0', 'id') ]),
+        RAF.createRmlLogicalSource('cities.csv', CSV, [ reference('parentReference0', 'city') ]),
       ]));
     });
 

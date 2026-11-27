@@ -1,3 +1,3 @@
 export * from './ActorFunctionFactoryTermRmlIri';
-export * from './TermFunctionRmlEncodeForIri';
+export * from './encodeForIri';
 export * from './TermFunctionRmlToIri';

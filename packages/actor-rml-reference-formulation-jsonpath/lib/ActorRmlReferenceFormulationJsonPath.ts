@@ -43,6 +43,7 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
 
   public async run(action: IActionRmlReferenceFormulation): Promise<IActorRmlReferenceFormulationOutput> {
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
+    // Read and parse the whole document, and select its records with the iterator
     const chunks: string[] = [];
     for await (const chunk of action.data) {
       chunks.push(chunk.toString());
@@ -53,6 +54,7 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
     const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
       [ reference, ActorRmlReferenceFormulationJsonPath.createEvaluator(reference) ]);
 
+    // Evaluate the references on each record, when the record is read from the stream
     const referencedValues: AsyncIterator<RmlReferencedValues> = new ArrayIterator(records, { autoStart: false })
       .transform({
         autoStart: false,

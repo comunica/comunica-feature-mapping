@@ -41,6 +41,7 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
 
+    // Collect the nested extend operations, and evaluate the input of the innermost one
     const { layers, input } = ActorQueryOperationExtendChain.getExtendLayers(operation);
     const chain = layers.flat();
     const output = getSafeBindings(await this.mediatorQueryOperation.mediate({ operation: input, context }));
