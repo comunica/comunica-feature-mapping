@@ -11,6 +11,7 @@ import {
   FUNCTION_RML_TO_IRI,
   KeysQueryParseRml,
 } from '@comunica/utils-rml';
+import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -52,31 +53,11 @@ function reference(name: string, referenceExpression: string): RmlLogicalSourceR
 }
 const DEFAULT_GRAPH_EXPRESSION = term(DF.defaultGraph());
 function personIri(baseIRI = ''): Algebra.Expression {
-  return toIri(operator('concat', [ literal('http://example.org/person/'), encodeForIri('reference0') ]), baseIRI);
+  return toIri(operator('concat', [ literal('http://example.org/person/'), encodeForIri('map0_reference0') ]), baseIRI);
 }
 const CSV = 'http://w3id.org/rml/CSV';
 
-/**
- * Unwrap the extends of the operation that generates the quads of a single predicate, object and graph map.
- */
-function getQuadOperationParts(quadOperation: Algebra.Operation): {
-  projectedVariables: string[];
-  expressions: Record<string, Algebra.Expression>;
-  input: Algebra.Operation;
-} {
-  const expressions: Record<string, Algebra.Expression> = {};
-  let input = (<Algebra.Project> quadOperation).input;
-  while (input.type === Algebra.Types.EXTEND) {
-    const extend = <Algebra.Extend> input;
-    expressions[extend.variable.value] = extend.expression;
-    input = extend.input;
-  }
-  return {
-    projectedVariables: (<Algebra.Project> quadOperation).variables.map(projected => projected.value),
-    expressions,
-    input,
-  };
-}
+type QuadPosition = 'subject' | 'predicate' | 'object' | 'graph';
 
 describe('ActorQueryParseRml', () => {
   let actor: ActorQueryParseRml;
@@ -84,12 +65,35 @@ describe('ActorQueryParseRml', () => {
   let mediatorRdfParse: any;
 
   /**
-   * Translate the given triples maps, and unwrap the operations below the root construct, distinct and union.
+   * Translate the given triples maps, and unwrap the operations below the root distinct, construct and union.
+   * @return The logical sources or joins below the extends, and per quad pattern the expressions generating its terms.
    */
-  async function translate(triplesMaps: string, baseIRI?: string): Promise<ReturnType<typeof getQuadOperationParts>[]> {
+  async function translate(triplesMaps: string, baseIRI?: string): Promise<{
+    inputs: Algebra.Operation[];
+    quads: Record<QuadPosition, Algebra.Expression>[];
+  }> {
     const { operation } = await actor.run({ query: `${PREFIXES}${triplesMaps}`, baseIRI, context });
-    const filter = <Algebra.Filter> (<Algebra.Distinct> (<Algebra.Construct> operation).input).input;
-    return (<Algebra.Union> filter.input).input.map(getQuadOperationParts);
+    const construct = <Algebra.Construct> (<Algebra.Distinct> operation).input;
+    const expressions: Record<string, Algebra.Expression> = {};
+    const inputs = (<Algebra.Union> construct.input).input.map((input) => {
+      while (input.type === Algebra.Types.EXTEND) {
+        const extend = <Algebra.Extend> input;
+        expressions[extend.variable.value] = extend.expression;
+        input = extend.input;
+      }
+      return input;
+    });
+    const getExpression = (patternTerm: RDF.Term): Algebra.Expression =>
+      (patternTerm.termType === 'Variable' ? expressions[patternTerm.value] : term(patternTerm));
+    return {
+      inputs,
+      quads: construct.template.map(({ subject, predicate, object, graph }) => ({
+        subject: getExpression(subject),
+        predicate: getExpression(predicate),
+        object: getExpression(object),
+        graph: getExpression(graph),
+      })),
+    };
   }
 
   beforeEach(() => {
@@ -134,50 +138,46 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
         handle: expect.objectContaining({ metadata: { baseIRI: 'http://base.org/' }}),
         handleMediaType: 'text/turtle',
       }));
-      const quadVariables = [ 'subject', 'predicate', 'object', 'graph' ].map(name => DF.variable(name));
-      let quadOperation: Algebra.Operation = createRmlLogicalSource('people.csv', CSV, [
-        reference('reference0', 'id'),
-        reference('reference1', 'name'),
+      const subject = DF.variable('map0_term0');
+      const object = DF.variable('map0_term1');
+      let quadsOperation: Algebra.Operation = createRmlLogicalSource('people.csv', CSV, [
+        reference('map0_reference0', 'id'),
+        reference('map0_reference1', 'name'),
       ]);
-      quadOperation = AF.createExtend(quadOperation, quadVariables[0], personIri('http://base.org/'));
-      quadOperation = AF.createExtend(quadOperation, quadVariables[1], iri('http://example.org/name'));
-      quadOperation = AF.createExtend(quadOperation, quadVariables[2], variable('reference1'));
-      quadOperation = AF.createExtend(quadOperation, quadVariables[3], DEFAULT_GRAPH_EXPRESSION);
-      expect(operation).toEqual(AF.createConstruct(
-        AF.createDistinct(AF.createFilter(
-          AF.createUnion([ AF.createProject(quadOperation, quadVariables) ]),
-          bound('subject', 'predicate', 'object', 'graph'),
-        )),
-        [ AF.createPattern(quadVariables[0], quadVariables[1], quadVariables[2], quadVariables[3]) ],
-      ));
+      quadsOperation = AF.createExtend(quadsOperation, subject, personIri('http://base.org/'));
+      quadsOperation = AF.createExtend(quadsOperation, object, variable('map0_reference1'));
+      expect(operation).toEqual(AF.createDistinct(AF.createConstruct(
+        AF.createUnion([ quadsOperation ]),
+        [ AF.createPattern(subject, DF.namedNode('http://example.org/name'), object, DF.defaultGraph()) ],
+      )));
     });
 
     it('should read the logical source', async() => {
-      const [{ input }] = await translate(`
+      const { inputs: [ input ] } = await translate(`
 ex:PersonMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
   rml:logicalSource [ rml:source [ rml:path "people.xml" ] ; rml:referenceFormulation rml:XPath ; rml:iterator "//p" ] .`);
       expect(input).toEqual(createRmlLogicalSource(
         'people.xml',
         'http://w3id.org/rml/XPath',
-        [ reference('reference0', 'id') ],
+        [ reference('map0_reference0', 'id') ],
         '//p',
       ));
     });
 
     it('should resolve source paths against the mapping directory', async() => {
       context = context.set(KeysQueryParseRml.mappingDirectory, 'file:///mappings/');
-      const quadOperations = await translate(`
+      const { inputs } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
 ex:CityMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
   rml:logicalSource [ rml:source [ rml:path "cities.csv" ; rml:root rml:MappingDirectory ] ] .
 ex:CountryMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
   rml:logicalSource [ rml:source [ rml:path "countries.csv" ; rml:root rml:CurrentWorkingDirectory ] ] .`);
-      expect(quadOperations.map(({ input }) => (<RmlLogicalSource> input).sourceUrl))
+      expect(inputs.map(input => (<RmlLogicalSource> input).sourceUrl))
         .toEqual([ 'file:///mappings/people.csv', 'file:///mappings/cities.csv', 'countries.csv' ]);
     });
 
     it('should translate every kind of term map', async() => {
-      const quadOperations = await translate(`
+      const { inputs, quads } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
   rml:predicateObjectMap [
     rml:predicateMap [ rml:reference "property" ; rml:termType rml:IRI ] ;
@@ -195,36 +195,37 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
     rml:objectMap [ rml:reference "name" ; rml:languageMap [ rml:reference "language" ] ] ;
   ] .`);
 
-      for (const { expressions, projectedVariables } of quadOperations) {
-        expect(projectedVariables).toEqual([ 'subject', 'predicate', 'object', 'graph' ]);
-        expect(expressions.subject).toEqual(iri('http://example.org/subject'));
-        expect(expressions.predicate).toEqual(toIri(str('reference0')));
-        expect(expressions.graph).toEqual(DEFAULT_GRAPH_EXPRESSION);
+      // All quads are generated from a single read of the logical source
+      expect(inputs).toHaveLength(1);
+      for (const quad of quads) {
+        expect(quad.subject).toEqual(iri('http://example.org/subject'));
+        expect(quad.predicate).toEqual(toIri(str('map0_reference0')));
+        expect(quad.graph).toEqual(DEFAULT_GRAPH_EXPRESSION);
       }
-      expect(quadOperations.map(({ expressions }) => expressions.object)).toEqual([
+      expect(quads.map(quad => quad.object)).toEqual([
         iri('http://example.org/shortcut'),
         literal('constant'),
-        variable('reference1'),
-        operator('strdt', [ str('reference1'), iri('http://www.w3.org/2001/XMLSchema#integer') ]),
-        operator('strlang', [ str('reference1'), literal('en') ]),
-        operator('concat', [ str('reference1'), literal(' '), str('reference2') ]),
-        named(FUNCTION_INTERNAL_BLANK_NODE, [ operator('concat', [ literal('address '), str('reference1') ]) ]),
+        variable('map0_reference1'),
+        operator('strdt', [ str('map0_reference1'), iri('http://www.w3.org/2001/XMLSchema#integer') ]),
+        operator('strlang', [ str('map0_reference2'), literal('en') ]),
+        operator('concat', [ str('map0_reference3'), literal(' '), str('map0_reference2') ]),
+        named(FUNCTION_INTERNAL_BLANK_NODE, [ operator('concat', [ literal('address '), str('map0_reference3') ]) ]),
         toIri(literal('http://example.org/static')),
         toIri(operator('concat', [
           literal('http://example.org/'),
-          operator('encode_for_uri', [ str('reference1') ]),
+          operator('encode_for_uri', [ str('map0_reference3') ]),
         ])),
-        operator('iri', [ str('reference1') ]),
+        operator('iri', [ str('map0_reference4') ]),
         operator('strdt', [
-          str('reference1'),
-          toIri(operator('concat', [ literal('http://example.org/'), encodeForIri('reference2') ])),
+          str('map0_reference1'),
+          toIri(operator('concat', [ literal('http://example.org/'), encodeForIri('map0_reference5') ])),
         ]),
-        operator('strlang', [ str('reference1'), variable('reference2') ]),
+        operator('strlang', [ str('map0_reference2'), variable('map0_reference6') ]),
       ]);
     });
 
     it('should translate classes and graphs', async() => {
-      const quadOperations = await translate(`
+      const { quads } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ; rml:class ex:Person ; rml:graph ex:subjectGraph ] ;
   rml:predicateObjectMap [
@@ -233,31 +234,30 @@ ex:PersonMap ${LOGICAL_SOURCE} ;
     rml:graph rml:defaultGraph ;
   ] .`);
 
-      expect(quadOperations.map(({ expressions }) => expressions.object)).toEqual([
+      expect(quads.map(quad => quad.object)).toEqual([
         iri('http://example.org/Person'),
         iri('http://example.org/b'),
         iri('http://example.org/b'),
         iri('http://example.org/b'),
       ]);
-      expect(quadOperations.map(({ expressions }) => expressions.graph)).toEqual([
+      expect(quads.map(quad => quad.graph)).toEqual([
         iri('http://example.org/subjectGraph'),
         iri('http://example.org/subjectGraph'),
         DEFAULT_GRAPH_EXPRESSION,
-        toIri(operator('concat', [ literal('http://example.org/graph/'), encodeForIri('reference0') ])),
+        toIri(operator('concat', [ literal('http://example.org/graph/'), encodeForIri('map0_reference0') ])),
       ]);
-      expect(quadOperations[0].expressions.predicate)
-        .toEqual(iri('http://www.w3.org/1999/02/22-rdf-syntax-ns#type'));
+      expect(quads[0].predicate).toEqual(iri('http://www.w3.org/1999/02/22-rdf-syntax-ns#type'));
     });
 
     it('should resolve generated IRIs against the base IRI of the triples map', async() => {
-      const [{ expressions }] = await translate(`
+      const { quads: [ quad ] } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:baseIRI <http://triples-map.org/> ;
   rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .`, 'http://base.org/');
-      expect(expressions.subject).toEqual(personIri('http://triples-map.org/'));
+      expect(quad.subject).toEqual(personIri('http://triples-map.org/'));
     });
 
     it('should join a parent triples map on its join conditions', async() => {
-      const [{ expressions, input }] = await translate(`
+      const { inputs: [ input ], quads: [ quad ] } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
   rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [
     rml:parentTriplesMap ex:CityMap ;
@@ -270,73 +270,69 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
 ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/{name}/{population}" ] .`);
 
-      const joinVariables = [ DF.variable('joinValue0'), DF.variable('joinValue1') ];
+      const joinVariables = [ DF.variable('map0_joinValue0'), DF.variable('map0_joinValue1') ];
       let child: Algebra.Operation = createRmlLogicalSource('people.csv', CSV, [
-        reference('reference0', 'id'),
-        reference('reference1', 'city'),
-        reference('reference2', 'country'),
+        reference('map0_reference0', 'id'),
+        reference('map0_reference1', 'city'),
+        reference('map0_reference2', 'country'),
       ]);
-      child = AF.createExtend(child, joinVariables[0], str('reference1'));
+      child = AF.createExtend(child, joinVariables[0], str('map0_reference1'));
       child = AF.createExtend(
         child,
         joinVariables[1],
-        operator('concat', [ str('reference2'), literal('-'), str('reference0') ]),
+        operator('concat', [ str('map0_reference2'), literal('-'), str('map0_reference0') ]),
       );
       let parent: Algebra.Operation = createRmlLogicalSource('cities.csv', CSV, [
-        reference('parentReference0', 'name'),
-        reference('parentReference1', 'population'),
+        reference('map0_parentReference0', 'name'),
+        reference('map0_parentReference1', 'population'),
       ]);
-      parent = AF.createExtend(parent, joinVariables[0], str('parentReference0'));
+      parent = AF.createExtend(parent, joinVariables[0], str('map0_parentReference0'));
       parent = AF.createExtend(parent, joinVariables[1], literal('BE-1'));
       expect(input).toEqual(AF.createJoin([
-        AF.createFilter(child, bound('joinValue0', 'joinValue1')),
-        AF.createFilter(parent, bound('joinValue0', 'joinValue1')),
+        AF.createFilter(child, bound('map0_joinValue0', 'map0_joinValue1')),
+        AF.createFilter(parent, bound('map0_joinValue0', 'map0_joinValue1')),
       ]));
-      expect(expressions.subject).toEqual(personIri());
-      expect(expressions.object).toEqual(toIri(operator('concat', [
+      expect(quad.subject).toEqual(personIri());
+      expect(quad.object).toEqual(toIri(operator('concat', [
         literal('http://example.org/'),
-        encodeForIri('parentReference0'),
+        encodeForIri('map0_parentReference0'),
         literal('/'),
-        encodeForIri('parentReference1'),
+        encodeForIri('map0_parentReference1'),
       ])));
     });
 
     it('should read a parent triples map without join conditions from the same logical source', async() => {
-      const [{ expressions, input }] = await translate(`
+      const { inputs: [ input ], quads: [ quad ] } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
   rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [ rml:parentTriplesMap ex:CityMap ] ] .
 ex:CityMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`);
 
       expect(input).toEqual(createRmlLogicalSource('people.csv', CSV, [
-        reference('reference0', 'id'),
-        reference('reference1', 'city'),
+        reference('map0_reference0', 'id'),
+        reference('map0_reference1', 'city'),
       ]));
-      expect(expressions.object).toEqual(
-        toIri(operator('concat', [ literal('http://example.org/city/'), encodeForIri('reference1') ])),
+      expect(quad.object).toEqual(
+        toIri(operator('concat', [ literal('http://example.org/city/'), encodeForIri('map0_reference1') ])),
       );
     });
 
     it('should join a parent triples map of another logical source without join conditions', async() => {
-      const [{ input }] = await translate(`
+      const { inputs: [ input ] } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
   rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [ rml:parentTriplesMap ex:CityMap ] ] .
 ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`);
 
       expect(input).toEqual(AF.createJoin([
-        createRmlLogicalSource('people.csv', CSV, [ reference('reference0', 'id') ]),
-        createRmlLogicalSource('cities.csv', CSV, [ reference('parentReference0', 'city') ]),
+        createRmlLogicalSource('people.csv', CSV, [ reference('map0_reference0', 'id') ]),
+        createRmlLogicalSource('cities.csv', CSV, [ reference('map0_parentReference0', 'city') ]),
       ]));
     });
 
     it('should translate a triples map without predicate-object maps into no quads', async() => {
       const query = `${PREFIXES}ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} .`;
       const { operation } = await actor.run({ query, context });
-      const filter = <Algebra.Filter> (<Algebra.Distinct> (<Algebra.Construct> operation).input).input;
-      expect(filter.input).toEqual(AF.createValues(
-        [ 'subject', 'predicate', 'object', 'graph' ].map(name => DF.variable(name)),
-        [],
-      ));
+      expect(operation).toEqual(AF.createDistinct(AF.createConstruct(AF.createValues([], []), [])));
     });
 
     it('should reject unsupported properties', async() => {
