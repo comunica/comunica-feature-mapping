@@ -3,6 +3,8 @@
  */
 export type RmlTemplatePart = { text: string } | { reference: string };
 
+// TODO: This is basically a Parser. Again We use Traqula for this. Investigate whether we can use Traqula and it's way of working here.
+
 /**
  * Split an RML template into its fixed text and its references, resolving backslash escapes.
  * @param template The template, such as `http://example.org/{id}`.

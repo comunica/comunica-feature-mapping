@@ -16,10 +16,15 @@ export interface RmlLogicalSourceReference {
  * https://arxiv.org/abs/2503.10385
  */
 export interface RmlLogicalSourceUnopened extends Algebra.BaseOperation {
+  /** TODO */
   type: TypesRml.RML_LOGICAL_SOURCE;
+  /** TODO */
   sourceUrl: string;
+  /** TODO */
   referenceFormulation: string;
+  /** TODO */
   iterator?: string;
+  /** TODO */
   references: RmlLogicalSourceReference[];
 }
 export type RmlLogicalSource = Algebra.Opened<RmlLogicalSourceUnopened>;

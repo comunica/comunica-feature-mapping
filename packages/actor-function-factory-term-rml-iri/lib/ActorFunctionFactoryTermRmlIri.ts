@@ -24,6 +24,7 @@ export class ActorFunctionFactoryTermRmlIri extends ActorFunctionFactoryDedicate
 
   public async run<T extends IActionFunctionFactory>(action: T):
   Promise<T extends { requireTermExpression: true } ? IActorFunctionFactoryOutputTerm : IActorFunctionFactoryOutput> {
+    // TODO; is this first check needed? Do other dedcated EE actors do it?
     return action.functionName === TermFunctionRmlToIri.FUNCTION_NAME ?
       new TermFunctionRmlToIri() :
       new TermFunctionRmlEncodeForIri();
