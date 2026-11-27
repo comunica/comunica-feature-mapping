@@ -56,7 +56,7 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
           done();
         },
       });
-    return { referencedValues };
+    return { referencedValues, estimatedRecordCount: records.length };
   }
 
   /**

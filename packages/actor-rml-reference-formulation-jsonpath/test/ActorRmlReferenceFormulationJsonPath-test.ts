@@ -42,7 +42,7 @@ describe('ActorRmlReferenceFormulationJsonPath', () => {
 
   describe('run', () => {
     it('should give the referenced values of each record with their natural datatype', async() => {
-      const { referencedValues } = await actor.run({
+      const { referencedValues, estimatedRecordCount } = await actor.run({
         referenceFormulation,
         data: Readable.from([ '{ "people": [', `
           { "name": "Alice", "age": 30, "height": 1.75, "member": true, "tags": [ "a", "b" ], "city": null },
@@ -52,6 +52,7 @@ describe('ActorRmlReferenceFormulationJsonPath', () => {
         references: [ '$.name', '$.age', '$.height', '$.member', '$.tags[*]', '$.city' ],
         context,
       });
+      expect(estimatedRecordCount).toBe(2);
       await expect(referencedValues.toArray()).resolves.toEqual([
         {
           '$.name': [ DF.literal('Alice') ],

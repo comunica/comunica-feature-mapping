@@ -19,8 +19,11 @@ import { pipeline } from 'readable-stream';
  * Each row is a record, and a reference is a column name.
  */
 export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulation {
-  public constructor(args: IActorRmlReferenceFormulationArgs) {
+  public readonly estimatedBytesPerRecord: number;
+
+  public constructor(args: IActorRmlReferenceFormulationCsvArgs) {
     super(args);
+    this.estimatedBytesPerRecord = args.estimatedBytesPerRecord;
   }
 
   public async test(action: IActionRmlReferenceFormulation): Promise<TestResult<IActorTest>> {
@@ -31,7 +34,7 @@ export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulatio
   }
 
   public async run(action: IActionRmlReferenceFormulation): Promise<IActorRmlReferenceFormulationOutput> {
-    const { data, references } = action;
+    const { data, dataSize, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     // Closing the rows also closes the data, and an error of the data is emitted by the rows
     const columns = (header: string[]): string[] => {
@@ -48,6 +51,8 @@ export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulatio
     return {
       referencedValues: rows
         .map(row => ActorRmlReferenceFormulationCsv.getReferencedValues(row, references, dataFactory)),
+      // A rough estimate is enough to order the sources of a join by size
+      estimatedRecordCount: dataSize === undefined ? undefined : Math.ceil(dataSize / this.estimatedBytesPerRecord),
     };
   }
 
@@ -71,4 +76,12 @@ export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulatio
     }
     return referencedValues;
   }
+}
+
+export interface IActorRmlReferenceFormulationCsvArgs extends IActorRmlReferenceFormulationArgs {
+  /**
+   * The assumed average size of a CSV record in bytes, to estimate the number of records from the size of the data.
+   * @default {100}
+   */
+  estimatedBytesPerRecord: number;
 }

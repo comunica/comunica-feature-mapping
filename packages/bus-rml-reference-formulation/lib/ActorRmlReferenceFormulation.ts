@@ -46,6 +46,10 @@ export interface IActionRmlReferenceFormulation extends IAction {
    */
   data: NodeJS.ReadableStream;
   /**
+   * The size of the raw data in bytes, if it is known.
+   */
+  dataSize?: number;
+  /**
    * The expression selecting the records of the data, if the reference formulation needs one.
    * @example TODO
    */
@@ -62,6 +66,10 @@ export interface IActorRmlReferenceFormulationOutput extends IActorOutput {
    * The referenced values of each record, in the order of the data.
    */
   referencedValues: AsyncIterator<RmlReferencedValues>;
+  /**
+   * An estimate of the number of records, if the actor can make one without reading all data.
+   */
+  estimatedRecordCount?: number;
 }
 
 export type IActorRmlReferenceFormulationArgs<TS = undefined> = IActorArgs<

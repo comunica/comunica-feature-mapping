@@ -1,3 +1,7 @@
+/* eslint-disable import/no-nodejs-modules */
+// The size of a local file is only known to the file system, so this actor only runs in Node.js
+import { statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type { IActorQueryOperationTypedMediatedArgs } from '@comunica/bus-query-operation';
@@ -46,10 +50,11 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
 
-    const { data } = await this.mediatorDereference.mediate({ url: operation.sourceUrl, context });
-    const { referencedValues } = await this.mediatorRmlReferenceFormulation.mediate({
+    const { data, url, headers } = await this.mediatorDereference.mediate({ url: operation.sourceUrl, context });
+    const { referencedValues, estimatedRecordCount } = await this.mediatorRmlReferenceFormulation.mediate({
       referenceFormulation: operation.referenceFormulation,
       data,
+      dataSize: ActorQueryOperationRmlLogicalSource.getDataSize(url, headers),
       iterator: operation.iterator,
       references: [ ...new Set(operation.references.map(({ reference }) => reference)) ],
       context,
@@ -67,10 +72,27 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     });
     const metadata = async(): Promise<MetadataBindings> => ({
       state: new MetadataValidationState(),
-      cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
+      // Join actors order their inputs by cardinality
+      cardinality: { type: 'estimate', value: estimatedRecordCount ?? Number.POSITIVE_INFINITY },
       variables: operation.references.map(({ variable }) => ({ variable, canBeUndef: true })),
     });
     return { type: 'bindings', bindingsStream, metadata };
+  }
+
+  /**
+   * Determine the size of dereferenced data, from the content length of a response or the size of a local file.
+   * @param url The URL that the data was read from.
+   * @param headers The response headers, if any.
+   * @return The size in bytes, or undefined if it is not known.
+   */
+  public static getDataSize(url: string, headers?: Headers): number | undefined {
+    const contentLength = Number.parseInt(headers?.get('content-length') ?? '', 10);
+    if (!Number.isNaN(contentLength)) {
+      return contentLength;
+    }
+    if (url.startsWith('file:')) {
+      return statSync(fileURLToPath(url), { throwIfNoEntry: false })?.size;
+    }
   }
 
   /**

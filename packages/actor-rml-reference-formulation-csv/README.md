@@ -34,3 +34,7 @@ After installing, this package can be added to your engine's configuration as fo
   ]
 }
 ```
+
+### Config Parameters
+
+* `estimatedBytesPerRecord`: The assumed average size of a CSV record in bytes, to estimate the number of records from the size of the data. Defaults to `100`.

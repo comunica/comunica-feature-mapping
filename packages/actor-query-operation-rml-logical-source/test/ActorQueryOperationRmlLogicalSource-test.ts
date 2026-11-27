@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { ActorQueryOperation } from '@comunica/bus-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
@@ -22,7 +24,7 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
   let mediatorRmlReferenceFormulation: any;
 
   beforeEach(() => {
-    mediatorDereference = { mediate: jest.fn(async() => ({ data: 'data stream' })) };
+    mediatorDereference = { mediate: jest.fn(async() => ({ data: 'data stream', url: 'http://example.org/data.csv' })) };
     mediatorRmlReferenceFormulation = {
       mediate: jest.fn(async() => ({
         referencedValues: new ArrayIterator([
@@ -70,6 +72,7 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
     expect(mediatorRmlReferenceFormulation.mediate).toHaveBeenCalledWith(expect.objectContaining({
       referenceFormulation: 'ex:CSV',
       data: 'data stream',
+      dataSize: undefined,
       iterator: 'rows',
       references: [ 'id', 'tag' ],
     }));
@@ -101,5 +104,31 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
         [ DF.variable('sameId'), DF.literal('3') ],
       ]),
     ]);
+  });
+
+  it('should take the estimated number of records as cardinality', async() => {
+    mediatorRmlReferenceFormulation.mediate
+      .mockResolvedValue({ referencedValues: new ArrayIterator([], { autoStart: false }), estimatedRecordCount: 12 });
+    const operation = createRmlLogicalSource('data.csv', 'ex:CSV', []);
+    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+    await expect(output.metadata()).resolves.toMatchObject({ cardinality: { type: 'estimate', value: 12 }});
+  });
+
+  describe('getDataSize', () => {
+    it('should take the content length of a response', () => {
+      const headers = new Headers({ 'content-length': '123' });
+      expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', headers)).toBe(123);
+    });
+
+    it('should take the size of a local file', () => {
+      expect(ActorQueryOperationRmlLogicalSource.getDataSize(pathToFileURL(__filename).href))
+        .toBe(statSync(__filename).size);
+    });
+
+    it('should give no size for a missing file or another URL', () => {
+      expect(ActorQueryOperationRmlLogicalSource.getDataSize('file:///missing/data.csv')).toBeUndefined();
+      expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', new Headers()))
+        .toBeUndefined();
+    });
   });
 });
