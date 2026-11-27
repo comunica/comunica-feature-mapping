@@ -85,7 +85,7 @@ describe('ActorQueryParseRml', () => {
       }
       inputs.push(input);
       const getExpression = (patternTerm: RDF.Term): Algebra.Expression =>
-        (patternTerm.termType === 'Variable' ? expressions[patternTerm.value] : term(patternTerm));
+        (patternTerm.termType === 'Variable' ? expressions[patternTerm.value] ?? term(patternTerm) : term(patternTerm));
       return construct.template.map(({ subject, predicate, object, graph }) => ({
         subject: getExpression(subject),
         predicate: getExpression(predicate),
@@ -139,13 +139,12 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
         handleMediaType: 'text/turtle',
       }));
       const subject = DF.variable('term0');
-      const object = DF.variable('term1');
+      const object = DF.variable('reference1');
       let quadsOperation: Algebra.Operation = createRmlLogicalSource('people.csv', CSV, [
         reference('reference0', 'id'),
         reference('reference1', 'name'),
       ]);
       quadsOperation = AF.createExtend(quadsOperation, subject, personIri('http://base.org/'));
-      quadsOperation = AF.createExtend(quadsOperation, object, variable('reference1'));
       expect(operation).toEqual(AF.createDistinct(AF.createUnion([ AF.createConstruct(
         quadsOperation,
         [ AF.createPattern(subject, DF.namedNode('http://example.org/name'), object, DF.defaultGraph()) ],
@@ -222,6 +221,18 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
         ]),
         operator('strlang', [ str('reference2'), variable('reference6') ]),
       ]);
+    });
+
+    it('should bind a constant blank node to a variable', async() => {
+      const { operation } = await actor.run({
+        query: `${PREFIXES}
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object _:constant ] .`,
+        context,
+      });
+      const [ construct ] = <Algebra.Construct[]> (<Algebra.Union> (<Algebra.Distinct> operation).input).input;
+      const extend = <Algebra.Extend> construct.input;
+      expect(construct.template[0].object).toEqual(extend.variable);
+      expect((<Algebra.TermExpression> extend.expression).term.termType).toBe('BlankNode');
     });
 
     it('should translate classes and graphs', async() => {

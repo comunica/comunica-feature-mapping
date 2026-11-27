@@ -244,10 +244,15 @@ export class RmlMappingToAlgebraTranslator {
       return variable;
     };
     // Constant blank nodes are bound to a variable, as blank nodes in a pattern differ per instantiation
-    const createTerm = (termMap: RmlTermMap): RDF.Term =>
-      'constant' in termMap && termMap.constant.termType !== 'BlankNode' ?
-        termMap.constant :
-        createTermVariable(termMap);
+    const createTerm = (termMap: RmlTermMap): RDF.Term => {
+      if ('constant' in termMap) {
+        return termMap.constant.termType === 'BlankNode' ? createTermVariable(termMap) : termMap.constant;
+      }
+      // A referenced value that is used as is needs no expression, as the logical source already binds it
+      const isReferencedLiteral = 'reference' in termMap && termMap.termType === RmlVocabulary.Literal &&
+        !termMap.datatype && !termMap.language;
+      return isReferencedLiteral ? references.getVariable(termMap.reference) : createTermVariable(termMap);
+    };
 
     const subject = createTerm(subjectMap);
     let joiningObjectMap: IRmlReferencingObjectMap | undefined;

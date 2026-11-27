@@ -22,6 +22,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/utils-rml';
 import { TypesRml } from '@comunica/utils-rml';
+import type * as RDF from '@rdfjs/types';
 
 /**
  * A comunica RML Logical Source Query Operation Actor.
@@ -107,15 +108,20 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     references: RmlLogicalSourceReference[],
     bindingsFactory: BindingsFactory,
   ): Bindings[] {
-    let recordBindings: Bindings[] = [ bindingsFactory.bindings() ];
+    // The entries of each bindings object are collected first, as adding to a bindings object copies it
+    let entryLists: [RDF.Variable, RDF.Term][][] = [[]];
     for (const { variable, reference } of references) {
       const values = recordValues[reference] ?? [];
-      if (values.length > 0) {
-        recordBindings = recordBindings.flatMap(bindings => values
-          .map(value => bindings.set(variable, value)));
+      if (values.length === 1) {
+        for (const entries of entryLists) {
+          entries.push([ variable, values[0] ]);
+        }
+      } else if (values.length > 1) {
+        entryLists = entryLists.flatMap(entries => values
+          .map<[RDF.Variable, RDF.Term][]>(value => [ ...entries, [ variable, value ]]));
       }
     }
-    return recordBindings;
+    return entryLists.map(entries => bindingsFactory.bindings(entries));
   }
 }
 

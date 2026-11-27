@@ -46,6 +46,7 @@
     "@comunica/types": "^5.5.0",
     "@comunica/utils-bindings-factory": "^5.5.0",
     "@comunica/utils-metadata": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0"
+    "@comunica/utils-rml": "^5.5.0",
+    "@rdfjs/types": "*"
   }
 }
