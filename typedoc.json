@@ -1,0 +1,7 @@
+{
+  "name": "Comunica RML",
+  "out": "documentation",
+  "theme": "default",
+  "entryPointStrategy": "packages",
+  "entryPoints": ["engines/*", "packages/*"]
+}

@@ -1,0 +1,11 @@
+{
+  "source": "lib",
+  "ignorePackagePaths": [
+    "engines/materialize-rml",
+    "packages/utils-rml"
+  ],
+  "ignoreComponents": [
+    "TermFunctionBase"
+  ],
+  "modulePrefix": {}
+}
