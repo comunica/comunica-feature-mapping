@@ -14,8 +14,10 @@ import { RmlMappingGraph } from './RmlMappingGraph';
 import { parseRmlTemplate } from './RmlTemplate';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from './RmlVocabulary';
 
-// TODO: this translator is a major part of a contribution. I wonder whether we can spit it in multiple files and actually make it work similar to how Traqula works
-//  probably building on Traqula core. Ofcourse, all these files are then grouped in a single dir within the current one.
+// TODO: this translator is a major part of a contribution. I wonder whether we can spit it in multiple files and
+//  actually make it work similar to how Traqula works
+//  probably building on Traqula core. Ofcourse, all these files are then grouped in a single dir within the current
+//  one.
 
 const IRI_TERM_TYPES: string[] = [ RmlVocabulary.IRI, RmlVocabulary.URI, RmlVocabulary.UnsafeIRI ];
 

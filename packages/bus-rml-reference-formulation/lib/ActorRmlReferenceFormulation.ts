@@ -20,7 +20,8 @@ export abstract class ActorRmlReferenceFormulation<TS = undefined>
   /**
    * @param args -
    *   \ @defaultNested {<default_bus> a <cc:components/Bus.jsonld#Bus>} bus
-   *   \ @defaultNested {RML reference formulation failed: no configured actor supports the reference formulation ${action.referenceFormulation}} busFailMessage
+   *   \ @defaultNested {RML reference formulation failed: no configured actor supports the reference formulation
+   *  ${action.referenceFormulation}} busFailMessage
    */
   /* eslint-enable max-len */
   public constructor(args: IActorRmlReferenceFormulationArgs<TS>) {
@@ -29,7 +30,8 @@ export abstract class ActorRmlReferenceFormulation<TS = undefined>
 }
 
 /**
- * TODO: why not use streams like everywhere else in comunica? Or is this something else? If positional arguments are here, describe them
+ * TODO: why not use streams like everywhere else in comunica? Or is this something else? If positional arguments are
+ *  here, describe them
  * The values of each reference in a single record, as literals with the natural datatype of the data.
  * A reference without a value has no entry.
  */

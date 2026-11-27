@@ -1258,20 +1258,6 @@
     asynciterator "^3.10.0"
     rdf-string "^2.0.1"
 
-"@comunica/actor-query-operation-extend@^5.5.0":
-  version "5.5.1"
-  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-extend/-/actor-query-operation-extend-5.5.1.tgz#5c910982aedd6d10487fb1a55b962b5e42618346"
-  integrity sha512-9lbn3P/qGNgdZbpXVNuN3DdIHPiWzpAEGKNW+0WaIVciy0s5fai0bbWDFJBzp/MJZvAjuTdlYXa50+rSxtD3Tw==
-  dependencies:
-    "@comunica/bus-expression-evaluator-factory" "^5.5.1"
-    "@comunica/bus-query-operation" "^5.5.1"
-    "@comunica/core" "^5.5.1"
-    "@comunica/types" "^5.5.1"
-    "@comunica/utils-algebra" "^5.5.0"
-    "@comunica/utils-bindings-factory" "^5.5.1"
-    "@comunica/utils-expression-evaluator" "^5.5.1"
-    "@comunica/utils-query-operation" "^5.5.1"
-
 "@comunica/actor-query-operation-filter@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-filter/-/actor-query-operation-filter-5.5.1.tgz#776429b1b13e2d6198c59e0bfb9b34d9949a70c7"
@@ -1651,7 +1637,7 @@
     "@comunica/types" "^5.5.1"
     readable-stream "^4.8.0"
 
-"@comunica/bus-expression-evaluator-factory@^5.5.1":
+"@comunica/bus-expression-evaluator-factory@^5.5.0", "@comunica/bus-expression-evaluator-factory@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-expression-evaluator-factory/-/bus-expression-evaluator-factory-5.5.1.tgz#e01c047028a7359f04232960f48ca83cd38e75cd"
   integrity sha512-Iwk8GxvtQjGtu/nVLGqteqz/SLW6FYRtfrEbM8P2dyyA7xosc+SjvdDB+fH28B0OsbFqiE+wK6+ByI3PIQys6w==

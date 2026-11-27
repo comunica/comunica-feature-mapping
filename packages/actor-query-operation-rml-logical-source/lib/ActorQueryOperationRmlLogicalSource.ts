@@ -41,7 +41,8 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
 
   public async runOperation(operation: RmlLogicalSource, context: IActionContext):
   Promise<IQueryOperationResult> {
-    // TODO: this note applies to almost all actors `run`, but very concise single line docs on what is happening might proof usefull.
+    // TODO: this note applies to almost all actors `run`, but very concise single line docs on what is happening
+    //  might proof usefull.
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
 
