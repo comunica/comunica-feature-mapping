@@ -75,51 +75,6 @@ def med(xs):
     return round(st.median(xs), 3) if xs else None
 
 
-def equivalence(runs):
-    p = os.path.join(RES, 'equivalence_check.jsonl')
-    if not os.path.exists(p):
-        return None
-    out = []
-    for l in open(p):
-        if l.strip():
-            e = json.loads(l)
-            before = [r for r in runs if r['engine'] == e['engine'] and r['case'] == e['case'] and r['status'] == 'ok']
-            out.append({'engine': e['engine'], 'case': e['case'], 'at': e['at'], 'host_cpu': e.get('host_cpu'),
-                        'after_restart_harness_s': e.get('harness_step_s'), 'after_restart_engine_s': e.get('engine_wall_s'),
-                        'after_restart_rss_mb': e.get('peak_tree_rss_mb'),
-                        'before_harness_s': [r['harness_step_s'] for r in before],
-                        'before_engine_s': [r['engine_wall_s'] for r in before]})
-    return out
-
-
-def oneproc(by):
-    p = os.path.join(RES, 'morph_oneproc.jsonl')
-    if not os.path.exists(p):
-        return None
-    recs = defaultdict(list)
-    for l in open(p):
-        if l.strip():
-            r = json.loads(l)
-            recs[r['case']].append(r)
-    out = []
-    for k, rs in recs.items():
-        ok = [r for r in rs if r['status'] == 'ok']
-        default = [r for r in by.get(('MorphKGCLatest', k), []) if r['status'] == 'ok']
-        out.append({'case': k, 'runs': len(rs), 'runs_ok': len(ok),
-                    'status': 'ok' if len(ok) == len(rs) else rs[-1]['status'],
-                    'harness_median_s': med([r['harness_step_s'] for r in ok]),
-                    'harness_min_s': min((r['harness_step_s'] for r in ok), default=None),
-                    'harness_max_s': max((r['harness_step_s'] for r in ok), default=None),
-                    'peak_rss_mb': med([r['peak_tree_rss_mb'] for r in ok]),
-                    'cpu_s': med([r['cpu_s'] for r in ok]),
-                    'output_lines': sorted({r.get('output_lines') for r in ok}),
-                    'default_8proc_harness_median_s': med([r['harness_step_s'] for r in default]),
-                    'default_8proc_peak_rss_mb': med([r['peak_tree_rss_mb'] for r in default]),
-                    'default_8proc_cpu_s': med([r['cpu_s'] for r in default]),
-                    'host_cpu': sorted({r.get('host_cpu') for r in rs})})
-    return out
-
-
 def drift(runs):
     p = os.path.join(RES, 'drift_check.jsonl')
     if not os.path.exists(p):
@@ -169,8 +124,6 @@ def main():
     if os.path.exists(p1):
         runs += [json.loads(l) for l in open(p1) if l.strip()]
     exp = json.load(open(os.path.join(RES, 'expected.json')))
-    pub = json.load(open(os.path.join(RES, 'published.json')))['cases'] \
-        if os.path.exists(os.path.join(RES, 'published.json')) else {}
     insts = instances()
     by = defaultdict(list)
     for r in runs:
@@ -223,16 +176,14 @@ def main():
             'machine': '4 vCPU VM, 15 GiB RAM, no swap, Ubuntu 24.04, kernel 6.18. Runs up to the restart '
                        '(raw <=100K, duplicates, empty, mappings except Morph-KGC mappings_30_5): Intel Xeon '
                        'Processor @ 2.30GHz; after the restart (everything else): Intel Xeon Processor @ 2.10GHz '
-                       '(per-run field host_cpu). See equivalence_check.',
+                       '(per-run field host_cpu).',
             'docker': 'Docker Engine 29.9.3 (cgroup v1, overlayfs)',
             'harness': 'KROWN executor of kg-construct/kgc-challenge track_2_performance at df475f9 '
                        '(Executor.run + Collector, 0.1 s sampling), two added executor classes, cooldown 5 s instead of 15 s',
             'engines': ENGINES, 'timeout_s': 600,
             'repetitions': '3 for instances up to 100K rows, 1 above',
         },
-        'rows': rows, 'expected': exp, 'published': pub,
-        'equivalence_check': equivalence(main_runs),
-        'morph_oneproc': oneproc(by),
+        'rows': rows, 'expected': exp,
         'drift_check': drift(main_runs),
         'single_core_pairs': pairs(rows),
     }

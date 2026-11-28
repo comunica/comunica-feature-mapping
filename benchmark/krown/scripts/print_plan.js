@@ -1,6 +1,6 @@
 // Print the operator tree of the plan Comunica materialize-rml builds for a mapping (parse only, no evaluation).
 const fs = require('fs'), path = require('path');
-const ENGINE = '/home/user/comunica-feature-rml/engines/materialize-rml';
+const ENGINE = path.resolve(__dirname, '../../../engines/materialize-rml');
 const { RmlEngine } = require(ENGINE);
 (async () => {
   const [file, depthArg] = process.argv.slice(2);
