@@ -46,8 +46,9 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
       document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
     }
     document += decoder.decode();
+    // String chunks bypass the decoder, so a BOM is removed here too
     const records: unknown[] = ActorRmlReferenceFormulationJsonPath
-      .evaluate(action.iterator ?? '$', JSON.parse(document));
+      .evaluate(action.iterator ?? '$', JSON.parse(document.replace(/^\uFEFF/u, '')));
     // The references are analyzed once, and not for every record
     const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
       [ reference, ActorRmlReferenceFormulationJsonPath.createEvaluator(reference) ]);

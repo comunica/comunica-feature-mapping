@@ -376,9 +376,28 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:logicalTarget [] .`))
         .rejects.toThrow('Expected exactly one subject map on the RML triples map http://example.org/PersonMap');
     });
 
-    it('should reject a term map without constant, reference or template', async() => {
-      await expect(translate(`ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap ex:SubjectMap .`))
-        .rejects.toThrow('Expected a constant, reference or template on the RML map http://example.org/SubjectMap');
+    it('should reject a term map without exactly one constant, reference or template', async() => {
+      await expect(translate(`ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap ex:SubjectMap .`)).rejects
+        .toThrow('Expected exactly one constant, reference or template on the RML map http://example.org/SubjectMap');
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap ex:SubjectMap .
+ex:SubjectMap rml:reference "id" ; rml:template "http://example.org/{id}" .`)).rejects
+        .toThrow('Expected exactly one constant, reference or template on the RML map http://example.org/SubjectMap');
+    });
+
+    it('should reject a datatype or language on a term map that does not generate literals', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap ex:SubjectMap .
+ex:SubjectMap rml:template "http://example.org/{id}" ; rml:language "en" .`)).rejects.toThrow(
+        'Expected no datatype or language on the RML term map http://example.org/SubjectMap of term type <http://w3id.org/rml/IRI>',
+      );
+    });
+
+    it('should reject a predicate-object map without predicate or object', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap ex:PredicateObjectMap .
+ex:PredicateObjectMap rml:predicate ex:a .`)).rejects
+        .toThrow('Expected a predicate and an object on the RML predicate-object map http://example.org/PredicateObjectMap');
     });
 
     it('should reject a term type that its position does not allow', async() => {

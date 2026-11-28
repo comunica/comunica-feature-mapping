@@ -166,14 +166,21 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
           ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
         ]);
         const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, logicalSource, baseIRI);
-        return SUBRULE(
+        const predicateMaps = SUBRULE(
           readTermMaps,
           predicateObjectMap,
           RmlVocabulary.predicateMap,
           RmlVocabulary.predicate,
           'predicate',
           baseIRI,
-        ).flatMap(predicateMap => objectMaps.map<IRmlQuadMap>(objectMap => ({ predicateMap, objectMap, graphMaps })));
+        );
+        // Without either, the predicate-object map would generate nothing, without an error
+        if (predicateMaps.length === 0 || objectMaps.length === 0) {
+          throw new Error(`Expected a predicate and an object on the RML predicate-object map ${
+            predicateObjectMap.value}`);
+        }
+        return predicateMaps
+          .flatMap(predicateMap => objectMaps.map<IRmlQuadMap>(objectMap => ({ predicateMap, objectMap, graphMaps })));
       }),
     ];
     return { logicalSource, subjectMap: subjectMap.termMap, quadMaps };

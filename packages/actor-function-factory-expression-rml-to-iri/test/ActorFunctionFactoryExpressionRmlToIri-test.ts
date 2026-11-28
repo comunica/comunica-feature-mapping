@@ -125,5 +125,10 @@ describe('ActorFunctionFactoryExpressionRmlToIri', () => {
     it('should percent-encode everything but unreserved ASCII characters', () => {
       expect(encodeForUri('Zoë a/b!\'()*-_.~')).toBe('Zo%C3%AB%20a%2Fb%21%27%28%29%2A-_.~');
     });
+
+    it('should encode a lone surrogate as the replacement character, as encodeForIri does', () => {
+      expect(encodeForUri('a\uD800')).toBe('a%EF%BF%BD');
+      expect(encodeForIri('a\uD800')).toBe('a%EF%BF%BD');
+    });
   });
 });

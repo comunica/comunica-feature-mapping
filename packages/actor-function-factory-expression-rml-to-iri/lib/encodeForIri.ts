@@ -38,6 +38,8 @@ export function encodeForIri(value: string): string {
  * @return The encoded string.
  */
 export function encodeForUri(value: string): string {
-  // EncodeURIComponent leaves ! ' ( ) * as they are
-  return encodeURIComponent(value).replaceAll(/[!'()*]/gu, encodeCharacter);
+  // The function encodeURIComponent throws on a lone surrogate, which TextEncoder replaces,
+  // and it leaves ! ' ( ) * as they are
+  return encodeURIComponent(value.replaceAll(/[\uD800-\uDFFF]/gu, '�'))
+    .replaceAll(/[!'()*]/gu, encodeCharacter);
 }

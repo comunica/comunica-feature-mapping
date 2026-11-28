@@ -23,24 +23,22 @@ const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
  * Read the constant, reference or template of an expression map.
  * @param expressionMap The expression map.
  * @return The expression map.
- * @throws Error if the expression map has no constant, reference or template.
+ * @throws Error if the expression map does not have exactly one constant, reference or template.
  */
 export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressionMap, [RDF.Term]> = {
   name: 'readExpressionMap',
   fun: () => ({ mapping }, expressionMap) => {
     const constant = mapping.getOptionalObject(expressionMap, RmlVocabulary.constant);
+    const reference = mapping.getOptionalObject(expressionMap, RmlVocabulary.reference)?.value;
+    const template = mapping.getOptionalObject(expressionMap, RmlVocabulary.template)?.value;
+    // Only one of them can be used, so more would be dropped silently
+    if ([ constant, reference, template ].filter(value => value !== undefined).length !== 1) {
+      throw new Error(`Expected exactly one constant, reference or template on the RML map ${expressionMap.value}`);
+    }
     if (constant) {
       return { constant };
     }
-    const reference = mapping.getOptionalObject(expressionMap, RmlVocabulary.reference)?.value;
-    if (reference !== undefined) {
-      return { reference };
-    }
-    const template = mapping.getOptionalObject(expressionMap, RmlVocabulary.template)?.value;
-    if (template === undefined) {
-      throw new Error(`Expected a constant, reference or template on the RML map ${expressionMap.value}`);
-    }
-    return { template };
+    return reference === undefined ? { template: template! } : { reference };
   },
 };
 
@@ -79,7 +77,8 @@ RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, s
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The term map.
  * @throws Error if the term map has no constant, reference or template, a term type its position does not allow,
- * a datatype or language on a constant, or more than one datatype or language.
+ * a datatype or language on a constant or on a term map that does not generate literals,
+ * or more than one datatype or language.
  */
 export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string]> = {
   name: 'readTermMap',
@@ -129,6 +128,11 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, 
     const termType = declaredTermType ?? (isLiteralByDefault ? RmlVocabulary.Literal : RmlVocabulary.IRI);
     if (!ALLOWED_TERM_TYPES[position].includes(termType)) {
       throw new Error(`The RML term type <${termType}> is not supported for a ${position}`);
+    }
+    // Only literals have a datatype or language, so it would be dropped silently
+    if ((datatype ?? language) && termType !== RmlVocabulary.Literal) {
+      throw new Error(`Expected no datatype or language on the RML term map ${termMap.value} of term type <${
+        termType}>`);
     }
     return { ...expressionMap, termType, baseIRI, datatype, language };
   },

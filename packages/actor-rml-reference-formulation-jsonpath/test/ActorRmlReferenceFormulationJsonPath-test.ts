@@ -100,6 +100,17 @@ describe('ActorRmlReferenceFormulationJsonPath', () => {
       await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
     });
 
+    it('should skip a byte order mark in string chunks', async() => {
+      const { referencedValues } = await actor.run({
+        referenceFormulation,
+        data: Readable.from([ '\uFEFF[{ "name": "Zoë" }]' ]),
+        iterator: '$[*]',
+        references: [ 'name' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
+    });
+
     it('should write large integers without exponent', () => {
       expect(ActorRmlReferenceFormulationJsonPath.toLiteral(1e21, DF))
         .toEqual(DF.literal('1000000000000000000000', DF.namedNode(`${XSD}integer`)));
