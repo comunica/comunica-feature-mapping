@@ -38,6 +38,7 @@ describe('rmlToAlgebraBuilder', () => {
     const operation = rmlToAlgebraBuilder.build().translateMapping(context);
     expect(getSubjectExpression(operation)).toEqual(AF.createNamedExpression(DF.namedNode(FUNCTION_RML_TO_IRI), [
       AF.createTermExpression(DF.literal('http://base.org/')),
+      AF.createTermExpression(DF.literal('iri')),
       AF.createTermExpression(DF.literal('person/')),
       AF.createTermExpression(DF.variable('reference0')),
     ]));

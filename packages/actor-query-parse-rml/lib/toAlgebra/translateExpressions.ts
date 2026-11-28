@@ -10,17 +10,16 @@ import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
  * Create the expression generating the string value of an expression map.
  * @param expressionMap The expression map.
  * @param references The references of the logical source, to which the references of the map are added.
- * @param encodeTemplateValue Encodes a referenced value before it is inserted in a template, if given.
  * @return An expression that errors if a referenced value is missing.
  * @throws Error if the template of the expression map is invalid.
  */
 export const translateExpressionMap: RmlAlgebraIndir<
   'translateExpressionMap',
   Algebra.Expression,
-  [RmlExpressionMap, RmlLogicalSourceReferences, ((value: Algebra.Expression) => Algebra.Expression)?]
+  [RmlExpressionMap, RmlLogicalSourceReferences]
 > = {
   name: 'translateExpressionMap',
-  fun: () => ({ algebraFactory, dataFactory }, expressionMap, references, encodeTemplateValue = value => value) => {
+  fun: () => ({ algebraFactory, dataFactory }, expressionMap, references) => {
     if ('constant' in expressionMap) {
       return algebraFactory.createTermExpression(expressionMap.constant);
     }
@@ -31,7 +30,7 @@ export const translateExpressionMap: RmlAlgebraIndir<
     }
     const parts = parseRmlTemplate(expressionMap.template).map(part => 'text' in part ?
       algebraFactory.createTermExpression(dataFactory.literal(part.text)) :
-      encodeTemplateValue(createReferenceExpression(part.reference)));
+      createReferenceExpression(part.reference));
     return parts.length === 1 ? parts[0] : algebraFactory.createOperatorExpression('concat', parts);
   },
 };
@@ -52,28 +51,22 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
     }
     const createNamedExpression = (functionName: string, args: Algebra.Expression[]): Algebra.Expression =>
       algebraFactory.createNamedExpression(dataFactory.namedNode(functionName), args);
-    const baseIRI = algebraFactory.createTermExpression(dataFactory.literal(termMap.baseIRI));
-
-    // Referenced values must not change the structure of a generated IRI
-    const encodeForUri = (value: Algebra.Expression): Algebra.Expression =>
-      algebraFactory.createOperatorExpression('encode_for_uri', [ value ]);
-
     switch (termMap.termType) {
       case RmlVocabulary.IRI:
-        // The function percent-encodes the references of a template, which it gets as variables
-        return createNamedExpression(FUNCTION_RML_TO_IRI, 'template' in termMap ?
-            [
-              baseIRI,
-              ...parseRmlTemplate(termMap.template).map(part => algebraFactory.createTermExpression('text' in part ?
-                dataFactory.literal(part.text) :
-                references.getVariable(part.reference))),
-            ] :
-            [ baseIRI, SUBRULE(translateExpressionMap, termMap, references) ]);
-      case RmlVocabulary.URI:
-        return createNamedExpression(
-          FUNCTION_RML_TO_IRI,
-          [ baseIRI, SUBRULE(translateExpressionMap, termMap, references, encodeForUri) ],
-        );
+      case RmlVocabulary.URI: {
+        // The function encodes the referenced values of a template, which it gets as variables, so that they do not
+        // change the structure of the IRI; the value of a reference is an IRI itself, which it inserts as is
+        const encoding = 'reference' in termMap ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
+        const parts = 'reference' in termMap ?
+            [ references.getVariable(termMap.reference) ] :
+          parseRmlTemplate(termMap.template)
+            .map(part => 'text' in part ? dataFactory.literal(part.text) : references.getVariable(part.reference));
+        return createNamedExpression(FUNCTION_RML_TO_IRI, [
+          dataFactory.literal(termMap.baseIRI),
+          dataFactory.literal(encoding),
+          ...parts,
+        ].map(term => algebraFactory.createTermExpression(term)));
+      }
       case RmlVocabulary.UnsafeIRI:
         return algebraFactory.createOperatorExpression('iri', [ SUBRULE(translateExpressionMap, termMap, references) ]);
       case RmlVocabulary.BlankNode:
@@ -81,23 +74,20 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
           FUNCTION_INTERNAL_BLANK_NODE,
           [ SUBRULE(translateExpressionMap, termMap, references) ],
         );
-      default:
-        if (termMap.datatype) {
-          return algebraFactory.createOperatorExpression('strdt', [
+      default: {
+        // A term map has at most one of both
+        const datatypeOrLanguage = termMap.datatype ?? termMap.language;
+        if (datatypeOrLanguage) {
+          return algebraFactory.createOperatorExpression(termMap.datatype ? 'strdt' : 'strlang', [
             SUBRULE(translateExpressionMap, termMap, references),
-            SUBRULE(translateTermMap, termMap.datatype, references),
-          ]);
-        }
-        if (termMap.language) {
-          return algebraFactory.createOperatorExpression('strlang', [
-            SUBRULE(translateExpressionMap, termMap, references),
-            SUBRULE(translateTermMap, termMap.language, references),
+            SUBRULE(translateTermMap, datatypeOrLanguage, references),
           ]);
         }
         // A referenced value keeps the natural datatype of the data
         return 'reference' in termMap ?
           algebraFactory.createTermExpression(references.getVariable(termMap.reference)) :
           SUBRULE(translateExpressionMap, termMap, references);
+      }
     }
   },
 };

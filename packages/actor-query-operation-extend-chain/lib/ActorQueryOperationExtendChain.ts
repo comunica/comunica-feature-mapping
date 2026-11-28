@@ -15,7 +15,7 @@ import type {
 import { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory, bindingsToString } from '@comunica/utils-bindings-factory';
 import { isExpressionError } from '@comunica/utils-expression-evaluator';
-import { getSafeBindings } from '@comunica/utils-query-operation';
+import { getExpressionVariables, getSafeBindings } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 
 /**
@@ -149,18 +149,13 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
    * Check if the value of an expression may depend on a variable.
    * @param expression The expression to inspect.
    * @param variable The variable to look for.
-   * @return False if the variable does not occur in the expression, which is only known for terms and function calls.
+   * @return False if the variable does not occur in the expression, which is not known for aggregates and wildcards.
    */
   public static mayUseVariable(expression: Algebra.Expression, variable: RDF.Variable): boolean {
-    switch (expression.subType) {
-      case Algebra.ExpressionTypes.TERM:
-        return (<Algebra.TermExpression> expression).term.equals(variable);
-      case Algebra.ExpressionTypes.OPERATOR:
-      case Algebra.ExpressionTypes.NAMED:
-        return (<Algebra.OperatorExpression | Algebra.NamedExpression> expression).args
-          .some(argument => ActorQueryOperationExtendChain.mayUseVariable(argument, variable));
-      default:
-        return true;
+    try {
+      return getExpressionVariables(expression).some(expressionVariable => expressionVariable.equals(variable));
+    } catch {
+      return true;
     }
   }
 }

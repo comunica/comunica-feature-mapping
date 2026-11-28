@@ -1,5 +1,5 @@
-import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate } from '@comunica/core';
-import { Actor } from '@comunica/core';
+import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
+import { Actor, failTest, passTestVoid } from '@comunica/core';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 
@@ -8,7 +8,7 @@ import type { AsyncIterator } from 'asynciterator';
  *
  * Actor types:
  * * Input:  IActionRmlReferenceFormulation:      The data of a logical source, and the references to evaluate on it.
- * * Test:   <none>
+ * * Test:   <none>: an actor passes for the reference formulation it supports
  * * Output: IActorRmlReferenceFormulationOutput: The referenced values of each record in the data.
  *
  * @see IActionRmlReferenceFormulation
@@ -25,6 +25,18 @@ export abstract class ActorRmlReferenceFormulation<TS = undefined>
   /* eslint-enable max-len */
   public constructor(args: IActorRmlReferenceFormulationArgs<TS>) {
     super(args);
+  }
+
+  /**
+   * The IRI of the reference formulation this actor supports.
+   */
+  public abstract readonly referenceFormulation: string;
+
+  public async test(action: IActionRmlReferenceFormulation): Promise<TestResult<IActorTest, TS>> {
+    if (action.referenceFormulation !== this.referenceFormulation) {
+      return failTest(`${this.name} only supports the reference formulation ${this.referenceFormulation}`);
+    }
+    return <TestResult<IActorTest, TS>> passTestVoid();
   }
 }
 

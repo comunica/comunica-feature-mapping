@@ -115,25 +115,35 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
     await expect(output.metadata()).resolves.toMatchObject({ cardinality: { type: 'estimate', value: 12 }});
   });
 
+  it('should never estimate zero records', async() => {
+    mediatorRmlReferenceFormulation.mediate
+      .mockResolvedValue({ referencedValues: new ArrayIterator([], { autoStart: false }), estimatedRecordCount: 0 });
+    const operation = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []);
+    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+    await expect(output.metadata()).resolves.toMatchObject({ cardinality: { type: 'estimate', value: 1 }});
+  });
+
   describe('getDataSize', () => {
-    it('should take the content length of a response', () => {
+    it('should take the content length of a response', async() => {
       const headers = new Headers({ 'content-length': '123' });
-      expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', headers)).toBe(123);
+      await expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', headers))
+        .resolves.toBe(123);
     });
 
-    it('should take the size of a local file', () => {
-      expect(ActorQueryOperationRmlLogicalSource.getDataSize(pathToFileURL(__filename).href))
-        .toBe(statSync(__filename).size);
+    it('should take the size of a local file', async() => {
+      await expect(ActorQueryOperationRmlLogicalSource.getDataSize(pathToFileURL(__filename).href))
+        .resolves.toBe(statSync(__filename).size);
     });
 
-    it('should give no size for something that is not a regular file', () => {
-      expect(ActorQueryOperationRmlLogicalSource.getDataSize(pathToFileURL(__dirname).href)).toBeUndefined();
+    it('should give no size for something that is not a regular file', async() => {
+      await expect(ActorQueryOperationRmlLogicalSource.getDataSize(pathToFileURL(__dirname).href))
+        .resolves.toBeUndefined();
     });
 
-    it('should give no size for a missing file or another URL', () => {
-      expect(ActorQueryOperationRmlLogicalSource.getDataSize('file:///missing/data.csv')).toBeUndefined();
-      expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', new Headers()))
-        .toBeUndefined();
+    it('should give no size for a missing file or another URL', async() => {
+      await expect(ActorQueryOperationRmlLogicalSource.getDataSize('file:///missing/data.csv')).resolves.toBeUndefined();
+      await expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', new Headers()))
+        .resolves.toBeUndefined();
     });
   });
 });

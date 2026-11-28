@@ -184,9 +184,11 @@ describe('ActorQueryOperationExtendChain', () => {
   });
 
   describe('mayUseVariable', () => {
-    it('should assume that expressions other than terms and function calls use the variable', () => {
-      expect(ActorQueryOperationExtendChain
-        .mayUseVariable(AF.createExistenceExpression(false, INPUT), DF.variable('b'))).toBe(true);
+    it('should assume that aggregates and wildcards use the variable', () => {
+      expect(ActorQueryOperationExtendChain.mayUseVariable(AF.createWildcardExpression(), DF.variable('b'))).toBe(true);
+    });
+
+    it('should find the variables of function calls', () => {
       expect(ActorQueryOperationExtendChain.mayUseVariable(
         AF.createNamedExpression(DF.namedNode('ex:function'), [ variable('a') ]),
         DF.variable('b'),

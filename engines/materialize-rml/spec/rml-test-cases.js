@@ -87,10 +87,11 @@ function getTestCasesDirectory(testCases) {
   const testCasesDirectory = getTestCasesDirectory(testCases);
   const testCaseNames = fs.readdirSync(testCasesDirectory)
     .filter(name => fs.existsSync(path.join(testCasesDirectory, name, 'mapping.ttl')));
-  const skippedTestCaseNames = testCaseNames.filter(name => skipPattern && new RegExp(skipPattern, 'u').test(name));
+  const skipRegex = skipPattern ? new RegExp(skipPattern, 'u') : undefined;
+  const skippedTestCaseNames = testCaseNames.filter(name => skipRegex?.test(name));
 
   const failures = [];
-  for (const testCaseName of testCaseNames.filter(name => !skippedTestCaseNames.includes(name))) {
+  for (const testCaseName of testCaseNames.filter(name => !skipRegex?.test(name))) {
     const failure = await runTestCase(path.resolve(testCasesDirectory, testCaseName));
     process.stdout.write(`${failure ? '✖' : '✔'} ${testCaseName}${failure ? `: ${failure}` : ''}\n`);
     if (failure) {

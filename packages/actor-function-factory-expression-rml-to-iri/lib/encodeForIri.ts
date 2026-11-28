@@ -31,3 +31,13 @@ function encodeCharacter(character: string): string {
 export function encodeForIri(value: string): string {
   return value.replaceAll(IRI_RESERVED_CHARACTER, encodeCharacter);
 }
+
+/**
+ * Percent-encode everything except the unreserved characters A-Z a-z 0-9 - _ . ~, as ENCODE_FOR_URI does.
+ * @param value The string to encode.
+ * @return The encoded string.
+ */
+export function encodeForUri(value: string): string {
+  // EncodeURIComponent leaves ! ' ( ) * as they are
+  return encodeURIComponent(value).replaceAll(/[!'()*]/gu, encodeCharacter);
+}

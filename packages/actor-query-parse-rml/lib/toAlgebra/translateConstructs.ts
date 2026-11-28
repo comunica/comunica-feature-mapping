@@ -108,7 +108,6 @@ export const translateConstruct: RmlAlgebraIndir<
 
     const subject = SUBRULE(translatePatternTerm, bindings, subjectMap);
     let joiningObjectMap: IRmlReferencingObjectMap | undefined;
-    const defaultGraph = dataFactory.defaultGraph();
     const patterns = quadMaps.flatMap(({ predicateMap, objectMap, graphMaps }) => {
       const predicate = SUBRULE(translatePatternTerm, bindings, predicateMap);
       let object: RDF.Term;
@@ -118,14 +117,8 @@ export const translateConstruct: RmlAlgebraIndir<
       } else {
         object = SUBRULE(translatePatternTerm, bindings, objectMap);
       }
-      // Without graph maps, the quads are generated in the default graph
-      const graphs = graphMaps.length === 0 ?
-          [ defaultGraph ] :
-        graphMaps.map(graphMap =>
-          ('constant' in graphMap && graphMap.constant.value === RmlVocabulary.defaultGraph ?
-            defaultGraph :
-            SUBRULE(translatePatternTerm, bindings, graphMap)));
-      return graphs.map(graph => algebraFactory.createPattern(subject, predicate, object, graph));
+      return graphMaps.map(graphMap =>
+        algebraFactory.createPattern(subject, predicate, object, SUBRULE(translatePatternTerm, bindings, graphMap)));
     });
 
     let operation = joiningObjectMap ?

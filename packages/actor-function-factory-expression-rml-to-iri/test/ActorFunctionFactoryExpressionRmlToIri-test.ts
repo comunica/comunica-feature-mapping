@@ -4,7 +4,12 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
 import { DataFactory } from 'rdf-data-factory';
-import { ActorFunctionFactoryExpressionRmlToIri, encodeForIri, ExpressionFunctionRmlToIri } from '../lib';
+import {
+  ActorFunctionFactoryExpressionRmlToIri,
+  encodeForIri,
+  encodeForUri,
+  ExpressionFunctionRmlToIri,
+} from '../lib';
 
 const DF = new DataFactory();
 const BF = new BindingsFactory(DF);
@@ -14,7 +19,12 @@ describe('ActorFunctionFactoryExpressionRmlToIri', () => {
   const exprEval = getMockInternalEvaluator();
   const mapping = BF.bindings([[ DF.variable('id'), DF.literal('a b/é') ]]);
 
-  async function apply(args: Expression[], evaluator: IInternalEvaluator = exprEval): Promise<Expression> {
+  async function apply(
+    [ baseIRI, ...parts ]: Expression[],
+    evaluator: IInternalEvaluator = exprEval,
+    encoding = 'iri',
+  ): Promise<Expression> {
+    const args = [ baseIRI, new StringLiteral(encoding), ...parts ];
     return templateIri.apply({ args, mapping, exprEval: evaluator });
   }
 
@@ -35,6 +45,23 @@ describe('ActorFunctionFactoryExpressionRmlToIri', () => {
       new Variable('?id'),
       new StringLiteral('/home'),
     ])).resolves.toEqual(new NamedNode('http://example.org/person/a%20b%2Fé/home'));
+  });
+
+  it('should encode the values of references as ENCODE_FOR_URI with the uri encoding', async() => {
+    await expect(apply([
+      new StringLiteral(''),
+      new StringLiteral('http://example.org/person/'),
+      new Variable('?id'),
+    ], exprEval, 'uri')).resolves.toEqual(new NamedNode('http://example.org/person/a%20b%2F%C3%A9'));
+  });
+
+  it('should insert the values of references as is with the none encoding', async() => {
+    const noneMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
+    await expect(templateIri.apply({
+      args: [ new StringLiteral(''), new StringLiteral('none'), new Variable('?id') ],
+      mapping: noneMapping,
+      exprEval,
+    })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
   });
 
   it('should resolve a relative IRI against the base IRI', async() => {
@@ -91,6 +118,12 @@ describe('ActorFunctionFactoryExpressionRmlToIri', () => {
     it('should percent-encode reserved characters, and keep unreserved and non-ASCII characters', () => {
       expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
       expect(encodeForIri('a b c')).toBe('a%20b%20c');
+    });
+  });
+
+  describe('encodeForUri', () => {
+    it('should percent-encode everything but unreserved ASCII characters', () => {
+      expect(encodeForUri('Zoë a/b!\'()*-_.~')).toBe('Zo%C3%AB%20a%2Fb%21%27%28%29%2A-_.~');
     });
   });
 });

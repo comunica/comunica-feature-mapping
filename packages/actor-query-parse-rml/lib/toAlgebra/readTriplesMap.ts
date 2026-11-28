@@ -10,6 +10,7 @@ import type {
   IRmlTriplesMap,
   RmlExpressionMap,
   RmlObjectMap,
+  RmlTermMap,
 } from './model';
 import { readConstantTermMap, readExpressionMap, readTermMap, readTermMaps } from './readTermMaps';
 
@@ -150,17 +151,20 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
     const logicalSource = SUBRULE(readLogicalSource, triplesMap);
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
     const subjectMap = SUBRULE(readSubjectMap, triplesMap);
+    // Without graph maps, the quads are generated in the default graph
+    const orDefaultGraph = (graphMaps: RmlTermMap[]): RmlTermMap[] =>
+      (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.defaultGraph() }]);
     const quadMaps: IRmlQuadMap[] = [
       ...subjectMap.classes.map<IRmlQuadMap>(subjectClass => ({
         predicateMap: { constant: dataFactory.namedNode(RDF_TYPE) },
         objectMap: { constant: subjectClass },
-        graphMaps: subjectMap.graphMaps,
+        graphMaps: orDefaultGraph(subjectMap.graphMaps),
       })),
       ...mapping.getObjects(triplesMap, RmlVocabulary.predicateObjectMap).flatMap((predicateObjectMap) => {
-        const graphMaps = [
+        const graphMaps = orDefaultGraph([
           ...subjectMap.graphMaps,
           ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
-        ];
+        ]);
         const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, logicalSource, baseIRI);
         return SUBRULE(
           readTermMaps,

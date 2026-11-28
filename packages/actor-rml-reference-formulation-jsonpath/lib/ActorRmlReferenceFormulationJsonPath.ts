@@ -9,15 +9,15 @@ import {
   RML_REFERENCE_FORMULATION_JSONPATH,
 } from '@comunica/bus-rml-reference-formulation';
 import { KeysInitQuery } from '@comunica/context-entries';
-import type { IActorTest, TestResult } from '@comunica/core';
-import { failTest, passTestVoid } from '@comunica/core';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
 import { JSONPath } from 'jsonpath-plus';
 
-const XSD = 'http://www.w3.org/2001/XMLSchema#';
+const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
+const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
+const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
 const MEMBER_NAME_PATH = /^(?:\$\.)?([A-Z_a-z]\w*)$/u;
 
 /**
@@ -30,15 +30,10 @@ export type JsonPathEvaluator = (json: unknown) => unknown[];
  * The iterator selects the records in a JSON document, and a reference selects values within a record.
  */
 export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormulation {
+  public readonly referenceFormulation = RML_REFERENCE_FORMULATION_JSONPATH;
+
   public constructor(args: IActorRmlReferenceFormulationArgs) {
     super(args);
-  }
-
-  public async test(action: IActionRmlReferenceFormulation): Promise<TestResult<IActorTest>> {
-    if (action.referenceFormulation !== RML_REFERENCE_FORMULATION_JSONPATH) {
-      return failTest(`${this.name} only supports the reference formulation ${RML_REFERENCE_FORMULATION_JSONPATH}`);
-    }
-    return passTestVoid();
   }
 
   public async run(action: IActionRmlReferenceFormulation): Promise<IActorRmlReferenceFormulationOutput> {
@@ -87,9 +82,13 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
   ): RmlReferencedValues {
     const referencedValues: RmlReferencedValues = {};
     for (const [ reference, evaluator ] of referenceEvaluators) {
-      const literals = evaluator(record)
-        .map(value => ActorRmlReferenceFormulationJsonPath.toLiteral(value, dataFactory))
-        .filter(literal => literal !== undefined);
+      const literals: RDF.Literal[] = [];
+      for (const value of evaluator(record)) {
+        const literal = ActorRmlReferenceFormulationJsonPath.toLiteral(value, dataFactory);
+        if (literal) {
+          literals.push(literal);
+        }
+      }
       if (literals.length > 0) {
         referencedValues[reference] = literals;
       }
@@ -138,12 +137,15 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
       case 'string':
         return dataFactory.literal(value);
       case 'boolean':
-        return dataFactory.literal(String(value), dataFactory.namedNode(`${XSD}boolean`));
+        return dataFactory.literal(String(value), dataFactory.namedNode(XSD_BOOLEAN));
       case 'number':
-        // Large integers are printed in full, as an exponent is not allowed in an xsd:integer
-        return Number.isInteger(value) ?
-          dataFactory.literal(BigInt(value).toString(), dataFactory.namedNode(`${XSD}integer`)) :
-          dataFactory.literal(value.toExponential().replace('e+', 'E').replace('e', 'E'), dataFactory.namedNode(`${XSD}double`));
+        if (Number.isInteger(value)) {
+          // Large integers are printed in full, as an exponent is not allowed in an xsd:integer
+          const integer = Number.isSafeInteger(value) ? String(value) : BigInt(value).toString();
+          return dataFactory.literal(integer, dataFactory.namedNode(XSD_INTEGER));
+        }
+        return dataFactory
+          .literal(value.toExponential().replace('e+', 'E').replace('e', 'E'), dataFactory.namedNode(XSD_DOUBLE));
       default:
         if (value !== null) {
           throw new Error(`An RML reference selected a JSON object or array instead of a value: ${JSON.stringify(value)}`);

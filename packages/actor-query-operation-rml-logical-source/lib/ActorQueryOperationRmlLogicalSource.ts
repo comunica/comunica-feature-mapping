@@ -1,6 +1,6 @@
 /* eslint-disable import/no-nodejs-modules */
 // The size of a local file is only known to the file system, so this actor only runs in Node.js
-import { statSync } from 'node:fs';
+import { promises as fileSystem } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
@@ -55,7 +55,7 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     const { referencedValues, estimatedRecordCount } = await this.mediatorRmlReferenceFormulation.mediate({
       referenceFormulation: operation.referenceFormulation,
       data,
-      dataSize: ActorQueryOperationRmlLogicalSource.getDataSize(url, headers),
+      dataSize: await ActorQueryOperationRmlLogicalSource.getDataSize(url, headers),
       iterator: operation.iterator,
       references: [ ...new Set(operation.references.map(({ reference }) => reference)) ],
       context,
@@ -74,8 +74,12 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     });
     const metadata = async(): Promise<MetadataBindings> => ({
       state: new MetadataValidationState(),
-      // Join actors order their inputs by cardinality
-      cardinality: { type: 'estimate', value: estimatedRecordCount ?? Number.POSITIVE_INFINITY },
+      // Join actors order their inputs by cardinality.
+      // It is never zero, as join actors take an input without results as proof of an empty join.
+      cardinality: {
+        type: 'estimate',
+        value: estimatedRecordCount === undefined ? Number.POSITIVE_INFINITY : Math.max(1, estimatedRecordCount),
+      },
       variables: operation.references.map(({ variable }) => ({ variable, canBeUndef: true })),
     });
     return { type: 'bindings', bindingsStream, metadata };
@@ -87,14 +91,14 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
    * @param headers The response headers, if any.
    * @return The size in bytes, or undefined if it is not known.
    */
-  public static getDataSize(url: string, headers?: Headers): number | undefined {
+  public static async getDataSize(url: string, headers?: Headers): Promise<number | undefined> {
     const contentLength = Number.parseInt(headers?.get('content-length') ?? '', 10);
     if (!Number.isNaN(contentLength)) {
       return contentLength;
     }
     if (url.startsWith('file:')) {
       // Pipes and devices report a size of zero, although they give data
-      const stats = statSync(fileURLToPath(url), { throwIfNoEntry: false });
+      const stats = await fileSystem.stat(fileURLToPath(url)).catch(() => {});
       return stats?.isFile() ? stats.size : undefined;
     }
   }

@@ -63,6 +63,9 @@ export type RmlObjectMap = RmlTermMap | IRmlReferencingObjectMap;
 export interface IRmlQuadMap {
   predicateMap: RmlTermMap;
   objectMap: RmlObjectMap;
+  /**
+   * At least one graph map, which is a constant default graph if the mapping gives none.
+   */
   graphMaps: RmlTermMap[];
 }
 

@@ -6,8 +6,6 @@ import type {
 } from '@comunica/bus-rml-reference-formulation';
 import { ActorRmlReferenceFormulation, RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-rml-reference-formulation';
 import { KeysInitQuery } from '@comunica/context-entries';
-import type { IActorTest, TestResult } from '@comunica/core';
-import { failTest, passTestVoid } from '@comunica/core';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { AsyncIterator } from 'asynciterator';
 import { wrap } from 'asynciterator';
@@ -19,18 +17,12 @@ import { pipeline } from 'readable-stream';
  * Each row is a record, and a reference is a column name.
  */
 export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulation {
+  public readonly referenceFormulation = RML_REFERENCE_FORMULATION_CSV;
   public readonly estimatedBytesPerRecord: number;
 
   public constructor(args: IActorRmlReferenceFormulationCsvArgs) {
     super(args);
     this.estimatedBytesPerRecord = args.estimatedBytesPerRecord;
-  }
-
-  public async test(action: IActionRmlReferenceFormulation): Promise<TestResult<IActorTest>> {
-    if (action.referenceFormulation !== RML_REFERENCE_FORMULATION_CSV) {
-      return failTest(`${this.name} only supports the reference formulation ${RML_REFERENCE_FORMULATION_CSV}`);
-    }
-    return passTestVoid();
   }
 
   public async run(action: IActionRmlReferenceFormulation): Promise<IActorRmlReferenceFormulationOutput> {
@@ -54,11 +46,8 @@ export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulatio
     return {
       referencedValues: rows
         .map(row => ActorRmlReferenceFormulationCsv.getReferencedValues(row, references, dataFactory)),
-      // A rough estimate is enough to order the sources of a join by size.
-      // It is never zero, as join actors take a source without records as proof of an empty join.
-      estimatedRecordCount: dataSize === undefined ?
-        undefined :
-        Math.max(1, Math.ceil(dataSize / this.estimatedBytesPerRecord)),
+      // A rough estimate is enough to order the sources of a join by size
+      estimatedRecordCount: dataSize === undefined ? undefined : Math.ceil(dataSize / this.estimatedBytesPerRecord),
     };
   }
 

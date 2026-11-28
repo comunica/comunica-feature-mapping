@@ -37,13 +37,13 @@ export class RmlMappingGraph {
    * @return The subjects, in the order of the mapping.
    */
   public getSubjects(property: string): RDF.Term[] {
-    const subjects: RDF.Term[] = [];
+    const subjects = new Map<string, RDF.Term>();
     for (const quad of this.quads) {
-      if (quad.predicate.value === property && !subjects.some(subject => subject.equals(quad.subject))) {
-        subjects.push(quad.subject);
+      if (quad.predicate.value === property) {
+        subjects.set(`${quad.subject.termType} ${quad.subject.value}`, quad.subject);
       }
     }
-    return subjects;
+    return [ ...subjects.values() ];
   }
 
   /**

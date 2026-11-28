@@ -55,7 +55,7 @@ export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressi
 export const readConstantTermMap:
 RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string?]> = {
   name: 'readConstantTermMap',
-  fun: () => (_, constant, position, declaredTermType) => {
+  fun: () => ({ dataFactory }, constant, position, declaredTermType) => {
     const termTypes = constant.termType === 'NamedNode' ? IRI_TERM_TYPES : [ `${RML_NAMESPACE}${constant.termType}` ];
     if (!termTypes.some(termType => ALLOWED_TERM_TYPES[position].includes(termType)) ||
       (declaredTermType !== undefined && !termTypes.includes(declaredTermType))) {
@@ -64,6 +64,9 @@ RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, s
     }
     if (position === 'language' && !WELL_FORMED_LANGUAGE_TAG.test(constant.value)) {
       throw new Error(`The RML language tag '${constant.value}' is not well-formed`);
+    }
+    if (position === 'graph' && constant.value === RmlVocabulary.defaultGraph) {
+      return { constant: dataFactory.defaultGraph() };
     }
     return { constant };
   },

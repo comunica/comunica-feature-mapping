@@ -29,6 +29,7 @@ const PREFIXES = `
 `;
 const LOGICAL_SOURCE = `rml:logicalSource [ rml:source "people.csv" ]`;
 const SUBJECT_MAP = `rml:subjectMap [ rml:template "http://example.org/person/{id}" ]`;
+const PREDICATE_OBJECT_MAP = `rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ]`;
 
 const term = AF.createTermExpression.bind(AF);
 const variable = (name: string): Algebra.Expression => term(DF.variable(name));
@@ -40,16 +41,14 @@ function named(name: string, args: Algebra.Expression[]): Algebra.Expression {
 }
 const str = (name: string): Algebra.Expression => operator('str', [ variable(name) ]);
 /**
- * The call of the to-iri function for a template, with parts that are fixed text or the variable of a reference.
+ * The call of the to-iri function, with parts that are fixed text or the variable of a reference.
  */
-function templateIri(parts: (string | { reference: string })[], baseIRI = ''): Algebra.Expression {
+function templateIri(parts: (string | { reference: string })[], baseIRI = '', encoding = 'iri'): Algebra.Expression {
   return named(FUNCTION_RML_TO_IRI, [
     literal(baseIRI),
+    literal(encoding),
     ...parts.map(part => (typeof part === 'string' ? literal(part) : variable(part.reference))),
   ]);
-}
-function toIri(value: Algebra.Expression, baseIRI = ''): Algebra.Expression {
-  return named(FUNCTION_RML_TO_IRI, [ literal(baseIRI), value ]);
 }
 function bound(...names: string[]): Algebra.Expression {
   return names
@@ -161,7 +160,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
 
     it('should read the logical source', async() => {
       const { inputs: [ input ] } = await translate(`
-ex:PersonMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
+ex:PersonMap ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} ;
   rml:logicalSource [ rml:source [ rml:path "people.xml" ] ; rml:referenceFormulation rml:XPath ; rml:iterator "//p" ] .`);
       expect(input).toEqual(RAF.createRmlLogicalSource(
         'people.xml',
@@ -174,10 +173,10 @@ ex:PersonMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:
     it('should resolve source paths against the mapping directory', async() => {
       context = context.set(KeysQueryParseRml.mappingDirectory, 'file:///mappings/');
       const { inputs } = await translate(`
-ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
-ex:CityMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} .
+ex:CityMap ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} ;
   rml:logicalSource [ rml:source [ rml:path "cities.csv" ; rml:root rml:MappingDirectory ] ] .
-ex:CountryMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] ;
+ex:CountryMap ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} ;
   rml:logicalSource [ rml:source [ rml:path "countries.csv" ; rml:root rml:CurrentWorkingDirectory ] ] .`);
       expect(inputs.map(input => (<RmlLogicalSource> input).sourceUrl))
         .toEqual([ 'file:///mappings/people.csv', 'file:///mappings/cities.csv', 'countries.csv' ]);
@@ -186,7 +185,7 @@ ex:CountryMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml
     it('should resolve source paths against a mapping directory without trailing slash', async() => {
       context = context.set(KeysQueryParseRml.mappingDirectory, 'file:///mappings');
       const { inputs: [ input ] } = await translate(`
-ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .`);
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} .`);
       expect((<RmlLogicalSource> input).sourceUrl).toBe('file:///mappings/people.csv');
     });
 
@@ -219,7 +218,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
       expect(inputs).toHaveLength(1);
       for (const quad of quads) {
         expect(quad.subject).toEqual(iri('http://example.org/subject'));
-        expect(quad.predicate).toEqual(toIri(str('reference0')));
+        expect(quad.predicate).toEqual(templateIri([{ reference: 'reference0' }], '', 'none'));
         expect(quad.graph).toEqual(DEFAULT_GRAPH_EXPRESSION);
       }
       expect(quads.map(quad => quad.object)).toEqual([
@@ -231,10 +230,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
         operator('concat', [ str('reference3'), literal(' '), str('reference2') ]),
         named(FUNCTION_INTERNAL_BLANK_NODE, [ operator('concat', [ literal('address '), str('reference3') ]) ]),
         templateIri([ 'http://example.org/static' ]),
-        toIri(operator('concat', [
-          literal('http://example.org/'),
-          operator('encode_for_uri', [ str('reference3') ]),
-        ])),
+        templateIri([ 'http://example.org/', { reference: 'reference3' }], '', 'uri'),
         operator('iri', [ str('reference4') ]),
         operator('strdt', [
           str('reference1'),
@@ -245,15 +241,10 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
     });
 
     it('should bind a constant blank node to a variable', async() => {
-      const { operation } = await actor.run({
-        query: `${PREFIXES}
-ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object _:constant ] .`,
-        context,
-      });
-      const [ construct ] = <Algebra.Construct[]> (<Algebra.Union> (<Algebra.Distinct> operation).input).input;
-      const extend = <Algebra.Extend> construct.input;
-      expect(construct.template[0].object).toEqual(extend.variable);
-      expect((<Algebra.TermExpression> extend.expression).term.termType).toBe('BlankNode');
+      const { quads: [ quad ] } = await translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object _:constant ] .`);
+      // The translate helper resolves the variable of the pattern to the expression of its extend
+      expect((<Algebra.TermExpression> quad.object).term.termType).toBe('BlankNode');
     });
 
     it('should translate classes and graphs', async() => {
@@ -284,7 +275,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ;
     it('should resolve generated IRIs against the base IRI of the triples map', async() => {
       const { quads: [ quad ] } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:baseIRI <http://triples-map.org/> ;
-  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .`, 'http://base.org/');
+  ${PREDICATE_OBJECT_MAP} .`, 'http://base.org/');
       expect(quad.subject).toEqual(personIri('http://triples-map.org/'));
     });
 

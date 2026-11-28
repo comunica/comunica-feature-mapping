@@ -5,14 +5,15 @@
 A [Function Factory](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory) actor
 that constructs the function `<internal://rml/to-iri>`, with which [RML](https://w3id.org/rml/portal) mappings generate IRIs.
 
-Its first argument is the base IRI, and the next ones are the parts of the value in order.
-A part that is a variable is a reference in a template, of which the value is percent-encoded.
-Any other part is inserted as is, such as the fixed text of a template or the value of a reference.
+Its first argument is the base IRI, its second the encoding of referenced values, and the next ones are the parts of the value in order.
+A part that is a variable is a referenced value, and any other part, such as the fixed text of a template, is inserted as is.
+The encoding is `iri` for `rml:IRI` templates (percent-encodes but keeps non-ASCII characters),
+`uri` for `rml:URI` templates (as `ENCODE_FOR_URI`), or `none` for a reference, of which the value is an IRI itself.
 The result is resolved against the base IRI, and the query fails if it is not a valid IRI.
 
 It is the toIRI function of the [RML algebra](https://arxiv.org/abs/2503.10385),
 fused with the concatenation and encoding of the parts of a template, so that a template needs a single function call.
-The package also exports `encodeForIri`, which keeps non-ASCII characters, unlike `ENCODE_FOR_URI`.
+The package also exports both encoders, `encodeForIri` and `encodeForUri`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
