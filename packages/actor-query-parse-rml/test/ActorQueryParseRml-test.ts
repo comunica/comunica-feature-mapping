@@ -6,7 +6,6 @@ import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/utils-rml';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
   KeysQueryParseRml,
   RmlAlgebraFactory,
@@ -41,16 +40,16 @@ function named(name: string, args: Algebra.Expression[]): Algebra.Expression {
 }
 const str = (name: string): Algebra.Expression => operator('str', [ variable(name) ]);
 /**
- * The call of the template IRI function, for parts that are fixed text or the variable of a reference.
+ * The call of the to-iri function for a template, with parts that are fixed text or the variable of a reference.
  */
 function templateIri(parts: (string | { reference: string })[], baseIRI = ''): Algebra.Expression {
-  return named(FUNCTION_RML_TEMPLATE_IRI, [
+  return named(FUNCTION_RML_TO_IRI, [
     literal(baseIRI),
     ...parts.map(part => (typeof part === 'string' ? literal(part) : variable(part.reference))),
   ]);
 }
 function toIri(value: Algebra.Expression, baseIRI = ''): Algebra.Expression {
-  return named(FUNCTION_RML_TO_IRI, [ value, literal(baseIRI) ]);
+  return named(FUNCTION_RML_TO_IRI, [ literal(baseIRI), value ]);
 }
 function bound(...names: string[]): Algebra.Expression {
   return names

@@ -112,7 +112,10 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     // The entries of each bindings object are collected first, as adding to a bindings object copies it
     let entryLists: [RDF.Variable, RDF.Term][][] = [[]];
     for (const { variable, reference } of references) {
-      const values = recordValues[reference] ?? [];
+      const values = recordValues[reference];
+      if (!values) {
+        continue;
+      }
       if (values.length === 1) {
         for (const entries of entryLists) {
           entries.push([ variable, values[0] ]);

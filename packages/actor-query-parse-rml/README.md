@@ -14,7 +14,7 @@ Relative source paths are resolved against the `KeysQueryParseRml.mappingDirecto
 [RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
-[`@comunica/actor-function-factory-term-rml-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-rml-iri) and
+[`@comunica/actor-function-factory-expression-rml-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-rml-to-iri) and
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node).
 
 The translation is built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:

@@ -18,8 +18,6 @@ import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
  */
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
-  // The translation is synchronous, so runs cannot interleave on the context that the translator holds while it runs
-  private readonly translator = rmlToAlgebraBuilder.build();
 
   public constructor(args: IActorQueryParseRmlArgs) {
     super(args);
@@ -49,12 +47,14 @@ export class ActorQueryParseRml extends ActorQueryParse {
     // Translate the quads of the mapping into an algebra operation
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const translationContext = createRmlAlgebraContext({
+      mappingQuads,
       dataFactory,
       algebraFactory: new AlgebraFactory(dataFactory),
       baseIRI: action.baseIRI,
       mappingDirectory: action.context.get(KeysQueryParseRml.mappingDirectory),
     });
-    return { operation: this.translator.translateMapping(translationContext, mappingQuads) };
+    // The translator keeps the context of its last run, so it is not shared between runs
+    return { operation: rmlToAlgebraBuilder.build().translateMapping(translationContext) };
   }
 }
 

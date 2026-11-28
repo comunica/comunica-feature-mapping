@@ -50,8 +50,8 @@ export const readBaseIri: RmlAlgebraIndir<'readBaseIri', string, [RDF.Term]> = {
 
 /**
  * Read the subject map of a triples map, with its classes and graph maps.
- * @param triplesMap The triples map.
- * @return The subject map.
+ * @param triplesMap The node of the triples map in the mapping.
+ * @return The term map of the subjects, with the classes and graph maps that apply to all quads of the triples map.
  * @throws Error if the triples map does not have exactly one subject map.
  */
 export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [RDF.Term]> = {
@@ -134,8 +134,8 @@ RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, IRmlLogicalSource, 
 
 /**
  * Read a triples map, with a quad map per class of its subject map and per predicate and object map combination.
- * @param triplesMap The triples map.
- * @return The triples map.
+ * @param triplesMap The node of the triples map in the mapping.
+ * @return The logical source, subject map and quad maps of the triples map.
  */
 export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [RDF.Term]> = {
   name: 'readTriplesMap',
@@ -165,6 +165,6 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
         ).flatMap(predicateMap => objectMaps.map<IRmlQuadMap>(objectMap => ({ predicateMap, objectMap, graphMaps })));
       }),
     ];
-    return { logicalSource, subjectMap, quadMaps };
+    return { logicalSource, subjectMap: subjectMap.termMap, quadMaps };
   },
 };

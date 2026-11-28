@@ -3,7 +3,6 @@ import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
 import { DataFactory } from 'rdf-data-factory';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_RML_TEMPLATE_IRI,
   FUNCTION_RML_TO_IRI,
   KeysQueryParseRml,
   RmlAlgebraFactory,
@@ -60,8 +59,8 @@ describe('utils-rml', () => {
 
   describe('function names', () => {
     it('should be unique internal IRIs', () => {
-      const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI, FUNCTION_RML_TEMPLATE_IRI ];
-      expect(new Set(names).size).toBe(3);
+      const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI ];
+      expect(new Set(names).size).toBe(2);
       expect(names.every(name => name.startsWith('internal://'))).toBe(true);
     });
   });

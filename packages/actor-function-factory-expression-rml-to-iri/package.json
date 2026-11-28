@@ -1,14 +1,14 @@
 {
-  "name": "@comunica/actor-function-factory-expression-rml-template-iri",
+  "name": "@comunica/actor-function-factory-expression-rml-to-iri",
   "version": "5.5.0",
-  "description": "A expression-rml-template-iri function-factory actor",
+  "description": "A expression-rml-to-iri function-factory actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
-    "directory": "packages/actor-function-factory-expression-rml-template-iri"
+    "directory": "packages/actor-function-factory-expression-rml-to-iri"
   },
   "bugs": {
     "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
@@ -17,7 +17,7 @@
     "comunica",
     "actor",
     "function-factory",
-    "expression-rml-template-iri"
+    "expression-rml-to-iri"
   ],
   "sideEffects": false,
   "main": "lib/index.js",
@@ -37,10 +37,11 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
-    "@comunica/actor-function-factory-term-rml-iri": "^5.5.0",
     "@comunica/bus-function-factory": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-expression-evaluator": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0"
+    "@comunica/utils-rml": "^5.5.0",
+    "relative-to-absolute-iri": "^1.0.7",
+    "validate-iri": "^1.0.0"
   }
 }

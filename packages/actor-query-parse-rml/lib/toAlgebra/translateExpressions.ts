@@ -1,5 +1,5 @@
 import type { Algebra } from '@comunica/utils-algebra';
-import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TEMPLATE_IRI, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
+import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
 import { parseRmlTemplate } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
@@ -60,19 +60,19 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
 
     switch (termMap.termType) {
       case RmlVocabulary.IRI:
-        // A single function generates the IRI of a template, and encodes its referenced values
-        return 'template' in termMap ?
-          createNamedExpression(FUNCTION_RML_TEMPLATE_IRI, [
-            baseIRI,
-            ...parseRmlTemplate(termMap.template).map(part => algebraFactory.createTermExpression('text' in part ?
-              dataFactory.literal(part.text) :
-              references.getVariable(part.reference))),
-          ]) :
-          createNamedExpression(FUNCTION_RML_TO_IRI, [ SUBRULE(translateExpressionMap, termMap, references), baseIRI ]);
+        // The function percent-encodes the references of a template, which it gets as variables
+        return createNamedExpression(FUNCTION_RML_TO_IRI, 'template' in termMap ?
+            [
+              baseIRI,
+              ...parseRmlTemplate(termMap.template).map(part => algebraFactory.createTermExpression('text' in part ?
+                dataFactory.literal(part.text) :
+                references.getVariable(part.reference))),
+            ] :
+            [ baseIRI, SUBRULE(translateExpressionMap, termMap, references) ]);
       case RmlVocabulary.URI:
         return createNamedExpression(
           FUNCTION_RML_TO_IRI,
-          [ SUBRULE(translateExpressionMap, termMap, references, encodeForUri), baseIRI ],
+          [ baseIRI, SUBRULE(translateExpressionMap, termMap, references, encodeForUri) ],
         );
       case RmlVocabulary.UnsafeIRI:
         return algebraFactory.createOperatorExpression('iri', [ SUBRULE(translateExpressionMap, termMap, references) ]);

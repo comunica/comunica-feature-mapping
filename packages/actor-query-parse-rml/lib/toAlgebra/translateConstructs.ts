@@ -1,6 +1,5 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { RmlMappingGraph } from '../RmlMappingGraph';
 import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type { IRmlLogicalSource, IRmlQuadMap, IRmlReferencingObjectMap, RmlTermMap } from './model';
@@ -156,34 +155,31 @@ export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra
       ...quadMaps.filter(isJoining).map(quadMap => [ quadMap ]),
     ]
       .filter(constructQuadMaps => constructQuadMaps.length > 0)
-      .map(constructQuadMaps => SUBRULE(translateConstruct, logicalSource, subjectMap.termMap, constructQuadMaps));
+      .map(constructQuadMaps => SUBRULE(translateConstruct, logicalSource, subjectMap, constructQuadMaps));
   },
 };
 
 /**
- * Translate an RML mapping, following the translation of https://arxiv.org/abs/2503.10385.
- * @param mappingQuads The quads of the RML mapping, which become the mapping of the context.
+ * Translate the RML mapping of the context, following the translation of https://arxiv.org/abs/2503.10385.
  * @return A distinct union of construct operations, which gives the quads the mapping generates.
  * @throws Error if the mapping is invalid, or uses a feature that is not supported.
  */
-export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Distinct, [RDF.Quad[]]> = {
+export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Distinct, []> = {
   name: 'translateMapping',
-  fun: ({ SUBRULE }) => (context, mappingQuads) => {
-    const unsupported = mappingQuads.find(({ predicate }) =>
-      predicate.value.startsWith(RML_NAMESPACE) && !SUPPORTED_PROPERTIES.has(predicate.value));
-    if (unsupported) {
-      throw new Error(`The RML property <${unsupported.predicate.value}> is not supported`);
+  fun: ({ SUBRULE }) => ({ mapping, algebraFactory }) => {
+    const unsupportedProperty = mapping.getProperties()
+      .find(property => property.startsWith(RML_NAMESPACE) && !SUPPORTED_PROPERTIES.has(property));
+    if (unsupportedProperty) {
+      throw new Error(`The RML property <${unsupportedProperty}> is not supported`);
     }
 
-    context.mapping = new RmlMappingGraph(mappingQuads);
-    const triplesMaps = context.mapping.getSubjects(RmlVocabulary.logicalSource);
+    const triplesMaps = mapping.getSubjects(RmlVocabulary.logicalSource);
     if (triplesMaps.length === 0) {
       throw new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
     }
     const constructs = triplesMaps.flatMap(triplesMap => SUBRULE(translateTriplesMap, triplesMap));
 
     // An RDF dataset is a set, while instantiating the quad patterns gives a bag
-    const { algebraFactory } = context;
     return algebraFactory.createDistinct(constructs.length > 0 ?
       algebraFactory.createUnion(constructs) :
       algebraFactory.createConstruct(algebraFactory.createValues([], []), []));

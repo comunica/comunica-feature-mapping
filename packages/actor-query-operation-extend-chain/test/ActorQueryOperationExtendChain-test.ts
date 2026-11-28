@@ -1,5 +1,5 @@
 import { ActorQueryOperation } from '@comunica/bus-query-operation';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysCore, KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { Bindings, IActionContext } from '@comunica/types';
 import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
@@ -98,6 +98,19 @@ describe('ActorQueryOperationExtendChain', () => {
       ]),
       BF.bindings([[ DF.variable('c'), DF.literal('x') ]]),
     ]);
+  });
+
+  it('should log the bindings of an expression error if a logger is set', async() => {
+    const logger = { warn: jest.fn() };
+    context = context.set(KeysCore.log, <any> logger);
+    const operation = AF.createExtend(INPUT, DF.variable('b'), variable('unbound'));
+    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+    await output.bindingsStream.toArray();
+
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+    const [ message, data ] = logger.warn.mock.calls[0];
+    expect(message).toBe('Expression error for extend operation (Unbound variable)');
+    expect(data.bindings).toContain('"a"');
   });
 
   it('should keep bindings for which all expressions error', async() => {

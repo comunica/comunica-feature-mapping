@@ -71,6 +71,9 @@ export interface IRmlQuadMap {
  */
 export interface IRmlTriplesMap {
   logicalSource: IRmlLogicalSource;
-  subjectMap: IRmlSubjectMap;
+  /**
+   * The map generating the subjects. Its classes and graph maps are part of the quad maps.
+   */
+  subjectMap: RmlTermMap;
   quadMaps: IRmlQuadMap[];
 }

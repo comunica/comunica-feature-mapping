@@ -4,13 +4,13 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
 import { DataFactory } from 'rdf-data-factory';
-import { ActorFunctionFactoryExpressionRmlTemplateIri, ExpressionFunctionRmlTemplateIri } from '../lib';
+import { ActorFunctionFactoryExpressionRmlToIri, encodeForIri, ExpressionFunctionRmlToIri } from '../lib';
 
 const DF = new DataFactory();
 const BF = new BindingsFactory(DF);
 
-describe('ActorFunctionFactoryExpressionRmlTemplateIri', () => {
-  let templateIri: ExpressionFunctionRmlTemplateIri;
+describe('ActorFunctionFactoryExpressionRmlToIri', () => {
+  let templateIri: ExpressionFunctionRmlToIri;
   const exprEval = getMockInternalEvaluator();
   const mapping = BF.bindings([[ DF.variable('id'), DF.literal('a b/é') ]]);
 
@@ -19,13 +19,13 @@ describe('ActorFunctionFactoryExpressionRmlTemplateIri', () => {
   }
 
   beforeEach(async() => {
-    const actor = new ActorFunctionFactoryExpressionRmlTemplateIri({ name: 'actor', bus: new Bus({ name: 'bus' }) });
-    templateIri = <ExpressionFunctionRmlTemplateIri> await actor
-      .run(<any> { functionName: 'internal://rml/template-iri' });
+    const actor = new ActorFunctionFactoryExpressionRmlToIri({ name: 'actor', bus: new Bus({ name: 'bus' }) });
+    templateIri = <ExpressionFunctionRmlToIri> await actor
+      .run(<any> { functionName: 'internal://rml/to-iri' });
   });
 
   it('should be created for its function name', () => {
-    expect(templateIri).toBeInstanceOf(ExpressionFunctionRmlTemplateIri);
+    expect(templateIri).toBeInstanceOf(ExpressionFunctionRmlToIri);
   });
 
   it('should join fixed texts with the encoded values of references', async() => {
@@ -65,5 +65,32 @@ describe('ActorFunctionFactoryExpressionRmlTemplateIri', () => {
       .catch((thrown: Error) => thrown);
     expect(error).toEqual(new Error(`The RML mapping generates the invalid IRI 'http://example.org/a b'`));
     expect(isExpressionError(<Error> error)).toBe(false);
+  });
+
+  it('should insert the value of a nested expression as is', async() => {
+    const evaluator = <IInternalEvaluator> <unknown> {
+      evaluateDirectly: () => undefined,
+      evaluatorExpressionEvaluation: async() => new StringLiteral('http://example.org/a/b'),
+    };
+    await expect(apply([ new StringLiteral(''), <Expression> { expressionType: 'operator' } ], evaluator))
+      .resolves.toEqual(new NamedNode('http://example.org/a/b'));
+  });
+
+  describe('toIri', () => {
+    it('should keep an absolute IRI', () => {
+      expect(ExpressionFunctionRmlToIri.toIri('http://example.org/a', 'http://base.org/')).toBe('http://example.org/a');
+    });
+
+    it('should fail the query on a relative IRI without base IRI', () => {
+      expect(() => ExpressionFunctionRmlToIri.toIri('a', ''))
+        .toThrow(`The RML mapping generates the relative IRI 'a', which requires a base IRI`);
+    });
+  });
+
+  describe('encodeForIri', () => {
+    it('should percent-encode reserved characters, and keep unreserved and non-ASCII characters', () => {
+      expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
+      expect(encodeForIri('a b c')).toBe('a%20b%20c');
+    });
   });
 });

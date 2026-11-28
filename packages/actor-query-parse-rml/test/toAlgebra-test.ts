@@ -1,6 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { FUNCTION_RML_TEMPLATE_IRI } from '@comunica/utils-rml';
+import { FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -27,11 +27,16 @@ function getSubjectExpression(operation: Algebra.Distinct): Algebra.Expression {
 }
 
 describe('rmlToAlgebraBuilder', () => {
-  const context = createRmlAlgebraContext({ dataFactory: DF, algebraFactory: AF, baseIRI: 'http://base.org/' });
+  const context = createRmlAlgebraContext({
+    mappingQuads: MAPPING,
+    dataFactory: DF,
+    algebraFactory: AF,
+    baseIRI: 'http://base.org/',
+  });
 
   it('should translate a mapping with the base IRI of the context', () => {
-    const operation = rmlToAlgebraBuilder.build().translateMapping(context, MAPPING);
-    expect(getSubjectExpression(operation)).toEqual(AF.createNamedExpression(DF.namedNode(FUNCTION_RML_TEMPLATE_IRI), [
+    const operation = rmlToAlgebraBuilder.build().translateMapping(context);
+    expect(getSubjectExpression(operation)).toEqual(AF.createNamedExpression(DF.namedNode(FUNCTION_RML_TO_IRI), [
       AF.createTermExpression(DF.literal('http://base.org/')),
       AF.createTermExpression(DF.literal('person/')),
       AF.createTermExpression(DF.variable('reference0')),
@@ -44,7 +49,7 @@ describe('rmlToAlgebraBuilder', () => {
       fun: () => () => 'http://other.org/',
     };
     const translator = IndirBuilder.create(rmlToAlgebraBuilder).patchRule(fixedBaseIri).build();
-    const operation = translator.translateMapping(context, MAPPING);
+    const operation = translator.translateMapping(context);
     expect((<Algebra.NamedExpression> getSubjectExpression(operation)).args[0])
       .toEqual(AF.createTermExpression(DF.literal('http://other.org/')));
   });

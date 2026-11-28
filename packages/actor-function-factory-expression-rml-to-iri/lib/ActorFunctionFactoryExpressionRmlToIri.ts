@@ -5,16 +5,16 @@ import type {
   IActorFunctionFactoryOutputTerm,
 } from '@comunica/bus-function-factory';
 import { ActorFunctionFactoryDedicated } from '@comunica/bus-function-factory';
-import { ExpressionFunctionRmlTemplateIri } from './ExpressionFunctionRmlTemplateIri';
+import { ExpressionFunctionRmlToIri } from './ExpressionFunctionRmlToIri';
 
 /**
- * A comunica ExpressionFunctionRmlTemplateIri Function Factory Actor.
+ * A comunica ExpressionFunctionRmlToIri Function Factory Actor.
  */
-export class ActorFunctionFactoryExpressionRmlTemplateIri extends ActorFunctionFactoryDedicated {
+export class ActorFunctionFactoryExpressionRmlToIri extends ActorFunctionFactoryDedicated {
   public constructor(args: IActorFunctionFactoryArgs) {
     super({
       ...args,
-      functionNames: [ ExpressionFunctionRmlTemplateIri.FUNCTION_NAME ],
+      functionNames: [ ExpressionFunctionRmlToIri.FUNCTION_NAME ],
       termFunction: false,
     });
   }
@@ -23,6 +23,6 @@ export class ActorFunctionFactoryExpressionRmlTemplateIri extends ActorFunctionF
   Promise<T extends { requireTermExpression: true } ? IActorFunctionFactoryOutputTerm : IActorFunctionFactoryOutput> {
     return <T extends { requireTermExpression: true } ?
       IActorFunctionFactoryOutputTerm :
-      IActorFunctionFactoryOutput> <unknown> new ExpressionFunctionRmlTemplateIri();
+      IActorFunctionFactoryOutput> <unknown> new ExpressionFunctionRmlToIri();
   }
 }

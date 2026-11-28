@@ -74,11 +74,18 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
               return next();
             }
             // An expression error leaves the variable unbound, according to the spec
-            this.logWarn(context, `Expression error for extend operation (${(<Error> error).message})` +
-              `with bindings '${bindingsToString(bindings)}'`);
+            // The bindings are only serialized if a logger is set, as this happens for every missing value
+            const errorBindings = bindings;
+            this.logWarn(
+              context,
+              `Expression error for extend operation (${(<Error> error).message})`,
+              () => ({ bindings: bindingsToString(errorBindings) }),
+            );
           }
         }
-        if (extensions.length > 0) {
+        if (extensions.length === 1) {
+          bindings = bindings.set(extensions[0][0], extensions[0][1]);
+        } else if (extensions.length > 1) {
           // The variables are not bound yet, so merging can not conflict
           bindings = bindings.merge(bindingsFactory.bindings(extensions))!;
         }

@@ -25,7 +25,8 @@ Packages in the [packages directory](./packages):
 * [`@comunica/bus-rml-reference-formulation`](./packages/bus-rml-reference-formulation): A bus for the languages that select values in a source.
 * [`@comunica/actor-rml-reference-formulation-csv`](./packages/actor-rml-reference-formulation-csv): The CSV reference formulation.
 * [`@comunica/actor-rml-reference-formulation-jsonpath`](./packages/actor-rml-reference-formulation-jsonpath): The JSONPath reference formulation.
-* [`@comunica/actor-function-factory-term-rml-iri`](./packages/actor-function-factory-term-rml-iri): The functions that generate IRIs.
+* [`@comunica/actor-function-factory-expression-rml-to-iri`](./packages/actor-function-factory-expression-rml-to-iri): The function that generates IRIs.
+* [`@comunica/actor-query-operation-extend-chain`](./packages/actor-query-operation-extend-chain): Evaluates nested extend operations in a single pass.
 * [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
 * [`@comunica/utils-rml`](./packages/utils-rml): The RML algebra operation, context keys and function names.
 

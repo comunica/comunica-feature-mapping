@@ -7,6 +7,9 @@ export class RmlMappingGraph {
   private readonly quads: RDF.Quad[];
   private readonly objectsBySubjectAndProperty = new Map<string, RDF.Term[]>();
 
+  /**
+   * @param quads The quads of the mapping.
+   */
   public constructor(quads: RDF.Quad[]) {
     this.quads = quads;
     for (const quad of quads) {
@@ -18,6 +21,14 @@ export class RmlMappingGraph {
         this.objectsBySubjectAndProperty.set(subjectAndProperty, [ quad.object ]);
       }
     }
+  }
+
+  /**
+   * Get the properties that the mapping uses.
+   * @return The distinct IRIs of the predicates of the mapping.
+   */
+  public getProperties(): string[] {
+    return [ ...new Set(this.quads.map(quad => quad.predicate.value)) ];
   }
 
   /**

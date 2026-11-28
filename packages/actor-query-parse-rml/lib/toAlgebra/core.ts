@@ -1,6 +1,7 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { AlgebraFactory } from '@comunica/utils-algebra';
 import { RmlAlgebraFactory } from '@comunica/utils-rml';
+import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
 import { RmlMappingGraph } from '../RmlMappingGraph';
 
@@ -21,7 +22,7 @@ export interface IRmlAlgebraContext {
    */
   rmlAlgebraFactory: RmlAlgebraFactory;
   /**
-   * The mapping that is being translated, which the root rule sets.
+   * The mapping that is being translated.
    */
   mapping: RmlMappingGraph;
   /**
@@ -29,7 +30,8 @@ export interface IRmlAlgebraContext {
    */
   baseIRI?: string;
   /**
-   * The IRI to resolve relative source paths against, which are kept as is without it.
+   * The IRI to resolve relative source paths against.
+   * Without it they are kept as is, so that they are relative to the current working directory.
    */
   mappingDirectory?: string;
 }
@@ -38,18 +40,24 @@ export interface IRmlAlgebraContext {
  * The options to create the context of a translation with.
  */
 export type RmlAlgebraContextConfig =
-  Pick<IRmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'>;
+  Pick<IRmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'> & {
+    /**
+     * The quads of the RML mapping to translate.
+     */
+    mappingQuads: RDF.Quad[];
+  };
 
 /**
- * Create the context of a translation.
- * @param config The factories, and the IRIs to resolve relative IRIs and paths against.
- * @return A context without a mapping, which the root rule sets.
+ * Create the context of the translation of a mapping.
+ * @param config The quads of the mapping, the factories, and the IRIs to resolve relative IRIs and paths against.
+ * @return The context that the rules of the translation share.
  */
 export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): IRmlAlgebraContext {
+  const { mappingQuads, ...context } = config;
   return {
-    ...config,
+    ...context,
     rmlAlgebraFactory: new RmlAlgebraFactory(),
-    mapping: new RmlMappingGraph([]),
+    mapping: new RmlMappingGraph(mappingQuads),
   };
 }
 
