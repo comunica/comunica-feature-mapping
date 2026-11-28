@@ -10,7 +10,7 @@ import { KeysQueryParseRml } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import { RmlMappingToAlgebraTranslator } from './RmlMappingToAlgebraTranslator';
+import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
 
 /**
  * A comunica RML Query Parse Actor.
@@ -18,6 +18,8 @@ import { RmlMappingToAlgebraTranslator } from './RmlMappingToAlgebraTranslator';
  */
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
+  // The translation is synchronous, so runs cannot interleave on the context that the translator holds while it runs
+  private readonly translator = rmlToAlgebraBuilder.build();
 
   public constructor(args: IActorQueryParseRmlArgs) {
     super(args);
@@ -46,12 +48,13 @@ export class ActorQueryParseRml extends ActorQueryParse {
 
     // Translate the quads of the mapping into an algebra operation
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const translator = new RmlMappingToAlgebraTranslator(
+    const translationContext = createRmlAlgebraContext({
       dataFactory,
-      new AlgebraFactory(dataFactory),
-      { baseIRI: action.baseIRI, mappingDirectory: action.context.get(KeysQueryParseRml.mappingDirectory) },
-    );
-    return { operation: translator.translate(mappingQuads) };
+      algebraFactory: new AlgebraFactory(dataFactory),
+      baseIRI: action.baseIRI,
+      mappingDirectory: action.context.get(KeysQueryParseRml.mappingDirectory),
+    });
+    return { operation: this.translator.translateMapping(translationContext, mappingQuads) };
   }
 }
 

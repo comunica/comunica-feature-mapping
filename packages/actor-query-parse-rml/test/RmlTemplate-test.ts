@@ -1,4 +1,4 @@
-import { parseRmlTemplate } from '../lib/RmlTemplate';
+import { parseRmlTemplate, rmlTemplateLexerBuilder, rmlTemplateParserBuilder } from '../lib/RmlTemplate';
 
 describe('parseRmlTemplate', () => {
   it('should split text and references', () => {
@@ -13,6 +13,10 @@ describe('parseRmlTemplate', () => {
 
   it('should handle a template of a single reference', () => {
     expect(parseRmlTemplate('{id}')).toEqual([{ reference: 'id' }]);
+  });
+
+  it('should handle an empty reference', () => {
+    expect(parseRmlTemplate('a{}')).toEqual([{ text: 'a' }, { reference: '' }]);
   });
 
   it('should handle an empty template', () => {
@@ -34,5 +38,14 @@ describe('parseRmlTemplate', () => {
   it('should throw on unbalanced curly braces', () => {
     expect(() => parseRmlTemplate('a}b')).toThrow(`Unexpected '}' at position 1 of the RML template 'a}b'`);
     expect(() => parseRmlTemplate('{a{b}')).toThrow(`Unexpected '{' at position 2 of the RML template '{a{b}'`);
+  });
+
+  it('should have a grammar that passes the validations of Chevrotain', () => {
+    // The parser skips these validations by default, as they slow down building it
+    expect(() => rmlTemplateParserBuilder.build({
+      tokenVocabulary: rmlTemplateLexerBuilder.tokenVocabulary,
+      lexerConfig: { skipValidations: false, ensureOptimizations: false },
+      parserConfig: { skipValidations: false },
+    })).not.toThrow();
   });
 });

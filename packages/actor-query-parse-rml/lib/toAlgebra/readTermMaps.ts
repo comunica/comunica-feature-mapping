@@ -1,0 +1,134 @@
+import type * as RDF from '@rdfjs/types';
+import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
+import type { RmlAlgebraIndir } from './core';
+import type { RmlExpressionMap, RmlTermMap, RmlTermPosition } from './model';
+
+const IRI_TERM_TYPES: string[] = [ RmlVocabulary.IRI, RmlVocabulary.URI, RmlVocabulary.UnsafeIRI ];
+
+/**
+ * The term types that are allowed in each position.
+ */
+const ALLOWED_TERM_TYPES: Record<RmlTermPosition, string[]> = {
+  subject: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
+  predicate: IRI_TERM_TYPES,
+  object: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode, RmlVocabulary.Literal ],
+  graph: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
+  datatype: IRI_TERM_TYPES,
+  language: [ RmlVocabulary.Literal ],
+};
+
+const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
+
+/**
+ * Read the constant, reference or template of an expression map.
+ * @param expressionMap The expression map.
+ * @return The expression map.
+ * @throws Error if the expression map has no constant, reference or template.
+ */
+export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressionMap, [RDF.Term]> = {
+  name: 'readExpressionMap',
+  fun: () => ({ mapping }, expressionMap) => {
+    const constant = mapping.getOptionalObject(expressionMap, RmlVocabulary.constant);
+    if (constant) {
+      return { constant };
+    }
+    const reference = mapping.getOptionalObject(expressionMap, RmlVocabulary.reference)?.value;
+    if (reference !== undefined) {
+      return { reference };
+    }
+    const template = mapping.getOptionalObject(expressionMap, RmlVocabulary.template)?.value;
+    if (template === undefined) {
+      throw new Error(`Expected a constant, reference or template on the RML map ${expressionMap.value}`);
+    }
+    return { template };
+  },
+};
+
+/**
+ * Create the term map of a constant term.
+ * @param constant The constant term.
+ * @param position The position of the term.
+ * @param declaredTermType The IRI of the term type that the term map declares, if any.
+ * @return The term map.
+ * @throws Error if the constant is not allowed in its position, or does not have the declared term type.
+ */
+export const readConstantTermMap:
+RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string?]> = {
+  name: 'readConstantTermMap',
+  fun: () => (_, constant, position, declaredTermType) => {
+    const termTypes = constant.termType === 'NamedNode' ? IRI_TERM_TYPES : [ `${RML_NAMESPACE}${constant.termType}` ];
+    if (!termTypes.some(termType => ALLOWED_TERM_TYPES[position].includes(termType)) ||
+      (declaredTermType !== undefined && !termTypes.includes(declaredTermType))) {
+      throw new Error(`The constant ${constant.termType} '${constant.value}' is not allowed as RML ${
+        declaredTermType ? `<${declaredTermType}> ` : ''}${position}`);
+    }
+    if (position === 'language' && !WELL_FORMED_LANGUAGE_TAG.test(constant.value)) {
+      throw new Error(`The RML language tag '${constant.value}' is not well-formed`);
+    }
+    return { constant };
+  },
+};
+
+/**
+ * Read a term map.
+ * @param termMap The term map.
+ * @param position The position of the terms that the term map generates.
+ * @param baseIRI The IRI that generated relative IRIs are resolved against.
+ * @return The term map.
+ * @throws Error if the term map has no constant, reference or template, or a term type its position does not allow.
+ */
+export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string]> = {
+  name: 'readTermMap',
+  fun: ({ SUBRULE }) => ({ mapping }, termMap, position, baseIRI) => {
+    const expressionMap = SUBRULE(readExpressionMap, termMap);
+    const declaredTermType = mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value;
+    if ('constant' in expressionMap) {
+      return SUBRULE(readConstantTermMap, expressionMap.constant, position, declaredTermType);
+    }
+
+    const [ datatype ] = SUBRULE(
+      readTermMaps,
+      termMap,
+      RmlVocabulary.datatypeMap,
+      RmlVocabulary.datatype,
+      'datatype',
+      baseIRI,
+    );
+    const [ language ] = SUBRULE(
+      readTermMaps,
+      termMap,
+      RmlVocabulary.languageMap,
+      RmlVocabulary.language,
+      'language',
+      baseIRI,
+    );
+    // Objects are literals by default, unless they are templated
+    const isLiteralByDefault = position === 'language' ||
+      (position === 'object' && ('reference' in expressionMap || Boolean(datatype ?? language)));
+    const termType = declaredTermType ?? (isLiteralByDefault ? RmlVocabulary.Literal : RmlVocabulary.IRI);
+    if (!ALLOWED_TERM_TYPES[position].includes(termType)) {
+      throw new Error(`The RML term type <${termType}> is not supported for a ${position}`);
+    }
+    return { ...expressionMap, termType, baseIRI, datatype, language };
+  },
+};
+
+/**
+ * Read the term maps of a resource, including those written with the constant shortcut.
+ * @param resource The resource that has the term maps.
+ * @param termMapProperty The IRI of the property that refers to a term map.
+ * @param constantProperty The IRI of the shortcut property that refers to a constant term.
+ * @param position The position of the terms that the term maps generate.
+ * @param baseIRI The IRI that generated relative IRIs are resolved against.
+ * @return The term maps.
+ */
+export const readTermMaps:
+RmlAlgebraIndir<'readTermMaps', RmlTermMap[], [RDF.Term, string, string, RmlTermPosition, string]> = {
+  name: 'readTermMaps',
+  fun: ({ SUBRULE }) => ({ mapping }, resource, termMapProperty, constantProperty, position, baseIRI) => [
+    ...mapping.getObjects(resource, constantProperty)
+      .map(constant => SUBRULE(readConstantTermMap, constant, position)),
+    ...mapping.getObjects(resource, termMapProperty)
+      .map(termMap => SUBRULE(readTermMap, termMap, position, baseIRI)),
+  ],
+};

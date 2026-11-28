@@ -1,0 +1,76 @@
+import type * as RDF from '@rdfjs/types';
+
+/**
+ * The positions of the terms that a term map generates: those of a quad, and the datatype and language of a literal.
+ */
+export type RmlTermPosition = 'subject' | 'predicate' | 'object' | 'graph' | 'datatype' | 'language';
+
+/**
+ * A map generating a value per record, or a constant term.
+ */
+export type RmlExpressionMap = { constant: RDF.Term } | { reference: string } | { template: string };
+
+/**
+ * A map generating a term per record, or a constant term.
+ */
+export type RmlTermMap = { constant: RDF.Term } | (({ reference: string } | { template: string }) & {
+  termType: string;
+  baseIRI: string;
+  datatype?: RmlTermMap;
+  language?: RmlTermMap;
+});
+
+/**
+ * A logical source, with the IRI of its reference formulation.
+ */
+export interface IRmlLogicalSource {
+  sourceUrl: string;
+  referenceFormulation: string;
+  iterator?: string;
+}
+
+/**
+ * A subject map, with the classes and graph maps that apply to all quads of its triples map.
+ */
+export interface IRmlSubjectMap {
+  termMap: RmlTermMap;
+  classes: RDF.Term[];
+  graphMaps: RmlTermMap[];
+}
+
+/**
+ * The child and parent side of a join condition.
+ */
+export interface IRmlJoinCondition {
+  child: RmlExpressionMap;
+  parent: RmlExpressionMap;
+}
+
+/**
+ * An object map that takes the subjects of another triples map as objects, for the records that join.
+ */
+export interface IRmlReferencingObjectMap {
+  parentLogicalSource: IRmlLogicalSource;
+  parentSubjectMap: RmlTermMap;
+  joinConditions: IRmlJoinCondition[];
+}
+
+export type RmlObjectMap = RmlTermMap | IRmlReferencingObjectMap;
+
+/**
+ * The maps generating the predicates, objects and graphs of quads that share a subject map.
+ */
+export interface IRmlQuadMap {
+  predicateMap: RmlTermMap;
+  objectMap: RmlObjectMap;
+  graphMaps: RmlTermMap[];
+}
+
+/**
+ * A triples map, read from the mapping graph.
+ */
+export interface IRmlTriplesMap {
+  logicalSource: IRmlLogicalSource;
+  subjectMap: IRmlSubjectMap;
+  quadMaps: IRmlQuadMap[];
+}
