@@ -1,5 +1,7 @@
 # Comunica RML Utils
 
+[![npm version](https://badge.fury.io/js/%40comunica%2Futils-rml.svg)](https://www.npmjs.com/package/@comunica/utils-rml)
+
 Utilities shared by the Comunica RML packages, which Comunica itself does not provide:
 
 * `TypesRml`: The types of the RML-specific algebra operations.

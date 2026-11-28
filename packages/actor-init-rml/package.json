@@ -1,7 +1,7 @@
 {
   "name": "@comunica/actor-init-rml",
   "version": "5.5.0",
-  "description": "A rml init actor",
+  "description": "An rml init actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",

@@ -1,7 +1,7 @@
 {
   "name": "@comunica/actor-query-parse-rml",
   "version": "5.5.0",
-  "description": "A rml query-parse actor",
+  "description": "An rml query-parse actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",

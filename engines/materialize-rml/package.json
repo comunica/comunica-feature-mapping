@@ -34,7 +34,7 @@
     "lib/**/*.js.map"
   ],
   "scripts": {
-    "build": "npm run build:ts",
+    "build": "yarn run build:ts",
     "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
     "prepare": "comunica-compile-config config/config-default.json urn:comunica:default:init/actors#rml > engine-default.js",
     "spec:rml-core": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-core#82ab28d46803ba66a83c133f1db371a60116f84d:test-cases \"RMLTC0002g|RMLTC0012e\"",

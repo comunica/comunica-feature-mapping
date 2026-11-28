@@ -25,4 +25,4 @@ $ yarn add @comunica/bus-rml-reference-formulation
 
 ## Creating actors on this bus
 
-Actors extending [`ActorRmlReferenceFormulation`](https://comunica.github.io/comunica/classes/_comunica_bus_rml_reference_formulation.ActorRmlReferenceFormulation.html) are automatically subscribed to this bus.
+Actors extending [`ActorRmlReferenceFormulation`](./lib/ActorRmlReferenceFormulation.ts) are automatically subscribed to this bus.

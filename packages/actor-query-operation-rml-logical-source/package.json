@@ -1,7 +1,7 @@
 {
   "name": "@comunica/actor-query-operation-rml-logical-source",
   "version": "5.5.0",
-  "description": "A rml-logical-source query-operation actor",
+  "description": "An rml-logical-source query-operation actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",

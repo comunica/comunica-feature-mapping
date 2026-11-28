@@ -1,7 +1,7 @@
 {
   "name": "@comunica/actor-function-factory-expression-rml-to-iri",
   "version": "5.5.0",
-  "description": "A expression-rml-to-iri function-factory actor",
+  "description": "An expression-rml-to-iri function-factory actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",

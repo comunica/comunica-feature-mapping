@@ -79,7 +79,7 @@ export const translateJoin: RmlAlgebraIndir<
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, references, objectMap, parentReferences) => {
     // The values of a join condition are equal, so both sources bind them to the same variable
     const joinVariables = objectMap.joinConditions
-      .map((joinCondition, index) => dataFactory.variable(`joinValue${index}`));
+      .map((_, index) => dataFactory.variable(`joinValue${index}`));
     const childJoinValues = objectMap.joinConditions
       .map(({ child }) => SUBRULE(translateExpressionMap, child, references));
     const parentJoinValues = objectMap.joinConditions

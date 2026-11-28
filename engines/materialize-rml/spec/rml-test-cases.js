@@ -66,7 +66,7 @@ function getTestCasesDirectory(testCases) {
   if (!repositoryUrl) {
     return testCases;
   }
-  // The cache is shared with the other specification tests, and is kept between CI runs
+  // The cache is kept between CI runs
   const checkout = path.join(__dirname, '../../../.rdf-test-suite-cache', `rml-test-cases-${commit}`);
   if (!fs.existsSync(path.join(checkout, directory))) {
     fs.rmSync(checkout, { recursive: true, force: true });

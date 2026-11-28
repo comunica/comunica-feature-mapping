@@ -37,7 +37,7 @@ export class RmlEngineBase {
   /**
    * Generate the quads of an RML mapping.
    * @param mapping The RML mapping in Turtle.
-   * @param options The IRIs to resolve relative IRIs and paths against.
+   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
    * @return The generated quads, without duplicates.
    */
   public async materialize(mapping: string, options: IRmlMaterializeOptions = {}): Promise<AsyncIterator<RDF.Quad>> {

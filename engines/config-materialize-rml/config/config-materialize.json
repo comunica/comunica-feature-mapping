@@ -10,7 +10,7 @@
     "ccqs:config/expression-evaluator-factory/actors.json",
     "ccqs:config/expression-evaluator-factory/mediators.json",
     "ccmr:config/function-factory/actors-internal-blank-node.json",
-    "ccmr:config/function-factory/actors-rml-iri.json",
+    "ccmr:config/function-factory/actors-rml-to-iri.json",
     "ccqs:config/function-factory/actors.json",
     "ccqs:config/function-factory/mediators.json",
     "ccqs:config/hash-bindings/actors.json",

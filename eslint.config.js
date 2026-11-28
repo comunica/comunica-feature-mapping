@@ -25,12 +25,6 @@ function noDeepImports(...allowed) {
   }];
 }
 
-// Subpaths that have no equivalent on their package root
-const allowedDeepImports = [
-  // 'cross-fetch' exposes its polyfill as a separate entry point
-  'cross-fetch/polyfill',
-];
-
 module.exports = config([
   {
     plugins: {
@@ -55,7 +49,7 @@ module.exports = config([
   },
   {
     rules: {
-      'no-restricted-imports': noDeepImports(...allowedDeepImports),
+      'no-restricted-imports': noDeepImports(),
 
       // Default
       'unicorn/consistent-destructuring': 'off',
@@ -86,15 +80,6 @@ module.exports = config([
     ],
     rules: {
       'import/unambiguous': 'off',
-    },
-  },
-  {
-    // Test utilities are shared across packages, and are not exposed on the package root
-    files: [
-      '**/test/**/*.ts',
-    ],
-    rules: {
-      'no-restricted-imports': noDeepImports(...allowedDeepImports, '@comunica/*/test'),
     },
   },
   {
