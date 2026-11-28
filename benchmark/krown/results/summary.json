@@ -7542,6 +7542,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_10POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM10NGdynamic",
+     "label": "1 POM 10 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 10,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 71.643,
+   "harness_min_s": 71.643,
+   "harness_max_s": 71.643,
+   "engine_median_s": 71.168,
+   "engine_min_s": 71.168,
+   "engine_max_s": 71.168,
+   "peak_rss_mb": 3108.9,
+   "peak_pss_mb": 3071.5,
+   "cpu_s": 67.69,
+   "triples_distinct": 10000000,
+   "output_lines": 10000000,
+   "expected": 10000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_15POM-NG_1TM_1POM_False",
@@ -7640,6 +7691,57 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_15POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM15NGdynamic",
+     "label": "1 POM 15 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 15,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 113.804,
+   "harness_min_s": 113.804,
+   "harness_max_s": 113.804,
+   "engine_median_s": 113.278,
+   "engine_min_s": 113.278,
+   "engine_max_s": 113.278,
+   "peak_rss_mb": 4330.4,
+   "peak_pss_mb": 4183.2,
+   "cpu_s": 105.35,
+   "triples_distinct": 15000000,
+   "output_lines": 15000000,
+   "expected": 15000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
   },
   {
    "engine": "ComunicaRML",
@@ -7742,6 +7844,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_16POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM16NGdynamic",
+     "label": "1 POM 16 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 16,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 116.384,
+   "harness_min_s": 116.384,
+   "harness_max_s": 116.384,
+   "engine_median_s": 115.858,
+   "engine_min_s": 115.858,
+   "engine_max_s": 115.858,
+   "peak_rss_mb": 4349.0,
+   "peak_pss_mb": 4294.7,
+   "cpu_s": 109.48,
+   "triples_distinct": 16000000,
+   "output_lines": 16000000,
+   "expected": 16000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_17POM-NG_1TM_1POM_False",
@@ -7840,6 +7993,57 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_17POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM17NGdynamic",
+     "label": "1 POM 17 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 17,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 126.196,
+   "harness_min_s": 126.196,
+   "harness_max_s": 126.196,
+   "engine_median_s": 125.727,
+   "engine_min_s": 125.727,
+   "engine_max_s": 125.727,
+   "peak_rss_mb": 4407.9,
+   "peak_pss_mb": 4282.7,
+   "cpu_s": 118.09,
+   "triples_distinct": 17000000,
+   "output_lines": 17000000,
+   "expected": 17000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
   },
   {
    "engine": "ComunicaRML",
@@ -7944,6 +8148,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_10POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#10POM1NGdynamic",
+     "label": "10 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 10,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 73.428,
+   "harness_min_s": 73.428,
+   "harness_max_s": 73.428,
+   "engine_median_s": 72.979,
+   "engine_min_s": 72.979,
+   "engine_max_s": 72.979,
+   "peak_rss_mb": 1394.1,
+   "peak_pss_mb": 1250.1,
+   "cpu_s": 67.38,
+   "triples_distinct": 10000000,
+   "output_lines": 10000000,
+   "expected": 10000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_1POM-NG_1TM_15POM_False",
@@ -8042,6 +8297,57 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_15POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#15POM1NGdynamic",
+     "label": "15 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 15,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 107.971,
+   "harness_min_s": 107.971,
+   "harness_max_s": 107.971,
+   "engine_median_s": 107.495,
+   "engine_min_s": 107.495,
+   "engine_max_s": 107.495,
+   "peak_rss_mb": 1418.9,
+   "peak_pss_mb": 1263.0,
+   "cpu_s": 100.27,
+   "triples_distinct": 15000000,
+   "output_lines": 15000000,
+   "expected": 15000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
   },
   {
    "engine": "ComunicaRML",
@@ -8144,6 +8450,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_16POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#16POM1NGdynamic",
+     "label": "16 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 16,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 111.468,
+   "harness_min_s": 111.468,
+   "harness_max_s": 111.468,
+   "engine_median_s": 110.968,
+   "engine_min_s": 110.968,
+   "engine_max_s": 110.968,
+   "peak_rss_mb": 1430.7,
+   "peak_pss_mb": 1419.3,
+   "cpu_s": 104.82,
+   "triples_distinct": 16000000,
+   "output_lines": 16000000,
+   "expected": 16000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_1POM-NG_1TM_18POM_False",
@@ -8244,6 +8601,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_18POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#18POM1NGdynamic",
+     "label": "18 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 18,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 127.243,
+   "harness_min_s": 127.243,
+   "harness_max_s": 127.243,
+   "engine_median_s": 126.822,
+   "engine_min_s": 126.822,
+   "engine_max_s": 126.822,
+   "peak_rss_mb": 1417.8,
+   "peak_pss_mb": 1318.2,
+   "cpu_s": 119.05,
+   "triples_distinct": 18000000,
+   "output_lines": 18000000,
+   "expected": 18000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False",
@@ -8293,6 +8701,57 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "ComunicaRMLPaired",
+   "engine_label": "Comunica materialize-rml 7082dbf, re-run back to back with MorphKGCLatest1P",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM1NGdynamic",
+     "label": "1 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 25.15,
+   "harness_min_s": 25.15,
+   "harness_max_s": 25.15,
+   "engine_median_s": 24.407,
+   "engine_min_s": 24.407,
+   "engine_max_s": 24.407,
+   "peak_rss_mb": 524.5,
+   "peak_pss_mb": 513.7,
+   "cpu_s": 25.61,
+   "triples_distinct": 1000000,
+   "output_lines": 1000000,
+   "expected": 1000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "ComunicaRML"
   },
   {
    "engine": "MorphKGCLatest",
@@ -8346,6 +8805,57 @@
    ],
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM1NGdynamic",
+     "label": "1 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 7.626,
+   "harness_min_s": 7.626,
+   "harness_max_s": 7.626,
+   "engine_median_s": 7.189,
+   "engine_min_s": 7.189,
+   "engine_max_s": 7.189,
+   "peak_rss_mb": 906.2,
+   "peak_pss_mb": 804.5,
+   "cpu_s": 7.04,
+   "triples_distinct": 1000000,
+   "output_lines": 1000000,
+   "expected": 1000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "ComunicaRML"
   },
   {
    "engine": "ComunicaRML",
@@ -8448,6 +8958,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_20POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#20POM1NGdynamic",
+     "label": "20 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 20,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 158.749,
+   "harness_min_s": 158.749,
+   "harness_max_s": 158.749,
+   "engine_median_s": 158.292,
+   "engine_min_s": 158.292,
+   "engine_max_s": 158.292,
+   "peak_rss_mb": 1496.3,
+   "peak_pss_mb": 1414.8,
+   "cpu_s": 144.35,
+   "triples_distinct": 20000000,
+   "output_lines": 20000000,
+   "expected": 20000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_1POM-NG_1TM_25POM_False",
@@ -8539,6 +9100,57 @@
    "count_check": null,
    "failed_after_s": 53.413,
    "failed_peak_rss_mb": 6504.6,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": null,
+   "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_25POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#25POM1NGdynamic",
+     "label": "25 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 25,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 0,
+   "status": "failed",
+   "reason": null,
+   "harness_median_s": null,
+   "harness_min_s": null,
+   "harness_max_s": null,
+   "engine_median_s": null,
+   "engine_min_s": null,
+   "engine_max_s": null,
+   "peak_rss_mb": null,
+   "peak_pss_mb": null,
+   "cpu_s": null,
+   "triples_distinct": null,
+   "output_lines": null,
+   "expected": null,
+   "count_check": null,
+   "failed_after_s": 36.044,
+   "failed_peak_rss_mb": 1326.0,
    "error": null,
    "host_cpu": [
     "Intel(R) Xeon(R) Processor @ 2.10GHz"
@@ -8650,6 +9262,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_1POM-NG_1TM_5POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#5POM1NGdynamic",
+     "label": "5 POM 1 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 1,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 5,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 34.813,
+   "harness_min_s": 34.813,
+   "harness_max_s": 34.813,
+   "engine_median_s": 34.341,
+   "engine_min_s": 34.341,
+   "engine_max_s": 34.341,
+   "peak_rss_mb": 1294.9,
+   "peak_pss_mb": 1152.4,
+   "cpu_s": 32.53,
+   "triples_distinct": 5000000,
+   "output_lines": 5000000,
+   "expected": 5000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_20POM-NG_1TM_1POM_False",
@@ -8748,6 +9411,57 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_20POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM20NGdynamic",
+     "label": "1 POM 20 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 20,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 170.671,
+   "harness_min_s": 170.671,
+   "harness_max_s": 170.671,
+   "engine_median_s": 170.208,
+   "engine_min_s": 170.208,
+   "engine_max_s": 170.208,
+   "peak_rss_mb": 4928.0,
+   "peak_pss_mb": 4851.2,
+   "cpu_s": 156.83,
+   "triples_distinct": 20000000,
+   "output_lines": 20000000,
+   "expected": 20000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
   },
   {
    "engine": "ComunicaRML",
@@ -8850,6 +9564,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_25POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM25NGdynamic",
+     "label": "1 POM 25 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 25,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 0,
+   "status": "failed",
+   "reason": null,
+   "harness_median_s": null,
+   "harness_min_s": null,
+   "harness_max_s": null,
+   "engine_median_s": null,
+   "engine_min_s": null,
+   "engine_max_s": null,
+   "peak_rss_mb": null,
+   "peak_pss_mb": null,
+   "cpu_s": null,
+   "triples_distinct": null,
+   "output_lines": null,
+   "expected": null,
+   "count_check": null,
+   "failed_after_s": 8.047,
+   "failed_peak_rss_mb": 1014.3,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": null,
+   "reference_engine": null
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_30POM-NG_1TM_1POM_False",
@@ -8941,6 +9706,57 @@
    "count_check": null,
    "failed_after_s": 11.39,
    "failed_peak_rss_mb": 1611.8,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": null,
+   "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_30POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM30NGdynamic",
+     "label": "1 POM 30 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 30,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 0,
+   "status": "failed",
+   "reason": null,
+   "harness_median_s": null,
+   "harness_min_s": null,
+   "harness_max_s": null,
+   "engine_median_s": null,
+   "engine_min_s": null,
+   "engine_max_s": null,
+   "peak_rss_mb": null,
+   "peak_pss_mb": null,
+   "cpu_s": null,
+   "triples_distinct": null,
+   "output_lines": null,
+   "expected": null,
+   "count_check": null,
+   "failed_after_s": 8.514,
+   "failed_peak_rss_mb": 1014.2,
    "error": null,
    "host_cpu": [
     "Intel(R) Xeon(R) Processor @ 2.10GHz"
@@ -9052,6 +9868,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_5POM-NG_1TM_10POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#10POM5NGdynamic",
+     "label": "10 POM 5 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 5,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 10,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 448.866,
+   "harness_min_s": 448.866,
+   "harness_max_s": 448.866,
+   "engine_median_s": 448.35,
+   "engine_min_s": 448.35,
+   "engine_max_s": 448.35,
+   "peak_rss_mb": 2651.9,
+   "peak_pss_mb": 2638.4,
+   "cpu_s": 421.74,
+   "triples_distinct": 50000000,
+   "output_lines": 50000000,
+   "expected": 50000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": null,
+   "reference_engine": null
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_5POM-NG_1TM_1POM_False",
@@ -9154,6 +10021,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_5POM-NG_1TM_1POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#1POM5NGdynamic",
+     "label": "1 POM 5 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 5,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 1,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 35.532,
+   "harness_min_s": 35.532,
+   "harness_max_s": 35.532,
+   "engine_median_s": 34.984,
+   "engine_min_s": 34.984,
+   "engine_max_s": 34.984,
+   "peak_rss_mb": 1962.9,
+   "peak_pss_mb": 1789.9,
+   "cpu_s": 33.26,
+   "triples_distinct": 5000000,
+   "output_lines": 5000000,
+   "expected": 5000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "namedgraph_0SM-NG_5POM-NG_1TM_5POM_False",
@@ -9254,6 +10172,57 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "namedgraph_0SM-NG_5POM-NG_1TM_5POM_False",
+   "family": "named-graphs",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/namedgraphs#5POM5NGdynamic",
+     "label": "5 POM 5 NG dynamic",
+     "generator": "NamedGraph",
+     "parameters": {
+      "number_of_ng_pom": 5,
+      "number_of_ng_s": 0,
+      "static": false,
+      "number_of_tms": 1,
+      "number_of_poms": 5,
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 213.702,
+   "harness_min_s": 213.702,
+   "harness_max_s": 213.702,
+   "engine_median_s": 213.214,
+   "engine_min_s": 213.214,
+   "engine_max_s": 213.214,
+   "peak_rss_mb": 2528.9,
+   "peak_pss_mb": 2392.0,
+   "cpu_s": 201.84,
+   "triples_distinct": 25000000,
+   "output_lines": 25000000,
+   "expected": 25000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "raw_1000000_10_0",
@@ -9346,6 +10315,52 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "raw_1000000_10_0",
+   "family": "raw",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/number-of-properties#10",
+     "label": "100K members, 10 properties",
+     "generator": "RawData",
+     "parameters": {
+      "number_of_members": 1000000,
+      "number_of_properties": 10,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 53.734,
+   "harness_min_s": 53.734,
+   "harness_max_s": 53.734,
+   "engine_median_s": 53.274,
+   "engine_min_s": 53.274,
+   "engine_max_s": 53.274,
+   "peak_rss_mb": 1011.4,
+   "peak_pss_mb": 998.5,
+   "cpu_s": 50.39,
+   "triples_distinct": 10000000,
+   "output_lines": 10000000,
+   "expected": 10000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "raw_1000000_20_0",
@@ -9434,6 +10449,52 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "raw_1000000_20_0",
+   "family": "raw",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/number-of-members#1M",
+     "label": "1M members, 20 properties",
+     "generator": "RawData",
+     "parameters": {
+      "number_of_members": 1000000,
+      "number_of_properties": 20,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 116.043,
+   "harness_min_s": 116.043,
+   "harness_max_s": 116.043,
+   "engine_median_s": 115.536,
+   "engine_min_s": 115.536,
+   "engine_max_s": 115.536,
+   "peak_rss_mb": 1233.0,
+   "peak_pss_mb": 1198.0,
+   "cpu_s": 109.56,
+   "triples_distinct": 20000000,
+   "output_lines": 20000000,
+   "expected": 20000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
   },
   {
    "engine": "ComunicaRML",
@@ -9526,6 +10587,52 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "raw_1000000_30_0",
+   "family": "raw",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/number-of-properties#30",
+     "label": "100K members, 30 properties",
+     "generator": "RawData",
+     "parameters": {
+      "number_of_members": 1000000,
+      "number_of_properties": 30,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 187.756,
+   "harness_min_s": 187.756,
+   "harness_max_s": 187.756,
+   "engine_median_s": 187.274,
+   "engine_min_s": 187.274,
+   "engine_max_s": 187.274,
+   "peak_rss_mb": 1214.3,
+   "peak_pss_mb": 1146.7,
+   "cpu_s": 176.92,
+   "triples_distinct": 30000000,
+   "output_lines": 30000000,
+   "expected": 30000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "raw_1000000_40_0",
@@ -9616,6 +10723,52 @@
    "reference_engine": null
   },
   {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "raw_1000000_40_0",
+   "family": "raw",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/value-size#500",
+     "label": "100K members, 20 properties",
+     "generator": "RawData",
+     "parameters": {
+      "number_of_members": 1000000,
+      "number_of_properties": 40,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 270.752,
+   "harness_min_s": 270.752,
+   "harness_max_s": 270.752,
+   "engine_median_s": 270.278,
+   "engine_min_s": 270.278,
+   "engine_max_s": 270.278,
+   "peak_rss_mb": 1321.9,
+   "peak_pss_mb": 1290.9,
+   "cpu_s": 253.39,
+   "triples_distinct": 40000000,
+   "output_lines": 40000000,
+   "expected": 40000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
+  },
+  {
    "engine": "ComunicaRML",
    "engine_label": "Comunica materialize-rml 7082dbf",
    "case": "raw_1000000_50_0",
@@ -9704,6 +10857,52 @@
    "notes": null,
    "reference_check": null,
    "reference_engine": null
+  },
+  {
+   "engine": "MorphKGCLatest1P",
+   "engine_label": "Morph-KGC 2.10.0, number_of_processes = 1",
+   "case": "raw_1000000_50_0",
+   "family": "raw",
+   "rows": 1000000,
+   "instances": [
+    {
+     "id": "http://example.com/new-rml-benchmark/value-size#1K",
+     "label": "1K characters",
+     "generator": "RawData",
+     "parameters": {
+      "number_of_members": 1000000,
+      "number_of_properties": 50,
+      "value_size": 0
+     }
+    }
+   ],
+   "runs_planned": 1,
+   "runs_executed": 1,
+   "runs_ok": 1,
+   "status": "ok",
+   "reason": null,
+   "harness_median_s": 359.618,
+   "harness_min_s": 359.618,
+   "harness_max_s": 359.618,
+   "engine_median_s": 359.144,
+   "engine_min_s": 359.144,
+   "engine_max_s": 359.144,
+   "peak_rss_mb": 1406.1,
+   "peak_pss_mb": 1403.1,
+   "cpu_s": 336.3,
+   "triples_distinct": 50000000,
+   "output_lines": 50000000,
+   "expected": 50000000,
+   "count_check": "ok",
+   "failed_after_s": null,
+   "failed_peak_rss_mb": null,
+   "error": null,
+   "host_cpu": [
+    "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   ],
+   "notes": null,
+   "reference_check": true,
+   "reference_engine": "MorphKGCLatest"
   },
   {
    "engine": "ComunicaRML",
@@ -14176,10 +15375,10 @@
  ],
  "single_core_pairs": {
   "max_s": 60,
-  "n": 40,
-  "median_ratio": 2.116,
+  "n": 41,
+  "median_ratio": 2.123,
   "min_ratio": 0.689,
-  "max_ratio": 2.868,
+  "max_ratio": 3.298,
   "pairs": [
    {
     "case": "duplicates_0.0_percentage",
@@ -14513,6 +15712,15 @@
     "ratio": 1.155,
     "comunica_cpu_s": 5.4,
     "morph1p_cpu_s": 4.23
+   },
+   {
+    "case": "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False",
+    "family": "named-graphs",
+    "comunica_s": 25.15,
+    "morph1p_s": 7.626,
+    "ratio": 3.298,
+    "comunica_cpu_s": 25.61,
+    "morph1p_cpu_s": 7.04
    },
    {
     "case": "raw_100000_1_0",

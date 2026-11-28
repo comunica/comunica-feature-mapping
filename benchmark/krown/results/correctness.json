@@ -1285,15 +1285,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 10000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 10000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "timeout",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1303,7 +1303,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1313,15 +1314,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 15000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 15000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1331,7 +1332,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1341,15 +1343,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 16000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 16000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1359,7 +1361,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1369,15 +1372,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 17000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 17000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1387,7 +1390,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1397,15 +1401,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 10000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 10000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "timeout",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1415,7 +1419,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1425,15 +1430,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 15000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 15000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1443,7 +1448,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1453,15 +1459,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 16000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 16000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1471,7 +1477,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1481,15 +1488,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 18000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 18000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1499,7 +1506,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1509,16 +1517,16 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": 1000000,
   "MorphKGCLatest_distinct": 1000000,
-  "MorphKGCLatest1P_distinct": null,
-  "ComunicaRMLPaired_distinct": null,
+  "MorphKGCLatest1P_distinct": 1000000,
+  "ComunicaRMLPaired_distinct": 1000000,
   "ComunicaRML_status": "ok",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
-  "ComunicaRMLPaired_status": null,
+  "MorphKGCLatest1P_status": "ok",
+  "ComunicaRMLPaired_status": "ok",
   "ComunicaRML_count_check": "ok",
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
-  "ComunicaRMLPaired_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
+  "ComunicaRMLPaired_count_check": "ok",
   "sets_identical": true,
   "set_compare": {
    "case": "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False",
@@ -1530,7 +1538,9 @@
    "note": "compared from an untimed re-run of the engine output (measured run output was not kept)"
   },
   "blank_node_lines": {
-   "ComunicaRML": 0
+   "ComunicaRML": 0,
+   "ComunicaRMLPaired": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1540,15 +1550,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 20000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 20000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1558,7 +1568,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1572,7 +1583,7 @@
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "failed",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "failed",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": null,
@@ -1594,15 +1605,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": 5000000,
   "MorphKGCLatest_distinct": 5000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 5000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "ok",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": "ok",
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": true,
   "set_compare": {
@@ -1615,7 +1626,8 @@
   },
   "blank_node_lines": {
    "ComunicaRML": 0,
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1625,15 +1637,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 20000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 20000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1643,7 +1655,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1657,7 +1670,7 @@
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "failed",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "failed",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": null,
@@ -1683,7 +1696,7 @@
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "failed",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "failed",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": null,
@@ -1705,15 +1718,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": null,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 50000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "timeout",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": null,
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1722,7 +1735,9 @@
    "identical": null,
    "note": "not compared: at least one engine produced no output"
   },
-  "blank_node_lines": {}
+  "blank_node_lines": {
+   "MorphKGCLatest1P": 0
+  }
  },
  {
   "case": "namedgraph_0SM-NG_5POM-NG_1TM_1POM_False",
@@ -1731,15 +1746,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": 5000000,
   "MorphKGCLatest_distinct": 5000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 5000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "ok",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": "ok",
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": true,
   "set_compare": {
@@ -1752,7 +1767,8 @@
   },
   "blank_node_lines": {
    "ComunicaRML": 0,
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1762,15 +1778,15 @@
   "expected_method": "formula N*POMs*graphMaps (each POM has graphMaps {p1}..{p_NG})",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 25000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 25000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1780,7 +1796,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1790,15 +1807,15 @@
   "expected_method": "formula N*P",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 10000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 10000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "timeout",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1808,7 +1825,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1818,15 +1836,15 @@
   "expected_method": "formula N*P",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 20000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 20000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1836,7 +1854,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1846,15 +1865,15 @@
   "expected_method": "formula N*P",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 30000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 30000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1864,7 +1883,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1874,15 +1894,15 @@
   "expected_method": "formula N*P",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 40000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 40000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1892,7 +1912,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {
@@ -1902,15 +1923,15 @@
   "expected_method": "formula N*P",
   "ComunicaRML_distinct": null,
   "MorphKGCLatest_distinct": 50000000,
-  "MorphKGCLatest1P_distinct": null,
+  "MorphKGCLatest1P_distinct": 50000000,
   "ComunicaRMLPaired_distinct": null,
   "ComunicaRML_status": "skipped",
   "MorphKGCLatest_status": "ok",
-  "MorphKGCLatest1P_status": null,
+  "MorphKGCLatest1P_status": "ok",
   "ComunicaRMLPaired_status": null,
   "ComunicaRML_count_check": null,
   "MorphKGCLatest_count_check": "ok",
-  "MorphKGCLatest1P_count_check": null,
+  "MorphKGCLatest1P_count_check": "ok",
   "ComunicaRMLPaired_count_check": null,
   "sets_identical": null,
   "set_compare": {
@@ -1920,7 +1941,8 @@
    "note": "not compared: at least one engine produced no output"
   },
   "blank_node_lines": {
-   "MorphKGCLatest": 0
+   "MorphKGCLatest": 0,
+   "MorphKGCLatest1P": 0
   }
  },
  {

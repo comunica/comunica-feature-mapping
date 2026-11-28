@@ -99,7 +99,10 @@ primary time (`harness_step_s`). Deviations from the official procedure:
   stand-alone probe of the plain-object string set used by Comunica's DISTINCT.
 - Report section: `/home/user/rml-benchmark` (`<!--KROWN-->` in `report.template.html`,
   `sections.KROWN` in `narrative.json`, written by `scripts/build_section.py` from the
-  result files and the prose in `scripts/section_text.json`).
+  result files and the prose in `scripts/section_text.json`). The section has one chart per
+  family (named graphs: three) drawn by the template's chart code from an embedded JSON
+  element (`krown-data`), a per-family table and a collapsed table of all instances; setup and
+  incident detail is kept here, not on the page.
 
 Outcome in short: Comunica 43 ok, 4 timeouts (all at exactly 8,388,608 output lines:
 mappings_20_5, raw_1000000_10_0, namedgraph 10POM-NG and 10POM), 18 skipped. Morph-KGC 61
@@ -158,6 +161,40 @@ across the restart (both engines of an instance were measured back to back on on
 but absolute times of rows measured at different times differ by up to about 30% for
 reasons outside the engines. Families measured before the restart: raw up to 100K rows,
 duplicates, empty values, mappings (except Morph-KGC mappings_30_5); everything else after.
+
+## One-process Morph-KGC and host drift (2026-11-28, 14:31-16:40 UTC)
+
+Run after the main run, on the 2.10 GHz host, with the same harness, wrapper, timeout,
+repetitions and skip rule (`scripts/driver.py --engines ComunicaRMLPaired,MorphKGCLatest1P
+--ledger results/runs_1p.jsonl --paired-max-s 60`; ledger `results/runs_1p.jsonl`, 270 lines).
+
+- **Host drift check first** (`scripts/drift_check.py`, `results/drift_check.jsonl`, 3 runs each,
+  median vs the original median in runs.jsonl, both originals from before the restart):
+  Comunica raw_100000_20_0 10.66 -> 12.33 s (+15.6%), mappings_10_5 47.3 -> 53.0 s (+12.1%);
+  Morph-KGC raw_100000_20_0 4.68 -> 4.79 s (+2.3%), mappings_10_5 9.05 -> 10.60 s (+17.0%).
+  Drift exceeded about 15%, so Comunica was re-run back to back with the one-process runs.
+- **Engines**: `MorphKGCLatest1P` = same image, `number_of_processes = 1` in the INI file
+  (`KROWN_MORPH_PROCESSES=1`; checked in the generated INI). `ComunicaRMLPaired` = Comunica,
+  same image, run immediately before `MorphKGCLatest1P` on each instance whose earlier
+  ComunicaRML median was below 60 s (41 instances). Both use separate case trees
+  (`scripts/make_1p_tree.py`: metadata copied, data/shared hard-linked) so the executor's
+  `clean()` and `results/run_N` do not touch the original trees.
+- **Correctness**: the first successful output per engine and instance was sorted (`sort -u`),
+  counted and hashed; the hash is compared with the first MorphKGCLatest output in runs.jsonl
+  (ComunicaRML where Morph-KGC had none) as `reference_check`. All 62 successful
+  MorphKGCLatest1P cases and all 41 ComunicaRMLPaired cases have the expected count; 61 of the 62
+  one-process outputs (and all 41 paired outputs) have the reference hash. The exception,
+  namedgraph 5POM-NG x 10POM (50M quads), has no reference output (8-process run timed out).
+- **Outcome**: MorphKGCLatest1P 62 ok, 3 failed (the same three named-graph instances with
+  missing columns p21..p30; exit code 1 after 8-36 s; the harness log was empty, an untimed
+  manual re-run of the 30POM-NG instance showed `ValueError: Usecols do not match columns ...
+  ['p27']`), no timeouts. It finished namedgraph 5POM-NG x 10POM in 448.9 s at 2.65 GB peak RSS
+  (the 8-process run was OOM-killed). Nothing was dropped.
+- **Single-core ratio** (`summary.json: single_core_pairs`, ComunicaRMLPaired /
+  MorphKGCLatest1P harness medians, both < 60 s): median 2.12, range 0.69-3.30, n = 41.
+  ComunicaRMLPaired vs the original ComunicaRML on the same instances: median 1.00 (0.88-1.25).
+- `results/morph_oneproc.jsonl` (the 7 earlier one-process runs, no count check, written into
+  the original MorphKGCLatest tree) is superseded and no longer used in the report.
 
 ## Re-run
 
