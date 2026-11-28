@@ -1,0 +1,2748 @@
+{
+ "source": "kg-construct/kgc-challenge track_2_performance/results (participant zips), stats.csv duration_median over submitted runs",
+ "hardware": "VM, Intel Xeon Gold 5220 @ 2.20 GHz, 16 GiB RAM, 120 GiB storage (KGCW 2026 challenge report, Sec. 3.2)",
+ "cases": {
+  "duplicates_0.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 25.3526,
+    "min_s": 24.9258,
+    "max_s": 27.8586,
+    "runs": 5,
+    "values_s": [
+     27.8586,
+     24.9258,
+     26.9562,
+     25.3526,
+     25.0613
+    ],
+    "host_ram_max_gib": 2.71,
+    "doubtful": null
+   }
+  },
+  "duplicates_100.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 18.5767,
+    "min_s": 18.1671,
+    "max_s": 19.2051,
+    "runs": 5,
+    "values_s": [
+     18.5767,
+     19.2051,
+     18.4751,
+     18.1671,
+     18.8874
+    ],
+    "host_ram_max_gib": 2.16,
+    "doubtful": null
+   }
+  },
+  "duplicates_25.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 23.2597,
+    "min_s": 23.0427,
+    "max_s": 23.359,
+    "runs": 5,
+    "values_s": [
+     23.2581,
+     23.2597,
+     23.0427,
+     23.2608,
+     23.359
+    ],
+    "host_ram_max_gib": 2.61,
+    "doubtful": null
+   }
+  },
+  "duplicates_50.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 21.5961,
+    "min_s": 21.4998,
+    "max_s": 22.0003,
+    "runs": 5,
+    "values_s": [
+     21.5961,
+     22.0003,
+     21.5944,
+     21.6956,
+     21.4998
+    ],
+    "host_ram_max_gib": 2.46,
+    "doubtful": null
+   }
+  },
+  "duplicates_75.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 19.7222,
+    "min_s": 19.7154,
+    "max_s": 20.2363,
+    "runs": 5,
+    "values_s": [
+     20.2363,
+     19.7154,
+     19.7222,
+     19.717,
+     19.8256
+    ],
+    "host_ram_max_gib": 2.33,
+    "doubtful": null
+   }
+  },
+  "empty_0.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 24.9163,
+    "min_s": 24.5336,
+    "max_s": 26.1622,
+    "runs": 5,
+    "values_s": [
+     24.9163,
+     26.1622,
+     24.6085,
+     24.5336,
+     25.2327
+    ],
+    "host_ram_max_gib": 2.73,
+    "doubtful": null
+   }
+  },
+  "empty_100.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 9.7667,
+    "min_s": 9.7564,
+    "max_s": 9.9662,
+    "runs": 5,
+    "values_s": [
+     9.8017,
+     9.9662,
+     9.7564,
+     9.7574,
+     9.7667
+    ],
+    "host_ram_max_gib": 2.19,
+    "doubtful": null
+   }
+  },
+  "empty_25.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 21.606,
+    "min_s": 21.4309,
+    "max_s": 21.82,
+    "runs": 5,
+    "values_s": [
+     21.606,
+     21.4309,
+     21.4992,
+     21.82,
+     21.6345
+    ],
+    "host_ram_max_gib": 2.59,
+    "doubtful": null
+   }
+  },
+  "empty_50.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 17.3443,
+    "min_s": 17.2316,
+    "max_s": 17.5504,
+    "runs": 5,
+    "values_s": [
+     17.5472,
+     17.2438,
+     17.5504,
+     17.3443,
+     17.2316
+    ],
+    "host_ram_max_gib": 2.48,
+    "doubtful": null
+   }
+  },
+  "empty_75.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 13.4981,
+    "min_s": 13.4887,
+    "max_s": 13.6991,
+    "runs": 5,
+    "values_s": [
+     13.4981,
+     13.5025,
+     13.6991,
+     13.4887,
+     13.4891
+    ],
+    "host_ram_max_gib": 2.35,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_10_0": {
+   "SDM-RDFizer": {
+    "median_s": 163.2849,
+    "min_s": 161.8041,
+    "max_s": 169.2957,
+    "runs": 5,
+    "values_s": [
+     161.8041,
+     162.4732,
+     163.2849,
+     169.2957,
+     166.0686
+    ],
+    "host_ram_max_gib": 2.67,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.2934,
+    "min_s": 8.2032,
+    "max_s": 8.5058,
+    "runs": 5,
+    "values_s": [
+     8.5058,
+     8.2032,
+     8.2272,
+     8.4358,
+     8.2934
+    ],
+    "host_ram_max_gib": 3.15,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.3031,
+    "min_s": 7.9916,
+    "max_s": 8.4157,
+    "runs": 5,
+    "values_s": [
+     8.4157,
+     7.9916,
+     8.2029,
+     8.3031,
+     8.3178
+    ],
+    "host_ram_max_gib": 3.33,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_10_100.0": {
+   "SDM-RDFizer": {
+    "median_s": 7.9998,
+    "min_s": 7.8982,
+    "max_s": 8.2084,
+    "runs": 5,
+    "values_s": [
+     7.9966,
+     7.9998,
+     8.2084,
+     8.1046,
+     7.8982
+    ],
+    "host_ram_max_gib": 2.56,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.2143,
+    "min_s": 8.0987,
+    "max_s": 8.6468,
+    "runs": 5,
+    "values_s": [
+     8.6468,
+     8.282,
+     8.2143,
+     8.0987,
+     8.1205
+    ],
+    "host_ram_max_gib": 3.14,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.195,
+    "min_s": 7.8985,
+    "max_s": 10.1837,
+    "runs": 5,
+    "values_s": [
+     8.4115,
+     8.0956,
+     10.1837,
+     7.8985,
+     8.195
+    ],
+    "host_ram_max_gib": 3.32,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_10_25.0": {
+   "SDM-RDFizer": {
+    "median_s": 153.7373,
+    "min_s": 151.6639,
+    "max_s": 158.8191,
+    "runs": 5,
+    "values_s": [
+     152.4841,
+     151.6639,
+     153.7982,
+     158.8191,
+     153.7373
+    ],
+    "host_ram_max_gib": 2.65,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.4131,
+    "min_s": 8.1099,
+    "max_s": 8.8811,
+    "runs": 5,
+    "values_s": [
+     8.5234,
+     8.8811,
+     8.412,
+     8.1099,
+     8.4131
+    ],
+    "host_ram_max_gib": 3.13,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.4236,
+    "min_s": 8.1631,
+    "max_s": 8.4864,
+    "runs": 5,
+    "values_s": [
+     8.4236,
+     8.4862,
+     8.4864,
+     8.2923,
+     8.1631
+    ],
+    "host_ram_max_gib": 3.32,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_10_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 146.7416,
+    "min_s": 143.5478,
+    "max_s": 151.8162,
+    "runs": 5,
+    "values_s": [
+     145.3135,
+     151.8162,
+     149.8465,
+     143.5478,
+     146.7416
+    ],
+    "host_ram_max_gib": 2.66,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.5167,
+    "min_s": 8.3013,
+    "max_s": 8.6282,
+    "runs": 5,
+    "values_s": [
+     8.4179,
+     8.5235,
+     8.6282,
+     8.5167,
+     8.3013
+    ],
+    "host_ram_max_gib": 3.13,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.2978,
+    "min_s": 8.2081,
+    "max_s": 9.1236,
+    "runs": 5,
+    "values_s": [
+     9.1236,
+     8.2978,
+     8.5364,
+     8.2081,
+     8.2153
+    ],
+    "host_ram_max_gib": 3.28,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_10_75.0": {
+   "SDM-RDFizer": {
+    "median_s": 162.5726,
+    "min_s": 160.2164,
+    "max_s": 163.2663,
+    "runs": 5,
+    "values_s": [
+     163.2663,
+     162.5726,
+     160.2164,
+     162.6078,
+     162.3105
+    ],
+    "host_ram_max_gib": 2.64,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.2077,
+    "min_s": 8.1274,
+    "max_s": 8.6095,
+    "runs": 5,
+    "values_s": [
+     8.6095,
+     8.1274,
+     8.3246,
+     8.2077,
+     8.1975
+    ],
+    "host_ram_max_gib": 3.15,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.5151,
+    "min_s": 8.0995,
+    "max_s": 10.6893,
+    "runs": 5,
+    "values_s": [
+     10.6893,
+     8.0995,
+     8.3072,
+     8.6244,
+     8.5151
+    ],
+    "host_ram_max_gib": 3.28,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_15_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 146.6441,
+    "min_s": 142.7219,
+    "max_s": 152.317,
+    "runs": 5,
+    "values_s": [
+     149.2703,
+     143.124,
+     146.6441,
+     142.7219,
+     152.317
+    ],
+    "host_ram_max_gib": 2.64,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.5187,
+    "min_s": 8.3167,
+    "max_s": 8.7345,
+    "runs": 5,
+    "values_s": [
+     8.4297,
+     8.628,
+     8.7345,
+     8.3167,
+     8.5187
+    ],
+    "host_ram_max_gib": 3.15,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.5051,
+    "min_s": 8.1367,
+    "max_s": 8.6166,
+    "runs": 5,
+    "values_s": [
+     8.5051,
+     8.522,
+     8.6166,
+     8.2016,
+     8.1367
+    ],
+    "host_ram_max_gib": 3.32,
+    "doubtful": null
+   }
+  },
+  "joins_duplicates_5_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 150.0865,
+    "min_s": 145.3232,
+    "max_s": 151.8084,
+    "runs": 5,
+    "values_s": [
+     150.2044,
+     150.0865,
+     151.8084,
+     145.3232,
+     149.6902
+    ],
+    "host_ram_max_gib": 2.65,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.7444,
+    "min_s": 8.632,
+    "max_s": 8.8443,
+    "runs": 5,
+    "values_s": [
+     8.7444,
+     8.8305,
+     8.632,
+     8.8443,
+     8.7281
+    ],
+    "host_ram_max_gib": 3.18,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.5204,
+    "min_s": 8.1995,
+    "max_s": 8.6283,
+    "runs": 5,
+    "values_s": [
+     8.2962,
+     8.6283,
+     8.1995,
+     8.614,
+     8.5204
+    ],
+    "host_ram_max_gib": 3.3,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_1-1_10jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 9.1359,
+    "min_s": 9.0344,
+    "max_s": 9.247,
+    "runs": 5,
+    "values_s": [
+     9.0344,
+     9.1303,
+     9.247,
+     9.1359,
+     9.162
+    ],
+    "host_ram_max_gib": 2.31,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.3365,
+    "min_s": 8.13,
+    "max_s": 8.6442,
+    "runs": 5,
+    "values_s": [
+     8.13,
+     8.3683,
+     8.6442,
+     8.3365,
+     8.316
+    ],
+    "host_ram_max_gib": 3.15,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 10.0777,
+    "min_s": 9.7493,
+    "max_s": 10.807,
+    "runs": 5,
+    "values_s": [
+     10.687,
+     10.0777,
+     10.807,
+     9.9804,
+     9.7493
+    ],
+    "host_ram_max_gib": 3.31,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_1-1_15jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 10.7977,
+    "min_s": 10.7937,
+    "max_s": 10.9071,
+    "runs": 5,
+    "values_s": [
+     10.9071,
+     10.7974,
+     10.7937,
+     10.8971,
+     10.7977
+    ],
+    "host_ram_max_gib": 2.29,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.4172,
+    "min_s": 8.345,
+    "max_s": 8.8366,
+    "runs": 5,
+    "values_s": [
+     8.8366,
+     8.5379,
+     8.345,
+     8.399,
+     8.4172
+    ],
+    "host_ram_max_gib": 3.21,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 11.1811,
+    "min_s": 10.9897,
+    "max_s": 11.8342,
+    "runs": 5,
+    "values_s": [
+     10.9897,
+     11.2138,
+     11.8342,
+     11.0256,
+     11.1811
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_1-1_5jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 7.6823,
+    "min_s": 7.582,
+    "max_s": 7.8144,
+    "runs": 5,
+    "values_s": [
+     7.8144,
+     7.6829,
+     7.6823,
+     7.582,
+     7.5821
+    ],
+    "host_ram_max_gib": 2.29,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.3102,
+    "min_s": 7.9936,
+    "max_s": 8.5273,
+    "runs": 5,
+    "values_s": [
+     8.1907,
+     8.3102,
+     8.4192,
+     8.5273,
+     7.9936
+    ],
+    "host_ram_max_gib": 3.19,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 9.0289,
+    "min_s": 8.7289,
+    "max_s": 9.1438,
+    "runs": 5,
+    "values_s": [
+     8.7289,
+     9.0289,
+     9.1332,
+     8.8291,
+     9.1438
+    ],
+    "host_ram_max_gib": 3.26,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_3-5_10jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 9.557,
+    "min_s": 9.4495,
+    "max_s": 9.5607,
+    "runs": 5,
+    "values_s": [
+     9.559,
+     9.557,
+     9.4495,
+     9.5607,
+     9.4853
+    ],
+    "host_ram_max_gib": 2.28,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.4213,
+    "min_s": 10.283,
+    "max_s": 10.9107,
+    "runs": 5,
+    "values_s": [
+     10.9107,
+     10.4787,
+     10.283,
+     10.4213,
+     10.3848
+    ],
+    "host_ram_max_gib": 3.16,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 12.5723,
+    "min_s": 12.0403,
+    "max_s": 12.7656,
+    "runs": 5,
+    "values_s": [
+     12.6158,
+     12.5723,
+     12.187,
+     12.0403,
+     12.7656
+    ],
+    "host_ram_max_gib": 3.28,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_3-5_15jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 11.0003,
+    "min_s": 10.9045,
+    "max_s": 11.1072,
+    "runs": 5,
+    "values_s": [
+     11.0186,
+     11.1072,
+     10.9045,
+     11.0003,
+     10.9364
+    ],
+    "host_ram_max_gib": 2.29,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.7058,
+    "min_s": 10.4793,
+    "max_s": 10.9307,
+    "runs": 5,
+    "values_s": [
+     10.5102,
+     10.9307,
+     10.7058,
+     10.4793,
+     10.923
+    ],
+    "host_ram_max_gib": 3.17,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 13.8513,
+    "min_s": 13.7722,
+    "max_s": 14.0388,
+    "runs": 5,
+    "values_s": [
+     13.8098,
+     13.8513,
+     14.0388,
+     13.9577,
+     13.7722
+    ],
+    "host_ram_max_gib": 3.26,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_3-5_5jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 7.9979,
+    "min_s": 7.8892,
+    "max_s": 8.1972,
+    "runs": 5,
+    "values_s": [
+     8.1972,
+     7.9979,
+     7.9972,
+     7.9983,
+     7.8892
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.0901,
+    "min_s": 9.9529,
+    "max_s": 10.6114,
+    "runs": 5,
+    "values_s": [
+     10.2825,
+     9.9529,
+     10.6114,
+     10.0901,
+     9.9768
+    ],
+    "host_ram_max_gib": 3.15,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 10.5052,
+    "min_s": 10.0353,
+    "max_s": 10.702,
+    "runs": 5,
+    "values_s": [
+     10.498,
+     10.5052,
+     10.6911,
+     10.0353,
+     10.702
+    ],
+    "host_ram_max_gib": 3.31,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_5-3_10jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 9.5586,
+    "min_s": 9.5509,
+    "max_s": 9.6588,
+    "runs": 5,
+    "values_s": [
+     9.6588,
+     9.5509,
+     9.554,
+     9.6507,
+     9.5586
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.2454,
+    "min_s": 10.0671,
+    "max_s": 10.4013,
+    "runs": 5,
+    "values_s": [
+     10.2454,
+     10.0925,
+     10.4013,
+     10.2573,
+     10.0671
+    ],
+    "host_ram_max_gib": 3.16,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 11.9452,
+    "min_s": 11.8351,
+    "max_s": 12.1668,
+    "runs": 5,
+    "values_s": [
+     11.9452,
+     11.8351,
+     12.0308,
+     11.9406,
+     12.1668
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_5-3_15jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 11.207,
+    "min_s": 11.1093,
+    "max_s": 11.4219,
+    "runs": 5,
+    "values_s": [
+     11.4219,
+     11.1093,
+     11.2171,
+     11.207,
+     11.1099
+    ],
+    "host_ram_max_gib": 2.31,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.2716,
+    "min_s": 10.2094,
+    "max_s": 10.4033,
+    "runs": 5,
+    "values_s": [
+     10.2716,
+     10.2103,
+     10.2094,
+     10.4033,
+     10.2807
+    ],
+    "host_ram_max_gib": 3.23,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 13.352,
+    "min_s": 13.1599,
+    "max_s": 13.5741,
+    "runs": 5,
+    "values_s": [
+     13.5741,
+     13.352,
+     13.3828,
+     13.1599,
+     13.1968
+    ],
+    "host_ram_max_gib": 3.28,
+    "doubtful": null
+   }
+  },
+  "joins_mutiple_5-3_5jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 7.9917,
+    "min_s": 7.8868,
+    "max_s": 8.0108,
+    "runs": 5,
+    "values_s": [
+     7.9917,
+     7.9929,
+     8.0108,
+     7.8868,
+     7.989
+    ],
+    "host_ram_max_gib": 2.29,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 9.863,
+    "min_s": 9.6569,
+    "max_s": 9.9863,
+    "runs": 5,
+    "values_s": [
+     9.6569,
+     9.7639,
+     9.8675,
+     9.863,
+     9.9863
+    ],
+    "host_ram_max_gib": 3.16,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 10.6908,
+    "min_s": 10.115,
+    "max_s": 10.9249,
+    "runs": 5,
+    "values_s": [
+     10.9249,
+     10.8923,
+     10.115,
+     10.6908,
+     10.5891
+    ],
+    "host_ram_max_gib": 3.27,
+    "doubtful": null
+   }
+  },
+  "joins_perc_1-1_0": {
+   "SDM-RDFizer": {
+    "median_s": 165.4703,
+    "min_s": 162.9032,
+    "max_s": 168.4078,
+    "runs": 5,
+    "values_s": [
+     168.4078,
+     167.312,
+     163.6469,
+     165.4703,
+     162.9032
+    ],
+    "host_ram_max_gib": 2.66,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 7.6111,
+    "min_s": 6.9575,
+    "max_s": 7.7722,
+    "runs": 5,
+    "values_s": [
+     7.598,
+     6.9575,
+     7.7126,
+     7.7722,
+     7.6111
+    ],
+    "host_ram_max_gib": 3.08,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 6.562,
+    "min_s": 6.4863,
+    "max_s": 8.5023,
+    "runs": 5,
+    "values_s": [
+     6.4972,
+     6.8589,
+     6.4863,
+     8.5023,
+     6.562
+    ],
+    "host_ram_max_gib": 3.26,
+    "doubtful": null
+   }
+  },
+  "joins_perc_1-1_100.0": {
+   "SDM-RDFizer": {
+    "median_s": 8.2087,
+    "min_s": 8.0112,
+    "max_s": 8.8269,
+    "runs": 5,
+    "values_s": [
+     8.3113,
+     8.1126,
+     8.0112,
+     8.2087,
+     8.8269
+    ],
+    "host_ram_max_gib": 2.58,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.1291,
+    "min_s": 7.91,
+    "max_s": 8.2233,
+    "runs": 5,
+    "values_s": [
+     8.1291,
+     8.2233,
+     8.2055,
+     8.0986,
+     7.91
+    ],
+    "host_ram_max_gib": 3.17,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 7.9997,
+    "min_s": 7.702,
+    "max_s": 8.1219,
+    "runs": 5,
+    "values_s": [
+     7.702,
+     7.7753,
+     8.1219,
+     8.0001,
+     7.9997
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_perc_1-1_25.0": {
+   "SDM-RDFizer": {
+    "median_s": 166.7548,
+    "min_s": 163.699,
+    "max_s": 167.9558,
+    "runs": 5,
+    "values_s": [
+     165.0247,
+     167.9558,
+     166.7548,
+     163.699,
+     167.3736
+    ],
+    "host_ram_max_gib": 2.67,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 7.4838,
+    "min_s": 7.3638,
+    "max_s": 7.5892,
+    "runs": 5,
+    "values_s": [
+     7.5892,
+     7.4751,
+     7.4868,
+     7.4838,
+     7.3638
+    ],
+    "host_ram_max_gib": 3.12,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 7.0612,
+    "min_s": 6.9604,
+    "max_s": 7.2737,
+    "runs": 5,
+    "values_s": [
+     7.0572,
+     7.0821,
+     6.9604,
+     7.0612,
+     7.2737
+    ],
+    "host_ram_max_gib": 3.3,
+    "doubtful": null
+   }
+  },
+  "joins_perc_1-1_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 166.1093,
+    "min_s": 164.6927,
+    "max_s": 174.0829,
+    "runs": 5,
+    "values_s": [
+     167.5917,
+     164.7559,
+     166.1093,
+     164.6927,
+     174.0829
+    ],
+    "host_ram_max_gib": 2.67,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 7.8097,
+    "min_s": 7.6877,
+    "max_s": 8.1046,
+    "runs": 5,
+    "values_s": [
+     7.8691,
+     7.8097,
+     8.1046,
+     7.6877,
+     7.7897
+    ],
+    "host_ram_max_gib": 3.12,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 7.2802,
+    "min_s": 7.1548,
+    "max_s": 7.3726,
+    "runs": 5,
+    "values_s": [
+     7.2802,
+     7.2739,
+     7.1548,
+     7.2919,
+     7.3726
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_perc_1-1_75.0": {
+   "SDM-RDFizer": {
+    "median_s": 170.0671,
+    "min_s": 165.2583,
+    "max_s": 172.4805,
+    "runs": 5,
+    "values_s": [
+     168.217,
+     172.4805,
+     170.0671,
+     171.8588,
+     165.2583
+    ],
+    "host_ram_max_gib": 2.69,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 7.9125,
+    "min_s": 7.8865,
+    "max_s": 7.9949,
+    "runs": 5,
+    "values_s": [
+     7.9904,
+     7.9949,
+     7.8865,
+     7.8891,
+     7.9125
+    ],
+    "host_ram_max_gib": 3.2,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 7.59,
+    "min_s": 7.461,
+    "max_s": 8.1011,
+    "runs": 5,
+    "values_s": [
+     7.59,
+     7.461,
+     7.5898,
+     8.1011,
+     7.8795
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_relations_1-5_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 101.903,
+    "min_s": 99.392,
+    "max_s": 103.4666,
+    "runs": 5,
+    "values_s": [
+     99.392,
+     101.903,
+     99.4574,
+     103.4666,
+     102.3939
+    ],
+    "host_ram_max_gib": 2.66,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 9.0184,
+    "min_s": 8.8157,
+    "max_s": 9.1616,
+    "runs": 5,
+    "values_s": [
+     9.1616,
+     9.0184,
+     8.8157,
+     8.8682,
+     9.0437
+    ],
+    "host_ram_max_gib": 3.18,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 9.0416,
+    "min_s": 8.63,
+    "max_s": 11.1445,
+    "runs": 5,
+    "values_s": [
+     9.0416,
+     8.63,
+     11.1445,
+     8.8248,
+     9.1438
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_relations_3-5_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 100.9772,
+    "min_s": 98.9964,
+    "max_s": 103.0273,
+    "runs": 5,
+    "values_s": [
+     103.0273,
+     101.6436,
+     98.9964,
+     100.9772,
+     100.3096
+    ],
+    "host_ram_max_gib": 2.68,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.6152,
+    "min_s": 10.3882,
+    "max_s": 10.8038,
+    "runs": 5,
+    "values_s": [
+     10.7896,
+     10.3882,
+     10.5259,
+     10.6152,
+     10.8038
+    ],
+    "host_ram_max_gib": 3.13,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 10.4902,
+    "min_s": 10.1854,
+    "max_s": 11.776,
+    "runs": 5,
+    "values_s": [
+     10.385,
+     11.0987,
+     10.4902,
+     10.1854,
+     11.776
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "joins_relations_5-1_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 148.4543,
+    "min_s": 145.5228,
+    "max_s": 150.2463,
+    "runs": 5,
+    "values_s": [
+     148.4543,
+     146.2232,
+     149.9959,
+     150.2463,
+     145.5228
+    ],
+    "host_ram_max_gib": 2.66,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.8378,
+    "min_s": 8.517,
+    "max_s": 8.9336,
+    "runs": 5,
+    "values_s": [
+     8.8386,
+     8.5279,
+     8.8378,
+     8.9336,
+     8.517
+    ],
+    "host_ram_max_gib": 3.17,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 8.7387,
+    "min_s": 8.1983,
+    "max_s": 8.8446,
+    "runs": 5,
+    "values_s": [
+     8.7071,
+     8.1983,
+     8.8391,
+     8.8446,
+     8.7387
+    ],
+    "host_ram_max_gib": 3.31,
+    "doubtful": null
+   }
+  },
+  "joins_relations_5-3_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 113.7812,
+    "min_s": 111.5749,
+    "max_s": 116.0118,
+    "runs": 5,
+    "values_s": [
+     112.0344,
+     114.1805,
+     111.5749,
+     116.0118,
+     113.7812
+    ],
+    "host_ram_max_gib": 2.66,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 10.4986,
+    "min_s": 10.3939,
+    "max_s": 11.4389,
+    "runs": 5,
+    "values_s": [
+     10.4162,
+     10.4986,
+     11.4389,
+     10.797,
+     10.3939
+    ],
+    "host_ram_max_gib": 3.13,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 10.0906,
+    "min_s": 9.8476,
+    "max_s": 10.4952,
+    "runs": 5,
+    "values_s": [
+     10.0583,
+     10.1623,
+     10.4952,
+     10.0906,
+     9.8476
+    ],
+    "host_ram_max_gib": 3.29,
+    "doubtful": null
+   }
+  },
+  "mappings_10_5": {
+   "SDM-RDFizer": {
+    "median_s": 73.1307,
+    "min_s": 72.9931,
+    "max_s": 74.1224,
+    "runs": 5,
+    "values_s": [
+     72.9931,
+     73.1307,
+     74.1224,
+     73.5372,
+     73.0839
+    ],
+    "host_ram_max_gib": 3.01,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 20.4519,
+    "min_s": 19.988,
+    "max_s": 20.7251,
+    "runs": 5,
+    "values_s": [
+     20.3144,
+     20.7251,
+     19.988,
+     20.4519,
+     20.6601
+    ],
+    "host_ram_max_gib": 3.46,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 39.0641,
+    "min_s": 38.6624,
+    "max_s": 41.118,
+    "runs": 5,
+    "values_s": [
+     38.8741,
+     39.2121,
+     41.118,
+     38.6624,
+     39.0641
+    ],
+    "host_ram_max_gib": 3.11,
+    "doubtful": null
+   }
+  },
+  "mappings_1_5": {
+   "SDM-RDFizer": {
+    "median_s": 9.3549,
+    "min_s": 9.343,
+    "max_s": 9.5515,
+    "runs": 5,
+    "values_s": [
+     9.5515,
+     9.3491,
+     9.343,
+     9.3549,
+     9.4582
+    ],
+    "host_ram_max_gib": 2.41,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 9.4501,
+    "min_s": 9.2559,
+    "max_s": 9.5571,
+    "runs": 5,
+    "values_s": [
+     9.4581,
+     9.2559,
+     9.5571,
+     9.4501,
+     9.36
+    ],
+    "host_ram_max_gib": 3.14,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 7.2925,
+    "min_s": 7.0767,
+    "max_s": 7.397,
+    "runs": 5,
+    "values_s": [
+     7.1755,
+     7.2925,
+     7.0767,
+     7.3815,
+     7.397
+    ],
+    "host_ram_max_gib": 2.93,
+    "doubtful": null
+   }
+  },
+  "mappings_20_5": {
+   "SDM-RDFizer": {
+    "median_s": 153.4912,
+    "min_s": 152.3373,
+    "max_s": 155.5164,
+    "runs": 5,
+    "values_s": [
+     154.6365,
+     153.4912,
+     152.6396,
+     152.3373,
+     155.5164
+    ],
+    "host_ram_max_gib": 3.66,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 28.2354,
+    "min_s": 27.6316,
+    "max_s": 29.901,
+    "runs": 5,
+    "values_s": [
+     27.6316,
+     27.7737,
+     29.901,
+     28.2354,
+     29.6157
+    ],
+    "host_ram_max_gib": 3.69,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 75.4139,
+    "min_s": 74.1928,
+    "max_s": 78.5468,
+    "runs": 5,
+    "values_s": [
+     75.4139,
+     74.1928,
+     75.1178,
+     76.063,
+     78.5468
+    ],
+    "host_ram_max_gib": 3.24,
+    "doubtful": null
+   }
+  },
+  "mappings_30_5": {
+   "SDM-RDFizer": {
+    "median_s": 244.5711,
+    "min_s": 242.0602,
+    "max_s": 250.0816,
+    "runs": 5,
+    "values_s": [
+     244.5711,
+     244.8241,
+     242.1279,
+     250.0816,
+     242.0602
+    ],
+    "host_ram_max_gib": 4.62,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 38.5901,
+    "min_s": 36.2282,
+    "max_s": 40.4551,
+    "runs": 5,
+    "values_s": [
+     38.5901,
+     40.4551,
+     39.9443,
+     36.2282,
+     37.3879
+    ],
+    "host_ram_max_gib": 3.79,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 111.9187,
+    "min_s": 108.2013,
+    "max_s": 112.9061,
+    "runs": 5,
+    "values_s": [
+     110.8462,
+     108.2013,
+     112.1117,
+     112.9061,
+     111.9187
+    ],
+    "host_ram_max_gib": 3.23,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_10POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2876,
+    "min_s": 2.2849,
+    "max_s": 2.3993,
+    "runs": 5,
+    "values_s": [
+     2.3993,
+     2.2862,
+     2.3921,
+     2.2876,
+     2.2849
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 4.4M triples/s for 10M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 68.4382,
+    "min_s": 68.0823,
+    "max_s": 70.639,
+    "runs": 5,
+    "values_s": [
+     70.639,
+     68.0823,
+     68.3323,
+     69.0341,
+     68.4382
+    ],
+    "host_ram_max_gib": 3.67,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 66.5268,
+    "min_s": 65.7052,
+    "max_s": 68.5258,
+    "runs": 5,
+    "values_s": [
+     68.5258,
+     65.7052,
+     68.3406,
+     66.1773,
+     66.5268
+    ],
+    "host_ram_max_gib": 2.9,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_15POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2885,
+    "min_s": 2.2825,
+    "max_s": 2.3896,
+    "runs": 5,
+    "values_s": [
+     2.2923,
+     2.2864,
+     2.2825,
+     2.2885,
+     2.3896
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 6.6M triples/s for 15M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 94.3886,
+    "min_s": 92.7531,
+    "max_s": 97.7039,
+    "runs": 5,
+    "values_s": [
+     97.7039,
+     92.7531,
+     94.3886,
+     95.7121,
+     93.2373
+    ],
+    "host_ram_max_gib": 3.79,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 92.6348,
+    "min_s": 91.034,
+    "max_s": 93.6778,
+    "runs": 5,
+    "values_s": [
+     93.6778,
+     92.6348,
+     92.8134,
+     92.2822,
+     91.034
+    ],
+    "host_ram_max_gib": 2.94,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_16POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2864,
+    "min_s": 2.2831,
+    "max_s": 2.3881,
+    "runs": 5,
+    "values_s": [
+     2.2831,
+     2.2857,
+     2.3851,
+     2.3881,
+     2.2864
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 7.0M triples/s for 16M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 98.4972,
+    "min_s": 95.8874,
+    "max_s": 100.2063,
+    "runs": 5,
+    "values_s": [
+     100.2063,
+     98.4972,
+     95.8874,
+     98.5312,
+     96.8756
+    ],
+    "host_ram_max_gib": 3.51,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 97.319,
+    "min_s": 94.7838,
+    "max_s": 99.5842,
+    "runs": 5,
+    "values_s": [
+     97.319,
+     95.3441,
+     94.7838,
+     99.5842,
+     99.0238
+    ],
+    "host_ram_max_gib": 2.92,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_17POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2937,
+    "min_s": 2.2819,
+    "max_s": 2.3889,
+    "runs": 5,
+    "values_s": [
+     2.3889,
+     2.3839,
+     2.2819,
+     2.2937,
+     2.2916
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 7.4M triples/s for 17M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 102.683,
+    "min_s": 100.9383,
+    "max_s": 104.3731,
+    "runs": 5,
+    "values_s": [
+     102.683,
+     103.7015,
+     100.9383,
+     104.3731,
+     101.9136
+    ],
+    "host_ram_max_gib": 3.74,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 104.156,
+    "min_s": 103.4064,
+    "max_s": 104.9724,
+    "runs": 5,
+    "values_s": [
+     104.5703,
+     103.78,
+     103.4064,
+     104.9724,
+     104.156
+    ],
+    "host_ram_max_gib": 2.94,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_10POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.3848,
+    "min_s": 2.2845,
+    "max_s": 2.3873,
+    "runs": 5,
+    "values_s": [
+     2.3873,
+     2.2845,
+     2.387,
+     2.3848,
+     2.2853
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 4.2M triples/s for 10M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 94.5828,
+    "min_s": 92.2256,
+    "max_s": 98.3865,
+    "runs": 5,
+    "values_s": [
+     96.1238,
+     94.5828,
+     92.2256,
+     93.0133,
+     98.3865
+    ],
+    "host_ram_max_gib": 3.61,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 92.4178,
+    "min_s": 91.2948,
+    "max_s": 100.2641,
+    "runs": 5,
+    "values_s": [
+     92.2899,
+     92.4178,
+     94.0221,
+     100.2641,
+     91.2948
+    ],
+    "host_ram_max_gib": 2.9,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_15POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.3836,
+    "min_s": 2.2849,
+    "max_s": 2.3852,
+    "runs": 5,
+    "values_s": [
+     2.2862,
+     2.3852,
+     2.3836,
+     2.2849,
+     2.3848
+    ],
+    "host_ram_max_gib": 2.26,
+    "doubtful": "1M-row instance finished in under 15 s; implies 6.3M triples/s for 15M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 131.4612,
+    "min_s": 129.4394,
+    "max_s": 137.5213,
+    "runs": 5,
+    "values_s": [
+     136.9742,
+     129.4506,
+     129.4394,
+     131.4612,
+     137.5213
+    ],
+    "host_ram_max_gib": 3.61,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 136.7109,
+    "min_s": 132.0676,
+    "max_s": 137.2793,
+    "runs": 5,
+    "values_s": [
+     136.7109,
+     134.9094,
+     136.9955,
+     137.2793,
+     132.0676
+    ],
+    "host_ram_max_gib": 2.91,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_16POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.39,
+    "min_s": 2.2875,
+    "max_s": 2.391,
+    "runs": 5,
+    "values_s": [
+     2.3887,
+     2.391,
+     2.39,
+     2.3908,
+     2.2875
+    ],
+    "host_ram_max_gib": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 6.7M triples/s for 16M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 142.3434,
+    "min_s": 138.1352,
+    "max_s": 144.3036,
+    "runs": 5,
+    "values_s": [
+     138.1352,
+     144.3036,
+     138.1807,
+     143.9112,
+     142.3434
+    ],
+    "host_ram_max_gib": 3.87,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 142.7873,
+    "min_s": 140.9638,
+    "max_s": 148.4448,
+    "runs": 5,
+    "values_s": [
+     148.4448,
+     140.9638,
+     142.9198,
+     142.7873,
+     141.4935
+    ],
+    "host_ram_max_gib": 2.91,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_18POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.3877,
+    "min_s": 2.3851,
+    "max_s": 2.3903,
+    "runs": 5,
+    "values_s": [
+     2.3866,
+     2.3851,
+     2.3903,
+     2.3877,
+     2.3884
+    ],
+    "host_ram_max_gib": 2.27,
+    "doubtful": "1M-row instance finished in under 15 s; implies 7.5M triples/s for 18M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 155.7345,
+    "min_s": 153.5921,
+    "max_s": 157.7127,
+    "runs": 5,
+    "values_s": [
+     153.9802,
+     155.7345,
+     156.4019,
+     157.7127,
+     153.5921
+    ],
+    "host_ram_max_gib": 3.77,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 161.7343,
+    "min_s": 153.85,
+    "max_s": 166.4748,
+    "runs": 5,
+    "values_s": [
+     166.4748,
+     154.6983,
+     164.772,
+     161.7343,
+     153.85
+    ],
+    "host_ram_max_gib": 3.01,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.1863,
+    "min_s": 2.1769,
+    "max_s": 2.2888,
+    "runs": 5,
+    "values_s": [
+     2.282,
+     2.1786,
+     2.1769,
+     2.2888,
+     2.1863
+    ],
+    "host_ram_max_gib": 2.27,
+    "doubtful": "1M-row instance finished in under 15 s"
+   },
+   "CARML": {
+    "median_s": 27.7555,
+    "min_s": 26.0874,
+    "max_s": 28.8033,
+    "runs": 5,
+    "values_s": [
+     28.8033,
+     27.7555,
+     27.8064,
+     27.2828,
+     26.0874
+    ],
+    "host_ram_max_gib": 3.58,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 21.9111,
+    "min_s": 21.1468,
+    "max_s": 23.1549,
+    "runs": 5,
+    "values_s": [
+     21.917,
+     23.1549,
+     21.1468,
+     21.9111,
+     21.9107
+    ],
+    "host_ram_max_gib": 2.92,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_20POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.387,
+    "min_s": 2.3853,
+    "max_s": 2.3937,
+    "runs": 5,
+    "values_s": [
+     2.3865,
+     2.3907,
+     2.387,
+     2.3853,
+     2.3937
+    ],
+    "host_ram_max_gib": 2.28,
+    "doubtful": "1M-row instance finished in under 15 s; implies 8.4M triples/s for 20M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 172.1811,
+    "min_s": 169.666,
+    "max_s": 179.984,
+    "runs": 5,
+    "values_s": [
+     179.984,
+     169.666,
+     173.3419,
+     170.2485,
+     172.1811
+    ],
+    "host_ram_max_gib": 3.75,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 175.8291,
+    "min_s": 174.0309,
+    "max_s": 190.1766,
+    "runs": 5,
+    "values_s": [
+     174.0309,
+     175.4562,
+     190.1766,
+     175.8291,
+     181.5695
+    ],
+    "host_ram_max_gib": 3.23,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_25POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.3873,
+    "min_s": 2.3868,
+    "max_s": 2.495,
+    "runs": 5,
+    "values_s": [
+     2.495,
+     2.3873,
+     2.3873,
+     2.3917,
+     2.3868
+    ],
+    "host_ram_max_gib": 2.27,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   },
+   "CARML": {
+    "median_s": 9.4123,
+    "min_s": 9.2376,
+    "max_s": 9.4639,
+    "runs": 5,
+    "values_s": [
+     9.4349,
+     9.2376,
+     9.4123,
+     9.4639,
+     9.2459
+    ],
+    "host_ram_max_gib": 3.2,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_5POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.285,
+    "min_s": 2.2839,
+    "max_s": 2.3876,
+    "runs": 5,
+    "values_s": [
+     2.285,
+     2.2849,
+     2.2839,
+     2.2867,
+     2.3876
+    ],
+    "host_ram_max_gib": 2.28,
+    "doubtful": "1M-row instance finished in under 15 s; implies 2.2M triples/s for 5M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 56.7921,
+    "min_s": 55.0677,
+    "max_s": 64.2243,
+    "runs": 5,
+    "values_s": [
+     55.8012,
+     57.9948,
+     55.0677,
+     64.2243,
+     56.7921
+    ],
+    "host_ram_max_gib": 3.64,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 53.4449,
+    "min_s": 52.7743,
+    "max_s": 55.2237,
+    "runs": 5,
+    "values_s": [
+     53.4449,
+     52.7743,
+     53.382,
+     53.4639,
+     55.2237
+    ],
+    "host_ram_max_gib": 2.9,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_20POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2901,
+    "min_s": 2.2838,
+    "max_s": 2.3909,
+    "runs": 5,
+    "values_s": [
+     2.3909,
+     2.2901,
+     2.2838,
+     2.2928,
+     2.2866
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 8.7M triples/s for 20M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 119.1676,
+    "min_s": 117.3524,
+    "max_s": 122.6063,
+    "runs": 5,
+    "values_s": [
+     118.9819,
+     121.2526,
+     122.6063,
+     117.3524,
+     119.1676
+    ],
+    "host_ram_max_gib": 3.79,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 117.1057,
+    "min_s": 116.5163,
+    "max_s": 120.2186,
+    "runs": 5,
+    "values_s": [
+     116.8998,
+     117.1057,
+     116.5163,
+     120.2186,
+     118.9238
+    ],
+    "host_ram_max_gib": 2.92,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_25POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.3839,
+    "min_s": 2.2847,
+    "max_s": 2.3919,
+    "runs": 5,
+    "values_s": [
+     2.3839,
+     2.285,
+     2.2847,
+     2.3912,
+     2.3919
+    ],
+    "host_ram_max_gib": 2.32,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   },
+   "CARML": {
+    "median_s": 9.3367,
+    "min_s": 9.2108,
+    "max_s": 9.4519,
+    "runs": 5,
+    "values_s": [
+     9.2362,
+     9.3367,
+     9.4483,
+     9.2108,
+     9.4519
+    ],
+    "host_ram_max_gib": 3.17,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   }
+  },
+  "namedgraph_0SM-NG_30POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2888,
+    "min_s": 2.2861,
+    "max_s": 2.3903,
+    "runs": 5,
+    "values_s": [
+     2.3903,
+     2.2861,
+     2.2888,
+     2.3842,
+     2.2876
+    ],
+    "host_ram_max_gib": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p30)"
+   },
+   "CARML": {
+    "median_s": 9.6472,
+    "min_s": 9.3437,
+    "max_s": 9.6574,
+    "runs": 5,
+    "values_s": [
+     9.6574,
+     9.3437,
+     9.6325,
+     9.6472,
+     9.6546
+    ],
+    "host_ram_max_gib": 3.16,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p30)"
+   }
+  },
+  "namedgraph_0SM-NG_5POM-NG_1TM_10POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.3862,
+    "min_s": 2.3851,
+    "max_s": 2.3903,
+    "runs": 5,
+    "values_s": [
+     2.3851,
+     2.3859,
+     2.3878,
+     2.3903,
+     2.3862
+    ],
+    "host_ram_max_gib": 2.3,
+    "doubtful": "1M-row instance finished in under 15 s; implies 21.0M triples/s for 50M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 263.6841,
+    "min_s": 255.338,
+    "max_s": 267.9245,
+    "runs": 5,
+    "values_s": [
+     267.9245,
+     259.9263,
+     263.6841,
+     266.496,
+     255.338
+    ],
+    "host_ram_max_gib": 3.47,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 16.5373,
+    "min_s": 16.4173,
+    "max_s": 17.0428,
+    "runs": 5,
+    "values_s": [
+     17.0428,
+     16.5356,
+     16.655,
+     16.4173,
+     16.5373
+    ],
+    "host_ram_max_gib": 2.91,
+    "doubtful": "implies 3.0M triples/s for 50M expected triples, far above this engine's rate elsewhere"
+   }
+  },
+  "namedgraph_0SM-NG_5POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2881,
+    "min_s": 2.2835,
+    "max_s": 2.3901,
+    "runs": 5,
+    "values_s": [
+     2.2856,
+     2.3901,
+     2.2835,
+     2.2881,
+     2.2961
+    ],
+    "host_ram_max_gib": 2.28,
+    "doubtful": "1M-row instance finished in under 15 s; implies 2.2M triples/s for 5M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 43.9117,
+    "min_s": 43.6556,
+    "max_s": 46.5891,
+    "runs": 5,
+    "values_s": [
+     43.6556,
+     43.9117,
+     44.1086,
+     46.5891,
+     43.8625
+    ],
+    "host_ram_max_gib": 3.58,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 41.1515,
+    "min_s": 40.4903,
+    "max_s": 42.5565,
+    "runs": 5,
+    "values_s": [
+     42.5565,
+     41.1515,
+     41.031,
+     41.2335,
+     40.4903
+    ],
+    "host_ram_max_gib": 2.92,
+    "doubtful": null
+   }
+  },
+  "namedgraph_0SM-NG_5POM-NG_1TM_5POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.2867,
+    "min_s": 2.2822,
+    "max_s": 2.3897,
+    "runs": 5,
+    "values_s": [
+     2.3848,
+     2.3897,
+     2.2857,
+     2.2822,
+     2.2867
+    ],
+    "host_ram_max_gib": 2.27,
+    "doubtful": "1M-row instance finished in under 15 s; implies 10.9M triples/s for 25M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 135.0117,
+    "min_s": 133.4931,
+    "max_s": 140.2434,
+    "runs": 5,
+    "values_s": [
+     133.6631,
+     133.4931,
+     137.205,
+     135.0117,
+     140.2434
+    ],
+    "host_ram_max_gib": 3.74,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 134.5574,
+    "min_s": 131.6757,
+    "max_s": 135.5821,
+    "runs": 5,
+    "values_s": [
+     132.7714,
+     135.5821,
+     134.5574,
+     135.5562,
+     131.6757
+    ],
+    "host_ram_max_gib": 2.91,
+    "doubtful": null
+   }
+  },
+  "raw_1000000_10_0": {
+   "SDM-RDFizer": {
+    "median_s": 122.1512,
+    "min_s": 120.4881,
+    "max_s": 126.1111,
+    "runs": 5,
+    "values_s": [
+     126.1111,
+     121.8083,
+     122.1512,
+     123.6701,
+     120.4881
+    ],
+    "host_ram_max_gib": 4.95,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 53.3458,
+    "min_s": 52.3943,
+    "max_s": 54.1743,
+    "runs": 5,
+    "values_s": [
+     53.3458,
+     53.0484,
+     54.1156,
+     54.1743,
+     52.3943
+    ],
+    "host_ram_max_gib": 3.38,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 56.2859,
+    "min_s": 3.7246,
+    "max_s": 56.6807,
+    "runs": 5,
+    "values_s": [
+     3.7246,
+     56.6311,
+     56.6807,
+     54.9489,
+     56.2859
+    ],
+    "host_ram_max_gib": 2.96,
+    "doubtful": null
+   }
+  },
+  "raw_1000000_20_0": {
+   "SDM-RDFizer": {
+    "median_s": 232.0606,
+    "min_s": 229.2573,
+    "max_s": 233.9601,
+    "runs": 5,
+    "values_s": [
+     232.8132,
+     233.9601,
+     230.2771,
+     232.0606,
+     229.2573
+    ],
+    "host_ram_max_gib": 7.5,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 94.8024,
+    "min_s": 92.866,
+    "max_s": 96.2547,
+    "runs": 5,
+    "values_s": [
+     95.392,
+     94.8024,
+     92.866,
+     96.2547,
+     93.6652
+    ],
+    "host_ram_max_gib": 3.81,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 99.5061,
+    "min_s": 95.8614,
+    "max_s": 101.109,
+    "runs": 5,
+    "values_s": [
+     101.109,
+     99.5061,
+     99.0667,
+     95.8614,
+     100.3014
+    ],
+    "host_ram_max_gib": 3.02,
+    "doubtful": null
+   }
+  },
+  "raw_1000000_30_0": {
+   "SDM-RDFizer": {
+    "median_s": 341.73,
+    "min_s": 339.7161,
+    "max_s": 346.4274,
+    "runs": 5,
+    "values_s": [
+     339.7161,
+     345.9152,
+     340.7035,
+     341.73,
+     346.4274
+    ],
+    "host_ram_max_gib": 10.41,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 137.3015,
+    "min_s": 132.9095,
+    "max_s": 140.8088,
+    "runs": 5,
+    "values_s": [
+     140.8088,
+     137.3015,
+     136.1401,
+     132.9095,
+     137.5471
+    ],
+    "host_ram_max_gib": 4.0,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 142.3462,
+    "min_s": 141.7705,
+    "max_s": 144.6318,
+    "runs": 5,
+    "values_s": [
+     144.6318,
+     142.1409,
+     144.0359,
+     141.7705,
+     142.3462
+    ],
+    "host_ram_max_gib": 3.05,
+    "doubtful": null
+   }
+  },
+  "raw_1000000_40_0": {
+   "SDM-RDFizer": {
+    "median_s": 452.2376,
+    "min_s": 447.0998,
+    "max_s": 466.7925,
+    "runs": 5,
+    "values_s": [
+     466.7925,
+     447.0998,
+     452.2376,
+     462.5363,
+     449.6498
+    ],
+    "host_ram_max_gib": 12.61,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 181.1253,
+    "min_s": 178.6489,
+    "max_s": 182.6074,
+    "runs": 5,
+    "values_s": [
+     181.3093,
+     182.6074,
+     181.1253,
+     178.6489,
+     179.7886
+    ],
+    "host_ram_max_gib": 4.47,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 189.2932,
+    "min_s": 184.1543,
+    "max_s": 193.6598,
+    "runs": 5,
+    "values_s": [
+     184.1543,
+     188.8869,
+     189.7594,
+     193.6598,
+     189.2932
+    ],
+    "host_ram_max_gib": 3.03,
+    "doubtful": null
+   }
+  },
+  "raw_1000000_50_0": {
+   "SDM-RDFizer": {
+    "median_s": 492.5411,
+    "min_s": 485.6138,
+    "max_s": 495.112,
+    "runs": 5,
+    "values_s": [
+     494.3794,
+     492.5411,
+     485.6138,
+     488.3676,
+     495.112
+    ],
+    "host_ram_max_gib": 15.57,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 224.3446,
+    "min_s": 220.9628,
+    "max_s": 228.104,
+    "runs": 5,
+    "values_s": [
+     228.104,
+     223.0394,
+     220.9628,
+     227.0474,
+     224.3446
+    ],
+    "host_ram_max_gib": 4.83,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 240.7556,
+    "min_s": 236.6869,
+    "max_s": 243.0999,
+    "runs": 5,
+    "values_s": [
+     240.7556,
+     242.188,
+     243.0999,
+     236.6869,
+     239.4892
+    ],
+    "host_ram_max_gib": 3.03,
+    "doubtful": null
+   }
+  },
+  "raw_100000_1_0": {
+   "SDM-RDFizer": {
+    "median_s": 4.4694,
+    "min_s": 4.4669,
+    "max_s": 6.1375,
+    "runs": 5,
+    "values_s": [
+     6.1375,
+     4.5734,
+     4.4685,
+     4.4694,
+     4.4669
+    ],
+    "host_ram_max_gib": 2.22,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 8.4369,
+    "min_s": 8.2198,
+    "max_s": 8.8377,
+    "runs": 5,
+    "values_s": [
+     8.4297,
+     8.8377,
+     8.4369,
+     8.6191,
+     8.2198
+    ],
+    "host_ram_max_gib": 3.06,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 5.6059,
+    "min_s": 5.4962,
+    "max_s": 6.1295,
+    "runs": 5,
+    "values_s": [
+     6.1295,
+     5.6059,
+     5.5906,
+     5.8102,
+     5.4962
+    ],
+    "host_ram_max_gib": 2.89,
+    "doubtful": null
+   }
+  },
+  "raw_100000_20_0": {
+   "SDM-RDFizer": {
+    "median_s": 25.0304,
+    "min_s": 24.9369,
+    "max_s": 26.5832,
+    "runs": 5,
+    "values_s": [
+     26.5832,
+     25.9739,
+     25.0304,
+     24.9369,
+     24.9423
+    ],
+    "host_ram_max_gib": 2.73,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 14.3566,
+    "min_s": 14.0233,
+    "max_s": 14.6273,
+    "runs": 5,
+    "values_s": [
+     14.3566,
+     14.4459,
+     14.3415,
+     14.0233,
+     14.6273
+    ],
+    "host_ram_max_gib": 3.05,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 13.6199,
+    "min_s": 13.4149,
+    "max_s": 14.1305,
+    "runs": 5,
+    "values_s": [
+     14.1305,
+     13.4992,
+     13.4149,
+     13.639,
+     13.6199
+    ],
+    "host_ram_max_gib": 2.91,
+    "doubtful": null
+   }
+  },
+  "raw_10000_20_0": {
+   "SDM-RDFizer": {
+    "median_s": 4.6745,
+    "min_s": 4.5633,
+    "max_s": 4.6829,
+    "runs": 5,
+    "values_s": [
+     4.5633,
+     4.6709,
+     4.6745,
+     4.6829,
+     4.6816
+    ],
+    "host_ram_max_gib": 2.24,
+    "doubtful": null
+   },
+   "CARML": {
+    "median_s": 5.8127,
+    "min_s": 5.6163,
+    "max_s": 6.0941,
+    "runs": 5,
+    "values_s": [
+     6.0941,
+     5.6163,
+     5.8232,
+     5.8127,
+     5.701
+    ],
+    "host_ram_max_gib": 2.94,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 4.7447,
+    "min_s": 4.6518,
+    "max_s": 4.7692,
+    "runs": 5,
+    "values_s": [
+     4.7692,
+     4.6518,
+     4.6704,
+     4.7447,
+     4.7469
+    ],
+    "host_ram_max_gib": 2.89,
+    "doubtful": null
+   }
+  },
+  "raw_10000000_20_0": {
+   "CARML": {
+    "median_s": 848.3935,
+    "min_s": 843.0351,
+    "max_s": 859.4452,
+    "runs": 5,
+    "values_s": [
+     856.34,
+     859.4452,
+     848.3935,
+     848.2111,
+     843.0351
+    ],
+    "host_ram_max_gib": 8.05,
+    "doubtful": null
+   },
+   "CARML-reactive": {
+    "median_s": 960.0928,
+    "min_s": 640.6918,
+    "max_s": 977.3986,
+    "runs": 5,
+    "values_s": [
+     960.0928,
+     949.5498,
+     977.3986,
+     965.9639,
+     640.6918
+    ],
+    "host_ram_max_gib": 3.32,
+    "doubtful": null
+   }
+  }
+ }
+}

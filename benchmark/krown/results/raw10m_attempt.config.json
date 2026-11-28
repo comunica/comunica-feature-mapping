@@ -1,0 +1,19 @@
+{
+  "@id": "http://example.com/new-rml-benchmark/number-of-members",
+  "name": "Number of members 10K-10M",
+  "description": "Scaling number of members from 10K to 10M members in csv file",
+  "instances": [
+    {
+      "@id": "http://example.com/new-rml-benchmark/number-of-members#10M",
+      "name": "10M members, 20 properties",
+      "generator": "RawData",
+      "parameters": {
+        "number_of_members": 10000000,
+        "number_of_properties": 20,
+        "value_size": 0,
+        "data_format": "csv",
+        "engine": "ComunicaRML"
+      }
+    }
+  ]
+}

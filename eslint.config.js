@@ -137,6 +137,8 @@ module.exports = config([
       '**/bintest/**',
       '**/componentsjs-error-state.json',
       'lerna.json',
+      // Benchmark scripts and the copied benchmark harness
+      'benchmark/**',
       // Markdown files are not TypeScript and not included in tsconfig
       '**/*.md',
     ],

@@ -1,0 +1,8 @@
+{
+ "intro": "<p class=\"prose\">TBD intro</p>",
+ "findings": "<ol class=\"findings\"><li>TBD</li></ol>",
+ "chart_note": "<p class=\"muted prose\" style=\"font-size:13px\">TBD</p>",
+ "family_table_note": "<p>TBD</p>",
+ "table_note": "<p>TBD</p>",
+ "limits": "<ul class=\"plain prose\"><li>TBD</li></ul>"
+}
