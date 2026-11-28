@@ -1475,7 +1475,7 @@
     "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
     "@comunica/core" "^5.5.1"
 
-"@comunica/actor-rdf-parse-html-microdata@^5.0.0":
+"@comunica/actor-rdf-parse-html-microdata@^5.0.0", "@comunica/actor-rdf-parse-html-microdata@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-html-microdata/-/actor-rdf-parse-html-microdata-5.5.1.tgz#eedca83665811285145f54e63c4e6758c2202901"
   integrity sha512-pxLoUWrLJWbrj46/JX5meFZelwG73K++RExfhHsnaLkKNFcbASZuSRx4ictU7uJif+Ed0TrccU6fu+8RZQ7oUA==
@@ -1486,7 +1486,7 @@
     "@comunica/types" "^5.5.1"
     microdata-rdf-streaming-parser "^3.1.0"
 
-"@comunica/actor-rdf-parse-html-rdfa@^5.0.0":
+"@comunica/actor-rdf-parse-html-rdfa@^5.0.0", "@comunica/actor-rdf-parse-html-rdfa@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-html-rdfa/-/actor-rdf-parse-html-rdfa-5.5.1.tgz#2dcd536c3a184521b2c4be2282bceb6b8383cbd2"
   integrity sha512-xhrDRCS0JGiTzKDxKqhQF0CfWsMErVO33EwGDdRXIp3OQN2Gz2w8tMi/jPeG3gXKvMtOcbHeU/dXLaCJa3wNwg==
@@ -1497,7 +1497,7 @@
     "@comunica/types" "^5.5.1"
     rdfa-streaming-parser "^3.1.0"
 
-"@comunica/actor-rdf-parse-html-script@^5.0.0":
+"@comunica/actor-rdf-parse-html-script@^5.0.0", "@comunica/actor-rdf-parse-html-script@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-html-script/-/actor-rdf-parse-html-script-5.5.1.tgz#bbff7a69c91614a5771fd2e5d3e963c94a3267d9"
   integrity sha512-HF2DrSUbNwTeRa3DCd5N4dYXSUKTvtWTeEPGAuz05JY8QMEXxGteEbFcnE94I4UypQ8F1tzgw2PgphI5570q1w==
@@ -1511,7 +1511,7 @@
     readable-stream "^4.8.0"
     relative-to-absolute-iri "^1.0.7"
 
-"@comunica/actor-rdf-parse-html@^5.0.0":
+"@comunica/actor-rdf-parse-html@^5.0.0", "@comunica/actor-rdf-parse-html@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-html/-/actor-rdf-parse-html-5.5.1.tgz#53684b08dee1f89cdec38c3f8b6b6d64def41b95"
   integrity sha512-5BKzhi7Su6ZJXvs1Lz/jd7ZN9MVpHSSUM4OGw9jCMdmbzDomQPfg5avXe17PhxDUf+wvTmESte1T4Cq81RVfaA==
@@ -1524,7 +1524,7 @@
     htmlparser2 "^10.0.0"
     readable-stream "^4.8.0"
 
-"@comunica/actor-rdf-parse-jsonld@^5.0.0":
+"@comunica/actor-rdf-parse-jsonld@^5.0.0", "@comunica/actor-rdf-parse-jsonld@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-jsonld/-/actor-rdf-parse-jsonld-5.5.1.tgz#c5c0b7f1ef384e0fb6b2ba0e6d637ef918615b14"
   integrity sha512-uSWfJ0x2KyvYj5+Mx6fU25WsvY6C8M0dgu9NPyDODn4KOn6m/nwDHeO18tvV3cXWpYYvzPH9bPKhwAg6YHRKjA==
@@ -1550,7 +1550,7 @@
     "@comunica/types" "^5.5.1"
     n3 "^2.0.0"
 
-"@comunica/actor-rdf-parse-rdfxml@^5.0.0":
+"@comunica/actor-rdf-parse-rdfxml@^5.0.0", "@comunica/actor-rdf-parse-rdfxml@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-rdfxml/-/actor-rdf-parse-rdfxml-5.5.1.tgz#c480abe657db4f61138fa3f6c010ebc3e152071f"
   integrity sha512-9USbLwKA2bUXSKdwL7WM5TnQSHj1yBTKAalDGY6+4KE55TwXqWc+TaAsUEKBg52Dbx5AQu1hsNN8klsb/wR7GQ==
@@ -1559,7 +1559,7 @@
     "@comunica/context-entries" "^5.5.1"
     rdfxml-streaming-parser "^3.2.0"
 
-"@comunica/actor-rdf-parse-shaclc@^5.0.0":
+"@comunica/actor-rdf-parse-shaclc@^5.0.0", "@comunica/actor-rdf-parse-shaclc@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-shaclc/-/actor-rdf-parse-shaclc-5.5.1.tgz#71837aaafab27855e5efaaaea48ea55120298e2b"
   integrity sha512-1k1DlMZLGcv89abTlhxeK4Ajc9KLg2iWenz1aVlhIexBO+NoAEU3cR7wHJjtl7MDJgpozfkgr2hx7GgEjSnshg==
@@ -1572,7 +1572,7 @@
     readable-stream "^4.8.0"
     shaclc-parse "^2.0.0"
 
-"@comunica/actor-rdf-parse-xml-rdfa@^5.0.0":
+"@comunica/actor-rdf-parse-xml-rdfa@^5.0.0", "@comunica/actor-rdf-parse-xml-rdfa@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-parse-xml-rdfa/-/actor-rdf-parse-xml-rdfa-5.5.1.tgz#59834b18879c7a7b4f2d23e4669afd60784d1a1f"
   integrity sha512-8dcOY+/ekJq6bkwgrOZ27Dp8BOjDVUfGfXYWQohamLYIqalg/1cdSk8+m0eQRkK75iIccuIQdR4sCaoxRvEnyg==

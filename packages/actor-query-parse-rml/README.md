@@ -3,12 +3,13 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-query-parse-rml.svg)](https://www.npmjs.com/package/@comunica/actor-query-parse-rml)
 
 A [Query Parse](https://github.com/comunica/comunica/tree/master/packages/bus-query-parse) actor
-that parses an [RML](https://w3id.org/rml/portal) mapping in Turtle
+that parses an [RML](https://w3id.org/rml/portal) mapping in any RDF serialization
 into an operation that constructs the quads the mapping generates,
 following the [RML algebra](https://arxiv.org/abs/2503.10385).
 
 It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
+The mapping is parsed as Turtle, unless the `KeysQueryParseRml.mappingMediaType` context entry gives another media type.
 Relative source paths are resolved against the `KeysQueryParseRml.mappingDirectory` context entry of [`@comunica/utils-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-rml).
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.

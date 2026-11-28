@@ -14,7 +14,8 @@ import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
 
 /**
  * A comunica RML Query Parse Actor.
- * It parses an RML mapping in Turtle into an operation that constructs the quads the mapping generates.
+ * It parses an RML mapping in any RDF serialization (Turtle by default)
+ * into an operation that constructs the quads the mapping generates.
  */
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
@@ -32,7 +33,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
-    // Parse the Turtle document of the mapping into quads
+    // Parse the document of the mapping into quads
     const { handle } = await this.mediatorRdfParse.mediate({
       context: action.context,
       handle: {
@@ -40,7 +41,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
         metadata: { baseIRI: action.baseIRI },
         context: action.context,
       },
-      handleMediaType: 'text/turtle',
+      handleMediaType: action.context.get(KeysQueryParseRml.mappingMediaType) ?? 'text/turtle',
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
 

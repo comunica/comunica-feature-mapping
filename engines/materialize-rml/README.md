@@ -25,6 +25,8 @@ const quads = await new RmlEngine().materialize(mappingInTurtle, {
   baseIRI: 'http://example.org/',
   // Relative source paths are resolved against the mapping directory
   mappingDirectory: 'file:///path/to/mappings/',
+  // Mappings are parsed as Turtle, unless another RDF media type is given
+  mappingMediaType: 'text/turtle',
 });
 quads.on('data', quad => console.log(quad));
 ```

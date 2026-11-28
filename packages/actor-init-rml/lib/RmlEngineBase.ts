@@ -21,6 +21,11 @@ export interface IRmlMaterializeOptions {
    */
   mappingDirectory?: string;
   /**
+   * The media type of the mapping, such as 'application/ld+json'.
+   * Without it, the mapping is parsed as Turtle.
+   */
+  mappingMediaType?: string;
+  /**
    * Additional context entries, such as a logger.
    */
   context?: IActionContext;
@@ -36,7 +41,7 @@ export class RmlEngineBase {
 
   /**
    * Generate the quads of an RML mapping.
-   * @param mapping The RML mapping in Turtle.
+   * @param mapping The RML mapping, in Turtle unless another media type is given.
    * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
    * @return The generated quads, without duplicates.
    */
@@ -66,6 +71,9 @@ export class RmlEngineBase {
     }
     if (options.mappingDirectory !== undefined) {
       context = context.set(KeysQueryParseRml.mappingDirectory, options.mappingDirectory);
+    }
+    if (options.mappingMediaType !== undefined) {
+      context = context.set(KeysQueryParseRml.mappingMediaType, options.mappingMediaType);
     }
     return context;
   }

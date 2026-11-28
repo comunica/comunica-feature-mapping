@@ -75,6 +75,24 @@ describe('System test: RmlEngine', () => {
     }
   });
 
+  it('should generate the quads of a mapping in JSON-LD', async() => {
+    const quads = await engine.materialize(JSON.stringify({
+      '@context': { '@vocab': 'http://w3id.org/rml/' },
+      '@id': 'http://example.org/PersonMap',
+      logicalSource: { source: 'people.csv' },
+      subjectMap: { template: 'http://example.org/person/{id}' },
+      predicateObjectMap: {
+        predicate: { '@id': 'http://example.org/a' },
+        object: { '@id': 'http://example.org/b' },
+      },
+    }), {
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+      mappingMediaType: 'application/ld+json',
+    });
+    await expect(quads.toArray()).resolves
+      .toBeRdfIsomorphic([ 1, 2, 3 ].map(id => DF.quad(person(id), ex('a'), ex('b'))));
+  });
+
   it('should reject a mapping that generates an invalid IRI', async() => {
     const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .

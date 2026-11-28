@@ -59,6 +59,7 @@ describe('ActorInitRml', () => {
       expect(context.get(KeysInitQuery.functionArgumentsCache)).toEqual({});
       expect(context.has(KeysInitQuery.baseIRI)).toBe(false);
       expect(context.has(KeysQueryParseRml.mappingDirectory)).toBe(false);
+      expect(context.has(KeysQueryParseRml.mappingMediaType)).toBe(false);
       expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
     });
 
@@ -67,6 +68,7 @@ describe('ActorInitRml', () => {
       await engine.materialize('mapping', {
         baseIRI: 'http://example.org/',
         mappingDirectory: 'file:///mappings/',
+        mappingMediaType: 'application/ld+json',
         context: new ActionContext().set(key, 'value').set(KeysInitQuery.dataFactory, DF),
       });
 
@@ -74,6 +76,7 @@ describe('ActorInitRml', () => {
       expect(baseIRI).toBe('http://example.org/');
       expect(context.get(KeysInitQuery.baseIRI)).toBe('http://example.org/');
       expect(context.get(KeysQueryParseRml.mappingDirectory)).toBe('file:///mappings/');
+      expect(context.get(KeysQueryParseRml.mappingMediaType)).toBe('application/ld+json');
       expect(context.get(key)).toBe('value');
       expect(context.get(KeysInitQuery.dataFactory)).toBe(DF);
     });

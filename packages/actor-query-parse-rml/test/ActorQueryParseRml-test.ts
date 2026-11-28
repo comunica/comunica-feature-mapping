@@ -158,6 +158,15 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
       ) ])));
     });
 
+    it('should parse the mapping in the media type of the context', async() => {
+      context = context.set(KeysQueryParseRml.mappingMediaType, 'application/ld+json');
+      await translate(`ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} .`);
+
+      expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
+        handleMediaType: 'application/ld+json',
+      }));
+    });
+
     it('should read the logical source', async() => {
       const { inputs: [ input ] } = await translate(`
 ex:PersonMap ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} ;
