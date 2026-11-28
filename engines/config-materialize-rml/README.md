@@ -8,7 +8,8 @@ They configure only the actors that evaluate the plan of an RML mapping, reusing
 
 The RML logical source can not be evaluated with bindings substituted into it,
 so `config/rdf-join/actors-inner.json` configures no bind join actors:
-only the hash, symmetric hash, merge and nested loop joins, and the actors for joins of zero, one or many entries.
+only the hash, symmetric hash and nested loop joins, and the actors for joins of zero, one or many entries.
+The merge joins are left out too, as no operation of a plan reports the order of its results.
 
 The HTTP mediator of `config/http/mediators.json` mediates over the default HTTP bus,
 as the fallback bus of Comunica only has an actor for the Wayback Machine, which this engine does not use.
