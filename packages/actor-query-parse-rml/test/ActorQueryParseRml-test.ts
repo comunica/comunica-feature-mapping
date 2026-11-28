@@ -183,6 +183,19 @@ ex:CountryMap ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml
         .toEqual([ 'file:///mappings/people.csv', 'file:///mappings/cities.csv', 'countries.csv' ]);
     });
 
+    it('should resolve source paths against a mapping directory without trailing slash', async() => {
+      context = context.set(KeysQueryParseRml.mappingDirectory, 'file:///mappings');
+      const { inputs: [ input ] } = await translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .`);
+      expect((<RmlLogicalSource> input).sourceUrl).toBe('file:///mappings/people.csv');
+    });
+
+    it('should reject a source root other than the mapping or current working directory', async() => {
+      await expect(translate(`
+ex:PersonMap ${SUBJECT_MAP} ; rml:logicalSource [ rml:source [ rml:path "people.csv" ; rml:root "/data" ] ] .`))
+        .rejects.toThrow(`The RML source root '/data' is not supported`);
+    });
+
     it('should translate every kind of term map', async() => {
       const { inputs, quads } = await translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
@@ -396,6 +409,24 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
       await expect(translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:constant "School" ; rml:termType rml:BlankNode ] .`))
         .rejects.toThrow(`The constant Literal 'School' is not allowed as RML <http://w3id.org/rml/BlankNode> subject`);
+    });
+
+    it('should reject a datatype or language on a constant term map', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:age ; rml:objectMap ex:AgeMap ] .
+ex:AgeMap rml:constant "5" ; rml:datatype xsd:integer .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/datatype> is not supported on the constant term map ' +
+        'http://example.org/AgeMap',
+      );
+    });
+
+    it('should reject more than one datatype or language on a term map', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:name ; rml:objectMap ex:NameMap ] .
+ex:NameMap rml:reference "name" ; rml:datatype xsd:string ; rml:language "en" .`))
+        .rejects.toThrow('Expected at most one datatype or language on the RML term map http://example.org/NameMap');
     });
 
     it('should reject a language tag that is not well-formed', async() => {

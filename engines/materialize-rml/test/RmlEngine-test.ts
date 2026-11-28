@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type * as RDF from '@rdfjs/types';
@@ -50,6 +52,27 @@ describe('System test: RmlEngine', () => {
       DF.quad(ex('city/Ghent'), ex('country'), DF.literal('Belgium')),
       DF.quad(ex('city/Bruges'), ex('country'), DF.literal('Belgium')),
     ]);
+  });
+
+  it('should read a source over HTTP', async() => {
+    const server = createServer((request, response) => {
+      response.setHeader('content-type', 'text/csv');
+      response.end(readFileSync(path.join(assets, 'people.csv')));
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PersonMap> rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`, {
+        mappingDirectory: `http://127.0.0.1:${(<AddressInfo> server.address()).port}/`,
+      });
+      await expect(quads.toArray()).resolves
+        .toBeRdfIsomorphic([ 1, 2, 3 ].map(id => DF.quad(person(id), ex('a'), ex('b'))));
+    } finally {
+      server.close();
+    }
   });
 
   it('should reject a mapping that generates an invalid IRI', async() => {

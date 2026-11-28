@@ -126,6 +126,10 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
         .toBe(statSync(__filename).size);
     });
 
+    it('should give no size for something that is not a regular file', () => {
+      expect(ActorQueryOperationRmlLogicalSource.getDataSize(pathToFileURL(__dirname).href)).toBeUndefined();
+    });
+
     it('should give no size for a missing file or another URL', () => {
       expect(ActorQueryOperationRmlLogicalSource.getDataSize('file:///missing/data.csv')).toBeUndefined();
       expect(ActorQueryOperationRmlLogicalSource.getDataSize('http://example.org/data.csv', new Headers()))

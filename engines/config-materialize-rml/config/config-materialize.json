@@ -16,7 +16,7 @@
     "ccqs:config/hash-bindings/actors.json",
     "ccqs:config/hash-bindings/mediators.json",
     "ccqs:config/http/actors-fetch.json",
-    "ccqs:config/http/mediators.json",
+    "ccmr:config/http/mediators.json",
     "ccmr:config/init/actors.json",
     "ccqs:config/merge-bindings-context/actors.json",
     "ccqs:config/merge-bindings-context/mediators.json",

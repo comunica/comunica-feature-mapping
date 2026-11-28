@@ -17,6 +17,7 @@ import { readConstantTermMap, readExpressionMap, readTermMap, readTermMaps } fro
  * Read the logical source of a triples map.
  * @param triplesMap The triples map.
  * @return The logical source, with CSV as default reference formulation.
+ * @throws Error if the root of the source is not the mapping directory or the current working directory.
  */
 export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogicalSource, [RDF.Term]> = {
   name: 'readLogicalSource',
@@ -26,10 +27,16 @@ export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogical
     const sourcePath = source.termType === 'Literal' ?
       source.value :
       mapping.getRequiredObject(source, RmlVocabulary.path).value;
-    const isRelativeToMapping = mappingDirectory !== undefined &&
-      mapping.getOptionalObject(source, RmlVocabulary.root)?.value !== RmlVocabulary.CurrentWorkingDirectory;
+    const root = mapping.getOptionalObject(source, RmlVocabulary.root)?.value ?? RmlVocabulary.MappingDirectory;
+    if (root !== RmlVocabulary.MappingDirectory && root !== RmlVocabulary.CurrentWorkingDirectory) {
+      throw new Error(`The RML source root '${root}' is not supported`);
+    }
+    const isRelativeToMapping = mappingDirectory !== undefined && root === RmlVocabulary.MappingDirectory;
     return {
-      sourceUrl: isRelativeToMapping ? resolve(sourcePath, mappingDirectory) : sourcePath,
+      // Without a trailing slash, a path would be resolved against the parent of the mapping directory
+      sourceUrl: isRelativeToMapping ?
+        resolve(sourcePath, mappingDirectory.endsWith('/') ? mappingDirectory : `${mappingDirectory}/`) :
+        sourcePath,
       referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
         RML_REFERENCE_FORMULATION_CSV,
       iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value,

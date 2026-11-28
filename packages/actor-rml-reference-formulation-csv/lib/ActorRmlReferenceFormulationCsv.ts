@@ -54,8 +54,11 @@ export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulatio
     return {
       referencedValues: rows
         .map(row => ActorRmlReferenceFormulationCsv.getReferencedValues(row, references, dataFactory)),
-      // A rough estimate is enough to order the sources of a join by size
-      estimatedRecordCount: dataSize === undefined ? undefined : Math.ceil(dataSize / this.estimatedBytesPerRecord),
+      // A rough estimate is enough to order the sources of a join by size.
+      // It is never zero, as join actors take a source without records as proof of an empty join.
+      estimatedRecordCount: dataSize === undefined ?
+        undefined :
+        Math.max(1, Math.ceil(dataSize / this.estimatedBytesPerRecord)),
     };
   }
 

@@ -87,6 +87,24 @@ describe('ActorRmlReferenceFormulationJsonPath', () => {
         .toThrow('An RML reference selected a JSON object or array instead of a value: ["a","b"]');
     });
 
+    it('should decode characters that are split over chunks, and skip a byte order mark', async() => {
+      const bytes = Buffer.from('\uFEFF[{ "name": "Zoë" }]');
+      const splitInsideCharacter = bytes.indexOf(Buffer.from('ë')) + 1;
+      const { referencedValues } = await actor.run({
+        referenceFormulation,
+        data: Readable.from([ bytes.subarray(0, splitInsideCharacter), bytes.subarray(splitInsideCharacter) ]),
+        iterator: '$[*]',
+        references: [ 'name' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
+    });
+
+    it('should write large integers without exponent', () => {
+      expect(ActorRmlReferenceFormulationJsonPath.toLiteral(1e21, DF))
+        .toEqual(DF.literal('1000000000000000000000', DF.namedNode(`${XSD}integer`)));
+    });
+
     it('should reject on invalid JSON', async() => {
       await expect(actor.run({ referenceFormulation, data: Readable.from([ '{' ]), references: [], context }))
         .rejects.toThrow(SyntaxError);

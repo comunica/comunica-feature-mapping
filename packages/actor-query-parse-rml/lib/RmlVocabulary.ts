@@ -10,6 +10,7 @@ export const RmlVocabulary = <const> {
   path: `${RML_NAMESPACE}path`,
   root: `${RML_NAMESPACE}root`,
   CurrentWorkingDirectory: `${RML_NAMESPACE}CurrentWorkingDirectory`,
+  MappingDirectory: `${RML_NAMESPACE}MappingDirectory`,
   referenceFormulation: `${RML_NAMESPACE}referenceFormulation`,
   iterator: `${RML_NAMESPACE}iterator`,
 

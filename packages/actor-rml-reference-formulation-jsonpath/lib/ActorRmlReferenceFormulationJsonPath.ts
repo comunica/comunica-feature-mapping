@@ -44,12 +44,15 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
   public async run(action: IActionRmlReferenceFormulation): Promise<IActorRmlReferenceFormulationOutput> {
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     // Read and parse the whole document, and select its records with the iterator
-    const chunks: string[] = [];
+    // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
+    const decoder = new TextDecoder();
+    let document = '';
     for await (const chunk of action.data) {
-      chunks.push(chunk.toString());
+      document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
     }
+    document += decoder.decode();
     const records: unknown[] = ActorRmlReferenceFormulationJsonPath
-      .evaluate(action.iterator ?? '$', JSON.parse(chunks.join('')));
+      .evaluate(action.iterator ?? '$', JSON.parse(document));
     // The references are analyzed once, and not for every record
     const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
       [ reference, ActorRmlReferenceFormulationJsonPath.createEvaluator(reference) ]);
@@ -137,8 +140,9 @@ export class ActorRmlReferenceFormulationJsonPath extends ActorRmlReferenceFormu
       case 'boolean':
         return dataFactory.literal(String(value), dataFactory.namedNode(`${XSD}boolean`));
       case 'number':
+        // Large integers are printed in full, as an exponent is not allowed in an xsd:integer
         return Number.isInteger(value) ?
-          dataFactory.literal(String(value), dataFactory.namedNode(`${XSD}integer`)) :
+          dataFactory.literal(BigInt(value).toString(), dataFactory.namedNode(`${XSD}integer`)) :
           dataFactory.literal(value.toExponential().replace('e+', 'E').replace('e', 'E'), dataFactory.namedNode(`${XSD}double`));
       default:
         if (value !== null) {

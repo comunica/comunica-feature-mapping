@@ -93,7 +93,9 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
       return contentLength;
     }
     if (url.startsWith('file:')) {
-      return statSync(fileURLToPath(url), { throwIfNoEntry: false })?.size;
+      // Pipes and devices report a size of zero, although they give data
+      const stats = statSync(fileURLToPath(url), { throwIfNoEntry: false });
+      return stats?.isFile() ? stats.size : undefined;
     }
   }
 

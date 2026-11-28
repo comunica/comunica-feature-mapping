@@ -75,7 +75,8 @@ RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, s
  * @param position The position of the terms that the term map generates.
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The term map.
- * @throws Error if the term map has no constant, reference or template, or a term type its position does not allow.
+ * @throws Error if the term map has no constant, reference or template, a term type its position does not allow,
+ * a datatype or language on a constant, or more than one datatype or language.
  */
 export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string]> = {
   name: 'readTermMap',
@@ -83,10 +84,21 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, 
     const expressionMap = SUBRULE(readExpressionMap, termMap);
     const declaredTermType = mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value;
     if ('constant' in expressionMap) {
+      // A constant is generated as is, so a datatype or language on its term map would be dropped silently
+      const literalProperty = [
+        RmlVocabulary.datatype,
+        RmlVocabulary.datatypeMap,
+        RmlVocabulary.language,
+        RmlVocabulary.languageMap,
+      ].find(property => mapping.getOptionalObject(termMap, property));
+      if (literalProperty) {
+        throw new Error(`The RML property <${literalProperty}> is not supported on the constant term map ${
+          termMap.value}`);
+      }
       return SUBRULE(readConstantTermMap, expressionMap.constant, position, declaredTermType);
     }
 
-    const [ datatype ] = SUBRULE(
+    const datatypes = SUBRULE(
       readTermMaps,
       termMap,
       RmlVocabulary.datatypeMap,
@@ -94,7 +106,7 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, 
       'datatype',
       baseIRI,
     );
-    const [ language ] = SUBRULE(
+    const languages = SUBRULE(
       readTermMaps,
       termMap,
       RmlVocabulary.languageMap,
@@ -102,6 +114,12 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, 
       'language',
       baseIRI,
     );
+    // A literal has one datatype or one language, so more would be dropped silently
+    if (datatypes.length + languages.length > 1) {
+      throw new Error(`Expected at most one datatype or language on the RML term map ${termMap.value}`);
+    }
+    const [ datatype ] = datatypes;
+    const [ language ] = languages;
     // Objects are literals by default, unless they are templated
     const isLiteralByDefault = position === 'language' ||
       (position === 'object' && ('reference' in expressionMap || Boolean(datatype ?? language)));

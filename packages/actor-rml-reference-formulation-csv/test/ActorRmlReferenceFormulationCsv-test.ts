@@ -70,6 +70,17 @@ describe('ActorRmlReferenceFormulationCsv', () => {
       expect(estimatedRecordCount).toBe(5);
     });
 
+    it('should never estimate zero records, which would make a join empty', async() => {
+      const { estimatedRecordCount } = await actor.run({
+        referenceFormulation: 'http://w3id.org/rml/CSV',
+        data: Readable.from([ 'id\n1\n' ]),
+        dataSize: 0,
+        references: [],
+        context,
+      });
+      expect(estimatedRecordCount).toBe(1);
+    });
+
     it('should emit an error on a reference to an unknown column', async() => {
       const { referencedValues } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
