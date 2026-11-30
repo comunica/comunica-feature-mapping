@@ -37,42 +37,69 @@ const TERM_MAP_PROPERTIES = [
  * Read all triples maps of the RML mapping of the context, so that the whole mapping is checked before any of it is
  * translated. Each graph of the mapping is read as a mapping of its own, as the active graph of the mapping.
  * @return The triples maps, to translate with translateMapping.
- * @throws Error if the mapping is invalid, or uses a feature that is not supported, naming the graph if it is not the
- * default graph.
+ * @throws Error if the mapping is invalid, or uses a feature that is not supported, naming the graph if the mapping has
+ * named graphs.
  */
 export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
   name: 'readMapping',
   fun: ({ SUBRULE }) => ({ mapping }) => {
-    // Refuse mappings that use RML features we would otherwise ignore silently
-    const unsupportedProperty = mapping.getProperties()
-      .find(property => property.startsWith(RML_NAMESPACE) && !SUPPORTED_PROPERTIES.has(property));
-    if (unsupportedProperty) {
-      throw new Error(`The RML property <${unsupportedProperty}> is not supported`);
-    }
-
-    // Each graph is read as a mapping of its own, so that the triples of different graphs cannot clash,
-    // where every resource with a logical source is a triples map
+    // Each graph is read as a mapping of its own, so that the triples of different graphs cannot clash
     const { activeGraph } = mapping;
-    const triplesMaps = mapping.getGraphs().flatMap((graph) => {
+    const graphs = mapping.getGraphs();
+    const triplesMaps = graphs.flatMap((graph) => {
       mapping.activeGraph = graph;
       try {
-        return mapping.getSubjects(RmlVocabulary.logicalSource).map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+        return SUBRULE(readActiveGraph);
       } catch (error: unknown) {
-        // The same triples map can be in several graphs, so an error names the graph it is in
-        if (graph.termType === 'DefaultGraph') {
+        // The same triples map can be in several graphs, so an error names the graph it is in, if there are several
+        const isOnlyDefaultGraph = graph.termType === 'DefaultGraph' && graphs.length === 1;
+        if (isOnlyDefaultGraph) {
           throw error;
         }
-        throw new Error(`${(<Error> error).message}, in the graph ${describeMappingTerm(graph)}`, { cause: error });
+        const graphName = graph.termType === 'DefaultGraph' ? 'the default graph' : `the graph ${describeMappingTerm(graph)}`;
+        throw new Error(`${(<Error> error).message}, in ${graphName}`, { cause: error });
       } finally {
         mapping.activeGraph = activeGraph;
       }
     });
     if (triplesMaps.length === 0) {
-      throw new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
+      throw createNoTriplesMapError();
     }
     return triplesMaps;
   },
 };
+
+/**
+ * Read the triples maps of the active graph of the mapping.
+ * @return The triples maps, which are the resources with a logical source.
+ * @throws Error if the graph uses RML features that are not supported, or RML properties without a triples map.
+ */
+export const readActiveGraph: RmlReadIndir<'readActiveGraph', RmlTriplesMap[], []> = {
+  name: 'readActiveGraph',
+  fun: ({ SUBRULE }) => ({ mapping }) => {
+    // Refuse mappings that use RML features we would otherwise ignore silently
+    const rmlProperties = mapping.getProperties().filter(property => property.startsWith(RML_NAMESPACE));
+    const unsupportedProperty = rmlProperties.find(property => !SUPPORTED_PROPERTIES.has(property));
+    if (unsupportedProperty) {
+      throw new Error(`The RML property <${unsupportedProperty}> is not supported`);
+    }
+
+    // RML triples need a triples map in their own graph, so they would be dropped silently
+    const triplesMaps = mapping.getSubjects(RmlVocabulary.logicalSource);
+    if (triplesMaps.length === 0 && rmlProperties.length > 0) {
+      throw createNoTriplesMapError();
+    }
+    return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+  },
+};
+
+/**
+ * Create the error for a mapping, or a graph of it, without triples maps.
+ * @return The error.
+ */
+function createNoTriplesMapError(): Error {
+  return new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
+}
 
 /**
  * Read a triples map, with a quad map per class of its subject map and per predicate and object map combination.

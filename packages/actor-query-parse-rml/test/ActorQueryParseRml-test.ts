@@ -24,9 +24,9 @@ const STATICS_DIRECTORY = join(__dirname, 'statics');
 const STATICS_BASE_IRI = 'http://base.org/';
 const STATICS_MAPPING_DIRECTORY = 'file:///mappings';
 /**
- * The extensions of the mappings of the static tests: Turtle, or TriG for mappings that use named graphs.
+ * The media type per extension of the mappings of the static tests: Turtle, or TriG for mappings with named graphs.
  */
-const STATICS_MAPPING_EXTENSIONS = new Set([ '.ttl', '.trig' ]);
+const STATICS_MAPPING_MEDIA_TYPES: Record<string, string> = { '.ttl': 'text/turtle', '.trig': 'application/trig' };
 
 /**
  * List the mappings of a directory of static tests.
@@ -35,7 +35,7 @@ const STATICS_MAPPING_EXTENSIONS = new Set([ '.ttl', '.trig' ]);
  */
 function listStaticMappings(directory: string): [name: string, mappingPath: string, expectedPath: string][] {
   return readdirSync(join(STATICS_DIRECTORY, directory))
-    .filter(file => STATICS_MAPPING_EXTENSIONS.has(extname(file)))
+    .filter(file => extname(file) in STATICS_MAPPING_MEDIA_TYPES)
     .map((file) => {
       const { name } = parse(file);
       return [ name, join(STATICS_DIRECTORY, directory, file), join(STATICS_DIRECTORY, directory, name) ];
@@ -89,7 +89,12 @@ describe('ActorQueryParseRml', () => {
     mediatorRdfParse = {
       mediate: jest.fn(async(action: any) => {
         const turtle = (await arrayifyStream(action.handle.data)).join('');
-        const parser = new Parser({ factory: DF, baseIRI: action.handle.metadata.baseIRI, blankNodePrefix: '' });
+        const parser = new Parser({
+          factory: DF,
+          format: action.handleMediaType,
+          baseIRI: action.handle.metadata.baseIRI,
+          blankNodePrefix: '',
+        });
         return { handle: { data: Readable.from(parser.parse(turtle)) }};
       }),
     };
@@ -159,11 +164,12 @@ describe('ActorQueryParseRml', () => {
 
   describe('run on the static tests', () => {
     /**
-     * Translate the mapping of a static test.
+     * Translate the mapping of a static test, in the media type of its extension.
      * @param mappingPath The path of the mapping.
      * @return The operation of the mapping.
      */
     async function translateStaticMapping(mappingPath: string): Promise<unknown> {
+      context = context.set(KeysQueryParseRml.mappingMediaType, STATICS_MAPPING_MEDIA_TYPES[extname(mappingPath)]);
       return translate(readFileSync(mappingPath, 'utf8'), STATICS_BASE_IRI);
     }
 

@@ -43,11 +43,12 @@ export class RmlMappingGraph extends RdfStore<number> {
   }
 
   /**
-   * Get the properties that the mapping uses, in any of its graphs.
-   * @return The distinct IRIs of the predicates of the mapping.
+   * Get the properties that the active graph uses.
+   * @return The distinct IRIs of the predicates of the active graph.
    */
   public getProperties(): string[] {
-    return this.getDistinctTerms([ 'predicate' ]).map(([ predicate ]) => predicate.value);
+    return this.getDistinctTerms([ 'predicate' ], [ undefined, undefined, undefined, this.activeGraph ])
+      .map(([ predicate ]) => predicate.value);
   }
 
   /**

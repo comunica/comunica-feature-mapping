@@ -10,7 +10,7 @@ following the [RML algebra](https://arxiv.org/abs/2503.10385).
 It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
 The mapping is parsed as Turtle, unless the `KeysQueryParseRml.mappingMediaType` context entry gives another media type.
-Each graph of a mapping with named graphs, such as one in TriG, is read as a mapping of its own.
+Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseRml.mappingDirectory` context entry of [`@comunica/utils-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-rml).
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.

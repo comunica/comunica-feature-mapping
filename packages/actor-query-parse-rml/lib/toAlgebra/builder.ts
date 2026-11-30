@@ -9,6 +9,7 @@ import {
   readTermMaps,
 } from './readTermMaps';
 import {
+  readActiveGraph,
   readBaseIri,
   readJoinExpressionMap,
   readLogicalSource,
@@ -34,6 +35,7 @@ export const rmlReadBuilder = IndirBuilder
   .create(<const> [
     // Rules of readTriplesMap.ts
     readMapping,
+    readActiveGraph,
     readTriplesMap,
     readLogicalSource,
     readBaseIri,

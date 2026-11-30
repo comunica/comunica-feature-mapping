@@ -1,0 +1,10 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Each graph is read as a mapping of its own, so RML triples in a graph without a triples map would be dropped silently.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] .
+
+ex:PredicateObjectGraph {
+  ex:PersonMap rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+}

@@ -1,1 +1,1 @@
-Expected exactly one subject map on the RML triples map http://example.org/PersonMap, in the graph NamedNode http://example.org/PersonGraph
+Expected exactly one subject map on the RML triples map http://example.org/PersonMap, in the default graph
