@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import type { RmlTemplatePart } from '../RmlTemplate';
+import type { RmlVocabulary } from '../RmlVocabulary';
 
 type Satisfies<T extends U, U> = T;
 /**
@@ -30,29 +31,43 @@ export type RmlExpressionMapRef = { reference: string };
 export type RmlExpressionMapTemplate = { template: RmlTemplatePart[] };
 
 /**
- * A map generating a term per record, or a constant term.
- * Only an object map can have a literal map, so the other term maps are {@link RmlPlainTermMap}s.
+ * The IRI of a term type that a term map can generate.
  */
-export type RmlTermMap =
-  | RmlExpressionMapConst
-  | RmlTermMapRef
-  | RmlTermMapTemplate;
-export type RmlTermMapRef = RmlExpressionMapRef & RmlTermMapBase<IRmlLiteralMap>;
-export type RmlTermMapTemplate = RmlExpressionMapTemplate & RmlTermMapBase<IRmlLiteralMap>;
+export type RmlTermType =
+  | typeof RmlVocabulary.IRI
+  | typeof RmlVocabulary.URI
+  | typeof RmlVocabulary.UnsafeIRI
+  | typeof RmlVocabulary.BlankNode
+  | typeof RmlVocabulary.Literal;
+
+/**
+ * A map generating a term per record, or a constant term.
+ * Only an object map can be an {@link RmlLiteralTermMap}, so the other term maps are {@link RmlPlainTermMap}s.
+ */
+export type RmlTermMap = RmlPlainTermMap | RmlLiteralTermMap;
 /**
  * A term map without a literal map, such as the map of the subjects, or of the datatypes of an object map.
  */
 export type RmlPlainTermMap =
   | RmlExpressionMapConst
-  | RmlExpressionMapRef & RmlTermMapBase<never>
-  | RmlExpressionMapTemplate & RmlTermMapBase<never>;
-type RmlTermMapBase<LiteralMap> = {
-  termType: string;
+  | (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
+    termType: RmlTermType;
+    /**
+     * The IRI that relative IRIs are resolved against.
+     */
+    baseIRI: string;
+    literalMap?: never;
+  };
+/**
+ * A term map generating literals, with a map generating their datatype or language.
+ */
+export type RmlLiteralTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
+  termType: typeof RmlVocabulary.Literal;
   baseIRI: string;
   /**
    * The map generating the datatype or the language of the literals, as a literal has at most one of both.
    */
-  literalMap?: LiteralMap;
+  literalMap: IRmlLiteralMap;
 };
 /**
  * A map generating the datatype or the language of the literals of an object map.

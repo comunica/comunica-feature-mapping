@@ -58,7 +58,7 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
           [ SUBRULE(translateExpressionMap, termMap, references) ],
         );
 
-      default: {
+      case RmlVocabulary.Literal: {
         const { literalMap } = termMap;
         if (literalMap) {
           return algebraFactory.createOperatorExpression(literalMap.position === 'datatype' ? 'strdt' : 'strlang', [

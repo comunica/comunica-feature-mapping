@@ -2,17 +2,24 @@ import type * as RDF from '@rdfjs/types';
 import { parseRmlTemplate } from '../RmlTemplate';
 import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
-import type { IRmlLiteralMap, RmlExpressionMap, RmlPlainTermMap, RmlTermMap, RmlTermPosition } from './model';
+import type {
+  IRmlLiteralMap,
+  RmlExpressionMap,
+  RmlPlainTermMap,
+  RmlTermMap,
+  RmlTermPosition,
+  RmlTermType,
+} from './model';
 import { isConstantMap, isReferenceMap } from './modelUtils';
 
 // Reading term maps from the mapping graph into the model.
 
-const IRI_TERM_TYPES: string[] = [ RmlVocabulary.IRI, RmlVocabulary.URI, RmlVocabulary.UnsafeIRI ];
+const IRI_TERM_TYPES: RmlTermType[] = [ RmlVocabulary.IRI, RmlVocabulary.URI, RmlVocabulary.UnsafeIRI ];
 
 /**
  * The term types that are allowed in each position.
  */
-const ALLOWED_TERM_TYPES: Record<RmlTermPosition, string[]> = {
+const ALLOWED_TERM_TYPES: Record<RmlTermPosition, RmlTermType[]> = {
   subject: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
   predicate: IRI_TERM_TYPES,
   object: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode, RmlVocabulary.Literal ],
@@ -20,6 +27,16 @@ const ALLOWED_TERM_TYPES: Record<RmlTermPosition, string[]> = {
   datatype: IRI_TERM_TYPES,
   language: [ RmlVocabulary.Literal ],
 };
+
+/**
+ * Check if a position allows a term type.
+ * @param position The position of the terms.
+ * @param termType The IRI of the term type.
+ * @return If the term type is allowed in the position, which makes it an {@link RmlTermType}.
+ */
+function isAllowedTermType(position: RmlTermPosition, termType: string): termType is RmlTermType {
+  return (<string[]> ALLOWED_TERM_TYPES[position]).includes(termType);
+}
 
 const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
 
@@ -91,7 +108,7 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlPlainTermMap, [RDF.T
     const isLiteralByDefault = position === 'language' || (position === 'object' && isReferenceMap(expressionMap));
 
     const termType = declaredTermType ?? (isLiteralByDefault ? RmlVocabulary.Literal : RmlVocabulary.IRI);
-    if (!ALLOWED_TERM_TYPES[position].includes(termType)) {
+    if (!isAllowedTermType(position, termType)) {
       throw new Error(`The RML term type <${termType}> is not supported for a ${position}`);
     }
 
@@ -167,8 +184,9 @@ RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPositi
   name: 'readConstantTermMap',
   fun: () => ({ dataFactory }, constant, position, declaredTermType) => {
     // A named node matches any of the IRI term types
-    const termTypes = constant.termType === 'NamedNode' ? IRI_TERM_TYPES : [ `${RML_NAMESPACE}${constant.termType}` ];
-    const isAllowedInPosition = termTypes.some(termType => ALLOWED_TERM_TYPES[position].includes(termType));
+    const ownTermType = `${RML_NAMESPACE}${constant.termType}`;
+    const termTypes: string[] = constant.termType === 'NamedNode' ? IRI_TERM_TYPES : [ ownTermType ];
+    const isAllowedInPosition = termTypes.some(termType => isAllowedTermType(position, termType));
     const matchesDeclaredTermType = declaredTermType === undefined || termTypes.includes(declaredTermType);
     if (!isAllowedInPosition || !matchesDeclaredTermType) {
       throw new Error(`The constant ${constant.termType} '${constant.value}' is not allowed as RML ${
