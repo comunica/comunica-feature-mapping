@@ -2,7 +2,14 @@ import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
-import type { IRmlLogicalSource, IRmlQuadMap, IRmlReferencingObjectMap, RmlObjectMap, RmlTermMap } from './model';
+import type {
+  IRmlLogicalSource,
+  IRmlQuadMap,
+  IRmlReferencingObjectMap,
+  RmlObjectMap,
+  RmlPlainTermMap,
+  RmlTermMap,
+} from './model';
 import { isConstantMap, isReferenceMap, isReferencingObjectMap, isSameLogicalSource } from './modelUtils';
 import { readTriplesMap } from './readTriplesMap';
 import { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
@@ -161,7 +168,7 @@ export interface IRmlConstructBindings {
 export const translateConstruct: RmlAlgebraIndir<
   'translateConstruct',
   Algebra.Construct,
-  [IRmlLogicalSource, RmlTermMap, IRmlQuadMap[]]
+  [IRmlLogicalSource, RmlPlainTermMap, IRmlQuadMap[]]
 > = {
   name: 'translateConstruct',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, subjectMap, quadMaps) => {

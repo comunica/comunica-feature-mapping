@@ -150,12 +150,13 @@ export const readObjectTermMap: RmlAlgebraIndir<'readObjectTermMap', RmlTermMap,
       return SUBRULE(readTermMap, objectMap, 'object', baseIRI);
     }
 
-    // Objects with a datatype or language are literals by default.
-    // Constants and other term types would drop it silently.
+    // A constant would drop the datatype or language silently, which readTermMap rejects like on any constant
     const expressionMap = SUBRULE(readExpressionMap, objectMap);
     if (isConstantMap(expressionMap)) {
-      throw new Error(`Expected no datatype or language on the constant RML term map ${objectMap.value}`);
+      return SUBRULE(readTermMap, objectMap, 'object', baseIRI);
     }
+
+    // Objects with a datatype or language are literals by default, and other term types would drop it silently
     const termType = mapping.getOptionalObject(objectMap, RmlVocabulary.termType)?.value ?? RmlVocabulary.Literal;
     if (termType !== RmlVocabulary.Literal) {
       throw new Error(`Expected no datatype or language on the RML term map ${objectMap.value} of term type <${

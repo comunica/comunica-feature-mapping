@@ -476,8 +476,10 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:constant "School" ; rml:te
       await expect(translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
   rml:predicate ex:age ; rml:objectMap ex:AgeMap ] .
-ex:AgeMap rml:constant "5" ; rml:datatype xsd:integer .`)).rejects
-        .toThrow('Expected no datatype or language on the constant RML term map http://example.org/AgeMap');
+ex:AgeMap rml:constant "5" ; rml:datatype xsd:integer .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/datatype> is not supported on the constant term map ' +
+        'http://example.org/AgeMap',
+      );
       await expect(translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap ex:SubjectMap .
 ex:SubjectMap rml:constant ex:a ; rml:language "en" .`)).rejects.toThrow(
