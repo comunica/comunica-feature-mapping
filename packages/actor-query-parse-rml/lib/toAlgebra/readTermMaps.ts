@@ -211,8 +211,9 @@ export const readConstantTermMap:
 RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string?]> = {
   name: 'readConstantTermMap',
   fun: () => ({ dataFactory }, constant, position, declaredTermType) => {
-    const createNotAllowedError = (): Error => new Error(`The constant ${constant.termType} '${constant.value
-    }' is not allowed as RML ${declaredTermType ? `<${declaredTermType}> ` : ''}${position}`);
+    const createNotAllowedError = (): Error => new Error(
+        `The constant ${constant.termType} '${constant.value}' is not allowed as RML ${declaredTermType ? `<${declaredTermType}> ` : ''}${position}`,
+    );
 
     // A variable or a triple term cannot be generated as is
     if (!isMappingConstant(constant)) {
@@ -264,8 +265,9 @@ export const readExpressionMap: RmlReadIndir<'readExpressionMap', RmlExpressionM
     if (constant) {
       // A variable or a triple term cannot be generated as is
       if (!isMappingConstant(constant)) {
-        throw new Error(`The constant ${constant.termType} '${constant.value}' is not supported on the RML map ${
-          expressionMap.value}`);
+        throw new Error(
+            `The constant ${constant.termType} '${constant.value}' is not supported on the RML map ${expressionMap.value}`,
+        );
       }
       return { constant };
     }

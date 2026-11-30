@@ -259,8 +259,9 @@ export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF
       if (!parentTriplesMap) {
         // Join conditions select the records of a parent triples map, so they would be dropped silently
         if (mapping.getObjects(objectMap, RmlVocabulary.joinCondition).length > 0) {
-          throw new Error(`The RML property <${RmlVocabulary.joinCondition}> is not supported on the object map ${
-            objectMap.value} without a <${RmlVocabulary.parentTriplesMap}>`);
+          throw new Error(
+              `The RML property <${RmlVocabulary.joinCondition}> is not supported on the object map ${objectMap.value} without a <${RmlVocabulary.parentTriplesMap}>`,
+          );
         }
         return SUBRULE(readObjectTermMap, objectMap, baseIRI);
       }
@@ -268,8 +269,7 @@ export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF
       // A referencing object map generates the subjects of its parent, so term map properties would be dropped silently
       const termMapProperty = TERM_MAP_PROPERTIES.find(property => mapping.getObjects(objectMap, property).length > 0);
       if (termMapProperty) {
-        throw new Error(`The RML property <${termMapProperty}> is not supported on the referencing object map ${
-          objectMap.value}`);
+        throw new Error(`The RML property <${termMapProperty}> is not supported on the referencing object map ${objectMap.value}`);
       }
 
       // A referencing object map takes the subjects of the parent triples map, for the records that join
