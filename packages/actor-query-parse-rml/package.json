@@ -48,6 +48,7 @@
     "@rdfjs/types": "*",
     "@traqula/core": "^1.5.0",
     "arrayify-stream": "^2.0.1",
+    "rdf-stores": "^2.10.3",
     "readable-stream": "^4.8.0",
     "relative-to-absolute-iri": "^1.0.7"
   }

@@ -68,7 +68,7 @@ export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlg
   return {
     ...context,
     rmlAlgebraFactory: new RmlAlgebraFactory(),
-    mapping: new RmlMappingGraph(mappingQuads),
+    mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
   };
 }
 

@@ -1,26 +1,31 @@
+import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
+import {
+  RdfStore,
+  RdfStoreIndexSortedBlocks,
+  TermDictionaryNumberRecordFullTerms,
+  TermDictionaryQuotedIndexed,
+} from 'rdf-stores';
 
 /**
- * The quads of an RML mapping, indexed for lookups by subject and property.
+ * The quads of an RML mapping, in a sorted store indexed for lookups by subject and property, and by property.
  */
-export class RmlMappingGraph {
-  private readonly quads: RDF.Quad[];
-  private readonly objectsBySubjectAndProperty = new Map<string, RDF.Term[]>();
-
+export class RmlMappingGraph extends RdfStore<number> {
   /**
    * @param quads The quads of the mapping.
+   * @param dataFactory The factory of the terms of the mapping.
    */
-  public constructor(quads: RDF.Quad[]) {
-    this.quads = quads;
-    for (const quad of quads) {
-      const subjectAndProperty = RmlMappingGraph.getSubjectAndPropertyKey(quad.subject, quad.predicate.value);
-      const objects = this.objectsBySubjectAndProperty.get(subjectAndProperty);
-      if (objects) {
-        objects.push(quad.object);
-      } else {
-        this.objectsBySubjectAndProperty.set(subjectAndProperty, [ quad.object ]);
-      }
-    }
+  public constructor(quads: Iterable<RDF.Quad>, dataFactory: ComunicaDataFactory) {
+    super({
+      indexCombinations: [
+        [ 'subject', 'predicate', 'object', 'graph' ],
+        [ 'predicate', 'subject', 'object', 'graph' ],
+      ],
+      indexConstructor: options => new RdfStoreIndexSortedBlocks(options),
+      dictionary: new TermDictionaryQuotedIndexed(new TermDictionaryNumberRecordFullTerms()),
+      dataFactory,
+    });
+    this.addQuads(quads);
   }
 
   /**
@@ -28,32 +33,27 @@ export class RmlMappingGraph {
    * @return The distinct IRIs of the predicates of the mapping.
    */
   public getProperties(): string[] {
-    return [ ...new Set(this.quads.map(quad => quad.predicate.value)) ];
+    return this.getDistinctTerms([ 'predicate' ]).map(([ predicate ]) => predicate.value);
   }
 
   /**
    * Get the distinct subjects that have a value for a property.
    * @param property The IRI of the property.
-   * @return The subjects, in the order of the mapping.
+   * @return The subjects, in term order.
    */
   public getSubjects(property: string): RDF.Term[] {
-    const subjects = new Map<string, RDF.Term>();
-    for (const quad of this.quads) {
-      if (quad.predicate.value === property) {
-        subjects.set(`${quad.subject.termType} ${quad.subject.value}`, quad.subject);
-      }
-    }
-    return [ ...subjects.values() ];
+    return this.getDistinctTerms([ 'subject' ], [ undefined, this.dataFactory.namedNode(property) ])
+      .map(([ subject ]) => subject);
   }
 
   /**
    * Get all values of a property of a subject.
    * @param subject The subject to read.
    * @param property The IRI of the property.
-   * @return The values, in the order of the mapping.
+   * @return The values, in term order.
    */
   public getObjects(subject: RDF.Term, property: string): RDF.Term[] {
-    return this.objectsBySubjectAndProperty.get(RmlMappingGraph.getSubjectAndPropertyKey(subject, property)) ?? [];
+    return this.getQuads(subject, this.dataFactory.namedNode(property)).map(quad => quad.object);
   }
 
   /**
@@ -84,9 +84,5 @@ export class RmlMappingGraph {
       throw new Error(`Expected a <${property}> on ${subject.value} in the RML mapping`);
     }
     return object;
-  }
-
-  private static getSubjectAndPropertyKey(subject: RDF.Term, property: string): string {
-    return `${subject.termType} ${subject.value} ${property}`;
   }
 }

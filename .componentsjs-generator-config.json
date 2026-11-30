@@ -6,7 +6,8 @@
   ],
   "ignoreComponents": [
     "ExpressionFunctionBase",
-    "TermFunctionBase"
+    "TermFunctionBase",
+    "RmlMappingGraph"
   ],
   "modulePrefix": {}
 }

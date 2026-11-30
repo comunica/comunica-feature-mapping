@@ -67,7 +67,7 @@ describe('rmlToAlgebraBuilder', () => {
 
   it('should read and translate with separate builders and contexts', () => {
     const triplesMaps = rmlReadBuilder.build()
-      .readMapping({ dataFactory: DF, mapping: new RmlMappingGraph(MAPPING), baseIRI: 'http://base.org/' });
+      .readMapping({ dataFactory: DF, mapping: new RmlMappingGraph(MAPPING, DF), baseIRI: 'http://base.org/' });
     const translateContext = { dataFactory: DF, algebraFactory: AF, rmlAlgebraFactory: new RmlAlgebraFactory() };
     const operation = rmlTranslateBuilder.build().translateMapping(translateContext, triplesMaps);
 

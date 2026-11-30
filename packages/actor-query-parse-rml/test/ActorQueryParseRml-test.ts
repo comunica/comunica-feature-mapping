@@ -190,7 +190,7 @@ ex:CityMap ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} ;
 ex:CountryMap ${SUBJECT_MAP} ; ${PREDICATE_OBJECT_MAP} ;
   rml:logicalSource [ rml:source [ rml:path "countries.csv" ; rml:root rml:CurrentWorkingDirectory ] ] .`);
       expect(inputs.map(input => (<RmlLogicalSource> input).sourceUrl))
-        .toEqual([ 'file:///mappings/people.csv', 'file:///mappings/cities.csv', 'countries.csv' ]);
+        .toEqual([ 'file:///mappings/cities.csv', 'countries.csv', 'file:///mappings/people.csv' ]);
     });
 
     it('should resolve source paths against a mapping directory without trailing slash', async() => {
