@@ -50,6 +50,18 @@
         "template": [
           "<<http://example.org/person http://example.org/a http://example.org/b>>"
         ]
+      },
+      {
+        "type": "construct",
+        "input": {
+          "type": "rmllogicalsource",
+          "sourceUrl": "file:///mappings/regions %231 100%25%3F.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": []
+        },
+        "template": [
+          "<<http://example.org/region http://example.org/a http://example.org/b>>"
+        ]
       }
     ]
   }

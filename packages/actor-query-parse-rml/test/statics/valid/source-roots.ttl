@@ -15,3 +15,7 @@ ex:CountryMap rml:logicalSource [ rml:source [ rml:path "countries.csv" ; rml:ro
 ex:CountyMap rml:logicalSource [ rml:source [ rml:path "counties.csv" ; rml:root "/data" ] ] ;
   rml:subject ex:county ;
   rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+# A path is not an IRI reference, so the characters with a meaning in IRIs are encoded in the IRI it resolves to.
+ex:RegionMap rml:logicalSource [ rml:source [ rml:path "regions #1 100%?.csv" ; rml:root rml:MappingDirectory ] ] ;
+  rml:subject ex:region ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .

@@ -218,7 +218,9 @@ string {
     return sourcePath;
   }
   if (root.value === RmlVocabulary.MappingDirectory) {
-    return mappingDirectory === undefined ? sourcePath : resolve(sourcePath, asDirectory(mappingDirectory));
+    // A path is not an IRI reference, so the characters with a meaning in IRIs are encoded before it is resolved
+    const pathReference = sourcePath.replaceAll(/[#%?]/gu, character => `%${character.codePointAt(0)!.toString(16).toUpperCase()}`);
+    return mappingDirectory === undefined ? sourcePath : resolve(pathReference, asDirectory(mappingDirectory));
   }
   throw new Error(
       `The RML source root ${describeMappingTerm(root)} is not <${RmlVocabulary.CurrentWorkingDirectory}>, <${RmlVocabulary.MappingDirectory}> or a literal path`,
