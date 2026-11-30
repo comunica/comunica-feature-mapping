@@ -22,7 +22,7 @@ export type RmlReadContext = {
    */
   baseIRI?: string;
   /**
-   * The IRI to resolve relative source paths against.
+   * The IRI to resolve source paths with root rml:MappingDirectory against.
    * Without it they are kept as is, so that they are relative to the current working directory.
    */
   mappingDirectory?: string;

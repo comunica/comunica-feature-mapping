@@ -11,7 +11,7 @@
           "input": [
             {
               "type": "rmllogicalsource",
-              "sourceUrl": "file:///mappings/people.csv",
+              "sourceUrl": "people.csv",
               "referenceFormulation": "http://w3id.org/rml/CSV",
               "references": [
                 {
@@ -22,7 +22,7 @@
             },
             {
               "type": "rmllogicalsource",
-              "sourceUrl": "file:///mappings/cities.csv",
+              "sourceUrl": "cities.csv",
               "referenceFormulation": "http://w3id.org/rml/CSV",
               "references": [
                 {

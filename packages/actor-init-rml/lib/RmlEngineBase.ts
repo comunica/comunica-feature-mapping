@@ -16,8 +16,8 @@ export interface IRmlMaterializeOptions {
    */
   baseIRI?: string;
   /**
-   * The IRI of the directory of the mapping, to resolve relative source paths against.
-   * Without it, relative source paths are resolved against the current working directory.
+   * The IRI of the directory of the mapping, to resolve source paths with root rml:MappingDirectory against.
+   * Without it, those paths are resolved against the current working directory.
    */
   mappingDirectory?: string;
   /**

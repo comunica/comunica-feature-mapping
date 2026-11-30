@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 ex:PersonMap a rml:TriplesMap ;
-  rml:logicalSource [ rml:source "people.csv" ; rml:referenceFormulation rml:CSV ] ;
+  rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ; rml:referenceFormulation rml:CSV ] ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ; rml:class foaf:Person ] ;
   rml:predicateObjectMap [ rml:predicate foaf:name ; rml:objectMap [ rml:reference "name" ; rml:language "en" ] ] ;
   rml:predicateObjectMap [ rml:predicate ex:id ; rml:objectMap [ rml:reference "id" ; rml:datatype xsd:integer ] ] ;
@@ -12,12 +12,12 @@ ex:PersonMap a rml:TriplesMap ;
   rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [ rml:parentTriplesMap ex:CityMap ; rml:joinCondition [ rml:child "city" ; rml:parent "city" ] ] ] .
 
 ex:CityMap a rml:TriplesMap ;
-  rml:logicalSource [ rml:source [ rml:path "cities.csv" ] ] ;
+  rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "cities.csv" ] ] ;
   rml:subjectMap [ rml:template "http://example.org/city/{city}" ] ;
   rml:predicateObjectMap [ rml:predicate ex:country ; rml:objectMap [ rml:reference "country" ] ] .
 
 # The graph map generates no graph for Bob, which must not hide his quad in the default graph
 ex:CityOfPersonMap a rml:TriplesMap ;
-  rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ; rml:graphMap [ rml:template "http://example.org/graph/{city}" ] ] ;
   rml:predicateObjectMap [ rml:predicate ex:known ; rml:object true ; rml:graph rml:defaultGraph ] .

@@ -63,7 +63,7 @@ describe('System test: RmlEngine', () => {
     try {
       const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .
-<http://example.org/PersonMap> rml:logicalSource [ rml:source "people.csv" ] ;
+<http://example.org/PersonMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`, {
         mappingDirectory: `http://127.0.0.1:${(<AddressInfo> server.address()).port}/`,
@@ -79,7 +79,7 @@ describe('System test: RmlEngine', () => {
     const quads = await engine.materialize(JSON.stringify({
       '@context': { '@vocab': 'http://w3id.org/rml/' },
       '@id': 'http://example.org/PersonMap',
-      logicalSource: { source: 'people.csv' },
+      logicalSource: { source: { root: { '@id': 'http://w3id.org/rml/MappingDirectory' }, path: 'people.csv' }},
       subjectMap: { template: 'http://example.org/person/{id}' },
       predicateObjectMap: {
         predicate: { '@id': 'http://example.org/a' },
@@ -96,7 +96,7 @@ describe('System test: RmlEngine', () => {
   it('should reject a mapping that generates an invalid IRI', async() => {
     const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .
-<http://example.org/PersonMap> rml:logicalSource [ rml:source "people.csv" ] ;
+<http://example.org/PersonMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subjectMap [ rml:reference "name" ] ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`, {
       baseIRI: 'http://example.org/',

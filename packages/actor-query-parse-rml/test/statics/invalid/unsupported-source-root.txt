@@ -1,1 +1,1 @@
-The RML source root '/data' is not supported
+The RML source root NamedNode http://example.org/DataDirectory is not supported

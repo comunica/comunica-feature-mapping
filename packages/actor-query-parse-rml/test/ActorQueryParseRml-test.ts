@@ -111,7 +111,8 @@ describe('ActorQueryParseRml', () => {
   describe('run', () => {
     const mapping = `
 @prefix rml: <http://w3id.org/rml/> .
-<http://example.org/PersonMap> rml:logicalSource [ rml:source "people.csv" ] ;
+<http://example.org/PersonMap>
+  rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subject <http://example.org/person> ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
 
@@ -140,7 +141,7 @@ describe('ActorQueryParseRml', () => {
       return input.sourceUrl;
     }
 
-    it('should keep source paths without a mapping directory', async() => {
+    it('should keep source paths in the mapping directory without a mapping directory', async() => {
       await expect(translateSourceUrl()).resolves.toBe('people.csv');
     });
 

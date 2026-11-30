@@ -6,7 +6,7 @@
       "type": "extend",
       "input": {
         "type": "rmllogicalsource",
-        "sourceUrl": "file:///mappings/people.csv",
+        "sourceUrl": "people.csv",
         "referenceFormulation": "http://w3id.org/rml/CSV",
         "references": [
           {

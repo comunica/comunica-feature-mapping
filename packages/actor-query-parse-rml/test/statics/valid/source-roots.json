@@ -31,7 +31,19 @@
         "type": "construct",
         "input": {
           "type": "rmllogicalsource",
-          "sourceUrl": "file:///mappings/people.csv",
+          "sourceUrl": "/data/counties.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": []
+        },
+        "template": [
+          "<<http://example.org/county http://example.org/a http://example.org/b>>"
+        ]
+      },
+      {
+        "type": "construct",
+        "input": {
+          "type": "rmllogicalsource",
+          "sourceUrl": "people.csv",
           "referenceFormulation": "http://w3id.org/rml/CSV",
           "references": []
         },
