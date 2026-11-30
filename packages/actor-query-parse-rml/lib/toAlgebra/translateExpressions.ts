@@ -1,7 +1,7 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
 import { RmlVocabulary } from '../RmlVocabulary';
-import type { RmlAlgebraIndir } from './core';
+import type { RmlTranslateIndir } from './core';
 import type { RmlExpressionMap, RmlTermMap } from './model';
 import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
@@ -21,7 +21,7 @@ import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
  * ```
  */
 export const translateTermMap:
-RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalSourceReferences]> = {
+RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalSourceReferences]> = {
   name: 'translateTermMap',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, termMap, references) => {
     if (isConstantMap(termMap)) {
@@ -94,7 +94,7 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
  * [ rml:template "{first} {last}" ]      → CONCAT(STR(?reference0), " ", STR(?reference1))
  * ```
  */
-export const translateExpressionMap: RmlAlgebraIndir<
+export const translateExpressionMap: RmlTranslateIndir<
   'translateExpressionMap',
   Algebra.Expression,
   [RmlExpressionMap, RmlLogicalSourceReferences]

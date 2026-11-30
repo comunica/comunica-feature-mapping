@@ -1,7 +1,7 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type { RmlLogicalSource } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
-import type { RmlAlgebraIndir } from './core';
+import type { RmlTranslateIndir } from './core';
 import type { IRmlLogicalSource, IRmlReferencingObjectMap } from './model';
 import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 import { translateExpressionMap } from './translateExpressions';
@@ -15,7 +15,7 @@ import { translateExpressionMap } from './translateExpressions';
  * @return The RML logical source operation.
  */
 export const translateLogicalSource:
-RmlAlgebraIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource, RmlLogicalSourceReferences]> = {
+RmlTranslateIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource, RmlLogicalSourceReferences]> = {
   name: 'translateLogicalSource',
   fun: () => ({ rmlAlgebraFactory }, logicalSource, references) => rmlAlgebraFactory.createRmlLogicalSource(
     logicalSource.sourceUrl,
@@ -40,7 +40,7 @@ RmlAlgebraIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource, 
  * )
  * ```
  */
-export const translateJoin: RmlAlgebraIndir<
+export const translateJoin: RmlTranslateIndir<
   'translateJoin',
   Algebra.Operation,
   [IRmlLogicalSource, RmlLogicalSourceReferences, IRmlReferencingObjectMap, RmlLogicalSourceReferences]
@@ -80,7 +80,7 @@ export const translateJoin: RmlAlgebraIndir<
  * @param joinValues The expressions generating the values, one per join condition.
  * @return The input of the join.
  */
-export const translateJoinInput: RmlAlgebraIndir<
+export const translateJoinInput: RmlTranslateIndir<
   'translateJoinInput',
   Algebra.Operation,
   [Algebra.Operation, RDF.Variable[], Algebra.Expression[]]
@@ -105,7 +105,7 @@ export const translateJoinInput: RmlAlgebraIndir<
  * @param variables The variables to test.
  * @return The conjunction of a BOUND expression per variable.
  */
-export const translateBoundCheck: RmlAlgebraIndir<'translateBoundCheck', Algebra.Expression, [RDF.Variable[]]> = {
+export const translateBoundCheck: RmlTranslateIndir<'translateBoundCheck', Algebra.Expression, [RDF.Variable[]]> = {
   name: 'translateBoundCheck',
   fun: () => ({ algebraFactory }, variables) => variables
     .map(variable => algebraFactory

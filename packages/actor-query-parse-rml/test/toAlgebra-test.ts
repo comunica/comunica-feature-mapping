@@ -1,18 +1,21 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
+import { FUNCTION_RML_TO_IRI, RmlAlgebraFactory } from '@comunica/utils-rml';
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
+import { RmlMappingGraph } from '../lib/RmlMappingGraph';
 import { RmlVocabulary } from '../lib/RmlVocabulary';
-import type { RmlAlgebraIndir } from '../lib/toAlgebra';
+import type { RmlReadIndir } from '../lib/toAlgebra';
 import {
   createRmlAlgebraContext,
   readBaseIri,
   readConstantTermMap,
   readExpressionMap,
   RmlLogicalSourceReferences,
+  rmlReadBuilder,
   rmlToAlgebraBuilder,
+  rmlTranslateBuilder,
   translateTermMap,
 } from '../lib/toAlgebra';
 
@@ -55,7 +58,7 @@ describe('rmlToAlgebraBuilder', () => {
   });
 
   it('should call a replaced rule from the rules that use it', () => {
-    const fixedBaseIri: RmlAlgebraIndir<'readBaseIri', string, [unknown]> = {
+    const fixedBaseIri: RmlReadIndir<'readBaseIri', string, [unknown]> = {
       name: readBaseIri.name,
       fun: () => () => 'http://other.org/',
     };
@@ -65,11 +68,14 @@ describe('rmlToAlgebraBuilder', () => {
       .toEqual(AF.createTermExpression(DF.literal('http://other.org/')));
   });
 
-  it('should translate triples maps without reading the mapping again', () => {
-    const triplesMaps = rmlToAlgebraBuilder.build().readMapping(context);
-    const emptyContext = createRmlAlgebraContext({ mappingQuads: [], dataFactory: DF, algebraFactory: AF });
-    const operation = rmlToAlgebraBuilder.build().translateMapping(emptyContext, triplesMaps);
-    expect(operation).toEqual(rmlToAlgebraBuilder.build().translateMapping(context, triplesMaps));
+  it('should read and translate with separate builders and contexts', () => {
+    const triplesMaps = rmlReadBuilder.build()
+      .readMapping({ dataFactory: DF, mapping: new RmlMappingGraph(MAPPING), baseIRI: 'http://base.org/' });
+    const translateContext = { dataFactory: DF, algebraFactory: AF, rmlAlgebraFactory: new RmlAlgebraFactory() };
+    const operation = rmlTranslateBuilder.build().translateMapping(translateContext, triplesMaps);
+
+    const translator = rmlToAlgebraBuilder.build();
+    expect(operation).toEqual(translator.translateMapping(context, translator.readMapping(context)));
   });
 
   it('should keep the natural datatype of a referenced literal', () => {

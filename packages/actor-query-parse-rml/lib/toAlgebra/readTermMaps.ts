@@ -2,7 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import type { RmlMappingGraph } from '../RmlMappingGraph';
 import { parseRmlTemplate } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
-import type { RmlAlgebraIndir } from './core';
+import type { RmlReadIndir } from './core';
 import type {
   IRmlLiteralMap,
   RmlExpressionMap,
@@ -49,7 +49,7 @@ const LITERAL_PROPERTIES = [
  * ```
  */
 export const readTermMaps:
-RmlAlgebraIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, RmlTermPosition, string]> = {
+RmlReadIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, RmlTermPosition, string]> = {
   name: 'readTermMaps',
   fun: ({ SUBRULE }) => ({ mapping }, resource, termMapProperty, constantProperty, position, baseIRI) => [
     ...mapping.getObjects(resource, constantProperty).map(constant => SUBRULE(readConstantTermMap, constant, position)),
@@ -72,7 +72,7 @@ RmlAlgebraIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, Rm
  *     rml:termType rml:IRI .
  * ```
  */
-export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string]> = {
+export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string]> = {
   name: 'readTermMap',
   fun: ({ SUBRULE }) => ({ mapping }, termMap, position, baseIRI) => {
     const expressionMap = SUBRULE(readExpressionMap, termMap);
@@ -114,7 +114,7 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlPlainTermMap, [RDF.T
  *     rml:datatype xsd:integer .
  * ```
  */
-export const readObjectTermMap: RmlAlgebraIndir<'readObjectTermMap', RmlTermMap, [RDF.Term, string]> = {
+export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [RDF.Term, string]> = {
   name: 'readObjectTermMap',
   fun: ({ SUBRULE }) => ({ mapping }, objectMap, baseIRI) => {
     const literalProperty = findLiteralProperty(mapping, objectMap);
@@ -208,7 +208,7 @@ function readTermType(
  * ```
  */
 export const readConstantTermMap:
-RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string?]> = {
+RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string?]> = {
   name: 'readConstantTermMap',
   fun: () => ({ dataFactory }, constant, position, declaredTermType) => {
     const createNotAllowedError = (): Error => new Error(`The constant ${constant.termType} '${constant.value
@@ -249,7 +249,7 @@ RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPositi
  * _:expressionMap rml:template "http://ex.org/{country}" .
  * ```
  */
-export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressionMap, [RDF.Term]> = {
+export const readExpressionMap: RmlReadIndir<'readExpressionMap', RmlExpressionMap, [RDF.Term]> = {
   name: 'readExpressionMap',
   fun: () => ({ mapping }, expressionMap) => {
     const constant = mapping.getOptionalObject(expressionMap, RmlVocabulary.constant);

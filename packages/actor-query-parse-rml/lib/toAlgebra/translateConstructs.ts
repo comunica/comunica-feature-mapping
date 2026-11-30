@@ -1,7 +1,7 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { RmlVocabulary } from '../RmlVocabulary';
-import type { RmlAlgebraIndir } from './core';
+import type { RmlTranslateIndir } from './core';
 import type {
   IRmlLogicalSource,
   IRmlQuadMap,
@@ -23,7 +23,7 @@ import { translateJoin, translateLogicalSource } from './translateSources';
  * @param triplesMaps The triples maps, as read by {@link readMapping}.
  * @return A distinct union of construct operations, which gives the quads the mapping generates.
  */
-export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Distinct, [IRmlTriplesMap[]]> = {
+export const translateMapping: RmlTranslateIndir<'translateMapping', Algebra.Distinct, [IRmlTriplesMap[]]> = {
   name: 'translateMapping',
   fun: ({ SUBRULE }) => ({ algebraFactory }, triplesMaps) => {
     const constructs = triplesMaps.flatMap(triplesMap => SUBRULE(translateTriplesMap, triplesMap));
@@ -49,7 +49,7 @@ export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Disti
  *         ] ] .
  * ```
  */
-export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra.Construct[], [IRmlTriplesMap]> = {
+export const translateTriplesMap: RmlTranslateIndir<'translateTriplesMap', Algebra.Construct[], [IRmlTriplesMap]> = {
   name: 'translateTriplesMap',
   fun: ({ SUBRULE }) => (_, { logicalSource, subjectMap, quadMaps }) => {
     // A parent triples map that reads the same records as this one needs no join
@@ -89,7 +89,7 @@ export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra
  *     rml:subjectMap [ rml:template "http://ex.org/account/{id}" ] .
  * ```
  */
-export const resolveSameRecordObjectMap: RmlAlgebraIndir<
+export const resolveSameRecordObjectMap: RmlTranslateIndir<
   'resolveSameRecordObjectMap',
   RmlObjectMap,
   [IRmlLogicalSource, RmlObjectMap]
@@ -147,7 +147,7 @@ export interface IRmlConstructBindings {
  * }
  * ```
  */
-export const translateConstruct: RmlAlgebraIndir<
+export const translateConstruct: RmlTranslateIndir<
   'translateConstruct',
   Algebra.Construct,
   [IRmlLogicalSource, RmlPlainTermMap, IRmlQuadMap[]]
@@ -210,7 +210,7 @@ export const translateConstruct: RmlAlgebraIndir<
  * ```
  */
 export const translatePatternTerm:
-RmlAlgebraIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTermMap]> = {
+RmlTranslateIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTermMap]> = {
   name: 'translatePatternTerm',
   fun: ({ SUBRULE }) => (_, bindings, termMap) => {
     // A constant goes into the pattern as is,
@@ -239,7 +239,7 @@ RmlAlgebraIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTer
  * @param references The references of the logical source that the term map reads.
  * @return The variable of the term map.
  */
-export const translateTermVariable: RmlAlgebraIndir<
+export const translateTermVariable: RmlTranslateIndir<
   'translateTermVariable',
   RDF.Variable,
   [IRmlConstructBindings, RmlTermMap, RmlLogicalSourceReferences]

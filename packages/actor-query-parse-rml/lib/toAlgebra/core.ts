@@ -6,23 +6,15 @@ import type { IndirDef } from '@traqula/core';
 import { RmlMappingGraph } from '../RmlMappingGraph';
 
 /**
- * The state that the rules of the translation share.
+ * The state that the rules reading a mapping into the model share.
  */
-export interface IRmlAlgebraContext {
+export interface IRmlReadContext {
   /**
    * The factory to create terms with.
    */
   dataFactory: ComunicaDataFactory;
   /**
-   * The factory to create algebra operations with.
-   */
-  algebraFactory: AlgebraFactory;
-  /**
-   * The factory to create the RML logical source operations with.
-   */
-  rmlAlgebraFactory: RmlAlgebraFactory;
-  /**
-   * The mapping that is being translated.
+   * The mapping that is being read.
    */
   mapping: RmlMappingGraph;
   /**
@@ -35,6 +27,29 @@ export interface IRmlAlgebraContext {
    */
   mappingDirectory?: string;
 }
+
+/**
+ * The state that the rules translating the model into algebra share.
+ */
+export interface IRmlTranslateContext {
+  /**
+   * The factory to create terms with.
+   */
+  dataFactory: ComunicaDataFactory;
+  /**
+   * The factory to create algebra operations with.
+   */
+  algebraFactory: AlgebraFactory;
+  /**
+   * The factory to create the RML logical source operations with.
+   */
+  rmlAlgebraFactory: RmlAlgebraFactory;
+}
+
+/**
+ * The state that all rules of the translation share, to both read a mapping and translate it.
+ */
+export interface IRmlAlgebraContext extends IRmlReadContext, IRmlTranslateContext {}
 
 /**
  * The options to create the context of a translation with.
@@ -62,7 +77,13 @@ export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): IRmlAl
 }
 
 /**
- * A rule of the translation, which calls other rules by name, so that a builder can replace them.
+ * A rule that reads a mapping into the model, which calls other rules by name, so that a builder can replace them.
  */
-export type RmlAlgebraIndir<Name extends string, ReturnType, Params extends any[]> =
-  IndirDef<IRmlAlgebraContext, Name, ReturnType, Params>;
+export type RmlReadIndir<Name extends string, ReturnType, Params extends any[]> =
+  IndirDef<IRmlReadContext, Name, ReturnType, Params>;
+
+/**
+ * A rule that translates the model into algebra, which calls other rules by name, so that a builder can replace them.
+ */
+export type RmlTranslateIndir<Name extends string, ReturnType, Params extends any[]> =
+  IndirDef<IRmlTranslateContext, Name, ReturnType, Params>;

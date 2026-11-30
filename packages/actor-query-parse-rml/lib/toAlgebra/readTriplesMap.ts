@@ -2,7 +2,7 @@ import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-rml-reference-formu
 import type * as RDF from '@rdfjs/types';
 import { resolve } from 'relative-to-absolute-iri';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
-import type { RmlAlgebraIndir } from './core';
+import type { RmlReadIndir } from './core';
 import type {
   IRmlLogicalSource,
   IRmlQuadMap,
@@ -38,7 +38,7 @@ const TERM_MAP_PROPERTIES = [
  * @return The triples maps, to translate with translateMapping.
  * @throws Error if the mapping is invalid, or uses a feature that is not supported.
  */
-export const readMapping: RmlAlgebraIndir<'readMapping', IRmlTriplesMap[], []> = {
+export const readMapping: RmlReadIndir<'readMapping', IRmlTriplesMap[], []> = {
   name: 'readMapping',
   fun: ({ SUBRULE }) => ({ mapping }) => {
     // Refuse mappings that use RML features we would otherwise ignore silently
@@ -67,7 +67,7 @@ export const readMapping: RmlAlgebraIndir<'readMapping', IRmlTriplesMap[], []> =
  *     rml:logicalSource [ rml:source "people.csv" ] .
  * ```
  */
-export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [RDF.Term]> = {
+export const readTriplesMap: RmlReadIndir<'readTriplesMap', IRmlTriplesMap, [RDF.Term]> = {
   name: 'readTriplesMap',
   fun: ({ SUBRULE }) => ({ mapping, dataFactory }, triplesMap) => {
     const logicalSource = SUBRULE(readLogicalSource, triplesMap);
@@ -133,7 +133,7 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
  * ] .
  * ```
  */
-export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogicalSource, [RDF.Term]> = {
+export const readLogicalSource: RmlReadIndir<'readLogicalSource', IRmlLogicalSource, [RDF.Term]> = {
   name: 'readLogicalSource',
   fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
     const logicalSource = mapping.getRequiredObject(triplesMap, RmlVocabulary.logicalSource);
@@ -172,7 +172,7 @@ export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogical
  * <#PersonMapping> rml:baseIRI <http://ex.org/> .     # ← this term
  * ```
  */
-export const readBaseIri: RmlAlgebraIndir<'readBaseIri', string, [RDF.Term]> = {
+export const readBaseIri: RmlReadIndir<'readBaseIri', string, [RDF.Term]> = {
   name: 'readBaseIri',
   fun: () => ({ mapping, baseIRI }, triplesMap) =>
     mapping.getOptionalObject(triplesMap, RmlVocabulary.baseIRI)?.value ?? baseIRI ?? '',
@@ -192,7 +192,7 @@ export const readBaseIri: RmlAlgebraIndir<'readBaseIri', string, [RDF.Term]> = {
  * ] .
  * ```
  */
-export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [RDF.Term]> = {
+export const readSubjectMap: RmlReadIndir<'readSubjectMap', IRmlSubjectMap, [RDF.Term]> = {
   name: 'readSubjectMap',
   fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
@@ -248,7 +248,7 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
  * ] .
  * ```
  */
-export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
+export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
   name: 'readObjectMaps',
   fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => {
     const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object).map(constant =>
@@ -302,7 +302,7 @@ export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [
  * ```
  */
 export const readJoinExpressionMap:
-RmlAlgebraIndir<'readJoinExpressionMap', RmlExpressionMap, [RDF.Term, string, string]> = {
+RmlReadIndir<'readJoinExpressionMap', RmlExpressionMap, [RDF.Term, string, string]> = {
   name: 'readJoinExpressionMap',
   fun: ({ SUBRULE }) => ({ mapping }, joinCondition, expressionMapProperty, referenceProperty) => {
     const expressionMap = mapping.getOptionalObject(joinCondition, expressionMapProperty);

@@ -21,9 +21,9 @@ The generated plan uses the functions of
 The translation is built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
 the rules in [`lib/toAlgebra`](./lib/toAlgebra) call each other by name through an `IndirBuilder` of `@traqula/core`,
 so `IndirBuilder.create(rmlToAlgebraBuilder).patchRule(...)` replaces a rule for every rule that uses it.
-The rules starting with `read` read and check the mapping graph into a typed model of triples maps, starting from `readMapping`,
-and the rules starting with `translate` turn that model into expressions and operations, starting from `translateMapping`.
-Only reading can fail, so a model can be inspected or changed before it is translated.
+The rules starting with `read` (in `rmlReadBuilder`) read and check the mapping graph into a typed model of triples maps, starting from `readMapping`,
+and the rules starting with `translate` (in `rmlTranslateBuilder`) turn that model into expressions and operations, starting from `translateMapping`.
+Only reading can fail, so a model can be inspected or changed before it is translated. `rmlToAlgebraBuilder` merges both builders.
 RML templates are parsed by a Chevrotain grammar built with the `ParserBuilder` of `@traqula/core`, in [`lib/RmlTemplate.ts`](./lib/RmlTemplate.ts).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

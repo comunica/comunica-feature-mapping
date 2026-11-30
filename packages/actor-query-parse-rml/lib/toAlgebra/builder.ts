@@ -1,4 +1,5 @@
 import { IndirBuilder } from '@traqula/core';
+import type { IRmlAlgebraContext } from './core';
 import {
   readConstantTermMap,
   readExpressionMap,
@@ -27,15 +28,11 @@ import { translateExpressionMap, translateTermMap } from './translateExpressions
 import { translateBoundCheck, translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
 
 /**
- * The rules that translate an RML mapping into algebra, in two steps: {@link readMapping} and {@link translateMapping}.
- * Copy it with `IndirBuilder.create(rmlToAlgebraBuilder)` to add or replace rules.
- *
- * The translation first reads and checks all triples maps into a typed model with {@link readMapping},
- * and then turns each of them into constructs with {@link translateTriplesMap}.
- * Each construct has quad patterns over the records of a logical source ({@link translateLogicalSource})
- * or of a join ({@link translateJoin}), extended with the terms of the patterns ({@link translateTermMap}).
+ * The rules that read an RML mapping into a typed model of triples maps, starting from {@link readMapping}.
+ * They check the whole mapping, so that only reading can fail.
+ * Copy it with `IndirBuilder.create(rmlReadBuilder)` to add or replace rules.
  */
-export const rmlToAlgebraBuilder = IndirBuilder
+export const rmlReadBuilder = IndirBuilder
   .create(<const> [
     // Rules of readTriplesMap.ts
     readMapping,
@@ -53,8 +50,18 @@ export const rmlToAlgebraBuilder = IndirBuilder
     readObjectTermMap,
     readConstantTermMap,
     readExpressionMap,
-  )
-  .addMany(
+  );
+
+/**
+ * The rules that translate the triples maps of the model into algebra, starting from {@link translateMapping}.
+ * Copy it with `IndirBuilder.create(rmlTranslateBuilder)` to add or replace rules.
+ *
+ * Each triples map becomes constructs ({@link translateTriplesMap}),
+ * with quad patterns over the records of a logical source ({@link translateLogicalSource})
+ * or of a join ({@link translateJoin}), extended with the terms of the patterns ({@link translateTermMap}).
+ */
+export const rmlTranslateBuilder = IndirBuilder
+  .create(<const> [
     // Rules of translateConstructs.ts
     translateMapping,
     translateTriplesMap,
@@ -62,7 +69,7 @@ export const rmlToAlgebraBuilder = IndirBuilder
     translateConstruct,
     translatePatternTerm,
     translateTermVariable,
-  )
+  ])
   .addMany(
     // Rules of translateSources.ts
     translateLogicalSource,
@@ -75,3 +82,12 @@ export const rmlToAlgebraBuilder = IndirBuilder
     translateTermMap,
     translateExpressionMap,
   );
+
+/**
+ * The rules of {@link rmlReadBuilder} and {@link rmlTranslateBuilder} together, to translate an RML mapping into
+ * algebra in two steps: {@link readMapping} and {@link translateMapping}.
+ * Copy it with `IndirBuilder.create(rmlToAlgebraBuilder)` to add or replace rules.
+ */
+export const rmlToAlgebraBuilder = IndirBuilder.create(rmlReadBuilder)
+  .widenContext<IRmlAlgebraContext>()
+  .merge(IndirBuilder.create(rmlTranslateBuilder).widenContext<IRmlAlgebraContext>(), []);
