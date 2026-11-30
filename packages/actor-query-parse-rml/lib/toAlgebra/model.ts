@@ -1,24 +1,47 @@
 import type * as RDF from '@rdfjs/types';
 
+type Satisfies<T extends U, U> = T;
 /**
  * The positions of the terms that a term map generates: those of a quad, and the datatype and language of a literal.
  */
-export type RmlTermPosition = 'subject' | 'predicate' | 'object' | 'graph' | 'datatype' | 'language';
+export type RmlTermPosition = Satisfies<
+    | 'subject'
+    | 'predicate'
+    | 'object'
+    | 'graph'
+    | 'datatype'
+    | 'language'
+    | 'direction',
+    keyof RDF.Quad | keyof RDF.Literal
+>;
+
 
 /**
  * A map generating a value per record, or a constant term.
  */
-export type RmlExpressionMap = { constant: RDF.Term } | { reference: string } | { template: string };
+export type RmlExpressionMap =
+    | RmlExpressionMapConst
+    | RmlExpressionMapRef
+    | RmlExpressionMapTemplate;
+export type RmlExpressionMapConst = { constant: RDF.Term };
+export type RmlExpressionMapRef = { reference: string };
+export type RmlExpressionMapTemplate = { template: string };
 
 /**
  * A map generating a term per record, or a constant term.
  */
-export type RmlTermMap = { constant: RDF.Term } | (({ reference: string } | { template: string }) & {
+export type RmlTermMap =
+  | RmlExpressionMapConst
+  | RmlTermMapRef
+  | RmlTermMapTemplate;
+export type RmlTermMapRef = RmlExpressionMapRef & RmlTermMapBase;
+export type RmlTermMapTemplate = RmlExpressionMapTemplate & RmlTermMapBase;
+type RmlTermMapBase = {
   termType: string;
   baseIRI: string;
   datatype?: RmlTermMap;
   language?: RmlTermMap;
-});
+}
 
 /**
  * A logical source, with the IRI of its reference formulation.
