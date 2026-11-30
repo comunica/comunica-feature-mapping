@@ -37,9 +37,18 @@ export type RmlTermMapTemplate = RmlExpressionMapTemplate & RmlTermMapBase;
 type RmlTermMapBase = {
   termType: string;
   baseIRI: string;
-  datatype?: RmlTermMap;
-  language?: RmlTermMap;
+  /**
+   * The map generating the datatype or the language of the literals, as a literal has at most one of both.
+   */
+  literalMap?: IRmlLiteralMap;
 };
+/**
+ * A map generating the datatype or the language of the literals of a term map.
+ */
+export interface IRmlLiteralMap {
+  position: Extract<RmlTermPosition, 'datatype' | 'language'>;
+  termMap: RmlTermMap;
+}
 
 /**
  * A logical source, with the IRI of its reference formulation.

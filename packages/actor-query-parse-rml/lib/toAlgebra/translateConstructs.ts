@@ -3,6 +3,7 @@ import type * as RDF from '@rdfjs/types';
 import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type { IRmlLogicalSource, IRmlQuadMap, IRmlReferencingObjectMap, RmlObjectMap, RmlTermMap } from './model';
+import { isConstantMap, isReferenceMap, isReferencingObjectMap, isSameLogicalSource } from './modelUtils';
 import { readTriplesMap } from './readTriplesMap';
 import { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 import { translateTermMap } from './translateExpressions';
@@ -68,7 +69,7 @@ export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra
 
     // A join changes the bindings, so each joining quad map reads the logical source in a construct of its own,
     // while all other quad maps share a single construct
-    const isJoining = ({ objectMap }: IRmlQuadMap): boolean => 'parentSubjectMap' in objectMap;
+    const isJoining = ({ objectMap }: IRmlQuadMap): boolean => isReferencingObjectMap(objectMap);
     const localQuadMaps = resolvedQuadMaps.filter(quadMap => !isJoining(quadMap));
     const joiningQuadMaps = resolvedQuadMaps.filter(isJoining);
 
@@ -106,15 +107,11 @@ export const resolveSameRecordObjectMap: RmlAlgebraIndir<
 > = {
   name: 'resolveSameRecordObjectMap',
   fun: () => (_, logicalSource, objectMap) => {
-    if (!('parentSubjectMap' in objectMap) || objectMap.joinConditions.length > 0) {
+    if (!isReferencingObjectMap(objectMap) || objectMap.joinConditions.length > 0) {
       return objectMap;
     }
 
-    const { parentLogicalSource } = objectMap;
-    const isSameLogicalSource = parentLogicalSource.sourceUrl === logicalSource.sourceUrl &&
-      parentLogicalSource.referenceFormulation === logicalSource.referenceFormulation &&
-      parentLogicalSource.iterator === logicalSource.iterator;
-    return isSameLogicalSource ? objectMap.parentSubjectMap : objectMap;
+    return isSameLogicalSource(objectMap.parentLogicalSource, logicalSource) ? objectMap.parentSubjectMap : objectMap;
   },
 };
 
@@ -184,7 +181,7 @@ export const translateConstruct: RmlAlgebraIndir<
       const predicate = SUBRULE(translatePatternTerm, bindings, predicateMap);
 
       let object: RDF.Term;
-      if ('parentSubjectMap' in objectMap) {
+      if (isReferencingObjectMap(objectMap)) {
         // The object is a subject of the parent triples map, generated from the parent records
         joiningObjectMap = objectMap;
         object = SUBRULE(translateTermVariable, bindings, objectMap.parentSubjectMap, bindings.parentReferences);
@@ -231,15 +228,15 @@ RmlAlgebraIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTer
   fun: ({ SUBRULE }) => (_, bindings, termMap) => {
     // A constant goes into the pattern as is,
     // except for a blank node, as blank nodes in a pattern differ per instantiation
-    if ('constant' in termMap) {
+    if (isConstantMap(termMap)) {
       return termMap.constant.termType === 'BlankNode' ?
         SUBRULE(translateTermVariable, bindings, termMap, bindings.references) :
         termMap.constant;
     }
 
     // A referenced value that is used as is needs no expression, as the logical source already binds it
-    const isReferencedLiteral = 'reference' in termMap && termMap.termType === RmlVocabulary.Literal &&
-      !termMap.datatype && !termMap.language;
+    const isReferencedLiteral = isReferenceMap(termMap) && termMap.termType === RmlVocabulary.Literal &&
+      !termMap.literalMap;
     if (isReferencedLiteral) {
       return bindings.references.getVariable(termMap.reference);
     }

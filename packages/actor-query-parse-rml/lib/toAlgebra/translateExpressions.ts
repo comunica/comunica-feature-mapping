@@ -4,6 +4,7 @@ import { parseRmlTemplate } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type { RmlExpressionMap, RmlTermMap } from './model';
+import { isConstantMap, isReferenceMap } from './modelUtils';
 import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 
 // Translating term maps into the expressions that generate their terms.
@@ -25,7 +26,7 @@ export const translateTermMap:
 RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalSourceReferences]> = {
   name: 'translateTermMap',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, termMap, references) => {
-    if ('constant' in termMap) {
+    if (isConstantMap(termMap)) {
       return algebraFactory.createTermExpression(termMap.constant);
     }
 
@@ -37,8 +38,8 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
       case RmlVocabulary.URI: {
         // The function encodes the referenced values of a template, which it gets as variables, so that they do not
         // change the structure of the IRI; the value of a reference is an IRI itself, which it inserts as is
-        const encoding = 'reference' in termMap ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
-        const parts = 'reference' in termMap ?
+        const encoding = isReferenceMap(termMap) ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
+        const parts = isReferenceMap(termMap) ?
             [ references.getVariable(termMap.reference) ] :
           parseRmlTemplate(termMap.template)
             .map(part => 'text' in part ? dataFactory.literal(part.text) : references.getVariable(part.reference));
@@ -60,17 +61,16 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
         );
 
       default: {
-        // A term map has at most one of both
-        const datatypeOrLanguage = termMap.datatype ?? termMap.language;
-        if (datatypeOrLanguage) {
-          return algebraFactory.createOperatorExpression(termMap.datatype ? 'strdt' : 'strlang', [
+        const { literalMap } = termMap;
+        if (literalMap) {
+          return algebraFactory.createOperatorExpression(literalMap.position === 'datatype' ? 'strdt' : 'strlang', [
             SUBRULE(translateExpressionMap, termMap, references),
-            SUBRULE(translateTermMap, datatypeOrLanguage, references),
+            SUBRULE(translateTermMap, literalMap.termMap, references),
           ]);
         }
 
         // A referenced value keeps the natural datatype of the data
-        return 'reference' in termMap ?
+        return isReferenceMap(termMap) ?
           algebraFactory.createTermExpression(references.getVariable(termMap.reference)) :
           SUBRULE(translateExpressionMap, termMap, references);
       }
@@ -97,14 +97,14 @@ export const translateExpressionMap: RmlAlgebraIndir<
 > = {
   name: 'translateExpressionMap',
   fun: () => ({ algebraFactory, dataFactory }, expressionMap, references) => {
-    if ('constant' in expressionMap) {
+    if (isConstantMap(expressionMap)) {
       return algebraFactory.createTermExpression(expressionMap.constant);
     }
 
     const createReferenceExpression = (reference: string): Algebra.Expression => algebraFactory
       .createOperatorExpression('str', [ algebraFactory.createTermExpression(references.getVariable(reference)) ]);
 
-    if ('reference' in expressionMap) {
+    if (isReferenceMap(expressionMap)) {
       return createReferenceExpression(expressionMap.reference);
     }
 
