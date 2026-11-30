@@ -17,6 +17,7 @@ import {
   translateConstruct,
   translateMapping,
   translatePatternTerm,
+  resolveSameRecordObjectMap,
   translateTermVariable,
   translateTriplesMap,
 } from './translateConstructs';
@@ -54,6 +55,7 @@ export const rmlToAlgebraBuilder = IndirBuilder
     translateTermVariable,
     translatePatternTerm,
     translateConstruct,
+    resolveSameRecordObjectMap,
     translateTriplesMap,
     translateMapping,
   );

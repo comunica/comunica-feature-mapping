@@ -108,34 +108,26 @@ RmlAlgebraIndir<'readJoinExpressionMap', RmlExpressionMap, [RDF.Term, string, st
 /**
  * Read the object maps of a predicate-object map, including those that refer to a parent triples map.
  * @param predicateObjectMap The predicate-object map.
- * @param logicalSource The logical source of the triples map that has the predicate-object map.
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The object maps.
  */
-export const readObjectMaps:
-RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, IRmlLogicalSource, string]> = {
+export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
   name: 'readObjectMaps',
-  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, logicalSource, baseIRI) => [
+  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => [
     ...mapping.getObjects(predicateObjectMap, RmlVocabulary.object)
       .map(constant => SUBRULE(readConstantTermMap, constant, 'object')),
     ...mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
       const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
-      if (!parentTriplesMap) {
-        return SUBRULE(readTermMap, objectMap, 'object', baseIRI);
-      }
-      const parentSubjectMap = SUBRULE(readSubjectMap, parentTriplesMap).termMap;
-      const joinConditions = mapping.getObjects(objectMap, RmlVocabulary.joinCondition).map(joinCondition => ({
-        child: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.childMap, RmlVocabulary.child),
-        parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
-      }));
-      const parentLogicalSource = SUBRULE(readLogicalSource, parentTriplesMap);
-      const isSameLogicalSource = parentLogicalSource.sourceUrl === logicalSource.sourceUrl &&
-        parentLogicalSource.referenceFormulation === logicalSource.referenceFormulation &&
-        parentLogicalSource.iterator === logicalSource.iterator;
-      // Without join conditions on the same logical source, the parent subject map reads the same records
-      return joinConditions.length === 0 && isSameLogicalSource ?
-        parentSubjectMap :
-          { parentLogicalSource, parentSubjectMap, joinConditions };
+      return parentTriplesMap ?
+          {
+            parentSubjectMap: SUBRULE(readSubjectMap, parentTriplesMap).termMap,
+            joinConditions: mapping.getObjects(objectMap, RmlVocabulary.joinCondition).map(joinCondition => ({
+              child: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.childMap, RmlVocabulary.child),
+              parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
+            })),
+            parentLogicalSource: SUBRULE(readLogicalSource, parentTriplesMap),
+          } :
+        SUBRULE(readTermMap, objectMap, 'object', baseIRI);
     }),
   ],
 };
@@ -165,7 +157,7 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
           ...subjectMap.graphMaps,
           ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
         ]);
-        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, logicalSource, baseIRI);
+        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI);
         const predicateMaps = SUBRULE(
           readTermMaps,
           predicateObjectMap,

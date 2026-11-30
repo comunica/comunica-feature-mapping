@@ -2,7 +2,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
-import type { IRmlLogicalSource, IRmlQuadMap, IRmlReferencingObjectMap, RmlTermMap } from './model';
+import type { IRmlLogicalSource, IRmlQuadMap, IRmlReferencingObjectMap, RmlObjectMap, RmlTermMap } from './model';
 import { readTriplesMap } from './readTriplesMap';
 import { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 import { translateTermMap } from './translateExpressions';
@@ -132,6 +132,31 @@ export const translateConstruct: RmlAlgebraIndir<
 };
 
 /**
+ * Get the object map that generates the objects without a join, if possible.
+ * Without join conditions on the same logical source, the parent subject map reads the record of the child itself.
+ * @param logicalSource The logical source of the triples map.
+ * @param objectMap The object map.
+ * @return The parent subject map if the object map needs no join, or else the object map itself.
+ */
+export const resolveSameRecordObjectMap: RmlAlgebraIndir<
+  'resolveSameRecordObjectMap',
+  RmlObjectMap,
+  [IRmlLogicalSource, RmlObjectMap]
+> = {
+  name: 'resolveSameRecordObjectMap',
+  fun: () => (_, logicalSource, objectMap) => {
+    if (!('parentSubjectMap' in objectMap) || objectMap.joinConditions.length > 0) {
+      return objectMap;
+    }
+    const { parentLogicalSource } = objectMap;
+    const isSameLogicalSource = parentLogicalSource.sourceUrl === logicalSource.sourceUrl &&
+      parentLogicalSource.referenceFormulation === logicalSource.referenceFormulation &&
+      parentLogicalSource.iterator === logicalSource.iterator;
+    return isSameLogicalSource ? objectMap.parentSubjectMap : objectMap;
+  },
+};
+
+/**
  * Translate a triples map into one construct for all its quads without a join, and one per joining object map.
  * @param triplesMap The triples map to translate.
  * @return The construct operations that generate the quads of the triples map.
@@ -140,7 +165,10 @@ export const translateConstruct: RmlAlgebraIndir<
 export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra.Construct[], [RDF.Term]> = {
   name: 'translateTriplesMap',
   fun: ({ SUBRULE }) => (_, triplesMap) => {
-    const { logicalSource, subjectMap, quadMaps } = SUBRULE(readTriplesMap, triplesMap);
+    const triplesMapModel = SUBRULE(readTriplesMap, triplesMap);
+    const { logicalSource, subjectMap } = triplesMapModel;
+    const quadMaps = triplesMapModel.quadMaps.map(quadMap =>
+      ({ ...quadMap, objectMap: SUBRULE(resolveSameRecordObjectMap, logicalSource, quadMap.objectMap) }));
     // A join changes the bindings, so each joining object map reads the logical source on its own
     const isJoining = ({ objectMap }: IRmlQuadMap): boolean => 'parentSubjectMap' in objectMap;
     return [
