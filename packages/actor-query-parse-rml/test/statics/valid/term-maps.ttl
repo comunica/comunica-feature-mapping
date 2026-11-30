@@ -14,6 +14,7 @@ ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
     rml:objectMap [ rml:template "{name}" ; rml:language "en" ] ;
     rml:objectMap [ rml:template "{id} {name}" ; rml:termType rml:Literal ] ;
     rml:objectMap [ rml:template "address {id}" ; rml:termType rml:BlankNode ] ;
+    rml:objectMap [ rml:template "{id}" ; rml:termType rml:BlankNode ] ;
     rml:objectMap [ rml:template "http://example.org/static" ] ;
     rml:objectMap [ rml:template "http://example.org/{id}" ; rml:termType rml:URI ] ;
     rml:objectMap [ rml:reference "homepage" ; rml:termType rml:UnsafeIRI ] ;

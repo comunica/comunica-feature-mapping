@@ -45,18 +45,12 @@
           "variable": "?term1",
           "expression": {
             "type": "expression",
-            "subType": "operator",
-            "operator": "concat",
+            "subType": "named",
+            "name": "internal://rml/to-literal",
             "args": [
+              "http://www.w3.org/2001/XMLSchema#string",
               "\"a{b}\\\"",
-              {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "str",
-                "args": [
-                  "?reference1"
-                ]
-              },
+              "?reference1",
               "\"\\\""
             ]
           }
@@ -64,27 +58,23 @@
         "variable": "?term2",
         "expression": {
           "type": "expression",
-          "subType": "operator",
-          "operator": "concat",
+          "subType": "named",
+          "name": "internal://rml/to-literal",
           "args": [
+            "http://www.w3.org/2001/XMLSchema#string",
             "\"a\"",
-            {
-              "type": "expression",
-              "subType": "operator",
-              "operator": "str",
-              "args": [
-                "?reference2"
-              ]
-            }
+            "?reference2"
           ]
         }
       },
       "variable": "?term3",
       "expression": {
         "type": "expression",
-        "subType": "operator",
-        "operator": "concat",
-        "args": []
+        "subType": "named",
+        "name": "internal://rml/to-literal",
+        "args": [
+          "http://www.w3.org/2001/XMLSchema#string"
+        ]
       }
     },
     "template": [

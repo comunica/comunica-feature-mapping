@@ -1,8 +1,7 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
-import { ExpressionType } from '@comunica/types';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
-import { FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
+import { concatenateRmlArguments, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
 import { resolve } from 'relative-to-absolute-iri';
 import { IriValidationStrategy, validateIri } from 'validate-iri';
 import { encodeForIri, encodeForUri } from './encodeForIri';
@@ -36,14 +35,7 @@ export class ExpressionFunctionRmlToIri extends ExpressionFunctionBase {
       operator: ExpressionFunctionRmlToIri.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
         const encode = ENCODERS[(<TermExpression> args[1]).str()];
-        let value = '';
-        for (let index = 2; index < args.length; index++) {
-          const part = args[index];
-          // Terms and variables are read without the asynchronous evaluation of nested expressions
-          const term = exprEval.evaluateDirectly?.(part, mapping) ??
-            await exprEval.evaluatorExpressionEvaluation(part, mapping);
-          value += encode && part.expressionType === ExpressionType.Variable ? encode(term.str()) : term.str();
-        }
+        const value = await concatenateRmlArguments(args, 2, mapping, exprEval, encode);
         return new NamedNode(ExpressionFunctionRmlToIri.toIri(value, (<TermExpression> args[0]).str()));
       },
     });

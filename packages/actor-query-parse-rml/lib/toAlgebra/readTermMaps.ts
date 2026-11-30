@@ -1,3 +1,4 @@
+import { RML_LANGUAGE_TAG } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import type { RmlMappingGraph } from '../RmlMappingGraph';
 import { parseRmlTemplate } from '../RmlTemplate';
@@ -21,8 +22,6 @@ import {
 } from './modelUtils';
 
 // Reading term maps from the mapping graph into the model.
-
-const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
 
 /**
  * The properties that give the terms of a term map a datatype or language.
@@ -217,7 +216,7 @@ RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition,
       throw createNotAllowedError();
     }
 
-    if (position === 'language' && !WELL_FORMED_LANGUAGE_TAG.test(constant.value)) {
+    if (position === 'language' && !RML_LANGUAGE_TAG.test(constant.value)) {
       throw new Error(`The RML language tag '${constant.value}' is not well-formed`);
     }
 

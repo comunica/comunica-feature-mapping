@@ -7,3 +7,12 @@ export const FUNCTION_INTERNAL_BLANK_NODE = 'internal://blank';
  * and fails if the result is not a valid IRI.
  */
 export const FUNCTION_RML_TO_IRI = 'internal://rml/to-iri';
+/**
+ * The name of the function that generates a literal from a datatype IRI and the parts of its value.
+ */
+export const FUNCTION_RML_TO_LITERAL = 'internal://rml/to-literal';
+/**
+ * The name of the function that generates a language-tagged string from a language tag and the parts of its value,
+ * and fails if the language tag is not well-formed.
+ */
+export const FUNCTION_RML_TO_LANGSTR = 'internal://rml/to-langstr';

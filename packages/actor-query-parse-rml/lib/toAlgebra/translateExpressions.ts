@@ -1,6 +1,11 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type { RmlLogicalSourceReference } from '@comunica/utils-rml';
-import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
+import {
+  FUNCTION_INTERNAL_BLANK_NODE,
+  FUNCTION_RML_TO_IRI,
+  FUNCTION_RML_TO_LANGSTR,
+  FUNCTION_RML_TO_LITERAL,
+} from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlTranslateIndir } from './core';
@@ -8,6 +13,8 @@ import type { RmlExpressionMap, RmlTermMap } from './model';
 import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 
 // Translating term maps into the expressions that generate their terms.
+
+const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
 
 /**
  * The references to read from a logical source, which the translation of its term maps collects.
@@ -59,7 +66,8 @@ export const translateReferenceVariable: RmlTranslateIndir<
  * @example termMap, and the expression it gives
  * ```text
  * [ rml:template "http://ex.org/{id}" ]               → <internal://rml/to-iri>(baseIRI, "iri", "http://ex.org/", ?reference0)
- * [ rml:reference "age" ; rml:datatype xsd:integer ]  → STRDT(STR(?reference0), xsd:integer)
+ * [ rml:reference "age" ; rml:datatype xsd:integer ]  → <internal://rml/to-literal>(xsd:integer, ?reference0)
+ * [ rml:template "{a} {b}" ; rml:language "en" ]      → <internal://rml/to-langstr>("en", ?reference0, " ", ?reference1)
  * [ rml:reference "id" ; rml:termType rml:BlankNode ] → <internal://blank>(STR(?reference0))
  * ```
  */
@@ -77,22 +85,24 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
     const getVariable = (reference: string): RDF.Variable =>
       SUBRULE(translateReferenceVariable, references, reference);
 
+    // The parts of the value, as arguments of the RML functions: the fixed text of a template is a literal,
+    // and a referenced value the variable of its reference
+    const getParts = (): Algebra.Expression[] => (isReferenceMap(termMap) ?
+        [ getVariable(termMap.reference) ] :
+      termMap.template.map(part => isTemplateText(part) ? dataFactory.literal(part.text) : getVariable(part.reference)))
+      .map(term => algebraFactory.createTermExpression(term));
+
     switch (termMap.termType) {
       case RmlVocabulary.IRI:
       case RmlVocabulary.URI: {
         // The function encodes the referenced values of a template, which it gets as variables, so that they do not
         // change the structure of the IRI; the value of a reference is an IRI itself, which it inserts as is
         const encoding = isReferenceMap(termMap) ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
-        const parts = isReferenceMap(termMap) ?
-            [ getVariable(termMap.reference) ] :
-          termMap.template.map(part =>
-            isTemplateText(part) ? dataFactory.literal(part.text) : getVariable(part.reference));
-
         return createNamedExpression(FUNCTION_RML_TO_IRI, [
-          dataFactory.literal(termMap.baseIRI),
-          dataFactory.literal(encoding),
-          ...parts,
-        ].map(term => algebraFactory.createTermExpression(term)));
+          algebraFactory.createTermExpression(dataFactory.literal(termMap.baseIRI)),
+          algebraFactory.createTermExpression(dataFactory.literal(encoding)),
+          ...getParts(),
+        ]);
       }
 
       case RmlVocabulary.UnsafeIRI:
@@ -106,24 +116,26 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
 
       case RmlVocabulary.Literal: {
         const { literalMap } = termMap;
-        // A datatype is an IRI, while a language tag is the string value of its map,
-        // as a referenced value would otherwise keep a natural datatype that STRLANG does not accept
+        // A datatype is an IRI, while a language tag is the string value of its map
         if (literalMap) {
           return literalMap.position === 'datatype' ?
-            algebraFactory.createOperatorExpression('strdt', [
-              SUBRULE(translateExpressionMap, termMap, references),
+            createNamedExpression(FUNCTION_RML_TO_LITERAL, [
               SUBRULE(translateTermMap, literalMap.termMap, references),
+              ...getParts(),
             ]) :
-            algebraFactory.createOperatorExpression('strlang', [
-              SUBRULE(translateExpressionMap, termMap, references),
+            createNamedExpression(FUNCTION_RML_TO_LANGSTR, [
               SUBRULE(translateExpressionMap, literalMap.termMap, references),
+              ...getParts(),
             ]);
         }
 
         // A referenced value keeps the natural datatype of the data
         return isReferenceMap(termMap) ?
           algebraFactory.createTermExpression(getVariable(termMap.reference)) :
-          SUBRULE(translateExpressionMap, termMap, references);
+          createNamedExpression(FUNCTION_RML_TO_LITERAL, [
+            algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)),
+            ...getParts(),
+          ]);
       }
     }
   },
