@@ -1,4 +1,5 @@
 import type * as RDF from '@rdfjs/types';
+import type { RmlTemplatePart } from '../RmlTemplate';
 
 type Satisfies<T extends U, U> = T;
 /**
@@ -23,7 +24,10 @@ export type RmlExpressionMap =
     | RmlExpressionMapTemplate;
 export type RmlExpressionMapConst = { constant: RDF.Term };
 export type RmlExpressionMapRef = { reference: string };
-export type RmlExpressionMapTemplate = { template: string };
+/**
+ * A template, parsed into its fixed text and its references.
+ */
+export type RmlExpressionMapTemplate = { template: RmlTemplatePart[] };
 
 /**
  * A map generating a term per record, or a constant term.

@@ -394,6 +394,11 @@ ex:SubjectMap rml:reference "id" ; rml:template "http://example.org/{id}" .`)).r
         .toThrow('Expected exactly one constant, reference or template on the RML map http://example.org/SubjectMap');
     });
 
+    it('should reject an invalid template while reading the mapping', async() => {
+      await expect(translate(`ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/{id" ] .`))
+        .rejects.toThrow(`Unclosed '{' in the RML template 'http://example.org/{id'`);
+    });
+
     it('should reject a datatype or language on a term map that does not generate literals', async() => {
       await expect(translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [

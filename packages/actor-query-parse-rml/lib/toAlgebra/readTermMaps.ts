@@ -1,4 +1,5 @@
 import type * as RDF from '@rdfjs/types';
+import { parseRmlTemplate } from '../RmlTemplate';
 import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type { IRmlLiteralMap, RmlExpressionMap, RmlPlainTermMap, RmlTermMap, RmlTermPosition } from './model';
@@ -188,8 +189,9 @@ RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPositi
 /**
  * Read the constant, reference or template of an expression map.
  * @param expressionMap The expression map.
- * @return The expression map.
- * @throws Error if the expression map does not have exactly one constant, reference or template.
+ * @return The expression map, with its template parsed into its fixed text and its references.
+ * @throws Error if the expression map does not have exactly one constant, reference or template, or if its template
+ * is invalid.
  * @example expressionMap, with one of
  * ```turtle
  * _:expressionMap rml:constant "Belgium" .             # ← _:expressionMap is this term
@@ -212,6 +214,6 @@ export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressi
     if (constant) {
       return { constant };
     }
-    return reference === undefined ? { template: template! } : { reference };
+    return reference === undefined ? { template: parseRmlTemplate(template!) } : { reference };
   },
 };

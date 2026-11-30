@@ -1,6 +1,5 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
-import { parseRmlTemplate } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type { RmlExpressionMap, RmlTermMap } from './model';
@@ -14,7 +13,6 @@ import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
  * @param termMap The term map.
  * @param references The references of the logical source, to which the references of the term map are added.
  * @return An expression that errors if a referenced value is missing, so that no term is generated.
- * @throws Error if a template of the term map is invalid.
  * @example termMap, and the expression it gives
  * ```text
  * [ rml:template "http://ex.org/{id}" ]               → <internal://rml/to-iri>(baseIRI, "iri", "http://ex.org/", ?reference0)
@@ -41,7 +39,7 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
         const encoding = isReferenceMap(termMap) ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
         const parts = isReferenceMap(termMap) ?
             [ references.getVariable(termMap.reference) ] :
-          parseRmlTemplate(termMap.template)
+          termMap.template
             .map(part => 'text' in part ? dataFactory.literal(part.text) : references.getVariable(part.reference));
 
         return createNamedExpression(FUNCTION_RML_TO_IRI, [
@@ -83,7 +81,6 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
  * @param expressionMap The expression map.
  * @param references The references of the logical source, to which the references of the map are added.
  * @return An expression that errors if a referenced value is missing.
- * @throws Error if the template of the expression map is invalid.
  * @example expressionMap, and the expression it gives
  * ```text
  * [ rml:reference "name" ]               → STR(?reference0)
@@ -109,7 +106,7 @@ export const translateExpressionMap: RmlAlgebraIndir<
     }
 
     // A template concatenates its text with the values of its references
-    const parts = parseRmlTemplate(expressionMap.template).map(part => 'text' in part ?
+    const parts = expressionMap.template.map(part => 'text' in part ?
       algebraFactory.createTermExpression(dataFactory.literal(part.text)) :
       createReferenceExpression(part.reference));
     return parts.length === 1 ? parts[0] : algebraFactory.createOperatorExpression('concat', parts);

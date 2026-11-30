@@ -143,7 +143,6 @@ export interface IRmlConstructBindings {
  * @param subjectMap The map generating the subjects.
  * @param quadMaps The maps generating the predicates, objects and graphs; a joining one must be the only one.
  * @return A construct with a pattern per quad map, over an operation that binds a variable per generated term.
- * @throws Error if a template of a term map is invalid.
  * @example for a triples map with a single quad map
  * ```turtle
  * <#PersonMapping> rml:logicalSource [ rml:source "people.csv" ] ;
@@ -214,7 +213,6 @@ export const translateConstruct: RmlAlgebraIndir<
  * @param bindings The variables of the construct.
  * @param termMap The term map.
  * @return A constant term, or the variable bound to the generated terms.
- * @throws Error if a template of the term map is invalid.
  * @example termMap, and the pattern term it gives
  * ```text
  * rml:predicate ex:name                                 → ex:name
@@ -251,7 +249,6 @@ RmlAlgebraIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTer
  * @param termMap The term map.
  * @param references The references of the logical source that the term map reads.
  * @return The variable of the term map.
- * @throws Error if a template of the term map is invalid.
  */
 export const translateTermVariable: RmlAlgebraIndir<
   'translateTermVariable',

@@ -32,7 +32,6 @@ RmlAlgebraIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource, 
  * @param objectMap The object map that refers to a parent triples map.
  * @param parentReferences The references of the parent logical source, extended like the child references.
  * @return The join operation.
- * @throws Error if a template of a join condition is invalid.
  * @example objectMap, with join condition rml:child "city_id" ; rml:parent "id"
  * ```text
  * JOIN(
