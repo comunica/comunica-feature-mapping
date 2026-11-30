@@ -1,4 +1,5 @@
 import type * as RDF from '@rdfjs/types';
+import type { RmlTemplatePart } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
   IRmlLogicalSource,
@@ -43,6 +44,27 @@ const ALLOWED_TERM_TYPES: Record<RmlTermPosition, readonly RmlTermType[]> = {
  */
 export function isAllowedTermType(position: RmlTermPosition, termType: string): termType is RmlTermType {
   return (<readonly string[]> ALLOWED_TERM_TYPES[position]).includes(termType);
+}
+
+/**
+ * Get the term types that a constant matches.
+ * @param constant The constant.
+ * @return The IRI term types for a named node, or else the term type of the constant.
+ */
+export function getConstantTermTypes(constant: RDF.NamedNode | RDF.BlankNode | RDF.Literal): readonly RmlTermType[] {
+  if (constant.termType === 'NamedNode') {
+    return RML_IRI_TERM_TYPES;
+  }
+  return [ constant.termType === 'BlankNode' ? RmlVocabulary.BlankNode : RmlVocabulary.Literal ];
+}
+
+/**
+ * Check if a part of a template is fixed text, rather than a reference.
+ * @param part The part of a template.
+ * @return If the part is fixed text.
+ */
+export function isTemplateText(part: RmlTemplatePart): part is Extract<RmlTemplatePart, { text: string }> {
+  return 'text' in part;
 }
 
 /**

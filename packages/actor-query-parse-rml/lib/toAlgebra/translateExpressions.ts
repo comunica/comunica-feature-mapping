@@ -3,7 +3,7 @@ import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI } from '@comunica/uti
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type { RmlExpressionMap, RmlTermMap } from './model';
-import { isConstantMap, isReferenceMap } from './modelUtils';
+import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 
 // Translating term maps into the expressions that generate their terms.
@@ -39,8 +39,8 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
         const encoding = isReferenceMap(termMap) ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
         const parts = isReferenceMap(termMap) ?
             [ references.getVariable(termMap.reference) ] :
-          termMap.template
-            .map(part => 'text' in part ? dataFactory.literal(part.text) : references.getVariable(part.reference));
+          termMap.template.map(part =>
+            isTemplateText(part) ? dataFactory.literal(part.text) : references.getVariable(part.reference));
 
         return createNamedExpression(FUNCTION_RML_TO_IRI, [
           dataFactory.literal(termMap.baseIRI),
@@ -106,7 +106,7 @@ export const translateExpressionMap: RmlAlgebraIndir<
     }
 
     // A template concatenates its text with the values of its references
-    const parts = expressionMap.template.map(part => 'text' in part ?
+    const parts = expressionMap.template.map(part => isTemplateText(part) ?
       algebraFactory.createTermExpression(dataFactory.literal(part.text)) :
       createReferenceExpression(part.reference));
     return parts.length === 1 ? parts[0] : algebraFactory.createOperatorExpression('concat', parts);

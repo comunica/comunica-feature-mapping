@@ -4,6 +4,7 @@ import { FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
+import { RmlVocabulary } from '../lib/RmlVocabulary';
 import type { RmlAlgebraIndir } from '../lib/toAlgebra';
 import {
   createRmlAlgebraContext,
@@ -65,7 +66,7 @@ describe('rmlToAlgebraBuilder', () => {
     const tripleTerm = DF.quad(DF.namedNode('ex:a'), DF.namedNode('ex:b'), DF.namedNode('ex:c'));
     const expressionMap = DF.namedNode('http://example.org/ExpressionMap');
     const tripleTermContext = createRmlAlgebraContext({
-      mappingQuads: [ DF.quad(expressionMap, DF.namedNode('http://w3id.org/rml/constant'), tripleTerm) ],
+      mappingQuads: [ DF.quad(expressionMap, DF.namedNode(RmlVocabulary.constant), tripleTerm) ],
       dataFactory: DF,
       algebraFactory: AF,
     });

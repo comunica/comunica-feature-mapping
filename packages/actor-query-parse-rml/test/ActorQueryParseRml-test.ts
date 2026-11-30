@@ -494,6 +494,11 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
   rml:predicate ex:name ; rml:objectMap ex:NameMap ] .
 ex:NameMap rml:reference "name" ; rml:datatype xsd:string ; rml:language "en" .`))
         .rejects.toThrow('Expected at most one datatype or language on the RML term map http://example.org/NameMap');
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:age ; rml:objectMap ex:AgeMap ] .
+ex:AgeMap rml:reference "age" ; rml:datatype xsd:integer, xsd:decimal .`))
+        .rejects.toThrow('Expected at most one datatype or language on the RML term map http://example.org/AgeMap');
     });
 
     it('should reject a language tag that is not well-formed', async() => {

@@ -53,22 +53,22 @@ export type RmlTermMap = RmlPlainTermMap | RmlLiteralTermMap;
 /**
  * A term map without a literal map, such as the map of the subjects, or of the datatypes of an object map.
  */
-export type RmlPlainTermMap =
-  | RmlExpressionMapConst
-  | (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
-    termType: RmlTermType;
-    /**
-     * The IRI that relative IRIs are resolved against.
-     */
-    baseIRI: string;
-    literalMap?: never;
-  };
+export type RmlPlainTermMap = RmlExpressionMapConst | RmlRecordTermMap & { literalMap?: never };
+/**
+ * A term map generating a term per record, with the term type of those terms.
+ */
+type RmlRecordTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
+  termType: RmlTermType;
+  /**
+   * The IRI that relative IRIs are resolved against.
+   */
+  baseIRI: string;
+};
 /**
  * A term map generating literals, with a map generating their datatype or language.
  */
-export type RmlLiteralTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
+export type RmlLiteralTermMap = RmlRecordTermMap & {
   termType: typeof RmlVocabulary.Literal;
-  baseIRI: string;
   /**
    * The map generating the datatype or the language of the literals, as a literal has at most one of both.
    */

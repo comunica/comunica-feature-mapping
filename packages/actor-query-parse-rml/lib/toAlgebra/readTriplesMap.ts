@@ -170,15 +170,17 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
 
     // The classes and graph maps are only found on a subject map node, not on the constant shortcut
     const subjectMaps = mapping.getObjects(triplesMap, RmlVocabulary.subjectMap);
+    const classes = subjectMaps.flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class));
+    // A class is the object of an rdf:type quad, so it must be an IRI
+    const classIris = classes.map((subjectClass) => {
+      if (subjectClass.termType !== 'NamedNode') {
+        throw new Error(`The RML class ${subjectClass.termType} '${subjectClass.value}' is not an IRI`);
+      }
+      return subjectClass;
+    });
     return {
       termMap: termMaps[0],
-      classes: subjectMaps.flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class)
-        .map((subjectClass) => {
-          if (subjectClass.termType !== 'NamedNode') {
-            throw new Error(`The RML class ${subjectClass.termType} '${subjectClass.value}' is not an IRI`);
-          }
-          return subjectClass;
-        })),
+      classes: classIris,
       graphMaps: subjectMaps.flatMap(subjectMap =>
         SUBRULE(readTermMaps, subjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI)),
     };
