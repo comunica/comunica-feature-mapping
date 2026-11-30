@@ -41,10 +41,8 @@ export const readTermMaps:
 RmlAlgebraIndir<'readTermMaps', RmlTermMap[], [RDF.Term, string, string, RmlTermPosition, string]> = {
   name: 'readTermMaps',
   fun: ({ SUBRULE }) => ({ mapping }, resource, termMapProperty, constantProperty, position, baseIRI) => [
-    ...mapping.getObjects(resource, constantProperty)
-      .map(constant => SUBRULE(readConstantTermMap, constant, position)),
-    ...mapping.getObjects(resource, termMapProperty)
-      .map(termMap => SUBRULE(readTermMap, termMap, position, baseIRI)),
+    ...mapping.getObjects(resource, constantProperty).map(constant => SUBRULE(readConstantTermMap, constant, position)),
+    ...mapping.getObjects(resource, termMapProperty).map(termMap => SUBRULE(readTermMap, termMap, position, baseIRI)),
   ],
 };
 

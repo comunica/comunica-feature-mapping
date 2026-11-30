@@ -64,12 +64,11 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
 
         // Without either, the predicate-object map would generate nothing, without an error
         if (predicateMaps.length === 0 || objectMaps.length === 0) {
-          throw new Error(`Expected a predicate and an object on the RML predicate-object map ${
-            predicateObjectMap.value}`);
+          throw new Error(`Expected a predicate and an object on the RML predicate-object map ${predicateObjectMap.value}`);
         }
 
-        return predicateMaps.flatMap(predicateMap =>
-          objectMaps.map<IRmlQuadMap>(objectMap => ({ predicateMap, objectMap, graphMaps })));
+        return predicateMaps.flatMap(predicateMap => objectMaps.map<IRmlQuadMap>(objectMap =>
+          ({ predicateMap, objectMap, graphMaps })));
       });
 
     return {
@@ -117,7 +116,7 @@ export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogical
     return {
       sourceUrl,
       referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
-        RML_REFERENCE_FORMULATION_CSV,
+          RML_REFERENCE_FORMULATION_CSV,
       iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value,
     };
   },
@@ -201,8 +200,8 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
 export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
   name: 'readObjectMaps',
   fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => {
-    const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object)
-      .map(constant => SUBRULE(readConstantTermMap, constant, 'object'));
+    const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object).map(constant =>
+      SUBRULE(readConstantTermMap, constant, 'object'));
 
     const objectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
       const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
