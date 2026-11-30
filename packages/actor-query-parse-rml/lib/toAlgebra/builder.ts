@@ -27,35 +27,47 @@ import { translateBoundCheck, translateJoin, translateJoinInput, translateLogica
 /**
  * The rules that translate an RML mapping into algebra, starting from {@link translateMapping}.
  * Copy it with `IndirBuilder.create(rmlToAlgebraBuilder)` to add or replace rules.
+ *
+ * The translation first reads each triples map into a typed model with {@link readTriplesMap},
+ * and then turns it into constructs with {@link translateTriplesMap}.
+ * Each construct has quad patterns over the records of a logical source ({@link translateLogicalSource})
+ * or of a join ({@link translateJoin}), extended with the terms of the patterns ({@link translateTermMap}).
  */
 export const rmlToAlgebraBuilder = IndirBuilder
   .create(<const> [
-    // Reading the mapping graph into a typed model
-    readExpressionMap,
-    readConstantTermMap,
-    readTermMap,
-    readTermMaps,
-  ])
-  .addMany(
+    // Rules of readTriplesMap.ts
+    readTriplesMap,
     readLogicalSource,
     readBaseIri,
     readSubjectMap,
-    readJoinExpressionMap,
     readObjectMaps,
-    readTriplesMap,
+    readJoinExpressionMap,
+  ])
+  .addMany(
+    // Rules of readTermMaps.ts
+    readTermMaps,
+    readTermMap,
+    readConstantTermMap,
+    readExpressionMap,
   )
   .addMany(
-    // Translating the model into expressions and operations
-    translateExpressionMap,
-    translateTermMap,
-    translateLogicalSource,
-    translateBoundCheck,
-    translateJoinInput,
-    translateJoin,
-    translateTermVariable,
-    translatePatternTerm,
-    translateConstruct,
-    resolveSameRecordObjectMap,
-    translateTriplesMap,
+    // Rules of translateConstructs.ts
     translateMapping,
+    translateTriplesMap,
+    resolveSameRecordObjectMap,
+    translateConstruct,
+    translatePatternTerm,
+    translateTermVariable,
+  )
+  .addMany(
+    // Rules of translateSources.ts
+    translateLogicalSource,
+    translateJoin,
+    translateJoinInput,
+    translateBoundCheck,
+  )
+  .addMany(
+    // Rules of translateExpressions.ts
+    translateTermMap,
+    translateExpressionMap,
   );

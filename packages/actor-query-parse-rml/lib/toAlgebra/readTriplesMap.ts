@@ -14,6 +14,67 @@ import type {
 } from './model';
 import { readConstantTermMap, readExpressionMap, readTermMap, readTermMaps } from './readTermMaps';
 
+// Reading a triples map from the mapping graph into the model.
+
+/**
+ * Read a triples map, with a quad map per class of its subject map and per predicate and object map combination.
+ * @param triplesMap The node of the triples map in the mapping.
+ * @return The logical source, subject map and quad maps of the triples map.
+ */
+export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [RDF.Term]> = {
+  name: 'readTriplesMap',
+  fun: ({ SUBRULE }) => ({ mapping, dataFactory }, triplesMap) => {
+    const logicalSource = SUBRULE(readLogicalSource, triplesMap);
+    const baseIRI = SUBRULE(readBaseIri, triplesMap);
+    const subjectMap = SUBRULE(readSubjectMap, triplesMap);
+
+    // Without graph maps, the quads are generated in the default graph
+    const orDefaultGraph = (graphMaps: RmlTermMap[]): RmlTermMap[] =>
+      (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.defaultGraph() }]);
+
+    // Each class of the subject map generates an rdf:type quad
+    const classQuadMaps = subjectMap.classes.map<IRmlQuadMap>(subjectClass => ({
+      predicateMap: { constant: dataFactory.namedNode(RDF_TYPE) },
+      objectMap: { constant: subjectClass },
+      graphMaps: orDefaultGraph(subjectMap.graphMaps),
+    }));
+
+    // Each predicate-object map generates a quad per combination of its predicate and object maps,
+    // in the graphs of both the subject map and the predicate-object map
+    const predicateObjectQuadMaps = mapping.getObjects(triplesMap, RmlVocabulary.predicateObjectMap)
+      .flatMap((predicateObjectMap) => {
+        const graphMaps = orDefaultGraph([
+          ...subjectMap.graphMaps,
+          ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
+        ]);
+        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI);
+        const predicateMaps = SUBRULE(
+          readTermMaps,
+          predicateObjectMap,
+          RmlVocabulary.predicateMap,
+          RmlVocabulary.predicate,
+          'predicate',
+          baseIRI,
+        );
+
+        // Without either, the predicate-object map would generate nothing, without an error
+        if (predicateMaps.length === 0 || objectMaps.length === 0) {
+          throw new Error(`Expected a predicate and an object on the RML predicate-object map ${
+            predicateObjectMap.value}`);
+        }
+
+        return predicateMaps.flatMap(predicateMap =>
+          objectMaps.map<IRmlQuadMap>(objectMap => ({ predicateMap, objectMap, graphMaps })));
+      });
+
+    return {
+      logicalSource,
+      subjectMap: subjectMap.termMap,
+      quadMaps: [ ...classQuadMaps, ...predicateObjectQuadMaps ],
+    };
+  },
+};
+
 /**
  * Read the logical source of a triples map.
  * @param triplesMap The triples map.
@@ -24,6 +85,8 @@ export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogical
   name: 'readLogicalSource',
   fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
     const logicalSource = mapping.getRequiredObject(triplesMap, RmlVocabulary.logicalSource);
+
+    // The source is either a path itself, or a resource with a path and the root to resolve it against
     const source = mapping.getRequiredObject(logicalSource, RmlVocabulary.source);
     const sourcePath = source.termType === 'Literal' ?
       source.value :
@@ -32,12 +95,15 @@ export const readLogicalSource: RmlAlgebraIndir<'readLogicalSource', IRmlLogical
     if (root !== RmlVocabulary.MappingDirectory && root !== RmlVocabulary.CurrentWorkingDirectory) {
       throw new Error(`The RML source root '${root}' is not supported`);
     }
+
+    // Without a trailing slash, a path would be resolved against the parent of the mapping directory
     const isRelativeToMapping = mappingDirectory !== undefined && root === RmlVocabulary.MappingDirectory;
+    const sourceUrl = isRelativeToMapping ?
+      resolve(sourcePath, mappingDirectory.endsWith('/') ? mappingDirectory : `${mappingDirectory}/`) :
+      sourcePath;
+
     return {
-      // Without a trailing slash, a path would be resolved against the parent of the mapping directory
-      sourceUrl: isRelativeToMapping ?
-        resolve(sourcePath, mappingDirectory.endsWith('/') ? mappingDirectory : `${mappingDirectory}/`) :
-        sourcePath,
+      sourceUrl,
       referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
         RML_REFERENCE_FORMULATION_CSV,
       iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value,
@@ -66,7 +132,7 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
   name: 'readSubjectMap',
   fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
-    const subjectMaps = mapping.getObjects(triplesMap, RmlVocabulary.subjectMap);
+
     const termMaps = SUBRULE(
       readTermMaps,
       triplesMap,
@@ -78,12 +144,48 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
     if (termMaps.length !== 1) {
       throw new Error(`Expected exactly one subject map on the RML triples map ${triplesMap.value}`);
     }
+
+    // The classes and graph maps are only found on a subject map node, not on the constant shortcut
+    const subjectMaps = mapping.getObjects(triplesMap, RmlVocabulary.subjectMap);
     return {
       termMap: termMaps[0],
       classes: subjectMaps.flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class)),
       graphMaps: subjectMaps.flatMap(subjectMap =>
         SUBRULE(readTermMaps, subjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI)),
     };
+  },
+};
+
+/**
+ * Read the object maps of a predicate-object map, including those that refer to a parent triples map.
+ * @param predicateObjectMap The predicate-object map.
+ * @param baseIRI The IRI that generated relative IRIs are resolved against.
+ * @return The object maps.
+ */
+export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
+  name: 'readObjectMaps',
+  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => {
+    const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object)
+      .map(constant => SUBRULE(readConstantTermMap, constant, 'object'));
+
+    const objectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
+      const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
+      if (!parentTriplesMap) {
+        return SUBRULE(readTermMap, objectMap, 'object', baseIRI);
+      }
+
+      // A referencing object map takes the subjects of the parent triples map, for the records that join
+      const parentSubjectMap = SUBRULE(readSubjectMap, parentTriplesMap).termMap;
+      const joinConditions = mapping.getObjects(objectMap, RmlVocabulary.joinCondition)
+        .map(joinCondition => ({
+          child: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.childMap, RmlVocabulary.child),
+          parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
+        }));
+      const parentLogicalSource = SUBRULE(readLogicalSource, parentTriplesMap);
+      return { parentLogicalSource, parentSubjectMap, joinConditions };
+    });
+
+    return [ ...constantObjectMaps, ...objectMaps ];
   },
 };
 
@@ -99,82 +201,9 @@ RmlAlgebraIndir<'readJoinExpressionMap', RmlExpressionMap, [RDF.Term, string, st
   name: 'readJoinExpressionMap',
   fun: ({ SUBRULE }) => ({ mapping }, joinCondition, expressionMapProperty, referenceProperty) => {
     const expressionMap = mapping.getOptionalObject(joinCondition, expressionMapProperty);
-    return expressionMap ?
-      SUBRULE(readExpressionMap, expressionMap) :
-        { reference: mapping.getRequiredObject(joinCondition, referenceProperty).value };
-  },
-};
-
-/**
- * Read the object maps of a predicate-object map, including those that refer to a parent triples map.
- * @param predicateObjectMap The predicate-object map.
- * @param baseIRI The IRI that generated relative IRIs are resolved against.
- * @return The object maps.
- */
-export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
-  name: 'readObjectMaps',
-  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => [
-    ...mapping.getObjects(predicateObjectMap, RmlVocabulary.object)
-      .map(constant => SUBRULE(readConstantTermMap, constant, 'object')),
-    ...mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
-      const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
-      return parentTriplesMap ?
-          {
-            parentSubjectMap: SUBRULE(readSubjectMap, parentTriplesMap).termMap,
-            joinConditions: mapping.getObjects(objectMap, RmlVocabulary.joinCondition).map(joinCondition => ({
-              child: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.childMap, RmlVocabulary.child),
-              parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
-            })),
-            parentLogicalSource: SUBRULE(readLogicalSource, parentTriplesMap),
-          } :
-        SUBRULE(readTermMap, objectMap, 'object', baseIRI);
-    }),
-  ],
-};
-
-/**
- * Read a triples map, with a quad map per class of its subject map and per predicate and object map combination.
- * @param triplesMap The node of the triples map in the mapping.
- * @return The logical source, subject map and quad maps of the triples map.
- */
-export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [RDF.Term]> = {
-  name: 'readTriplesMap',
-  fun: ({ SUBRULE }) => ({ mapping, dataFactory }, triplesMap) => {
-    const logicalSource = SUBRULE(readLogicalSource, triplesMap);
-    const baseIRI = SUBRULE(readBaseIri, triplesMap);
-    const subjectMap = SUBRULE(readSubjectMap, triplesMap);
-    // Without graph maps, the quads are generated in the default graph
-    const orDefaultGraph = (graphMaps: RmlTermMap[]): RmlTermMap[] =>
-      (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.defaultGraph() }]);
-    const quadMaps: IRmlQuadMap[] = [
-      ...subjectMap.classes.map<IRmlQuadMap>(subjectClass => ({
-        predicateMap: { constant: dataFactory.namedNode(RDF_TYPE) },
-        objectMap: { constant: subjectClass },
-        graphMaps: orDefaultGraph(subjectMap.graphMaps),
-      })),
-      ...mapping.getObjects(triplesMap, RmlVocabulary.predicateObjectMap).flatMap((predicateObjectMap) => {
-        const graphMaps = orDefaultGraph([
-          ...subjectMap.graphMaps,
-          ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
-        ]);
-        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI);
-        const predicateMaps = SUBRULE(
-          readTermMaps,
-          predicateObjectMap,
-          RmlVocabulary.predicateMap,
-          RmlVocabulary.predicate,
-          'predicate',
-          baseIRI,
-        );
-        // Without either, the predicate-object map would generate nothing, without an error
-        if (predicateMaps.length === 0 || objectMaps.length === 0) {
-          throw new Error(`Expected a predicate and an object on the RML predicate-object map ${
-            predicateObjectMap.value}`);
-        }
-        return predicateMaps
-          .flatMap(predicateMap => objectMaps.map<IRmlQuadMap>(objectMap => ({ predicateMap, objectMap, graphMaps })));
-      }),
-    ];
-    return { logicalSource, subjectMap: subjectMap.termMap, quadMaps };
+    if (expressionMap) {
+      return SUBRULE(readExpressionMap, expressionMap);
+    }
+    return { reference: mapping.getRequiredObject(joinCondition, referenceProperty).value };
   },
 };
