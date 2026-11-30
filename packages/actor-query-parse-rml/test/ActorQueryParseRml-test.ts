@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { extname, join, parse } from 'node:path';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
@@ -37,7 +37,7 @@ function listStaticMappings(directory: string): [name: string, mappingPath: stri
   return readdirSync(join(STATICS_DIRECTORY, directory))
     .filter(file => STATICS_MAPPING_EXTENSIONS.has(extname(file)))
     .map((file) => {
-      const name = file.slice(0, -extname(file).length);
+      const { name } = parse(file);
       return [ name, join(STATICS_DIRECTORY, directory, file), join(STATICS_DIRECTORY, directory, name) ];
     });
 }

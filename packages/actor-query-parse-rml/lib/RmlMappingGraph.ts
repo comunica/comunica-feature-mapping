@@ -9,6 +9,7 @@ import {
 
 /**
  * The quads of an RML mapping, in a sorted store indexed for lookups by subject and property, and by property.
+ * Its lookups read the active graph only.
  */
 export class RmlMappingGraph extends RdfStore<number> {
   /**
@@ -29,7 +30,12 @@ export class RmlMappingGraph extends RdfStore<number> {
   }
 
   /**
-   * Get the graphs of the mapping, each of which is read as a mapping of its own.
+   * The graph that the lookups read, as each graph of the mapping is read as a mapping of its own.
+   */
+  public activeGraph: RDF.Term = this.dataFactory.defaultGraph();
+
+  /**
+   * Get the graphs of the mapping.
    * @return The distinct graphs, including the default graph if it has triples.
    */
   public getGraphs(): RDF.Term[] {
@@ -45,38 +51,48 @@ export class RmlMappingGraph extends RdfStore<number> {
   }
 
   /**
-   * Get the distinct subjects that have a value for a property in a graph.
+   * Get the distinct subjects that have a value for a property in the active graph.
    * @param property The IRI of the property.
-   * @param graph The graph to read.
    * @return The subjects, in term order.
    */
-  public getSubjects(property: string, graph: RDF.Term): RDF.Term[] {
-    return this.getDistinctTerms([ 'subject' ], [ undefined, this.dataFactory.namedNode(property), undefined, graph ])
-      .map(([ subject ]) => subject);
+  public getSubjects(property: string): RDF.Term[] {
+    return this.getDistinctTerms(
+      [ 'subject' ],
+      [ undefined, this.dataFactory.namedNode(property), undefined, this.activeGraph ],
+    ).map(([ subject ]) => subject);
   }
 
   /**
-   * Get the distinct values of a property of a subject in a graph.
+   * Get all values of a property of a subject in the active graph.
    * @param subject The subject to read.
    * @param property The IRI of the property.
-   * @param graph The graph to read.
-   * @return The values.
+   * @return The values, in term order.
    */
-  public getObjects(subject: RDF.Term, property: string, graph: RDF.Term): RDF.Term[] {
-    return this.getDistinctTerms([ 'object' ], [ subject, this.dataFactory.namedNode(property), undefined, graph ])
-      .map(([ object ]) => object);
+  public getObjects(subject: RDF.Term, property: string): RDF.Term[] {
+    return this.getQuads(subject, this.dataFactory.namedNode(property), undefined, this.activeGraph)
+      .map(quad => quad.object);
   }
 
   /**
-   * Get the value of a property that a subject has at most once.
+   * Find the first of the given properties that a subject has in the active graph.
+   * @param subject The subject to read.
+   * @param properties The IRIs of the properties, in the order to try them.
+   * @return The IRI of the property, if the subject has any.
+   */
+  public findProperty(subject: RDF.Term, properties: readonly string[]): string | undefined {
+    return properties.find(property =>
+      this.countQuads(subject, this.dataFactory.namedNode(property), undefined, this.activeGraph) > 0);
+  }
+
+  /**
+   * Get the value of a property that a subject has at most once in the active graph.
    * @param subject The subject to read.
    * @param property The IRI of the property.
-   * @param graph The graph to read.
    * @return The value, or undefined if the subject has none.
    * @throws Error if the subject has multiple values for the property.
    */
-  public getOptionalObject(subject: RDF.Term, property: string, graph: RDF.Term): RDF.Term | undefined {
-    const objects = this.getObjects(subject, property, graph);
+  public getOptionalObject(subject: RDF.Term, property: string): RDF.Term | undefined {
+    const objects = this.getObjects(subject, property);
     if (objects.length > 1) {
       throw new Error(`Expected at most one <${property}> on ${subject.value} in the RML mapping`);
     }
@@ -84,15 +100,14 @@ export class RmlMappingGraph extends RdfStore<number> {
   }
 
   /**
-   * Get the value of a property that a subject has exactly once.
+   * Get the value of a property that a subject has exactly once in the active graph.
    * @param subject The subject to read.
    * @param property The IRI of the property.
-   * @param graph The graph to read.
    * @return The value.
    * @throws Error if the subject does not have exactly one value for the property.
    */
-  public getRequiredObject(subject: RDF.Term, property: string, graph: RDF.Term): RDF.Term {
-    const object = this.getOptionalObject(subject, property, graph);
+  public getRequiredObject(subject: RDF.Term, property: string): RDF.Term {
+    const object = this.getOptionalObject(subject, property);
     if (!object) {
       throw new Error(`Expected a <${property}> on ${subject.value} in the RML mapping`);
     }
