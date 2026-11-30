@@ -161,7 +161,7 @@ export const readLogicalSource: RmlReadIndir<'readLogicalSource', RmlLogicalSour
  * @param root The root of the source: the current working directory, the mapping directory, or an absolute path.
  * @param mappingDirectory The IRI of the mapping directory; without it, paths in it are kept as is.
  * @return The path or IRI of the source, kept as is if it is relative to the current working directory.
- * @throws Error if the root is not supported.
+ * @throws Error if the root is not the current working directory, the mapping directory or a path.
  */
 function resolveSourcePath(sourcePath: string, root: RDF.Term | undefined, mappingDirectory: string | undefined):
 string {
@@ -177,7 +177,9 @@ string {
   if (root.value === RmlVocabulary.MappingDirectory) {
     return mappingDirectory === undefined ? sourcePath : resolve(sourcePath, asDirectory(mappingDirectory));
   }
-  throw new Error(`The RML source root ${describeMappingTerm(root)} is not supported`);
+  throw new Error(
+      `The RML source root ${describeMappingTerm(root)} is not <${RmlVocabulary.CurrentWorkingDirectory}>, <${RmlVocabulary.MappingDirectory}> or a literal path`,
+  );
 }
 
 /**
