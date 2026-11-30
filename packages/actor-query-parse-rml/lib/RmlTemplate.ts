@@ -116,13 +116,16 @@ const throwRmlTemplateSyntaxError: Required<ParserBuildArgs>['errorHandler'] = (
 
 const rmlTemplateParser = rmlTemplateParserBuilder.build({
   tokenVocabulary: rmlTemplateLexerBuilder.tokenVocabulary,
-  // Fixed text can start with almost any character, which Chevrotain cannot index
+  // Fixed text can start with almost any character, which Chevrotain cannot index.
+  // Templates are parsed once, when the mapping is read, so the speed of the lexer does not matter.
   lexerConfig: { ensureOptimizations: false },
   errorHandler: throwRmlTemplateSyntaxError,
 });
 
 /**
  * Split an RML template into its fixed text and its references, resolving backslash escapes.
+ * RML-Core has no formal grammar of templates, only the syntax rules of
+ * [string templates](https://w3id.org/rml/core/spec#dfn-string-template).
  * @param template The template, such as `http://example.org/{id}`.
  * @return The parts of the template, in order.
  * @throws Error if a curly brace is not balanced.
