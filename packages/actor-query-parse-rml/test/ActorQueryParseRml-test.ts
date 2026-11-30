@@ -396,9 +396,40 @@ ex:SubjectMap rml:reference "id" ; rml:template "http://example.org/{id}" .`)).r
 
     it('should reject a datatype or language on a term map that does not generate literals', async() => {
       await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:knows ; rml:objectMap ex:FriendMap ] .
+ex:FriendMap rml:template "http://example.org/{friend}" ; rml:termType rml:IRI ; rml:language "en" .`)).rejects.toThrow(
+        'Expected no datatype or language on the RML term map http://example.org/FriendMap of term type <http://w3id.org/rml/IRI>',
+      );
+    });
+
+    it('should reject a datatype or language on a term map that is not an object map', async() => {
+      await expect(translate(`
 ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap ex:SubjectMap .
 ex:SubjectMap rml:template "http://example.org/{id}" ; rml:language "en" .`)).rejects.toThrow(
-        'Expected no datatype or language on the RML term map http://example.org/SubjectMap of term type <http://w3id.org/rml/IRI>',
+        'The RML property <http://w3id.org/rml/language> is not supported on the subject map http://example.org/SubjectMap',
+      );
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ; rml:languageMap ex:LanguageMap ] ] .
+ex:LanguageMap rml:reference "language" ; rml:datatype xsd:string .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/datatype> is not supported on the language map http://example.org/LanguageMap',
+      );
+    });
+
+    it('should reject a datatype or language map that refers back to itself', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:name ; rml:objectMap ex:NameMap ] .
+ex:NameMap rml:reference "name" ; rml:datatypeMap ex:NameMap .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/datatypeMap> is not supported on the datatype map http://example.org/NameMap',
+      );
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:name ; rml:objectMap ex:NameMap ] .
+ex:NameMap rml:reference "name" ; rml:datatypeMap ex:DatatypeMap .
+ex:DatatypeMap rml:reference "datatype" ; rml:languageMap ex:NameMap .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/languageMap> is not supported on the datatype map http://example.org/DatatypeMap',
       );
     });
 

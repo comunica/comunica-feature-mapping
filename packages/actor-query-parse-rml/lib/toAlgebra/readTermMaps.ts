@@ -53,8 +53,8 @@ RmlAlgebraIndir<'readTermMaps', RmlTermMap[], [RDF.Term, string, string, RmlTerm
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The term map.
  * @throws Error if the term map has no constant, reference or template, a term type its position does not allow,
- * a datatype or language on a constant or on a term map that does not generate literals,
- * or more than one datatype or language.
+ * a datatype or language on a constant, on a term map that is not an object map, or on a term map that does not
+ * generate literals, or more than one datatype or language.
  * @example termMap
  * ```turtle
  * _:termMap                                            # ← this term
@@ -69,19 +69,27 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, 
     const expressionMap = SUBRULE(readExpressionMap, termMap);
     const declaredTermType = mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value;
 
+    const literalProperty = [
+      RmlVocabulary.datatype,
+      RmlVocabulary.datatypeMap,
+      RmlVocabulary.language,
+      RmlVocabulary.languageMap,
+    ].find(property => mapping.getOptionalObject(termMap, property));
+
     // A constant is generated as is, so a datatype or language on its term map would be dropped silently
     if (isConstantMap(expressionMap)) {
-      const literalProperty = [
-        RmlVocabulary.datatype,
-        RmlVocabulary.datatypeMap,
-        RmlVocabulary.language,
-        RmlVocabulary.languageMap,
-      ].find(property => mapping.getOptionalObject(termMap, property));
       if (literalProperty) {
         throw new Error(`The RML property <${literalProperty}> is not supported on the constant term map ${
           termMap.value}`);
       }
       return SUBRULE(readConstantTermMap, expressionMap.constant, position, declaredTermType);
+    }
+
+    // Only objects can be literals with a datatype or language. Rejecting it before reading it elsewhere also keeps a
+    // datatype or language map from referring back to itself, which would make the reading recurse forever.
+    if (literalProperty && position !== 'object') {
+      throw new Error(`The RML property <${literalProperty}> is not supported on the ${position} map ${
+        termMap.value}`);
     }
 
     const literalMaps = [
