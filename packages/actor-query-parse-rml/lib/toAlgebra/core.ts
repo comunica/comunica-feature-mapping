@@ -8,7 +8,7 @@ import { RmlMappingGraph } from '../RmlMappingGraph';
 /**
  * The state that the rules reading a mapping into the model share.
  */
-export interface IRmlReadContext {
+export type RmlReadContext = {
   /**
    * The factory to create terms with.
    */
@@ -26,16 +26,12 @@ export interface IRmlReadContext {
    * Without it they are kept as is, so that they are relative to the current working directory.
    */
   mappingDirectory?: string;
-}
+};
 
 /**
  * The state that the rules translating the model into algebra share.
  */
-export interface IRmlTranslateContext {
-  /**
-   * The factory to create terms with.
-   */
-  dataFactory: ComunicaDataFactory;
+export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
   /**
    * The factory to create algebra operations with.
    */
@@ -44,18 +40,18 @@ export interface IRmlTranslateContext {
    * The factory to create the RML logical source operations with.
    */
   rmlAlgebraFactory: RmlAlgebraFactory;
-}
+};
 
 /**
  * The state that all rules of the translation share, to both read a mapping and translate it.
  */
-export interface IRmlAlgebraContext extends IRmlReadContext, IRmlTranslateContext {}
+export type RmlAlgebraContext = RmlReadContext & RmlTranslateContext;
 
 /**
  * The options to create the context of a translation with.
  */
 export type RmlAlgebraContextConfig =
-  Pick<IRmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'> & {
+  Pick<RmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'> & {
     /**
      * The quads of the RML mapping to translate.
      */
@@ -67,7 +63,7 @@ export type RmlAlgebraContextConfig =
  * @param config The quads of the mapping, the factories, and the IRIs to resolve relative IRIs and paths against.
  * @return The context that the rules of the translation share.
  */
-export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): IRmlAlgebraContext {
+export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlgebraContext {
   const { mappingQuads, ...context } = config;
   return {
     ...context,
@@ -80,10 +76,16 @@ export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): IRmlAl
  * A rule that reads a mapping into the model, which calls other rules by name, so that a builder can replace them.
  */
 export type RmlReadIndir<Name extends string, ReturnType, Params extends any[]> =
-  IndirDef<IRmlReadContext, Name, ReturnType, Params>;
+  IndirDef<RmlReadContext, Name, ReturnType, Params>;
 
 /**
  * A rule that translates the model into algebra, which calls other rules by name, so that a builder can replace them.
  */
 export type RmlTranslateIndir<Name extends string, ReturnType, Params extends any[]> =
-  IndirDef<IRmlTranslateContext, Name, ReturnType, Params>;
+  IndirDef<RmlTranslateContext, Name, ReturnType, Params>;
+
+/**
+ * A rule that both reads a mapping and translates it, which calls other rules by name.
+ */
+export type RmlAlgebraIndir<Name extends string, ReturnType, Params extends any[]> =
+  IndirDef<RmlAlgebraContext, Name, ReturnType, Params>;

@@ -1,5 +1,6 @@
+import type { Algebra } from '@comunica/utils-algebra';
 import { IndirBuilder } from '@traqula/core';
-import type { IRmlAlgebraContext } from './core';
+import type { RmlAlgebraContext, RmlAlgebraIndir } from './core';
 import {
   readConstantTermMap,
   readExpressionMap,
@@ -28,9 +29,7 @@ import { translateExpressionMap, translateTermMap } from './translateExpressions
 import { translateBoundCheck, translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
 
 /**
- * The rules that read an RML mapping into a typed model of triples maps, starting from {@link readMapping}.
- * They check the whole mapping, so that only reading can fail.
- * Copy it with `IndirBuilder.create(rmlReadBuilder)` to add or replace rules.
+ * The rules that read and check an RML mapping into the model of its triples maps, starting from {@link readMapping}.
  */
 export const rmlReadBuilder = IndirBuilder
   .create(<const> [
@@ -54,11 +53,6 @@ export const rmlReadBuilder = IndirBuilder
 
 /**
  * The rules that translate the triples maps of the model into algebra, starting from {@link translateMapping}.
- * Copy it with `IndirBuilder.create(rmlTranslateBuilder)` to add or replace rules.
- *
- * Each triples map becomes constructs ({@link translateTriplesMap}),
- * with quad patterns over the records of a logical source ({@link translateLogicalSource})
- * or of a join ({@link translateJoin}), extended with the terms of the patterns ({@link translateTermMap}).
  */
 export const rmlTranslateBuilder = IndirBuilder
   .create(<const> [
@@ -84,10 +78,18 @@ export const rmlTranslateBuilder = IndirBuilder
   );
 
 /**
- * The rules of {@link rmlReadBuilder} and {@link rmlTranslateBuilder} together, to translate an RML mapping into
- * algebra in two steps: {@link readMapping} and {@link translateMapping}.
- * Copy it with `IndirBuilder.create(rmlToAlgebraBuilder)` to add or replace rules.
+ * Read an RML mapping into the model and translate it into algebra.
+ * @return A distinct union of construct operations, which gives the quads the mapping generates.
+ */
+export const readAndTranslateMapping: RmlAlgebraIndir<'readAndTranslateMapping', Algebra.Distinct, []> = {
+  name: 'readAndTranslateMapping',
+  fun: ({ SUBRULE }) => () => SUBRULE(translateMapping, SUBRULE(readMapping)),
+};
+
+/**
+ * The rules of {@link rmlReadBuilder} and {@link rmlTranslateBuilder}, joined by {@link readAndTranslateMapping}.
  */
 export const rmlToAlgebraBuilder = IndirBuilder.create(rmlReadBuilder)
-  .widenContext<IRmlAlgebraContext>()
-  .merge(IndirBuilder.create(rmlTranslateBuilder).widenContext<IRmlAlgebraContext>(), []);
+  .widenContext<RmlAlgebraContext>()
+  .merge(IndirBuilder.create(rmlTranslateBuilder).widenContext<RmlAlgebraContext>(), [])
+  .addRule(readAndTranslateMapping);
