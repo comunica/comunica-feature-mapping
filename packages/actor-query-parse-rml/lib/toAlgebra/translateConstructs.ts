@@ -47,6 +47,15 @@ export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Disti
  * @param triplesMap The triples map to translate.
  * @return The construct operations that generate the quads of the triples map.
  * @throws Error if the triples map is invalid, or uses a feature that is not supported.
+ * @example triplesMap, which gives two constructs
+ * ```turtle
+ * <#PersonMapping>                                     # ← this term
+ *     rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] ,  # construct 1
+ *         [ rml:predicate ex:livesIn ; rml:objectMap [                                              # construct 2
+ *             rml:parentTriplesMap <#CityMapping> ;
+ *             rml:joinCondition [ rml:child "city_id" ; rml:parent "id" ]
+ *         ] ] .
+ * ```
  */
 export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra.Construct[], [RDF.Term]> = {
   name: 'translateTriplesMap',
@@ -80,6 +89,15 @@ export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra
  * @param logicalSource The logical source of the triples map.
  * @param objectMap The object map.
  * @return The parent subject map if the object map needs no join, or else the object map itself.
+ * @example objectMap, which becomes the subject map of <#AccountMapping>
+ * ```turtle
+ * <#PersonMapping> rml:logicalSource _:people ;
+ *     rml:predicateObjectMap [ rml:predicate ex:account ; rml:objectMap [   # ← this object map
+ *         rml:parentTriplesMap <#AccountMapping>                            # without join conditions
+ *     ] ] .
+ * <#AccountMapping> rml:logicalSource _:people ;                            # on the same logical source
+ *     rml:subjectMap [ rml:template "http://ex.org/account/{id}" ] .
+ * ```
  */
 export const resolveSameRecordObjectMap: RmlAlgebraIndir<
   'resolveSameRecordObjectMap',
@@ -129,6 +147,20 @@ export interface IRmlConstructBindings {
  * @param quadMaps The maps generating the predicates, objects and graphs; a joining one must be the only one.
  * @return A construct with a pattern per quad map, over an operation that binds a variable per generated term.
  * @throws Error if a template of a term map is invalid.
+ * @example for a triples map with a single quad map
+ * ```turtle
+ * <#PersonMapping> rml:logicalSource [ rml:source "people.csv" ] ;
+ *     rml:subjectMap [ rml:template "http://ex.org/person/{id}" ] ;
+ *     rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .
+ * ```
+ * the construct is, in pseudo-SPARQL:
+ * ```sparql
+ * CONSTRUCT { ?term0 ex:name ?reference1 }
+ * WHERE {
+ *   # Each record of people.csv binds ?reference0 to its "id" and ?reference1 to its "name"
+ *   BIND(<internal://rml/to-iri>("", "iri", "http://ex.org/person/", ?reference0) AS ?term0)
+ * }
+ * ```
  */
 export const translateConstruct: RmlAlgebraIndir<
   'translateConstruct',
@@ -186,6 +218,12 @@ export const translateConstruct: RmlAlgebraIndir<
  * @param termMap The term map.
  * @return A constant term, or the variable bound to the generated terms.
  * @throws Error if a template of the term map is invalid.
+ * @example termMap, and the pattern term it gives
+ * ```text
+ * rml:predicate ex:name                                 → ex:name
+ * rml:objectMap [ rml:reference "name" ]                → ?reference0, bound by the logical source
+ * rml:subjectMap [ rml:template "http://ex.org/{id}" ] → ?term0, bound by an extend
+ * ```
  */
 export const translatePatternTerm:
 RmlAlgebraIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTermMap]> = {

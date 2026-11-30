@@ -14,6 +14,12 @@ import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
  * @param references The references of the logical source, to which the references of the term map are added.
  * @return An expression that errors if a referenced value is missing, so that no term is generated.
  * @throws Error if a template of the term map is invalid.
+ * @example termMap, and the expression it gives
+ * ```text
+ * [ rml:template "http://ex.org/{id}" ]               → <internal://rml/to-iri>(baseIRI, "iri", "http://ex.org/", ?reference0)
+ * [ rml:reference "age" ; rml:datatype xsd:integer ]  → STRDT(STR(?reference0), xsd:integer)
+ * [ rml:reference "id" ; rml:termType rml:BlankNode ] → <internal://blank>(STR(?reference0))
+ * ```
  */
 export const translateTermMap:
 RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalSourceReferences]> = {
@@ -78,6 +84,11 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
  * @param references The references of the logical source, to which the references of the map are added.
  * @return An expression that errors if a referenced value is missing.
  * @throws Error if the template of the expression map is invalid.
+ * @example expressionMap, and the expression it gives
+ * ```text
+ * [ rml:reference "name" ]               → STR(?reference0)
+ * [ rml:template "{first} {last}" ]      → CONCAT(STR(?reference0), " ", STR(?reference1))
+ * ```
  */
 export const translateExpressionMap: RmlAlgebraIndir<
   'translateExpressionMap',

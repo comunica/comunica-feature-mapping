@@ -33,6 +33,13 @@ RmlAlgebraIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource, 
  * @param parentReferences The references of the parent logical source, extended like the child references.
  * @return The join operation.
  * @throws Error if a template of a join condition is invalid.
+ * @example objectMap, with join condition rml:child "city_id" ; rml:parent "id"
+ * ```text
+ * JOIN(
+ *   FILTER(BOUND(?joinValue0), EXTEND(people.csv, ?joinValue0 = STR(?reference0))),       # ?reference0 is "city_id"
+ *   FILTER(BOUND(?joinValue0), EXTEND(cities.csv, ?joinValue0 = STR(?parentReference0)))  # ?parentReference0 is "id"
+ * )
+ * ```
  */
 export const translateJoin: RmlAlgebraIndir<
   'translateJoin',

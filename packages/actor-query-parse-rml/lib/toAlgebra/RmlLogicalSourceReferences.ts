@@ -21,6 +21,12 @@ export class RmlLogicalSourceReferences {
    * Get the variable that the values of a reference are bound to.
    * @param reference The reference to read.
    * @return The variable of the reference, which stays unbound for records without a value.
+   * @example
+   * ```text
+   * getVariable("name") → ?reference0
+   * getVariable("age")  → ?reference1
+   * getVariable("name") → ?reference0, as the reference is already read
+   * ```
    */
   public getVariable(reference: string): RDF.Variable {
     let variable = this.references.find(entry => entry.reference === reference)?.variable;

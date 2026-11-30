@@ -29,6 +29,12 @@ const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
  * @param position The position of the terms that the term maps generate.
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The term maps.
+ * @example resource, with the properties rml:predicateMap and rml:predicate
+ * ```turtle
+ * _:predicateObjectMap                                 # ← this term
+ *     rml:predicate ex:name ;                          # a constant
+ *     rml:predicateMap [ rml:template "http://ex.org/{field}" ] .   # a term map
+ * ```
  */
 export const readTermMaps:
 RmlAlgebraIndir<'readTermMaps', RmlTermMap[], [RDF.Term, string, string, RmlTermPosition, string]> = {
@@ -50,6 +56,13 @@ RmlAlgebraIndir<'readTermMaps', RmlTermMap[], [RDF.Term, string, string, RmlTerm
  * @throws Error if the term map has no constant, reference or template, a term type its position does not allow,
  * a datatype or language on a constant or on a term map that does not generate literals,
  * or more than one datatype or language.
+ * @example termMap
+ * ```turtle
+ * _:termMap                                            # ← this term
+ *     rml:reference "age" ;
+ *     rml:termType rml:Literal ;
+ *     rml:datatype xsd:integer .
+ * ```
  */
 export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string]> = {
   name: 'readTermMap',
@@ -120,6 +133,11 @@ export const readTermMap: RmlAlgebraIndir<'readTermMap', RmlTermMap, [RDF.Term, 
  * @param declaredTermType The IRI of the term type that the term map declares, if any.
  * @return The term map.
  * @throws Error if the constant is not allowed in its position, or does not have the declared term type.
+ * @example constant
+ * ```turtle
+ * _:termMap rml:constant ex:Person .                   # ← ex:Person is this term
+ * _:predicateObjectMap rml:object "unknown" .          # ← and so is "unknown", written with the shortcut
+ * ```
  */
 export const readConstantTermMap:
 RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, string?]> = {
@@ -150,6 +168,12 @@ RmlAlgebraIndir<'readConstantTermMap', RmlTermMap, [RDF.Term, RmlTermPosition, s
  * @param expressionMap The expression map.
  * @return The expression map.
  * @throws Error if the expression map does not have exactly one constant, reference or template.
+ * @example expressionMap, with one of
+ * ```turtle
+ * _:expressionMap rml:constant "Belgium" .             # ← _:expressionMap is this term
+ * _:expressionMap rml:reference "country" .
+ * _:expressionMap rml:template "http://ex.org/{country}" .
+ * ```
  */
 export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressionMap, [RDF.Term]> = {
   name: 'readExpressionMap',
