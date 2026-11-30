@@ -10,11 +10,9 @@ export type RmlTermPosition = Satisfies<
     | 'object'
     | 'graph'
     | 'datatype'
-    | 'language'
-    | 'direction',
+    | 'language',
     keyof RDF.Quad | keyof RDF.Literal
 >;
-
 
 /**
  * A map generating a value per record, or a constant term.
@@ -41,7 +39,7 @@ type RmlTermMapBase = {
   baseIRI: string;
   datatype?: RmlTermMap;
   language?: RmlTermMap;
-}
+};
 
 /**
  * A logical source, with the IRI of its reference formulation.
