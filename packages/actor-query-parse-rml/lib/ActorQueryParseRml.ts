@@ -55,7 +55,9 @@ export class ActorQueryParseRml extends ActorQueryParse {
       mappingDirectory: action.context.get(KeysQueryParseRml.mappingDirectory),
     });
     // The translator keeps the context of its last run, so it is not shared between runs
-    return { operation: rmlToAlgebraBuilder.build().translateMapping(translationContext) };
+    const translator = rmlToAlgebraBuilder.build();
+    const triplesMaps = translator.readMapping(translationContext);
+    return { operation: translator.translateMapping(translationContext, triplesMaps) };
   }
 }
 

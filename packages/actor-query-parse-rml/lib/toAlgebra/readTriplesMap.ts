@@ -1,7 +1,7 @@
 import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-rml-reference-formulation';
 import type * as RDF from '@rdfjs/types';
 import { resolve } from 'relative-to-absolute-iri';
-import { RDF_TYPE, RmlVocabulary } from '../RmlVocabulary';
+import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type {
   IRmlLogicalSource,
@@ -14,7 +14,9 @@ import type {
 } from './model';
 import { readConstantTermMap, readExpressionMap, readObjectTermMap, readTermMaps } from './readTermMaps';
 
-// Reading a triples map from the mapping graph into the model.
+// Reading the triples maps of the mapping graph into the model.
+
+const SUPPORTED_PROPERTIES: ReadonlySet<string> = new Set(Object.values(RmlVocabulary));
 
 /**
  * The properties of a term map, which a referencing object map does not have.
@@ -29,6 +31,31 @@ const TERM_MAP_PROPERTIES = [
   RmlVocabulary.language,
   RmlVocabulary.languageMap,
 ];
+
+/**
+ * Read all triples maps of the RML mapping of the context, so that the whole mapping is checked before any of it is
+ * translated.
+ * @return The triples maps, to translate with translateMapping.
+ * @throws Error if the mapping is invalid, or uses a feature that is not supported.
+ */
+export const readMapping: RmlAlgebraIndir<'readMapping', IRmlTriplesMap[], []> = {
+  name: 'readMapping',
+  fun: ({ SUBRULE }) => ({ mapping }) => {
+    // Refuse mappings that use RML features we would otherwise ignore silently
+    const unsupportedProperty = mapping.getProperties()
+      .find(property => property.startsWith(RML_NAMESPACE) && !SUPPORTED_PROPERTIES.has(property));
+    if (unsupportedProperty) {
+      throw new Error(`The RML property <${unsupportedProperty}> is not supported`);
+    }
+
+    // Every resource with a logical source is a triples map
+    const triplesMaps = mapping.getSubjects(RmlVocabulary.logicalSource);
+    if (triplesMaps.length === 0) {
+      throw new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
+    }
+    return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+  },
+};
 
 /**
  * Read a triples map, with a quad map per class of its subject map and per predicate and object map combination.

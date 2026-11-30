@@ -44,7 +44,8 @@ describe('rmlToAlgebraBuilder', () => {
   });
 
   it('should translate a mapping with the base IRI of the context', () => {
-    const operation = rmlToAlgebraBuilder.build().translateMapping(context);
+    const translator = rmlToAlgebraBuilder.build();
+    const operation = translator.translateMapping(context, translator.readMapping(context));
     expect(getSubjectExpression(operation)).toEqual(AF.createNamedExpression(DF.namedNode(FUNCTION_RML_TO_IRI), [
       AF.createTermExpression(DF.literal('http://base.org/')),
       AF.createTermExpression(DF.literal('iri')),
@@ -59,9 +60,16 @@ describe('rmlToAlgebraBuilder', () => {
       fun: () => () => 'http://other.org/',
     };
     const translator = IndirBuilder.create(rmlToAlgebraBuilder).patchRule(fixedBaseIri).build();
-    const operation = translator.translateMapping(context);
+    const operation = translator.translateMapping(context, translator.readMapping(context));
     expect((<Algebra.NamedExpression> getSubjectExpression(operation)).args[0])
       .toEqual(AF.createTermExpression(DF.literal('http://other.org/')));
+  });
+
+  it('should translate triples maps without reading the mapping again', () => {
+    const triplesMaps = rmlToAlgebraBuilder.build().readMapping(context);
+    const emptyContext = createRmlAlgebraContext({ mappingQuads: [], dataFactory: DF, algebraFactory: AF });
+    const operation = rmlToAlgebraBuilder.build().translateMapping(emptyContext, triplesMaps);
+    expect(operation).toEqual(rmlToAlgebraBuilder.build().translateMapping(context, triplesMaps));
   });
 
   it('should keep the natural datatype of a referenced literal', () => {

@@ -1,46 +1,31 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
+import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlAlgebraIndir } from './core';
 import type {
   IRmlLogicalSource,
   IRmlQuadMap,
   IRmlReferencingObjectMap,
+  IRmlTriplesMap,
   RmlObjectMap,
   RmlPlainTermMap,
   RmlTermMap,
 } from './model';
 import { isConstantMap, isReferenceMap, isReferencingObjectMap, isSameLogicalSource } from './modelUtils';
-import { readTriplesMap } from './readTriplesMap';
 import { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 import { translateTermMap } from './translateExpressions';
 import { translateJoin, translateLogicalSource } from './translateSources';
 
-// Translating a mapping into a union of constructs, from the mapping down to the terms of the quad patterns.
-
-const SUPPORTED_PROPERTIES: ReadonlySet<string> = new Set(Object.values(RmlVocabulary));
+// Translating the triples maps of a mapping into a union of constructs, down to the terms of the quad patterns.
 
 /**
- * Translate the RML mapping of the context, following the translation of https://arxiv.org/abs/2503.10385.
+ * Translate the triples maps of an RML mapping, following the translation of https://arxiv.org/abs/2503.10385.
+ * @param triplesMaps The triples maps, as read by {@link readMapping}.
  * @return A distinct union of construct operations, which gives the quads the mapping generates.
- * @throws Error if the mapping is invalid, or uses a feature that is not supported.
  */
-export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Distinct, []> = {
+export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Distinct, [IRmlTriplesMap[]]> = {
   name: 'translateMapping',
-  fun: ({ SUBRULE }) => ({ mapping, algebraFactory }) => {
-    // Refuse mappings that use RML features we would otherwise ignore silently
-    const unsupportedProperty = mapping.getProperties()
-      .find(property => property.startsWith(RML_NAMESPACE) && !SUPPORTED_PROPERTIES.has(property));
-    if (unsupportedProperty) {
-      throw new Error(`The RML property <${unsupportedProperty}> is not supported`);
-    }
-
-    // Every resource with a logical source is a triples map
-    const triplesMaps = mapping.getSubjects(RmlVocabulary.logicalSource);
-    if (triplesMaps.length === 0) {
-      throw new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
-    }
-
+  fun: ({ SUBRULE }) => ({ algebraFactory }, triplesMaps) => {
     const constructs = triplesMaps.flatMap(triplesMap => SUBRULE(translateTriplesMap, triplesMap));
 
     // An RDF dataset is a set, while instantiating the quad patterns gives a bag
@@ -54,10 +39,9 @@ export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Disti
  * Translate a triples map into one construct for all its quads without a join, and one per joining object map.
  * @param triplesMap The triples map to translate.
  * @return The construct operations that generate the quads of the triples map.
- * @throws Error if the triples map is invalid, or uses a feature that is not supported.
- * @example triplesMap, which gives two constructs
+ * @example triplesMap, read from this mapping, which gives two constructs
  * ```turtle
- * <#PersonMapping>                                     # ← this term
+ * <#PersonMapping>                                     # ← read into this triples map
  *     rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] ,  # construct 1
  *         [ rml:predicate ex:livesIn ; rml:objectMap [                                              # construct 2
  *             rml:parentTriplesMap <#CityMapping> ;
@@ -65,11 +49,9 @@ export const translateMapping: RmlAlgebraIndir<'translateMapping', Algebra.Disti
  *         ] ] .
  * ```
  */
-export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra.Construct[], [RDF.Term]> = {
+export const translateTriplesMap: RmlAlgebraIndir<'translateTriplesMap', Algebra.Construct[], [IRmlTriplesMap]> = {
   name: 'translateTriplesMap',
-  fun: ({ SUBRULE }) => (_, triplesMap) => {
-    const { logicalSource, subjectMap, quadMaps } = SUBRULE(readTriplesMap, triplesMap);
-
+  fun: ({ SUBRULE }) => (_, { logicalSource, subjectMap, quadMaps }) => {
     // A parent triples map that reads the same records as this one needs no join
     const resolvedQuadMaps = quadMaps.map(quadMap =>
       ({ ...quadMap, objectMap: SUBRULE(resolveSameRecordObjectMap, logicalSource, quadMap.objectMap) }));

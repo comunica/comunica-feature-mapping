@@ -10,6 +10,7 @@ import {
   readBaseIri,
   readJoinExpressionMap,
   readLogicalSource,
+  readMapping,
   readObjectMaps,
   readSubjectMap,
   readTriplesMap,
@@ -26,17 +27,18 @@ import { translateExpressionMap, translateTermMap } from './translateExpressions
 import { translateBoundCheck, translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
 
 /**
- * The rules that translate an RML mapping into algebra, starting from {@link translateMapping}.
+ * The rules that translate an RML mapping into algebra, in two steps: {@link readMapping} and {@link translateMapping}.
  * Copy it with `IndirBuilder.create(rmlToAlgebraBuilder)` to add or replace rules.
  *
- * The translation first reads each triples map into a typed model with {@link readTriplesMap},
- * and then turns it into constructs with {@link translateTriplesMap}.
+ * The translation first reads and checks all triples maps into a typed model with {@link readMapping},
+ * and then turns each of them into constructs with {@link translateTriplesMap}.
  * Each construct has quad patterns over the records of a logical source ({@link translateLogicalSource})
  * or of a join ({@link translateJoin}), extended with the terms of the patterns ({@link translateTermMap}).
  */
 export const rmlToAlgebraBuilder = IndirBuilder
   .create(<const> [
     // Rules of readTriplesMap.ts
+    readMapping,
     readTriplesMap,
     readLogicalSource,
     readBaseIri,
