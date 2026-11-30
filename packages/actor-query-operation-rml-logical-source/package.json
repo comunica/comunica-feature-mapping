@@ -21,6 +21,9 @@
   ],
   "sideEffects": false,
   "main": "lib/index.js",
+  "browser": {
+    "./lib/getLocalFileSize.js": "./lib/getLocalFileSizeBrowser.js"
+  },
   "typings": "lib/index",
   "publishConfig": {
     "access": "public"

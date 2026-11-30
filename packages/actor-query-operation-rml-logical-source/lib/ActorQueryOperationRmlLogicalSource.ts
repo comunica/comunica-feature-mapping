@@ -1,7 +1,3 @@
-/* eslint-disable import/no-nodejs-modules */
-// The size of a local file is only known to the file system, so this actor only runs in Node.js
-import { promises as fileSystem } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type { IActorQueryOperationTypedMediatedArgs } from '@comunica/bus-query-operation';
@@ -23,6 +19,7 @@ import { MetadataValidationState } from '@comunica/utils-metadata';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/utils-rml';
 import { TypesRml } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
+import { getLocalFileSize } from './getLocalFileSize';
 
 /**
  * A comunica RML Logical Source Query Operation Actor.
@@ -97,9 +94,7 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
       return contentLength;
     }
     if (url.startsWith('file:')) {
-      // Pipes and devices report a size of zero, although they give data
-      const stats = await fileSystem.stat(fileURLToPath(url)).catch(() => {});
-      return stats?.isFile() ? stats.size : undefined;
+      return getLocalFileSize(url);
     }
   }
 
