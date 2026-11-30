@@ -38,7 +38,6 @@
   },
   "dependencies": {
     "@comunica/bus-function-factory": "^5.5.0",
-    "@comunica/context-entries": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-expression-evaluator": "^5.5.0",
     "@comunica/utils-rml": "^5.5.0"

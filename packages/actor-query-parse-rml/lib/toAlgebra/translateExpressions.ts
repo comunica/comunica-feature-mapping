@@ -7,14 +7,12 @@ import {
   FUNCTION_RML_TO_LITERAL,
 } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
-import { RmlVocabulary } from '../RmlVocabulary';
+import { RmlVocabulary, XSD_STRING } from '../RmlVocabulary';
 import type { RmlTranslateIndir } from './core';
 import type { RmlExpressionMap, RmlTermMap } from './model';
 import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 
 // Translating term maps into the expressions that generate their terms.
-
-const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
 
 /**
  * The references to read from a logical source, which the translation of its term maps collects.

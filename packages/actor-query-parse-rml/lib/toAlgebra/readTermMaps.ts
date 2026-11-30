@@ -26,7 +26,10 @@ import {
 /**
  * The properties that give the terms of a term map a datatype or language.
  */
-const LITERAL_PROPERTIES = [
+/**
+ * The properties that give the literals of a term map a datatype or language.
+ */
+export const LITERAL_PROPERTIES = [
   RmlVocabulary.datatype,
   RmlVocabulary.datatypeMap,
   RmlVocabulary.language,

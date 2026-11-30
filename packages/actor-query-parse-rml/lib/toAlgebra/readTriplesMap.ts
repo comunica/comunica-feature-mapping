@@ -13,7 +13,13 @@ import type {
   RmlPlainTermMap,
 } from './model';
 import { describeMappingTerm } from './modelUtils';
-import { readConstantTermMap, readExpressionMap, readObjectTermMap, readTermMaps } from './readTermMaps';
+import {
+  LITERAL_PROPERTIES,
+  readConstantTermMap,
+  readExpressionMap,
+  readObjectTermMap,
+  readTermMaps,
+} from './readTermMaps';
 
 // Reading the triples maps of the mapping graph into the model.
 
@@ -27,10 +33,7 @@ const TERM_MAP_PROPERTIES = [
   RmlVocabulary.reference,
   RmlVocabulary.template,
   RmlVocabulary.termType,
-  RmlVocabulary.datatype,
-  RmlVocabulary.datatypeMap,
-  RmlVocabulary.language,
-  RmlVocabulary.languageMap,
+  ...LITERAL_PROPERTIES,
 ];
 
 /**
@@ -116,7 +119,7 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
   fun: ({ SUBRULE }) => ({ mapping, dataFactory }, triplesMap) => {
     const logicalSource = SUBRULE(readLogicalSource, triplesMap);
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
-    const subjectMap = SUBRULE(readSubjectMap, triplesMap);
+    const subjectMap = SUBRULE(readSubjectMap, triplesMap, baseIRI);
 
     // Without graph maps, the quads are generated in the default graph
     const orDefaultGraph = (graphMaps: RmlPlainTermMap[]): RmlPlainTermMap[] =>
@@ -219,7 +222,7 @@ string {
   }
   if (root.value === RmlVocabulary.MappingDirectory) {
     // A path is not an IRI reference, so the characters with a meaning in IRIs are encoded before it is resolved
-    const pathReference = sourcePath.replaceAll(/[#%?]/gu, character => `%${character.codePointAt(0)!.toString(16).toUpperCase()}`);
+    const pathReference = sourcePath.replaceAll(/[#%?]/gu, encodeURIComponent);
     return mappingDirectory === undefined ? sourcePath : resolve(pathReference, asDirectory(mappingDirectory));
   }
   throw new Error(
@@ -245,6 +248,7 @@ export const readBaseIri: RmlReadIndir<'readBaseIri', string, [RDF.Term]> = {
 /**
  * Read the subject map of a triples map, with its classes and graph maps.
  * @param triplesMap The node of the triples map in the mapping.
+ * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The term map of the subjects, with the classes and graph maps that apply to all quads of the triples map.
  * @throws Error if the triples map does not have exactly one subject map, or if a class is not an IRI.
  * @example triplesMap
@@ -256,11 +260,9 @@ export const readBaseIri: RmlReadIndir<'readBaseIri', string, [RDF.Term]> = {
  * ] .
  * ```
  */
-export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.Term]> = {
+export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.Term, string]> = {
   name: 'readSubjectMap',
-  fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
-    const baseIRI = SUBRULE(readBaseIri, triplesMap);
-
+  fun: ({ SUBRULE }) => ({ mapping }, triplesMap, baseIRI) => {
     const termMaps = SUBRULE(
       readTermMaps,
       triplesMap,
@@ -337,7 +339,8 @@ export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF
       }
 
       // A referencing object map takes the subjects of the parent triples map, for the records that join
-      const parentSubjectMap = SUBRULE(readSubjectMap, parentTriplesMap).termMap;
+      const parentSubjectMap = SUBRULE(readSubjectMap, parentTriplesMap, SUBRULE(readBaseIri, parentTriplesMap))
+        .termMap;
       const joinConditions = mapping.getObjects(objectMap, RmlVocabulary.joinCondition)
         .map(joinCondition => ({
           child: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.childMap, RmlVocabulary.child),

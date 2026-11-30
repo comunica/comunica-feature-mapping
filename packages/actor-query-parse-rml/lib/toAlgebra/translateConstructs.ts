@@ -4,7 +4,6 @@ import type { RmlTranslateIndir } from './core';
 import type {
   RmlLogicalSourceDefinition,
   RmlQuadMap,
-  RmlReferencingObjectMap,
   RmlTriplesMap,
   RmlObjectMap,
   RmlPlainTermMap,
@@ -164,7 +163,8 @@ export const translateConstruct: RmlTranslateIndir<
       patternTerms: new Map(),
       termExpressions: [],
     };
-    let joiningObjectMap: RmlReferencingObjectMap | undefined;
+    // At most one quad map joins with a parent triples map
+    const joiningObjectMap = quadMaps.map(({ objectMap }) => objectMap).find(isReferencingObjectMap);
 
     const translateLocalTerm = (termMap: RmlTermMap): RDF.Term =>
       SUBRULE(translatePatternTerm, bindings, termMap, bindings.references);
@@ -176,7 +176,6 @@ export const translateConstruct: RmlTranslateIndir<
       let object: RDF.Term;
       if (isReferencingObjectMap(objectMap)) {
         // The object is a subject of the parent triples map, generated from the parent records
-        joiningObjectMap = objectMap;
         object = SUBRULE(translatePatternTerm, bindings, objectMap.parentSubjectMap, bindings.parentReferences);
       } else {
         object = translateLocalTerm(objectMap);

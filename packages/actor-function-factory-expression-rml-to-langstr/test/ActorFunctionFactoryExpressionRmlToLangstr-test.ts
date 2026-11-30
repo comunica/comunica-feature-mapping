@@ -1,5 +1,5 @@
 import { Bus } from '@comunica/core';
-import type { Expression } from '@comunica/types';
+import type { Expression, IInternalEvaluator } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, LangStringLiteral, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
@@ -15,6 +15,7 @@ describe('ActorFunctionFactoryExpressionRmlToLangstr', () => {
   const mapping = BF.bindings([
     [ DF.variable('name'), DF.literal('Zoë') ],
     [ DF.variable('language'), DF.literal('NL-be') ],
+    [ DF.variable('invalid'), DF.literal('a b') ],
   ]);
 
   async function apply(args: Expression[]): Promise<Expression> {
@@ -35,8 +36,22 @@ describe('ActorFunctionFactoryExpressionRmlToLangstr', () => {
       .resolves.toEqual(new LangStringLiteral('Hallo Zoë', 'nl-be'));
   });
 
-  it('should fail the query on a language tag that is not well-formed', async() => {
-    const error = await apply([ new StringLiteral('a b'), new Variable('?name') ]).catch((thrown: Error) => thrown);
+  it('should not check a constant language tag again, which was checked when the mapping was read', async() => {
+    await expect(apply([ new StringLiteral('EN'), new Variable('?name') ]))
+      .resolves.toEqual(new LangStringLiteral('Zoë', 'en'));
+  });
+
+  it('should evaluate the language tag with an evaluator that can not read terms directly', async() => {
+    const evaluator = <IInternalEvaluator> <unknown> {
+      evaluatorExpressionEvaluation: async(expression: Expression) => expression,
+    };
+    const args = [ new StringLiteral('en'), new StringLiteral('Hi') ];
+    await expect(toLangstr.apply({ args, mapping, exprEval: evaluator }))
+      .resolves.toEqual(new LangStringLiteral('Hi', 'en'));
+  });
+
+  it('should fail the query on a generated language tag that is not well-formed', async() => {
+    const error = await apply([ new Variable('?invalid'), new Variable('?name') ]).catch((thrown: Error) => thrown);
     expect(error).toEqual(new Error(`The RML mapping generates the language tag 'a b', which is not well-formed`));
     expect(isExpressionError(<Error> error)).toBe(false);
   });

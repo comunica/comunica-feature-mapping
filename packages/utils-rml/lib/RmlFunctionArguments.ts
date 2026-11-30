@@ -1,27 +1,5 @@
-import type { Bindings, Expression, IInternalEvaluator, TermExpression } from '@comunica/types';
+import type { Bindings, Expression, IInternalEvaluator } from '@comunica/types';
 import { ExpressionType } from '@comunica/types';
-
-/**
- * A well-formed language tag, as RML accepts it for a language map.
- */
-export const RML_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
-
-/**
- * Evaluate an argument of an RML function.
- * @param argument The argument.
- * @param mapping The bindings to evaluate the argument on.
- * @param exprEval The evaluator of nested expressions.
- * @return The term the argument evaluates to.
- * @throws ExpressionError if the argument is a variable without value.
- */
-export async function evaluateRmlArgument(
-  argument: Expression,
-  mapping: Bindings,
-  exprEval: IInternalEvaluator,
-): Promise<TermExpression> {
-  // Terms and variables are read without the asynchronous evaluation of nested expressions
-  return exprEval.evaluateDirectly?.(argument, mapping) ?? exprEval.evaluatorExpressionEvaluation(argument, mapping);
-}
 
 /**
  * Concatenate the string values of the arguments of an RML function, which are the parts of a template or reference.
@@ -43,7 +21,9 @@ export async function concatenateRmlArguments(
   let value = '';
   for (let index = start; index < args.length; index++) {
     const part = args[index];
-    const term = await evaluateRmlArgument(part, mapping, exprEval);
+    // Terms and variables are read without the asynchronous evaluation of nested expressions
+    const term = exprEval.evaluateDirectly?.(part, mapping) ??
+      await exprEval.evaluatorExpressionEvaluation(part, mapping);
     value += encodeReferencedValue && part.expressionType === ExpressionType.Variable ?
       encodeReferencedValue(term.str()) :
       term.str();

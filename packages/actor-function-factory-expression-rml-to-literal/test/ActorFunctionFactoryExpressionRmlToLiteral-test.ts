@@ -1,13 +1,7 @@
 import { Bus } from '@comunica/core';
-import type { Expression } from '@comunica/types';
+import type { Expression, IInternalEvaluator } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
-import {
-  IntegerLiteral,
-  isExpressionError,
-  NamedNode,
-  StringLiteral,
-  Variable,
-} from '@comunica/utils-expression-evaluator';
+import { isExpressionError, Literal, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorFunctionFactoryExpressionRmlToLiteral, ExpressionFunctionRmlToLiteral } from '../lib';
@@ -39,10 +33,18 @@ describe('ActorFunctionFactoryExpressionRmlToLiteral', () => {
       .resolves.toEqual(new StringLiteral('age 42'));
   });
 
-  it('should give the literal the typed value of its datatype', async() => {
-    const literal = await apply([ new NamedNode(`${XSD}integer`), new Variable('?age'), new StringLiteral('0') ]);
-    expect(literal).toBeInstanceOf(IntegerLiteral);
-    expect((<IntegerLiteral> literal).typedValue).toBe(420);
+  it('should give the literal its datatype', async() => {
+    await expect(apply([ new NamedNode(`${XSD}integer`), new Variable('?age'), new StringLiteral('0') ]))
+      .resolves.toEqual(new Literal('420', `${XSD}integer`));
+  });
+
+  it('should evaluate the datatype with an evaluator that can not read terms directly', async() => {
+    const evaluator = <IInternalEvaluator> <unknown> {
+      evaluatorExpressionEvaluation: async(expression: Expression) => expression,
+    };
+    const args = [ new NamedNode(`${XSD}integer`), new StringLiteral('1') ];
+    await expect(toLiteral.apply({ args, mapping, exprEval: evaluator }))
+      .resolves.toEqual(new Literal('1', `${XSD}integer`));
   });
 
   it('should give an expression error on a reference without value', async() => {

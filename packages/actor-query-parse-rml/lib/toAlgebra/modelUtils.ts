@@ -19,7 +19,7 @@ import type {
 /**
  * The term types that generate IRIs.
  */
-export const RML_IRI_TERM_TYPES: readonly RmlTermType[] = [
+const RML_IRI_TERM_TYPES: readonly RmlTermType[] = [
   RmlVocabulary.IRI,
   RmlVocabulary.URI,
   RmlVocabulary.UnsafeIRI,
