@@ -73,6 +73,7 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
 
     const createNamedExpression = (functionName: string, args: Algebra.Expression[]): Algebra.Expression =>
       algebraFactory.createNamedExpression(dataFactory.namedNode(functionName), args);
+
     const getVariable = (reference: string): RDF.Variable =>
       SUBRULE(translateReferenceVariable, references, reference);
 
