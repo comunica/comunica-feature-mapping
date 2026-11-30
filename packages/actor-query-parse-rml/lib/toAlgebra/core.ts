@@ -1,6 +1,5 @@
 import type { ComunicaDataFactory } from '@comunica/types';
-import type { AlgebraFactory } from '@comunica/utils-algebra';
-import { RmlAlgebraFactory } from '@comunica/utils-rml';
+import type { RmlAlgebraFactory } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
 import { RmlMappingGraph } from '../RmlMappingGraph';
@@ -33,13 +32,9 @@ export type RmlReadContext = {
  */
 export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
   /**
-   * The factory to create algebra operations with.
+   * The factory to create algebra operations with, including the RML logical source.
    */
-  algebraFactory: AlgebraFactory;
-  /**
-   * The factory to create the RML logical source operations with.
-   */
-  rmlAlgebraFactory: RmlAlgebraFactory;
+  algebraFactory: RmlAlgebraFactory;
 };
 
 /**
@@ -67,7 +62,6 @@ export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlg
   const { mappingQuads, ...context } = config;
   return {
     ...context,
-    rmlAlgebraFactory: new RmlAlgebraFactory(),
     mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
   };
 }

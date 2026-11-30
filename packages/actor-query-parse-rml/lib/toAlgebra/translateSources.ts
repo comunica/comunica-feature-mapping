@@ -20,7 +20,7 @@ export const translateLogicalSource: RmlTranslateIndir<
   [RmlLogicalSourceDefinition, RmlLogicalSourceReferences]
 > = {
   name: 'translateLogicalSource',
-  fun: () => ({ rmlAlgebraFactory }, logicalSource, references) => rmlAlgebraFactory.createRmlLogicalSource(
+  fun: () => ({ algebraFactory }, logicalSource, references) => algebraFactory.createRmlLogicalSource(
     logicalSource.sourceUrl,
     logicalSource.referenceFormulation,
     references.references,

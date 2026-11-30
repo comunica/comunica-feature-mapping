@@ -5,8 +5,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { ComunicaDataFactory } from '@comunica/types';
-import { AlgebraFactory } from '@comunica/utils-algebra';
-import { KeysQueryParseRml } from '@comunica/utils-rml';
+import { KeysQueryParseRml, RmlAlgebraFactory } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
@@ -19,6 +18,11 @@ import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
  */
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
+  /**
+   * The translator of mappings into algebra.
+   * It keeps the context of the run in progress, which is safe to share as a translation runs synchronously.
+   */
+  private readonly translator = rmlToAlgebraBuilder.build();
 
   public constructor(args: IActorQueryParseRmlArgs) {
     super(args);
@@ -50,12 +54,11 @@ export class ActorQueryParseRml extends ActorQueryParse {
     const translationContext = createRmlAlgebraContext({
       mappingQuads,
       dataFactory,
-      algebraFactory: new AlgebraFactory(dataFactory),
+      algebraFactory: new RmlAlgebraFactory(dataFactory),
       baseIRI: action.baseIRI,
       mappingDirectory: action.context.get(KeysQueryParseRml.mappingDirectory),
     });
-    // The translator keeps the context of its last run, so it is not shared between runs
-    return { operation: rmlToAlgebraBuilder.build().readAndTranslateMapping(translationContext) };
+    return { operation: this.translator.readAndTranslateMapping(translationContext) };
   }
 }
 

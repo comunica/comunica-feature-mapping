@@ -1,11 +1,11 @@
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from './Algebra';
 import { TypesRml } from './TypesRml';
 
 /**
- * A factory for the operations of the RML algebra that the SPARQL algebra does not have.
- * It complements the algebra factory of Comunica.
+ * The algebra factory of Comunica, with the operation of the RML algebra that the SPARQL algebra does not have.
  */
-export class RmlAlgebraFactory {
+export class RmlAlgebraFactory extends AlgebraFactory {
   /**
    * Create the source operator of the RML algebra.
    * @param sourceUrl The URL or path of the data source.
