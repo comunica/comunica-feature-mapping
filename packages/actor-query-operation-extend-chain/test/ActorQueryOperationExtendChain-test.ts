@@ -85,7 +85,8 @@ describe('ActorQueryOperationExtendChain', () => {
       cardinality: 2,
       variables: [
         { variable: DF.variable('a'), canBeUndef: true },
-        { variable: DF.variable('b'), canBeUndef: false },
+        // A copy of a variable that can be unbound can be unbound too
+        { variable: DF.variable('b'), canBeUndef: true },
         { variable: DF.variable('c'), canBeUndef: false },
       ],
     });
@@ -180,6 +181,24 @@ describe('ActorQueryOperationExtendChain', () => {
         layers: [[ extendA ], [ extendB, extendC ]],
         input: INPUT,
       });
+    });
+  });
+
+  describe('canExpressionBeUndef', () => {
+    const inputVariables = [{ variable: DF.variable('bound'), canBeUndef: false }];
+
+    it('should only consider constants and always bound input variables as never unbound', () => {
+      expect(ActorQueryOperationExtendChain.canExpressionBeUndef(literal('x'), inputVariables)).toBe(false);
+      expect(ActorQueryOperationExtendChain.canExpressionBeUndef(variable('bound'), inputVariables)).toBe(false);
+      expect(ActorQueryOperationExtendChain.canExpressionBeUndef(variable('other'), inputVariables)).toBe(true);
+      expect(ActorQueryOperationExtendChain.canExpressionBeUndef(
+        AF.createTermExpression(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o'))),
+        inputVariables,
+      )).toBe(true);
+      expect(ActorQueryOperationExtendChain.canExpressionBeUndef(
+        AF.createOperatorExpression('str', [ variable('bound') ]),
+        inputVariables,
+      )).toBe(true);
     });
   });
 

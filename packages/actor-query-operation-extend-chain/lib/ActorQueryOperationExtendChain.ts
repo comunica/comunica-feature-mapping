@@ -11,8 +11,9 @@ import type {
   ComunicaDataFactory,
   IActionContext,
   IQueryOperationResult,
+  MetadataVariable,
 } from '@comunica/types';
-import { Algebra } from '@comunica/utils-algebra';
+import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import { BindingsFactory, bindingsToString } from '@comunica/utils-bindings-factory';
 import { isExpressionError } from '@comunica/utils-expression-evaluator';
 import { getExpressionVariables, getSafeBindings } from '@comunica/utils-query-operation';
@@ -101,13 +102,13 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
       bindingsStream,
       async metadata() {
         const outputMetadata = await output.metadata();
-        return {
-          ...outputMetadata,
-          variables: [
-            ...outputMetadata.variables,
-            ...chain.map(({ variable }) => ({ variable, canBeUndef: false })),
-          ],
-        };
+        // In evaluation order, so that an expression sees the variables of earlier layers
+        const variables = [ ...outputMetadata.variables ];
+        for (const { variable, expression } of chain) {
+          const canBeUndef = ActorQueryOperationExtendChain.canExpressionBeUndef(expression, variables);
+          variables.push({ variable, canBeUndef });
+        }
+        return { ...outputMetadata, variables };
       },
     };
   }
@@ -143,6 +144,25 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
       (layers[layerIndex] ??= []).push(chain[index]);
     }
     return { layers, input };
+  }
+
+  /**
+   * Determine if evaluating an expression may error, which leaves the extended variable unbound.
+   * It follows the extend actor of Comunica.
+   * @param expression The expression whose result is bound by the extend operation.
+   * @param inputVariables The variables of the input of the extend operation.
+   * @return False for constant terms that are no quoted triples, and for input variables that are always bound.
+   */
+  public static canExpressionBeUndef(expression: Algebra.Expression, inputVariables: MetadataVariable[]): boolean {
+    if (!isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
+      return true;
+    }
+    const { term } = expression;
+    if (term.termType === 'Variable') {
+      return inputVariables.find(inputVariable => inputVariable.variable.equals(term))?.canBeUndef ?? true;
+    }
+    // Quoted triples may contain variables, of which the evaluation can fail
+    return term.termType === 'Quad';
   }
 
   /**
