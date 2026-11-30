@@ -1,0 +1,13 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Each graph is read as a mapping of its own, so the same triples map in two graphs does not clash.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+
+ex:CityGraph {
+  ex:PersonMap rml:logicalSource [ rml:source "cities.csv" ] ;
+    rml:subjectMap [ rml:template "http://example.org/city/{name}" ] ;
+    rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+}

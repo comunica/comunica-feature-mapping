@@ -1,8 +1,7 @@
 import type * as RDF from '@rdfjs/types';
-import type { RmlMappingGraph } from '../RmlMappingGraph';
 import { parseRmlTemplate } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
-import type { RmlReadIndir } from './core';
+import type { RmlReadContext, RmlReadIndir } from './core';
 import type {
   RmlLiteralMap,
   RmlExpressionMap,
@@ -23,6 +22,11 @@ import {
 // Reading term maps from the mapping graph into the model.
 
 const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
+
+/**
+ * The part of the context that a lookup in the graph of the mapping that is being read needs.
+ */
+type RmlGraphReadContext = Pick<RmlReadContext, 'mapping' | 'currentGraph'>;
 
 /**
  * The properties that give the terms of a term map a datatype or language.
@@ -52,9 +56,11 @@ const LITERAL_PROPERTIES = [
 export const readTermMaps:
 RmlReadIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, RmlTermPosition, string]> = {
   name: 'readTermMaps',
-  fun: ({ SUBRULE }) => ({ mapping }, resource, termMapProperty, constantProperty, position, baseIRI) => [
-    ...mapping.getObjects(resource, constantProperty).map(constant => SUBRULE(readConstantTermMap, constant, position)),
-    ...mapping.getObjects(resource, termMapProperty).map(termMap => SUBRULE(readTermMap, termMap, position, baseIRI)),
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph }, resource, termMapProperty, constantProperty, position, baseIRI) => [
+    ...mapping.getObjects(resource, constantProperty, currentGraph)
+      .map(constant => SUBRULE(readConstantTermMap, constant, position)),
+    ...mapping.getObjects(resource, termMapProperty, currentGraph)
+      .map(termMap => SUBRULE(readTermMap, termMap, position, baseIRI)),
   ],
 };
 
@@ -75,26 +81,26 @@ RmlReadIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, RmlTe
  */
 export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string]> = {
   name: 'readTermMap',
-  fun: ({ SUBRULE }) => ({ mapping }, termMap, position, baseIRI) => {
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph }, termMap, position, baseIRI) => {
     const expressionMap = SUBRULE(readExpressionMap, termMap);
 
     // Only object maps generate literals with a datatype or language, so it would be dropped silently.
     // Rejecting it before reading it also keeps a datatype or language map from referring back to itself,
     // which would make the reading recurse forever.
-    const literalProperty = findLiteralProperty(mapping, termMap);
+    const literalProperty = findLiteralProperty({ mapping, currentGraph }, termMap);
     if (literalProperty) {
       const kind = isConstantMap(expressionMap) ? 'constant term' : position;
       throw createLiteralPropertyError(literalProperty, termMap, kind);
     }
 
     if (isConstantMap(expressionMap)) {
-      const declaredTermType = mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value;
+      const declaredTermType = mapping.getOptionalObject(termMap, RmlVocabulary.termType, currentGraph)?.value;
       return SUBRULE(readConstantTermMap, expressionMap.constant, position, declaredTermType);
     }
 
     // Objects are literals by default, unless they are templated
     const isLiteralByDefault = position === 'language' || (position === 'object' && isReferenceMap(expressionMap));
-    const termType = readTermType(mapping, termMap, position, isLiteralByDefault);
+    const termType = readTermType({ mapping, currentGraph }, termMap, position, isLiteralByDefault);
     return { ...expressionMap, termType, baseIRI };
   },
 };
@@ -117,8 +123,8 @@ export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term
  */
 export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [RDF.Term, string]> = {
   name: 'readObjectTermMap',
-  fun: ({ SUBRULE }) => ({ mapping }, objectMap, baseIRI) => {
-    const literalProperty = findLiteralProperty(mapping, objectMap);
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph }, objectMap, baseIRI) => {
+    const literalProperty = findLiteralProperty({ mapping, currentGraph }, objectMap);
     if (!literalProperty) {
       return SUBRULE(readTermMap, objectMap, 'object', baseIRI);
     }
@@ -141,7 +147,7 @@ export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [R
     }
 
     // Objects with a datatype or language are literals by default, and other term types would drop it silently
-    const termType = readTermType(mapping, objectMap, 'object', true);
+    const termType = readTermType({ mapping, currentGraph }, objectMap, 'object', true);
     if (termType !== RmlVocabulary.Literal) {
       throw new Error(`Expected no datatype or language on the RML term map ${objectMap.value} of term type <${
         termType}>`);
@@ -153,12 +159,13 @@ export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [R
 
 /**
  * Find a property that gives the terms of a term map a datatype or language.
- * @param mapping The mapping.
+ * @param context The mapping, and the graph of it to read.
  * @param termMap The term map.
  * @return The IRI of the first such property that the term map has, if any.
  */
-function findLiteralProperty(mapping: RmlMappingGraph, termMap: RDF.Term): string | undefined {
-  return LITERAL_PROPERTIES.find(property => mapping.getObjects(termMap, property).length > 0);
+function findLiteralProperty(context: RmlGraphReadContext, termMap: RDF.Term): string | undefined {
+  return LITERAL_PROPERTIES
+    .find(property => context.mapping.getObjects(termMap, property, context.currentGraph).length > 0);
 }
 
 /**
@@ -174,7 +181,7 @@ function createLiteralPropertyError(literalProperty: string, termMap: RDF.Term, 
 
 /**
  * Read the term type that a term map declares, or else its default, for a term map that is not a constant.
- * @param mapping The mapping.
+ * @param context The mapping, and the graph of it to read.
  * @param termMap The term map.
  * @param position The position of the terms that the term map generates.
  * @param isLiteralByDefault If the term map generates literals without a declared term type, or else IRIs.
@@ -182,12 +189,12 @@ function createLiteralPropertyError(literalProperty: string, termMap: RDF.Term, 
  * @throws Error if the position does not allow the term type.
  */
 function readTermType(
-  mapping: RmlMappingGraph,
+  context: RmlGraphReadContext,
   termMap: RDF.Term,
   position: RmlTermPosition,
   isLiteralByDefault: boolean,
 ): RmlTermType {
-  const termType = mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value ??
+  const termType = context.mapping.getOptionalObject(termMap, RmlVocabulary.termType, context.currentGraph)?.value ??
     (isLiteralByDefault ? RmlVocabulary.Literal : RmlVocabulary.IRI);
   if (!isAllowedTermType(position, termType)) {
     throw new Error(`The RML term type <${termType}> is not supported for a ${position}`);
@@ -253,10 +260,10 @@ RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition,
  */
 export const readExpressionMap: RmlReadIndir<'readExpressionMap', RmlExpressionMap, [RDF.Term]> = {
   name: 'readExpressionMap',
-  fun: () => ({ mapping }, expressionMap) => {
-    const constant = mapping.getOptionalObject(expressionMap, RmlVocabulary.constant);
-    const reference = mapping.getOptionalObject(expressionMap, RmlVocabulary.reference)?.value;
-    const template = mapping.getOptionalObject(expressionMap, RmlVocabulary.template)?.value;
+  fun: () => ({ mapping, currentGraph }, expressionMap) => {
+    const constant = mapping.getOptionalObject(expressionMap, RmlVocabulary.constant, currentGraph);
+    const reference = mapping.getOptionalObject(expressionMap, RmlVocabulary.reference, currentGraph)?.value;
+    const template = mapping.getOptionalObject(expressionMap, RmlVocabulary.template, currentGraph)?.value;
 
     // Only one of them can be used, so more would be dropped silently
     if ([ constant, reference, template ].filter(value => value !== undefined).length !== 1) {

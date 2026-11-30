@@ -18,6 +18,10 @@ export type RmlReadContext = {
    */
   mapping: RmlMappingGraph;
   /**
+   * The graph of the mapping that is being read, as each graph is read as a mapping of its own.
+   */
+  currentGraph: RDF.Term;
+  /**
    * The IRI to resolve generated relative IRIs against, unless a triples map defines its own.
    */
   baseIRI?: string;
@@ -69,6 +73,7 @@ export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlg
     ...context,
     rmlAlgebraFactory: new RmlAlgebraFactory(),
     mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
+    currentGraph: context.dataFactory.defaultGraph(),
   };
 }
 

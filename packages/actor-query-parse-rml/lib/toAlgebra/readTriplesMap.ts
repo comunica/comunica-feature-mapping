@@ -35,13 +35,14 @@ const TERM_MAP_PROPERTIES = [
 
 /**
  * Read all triples maps of the RML mapping of the context, so that the whole mapping is checked before any of it is
- * translated.
+ * translated. Each graph of the mapping is read as a mapping of its own, setting the current graph of the context.
  * @return The triples maps, to translate with translateMapping.
  * @throws Error if the mapping is invalid, or uses a feature that is not supported.
  */
 export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
   name: 'readMapping',
-  fun: ({ SUBRULE }) => ({ mapping }) => {
+  fun: ({ SUBRULE }) => (context) => {
+    const { mapping } = context;
     // Refuse mappings that use RML features we would otherwise ignore silently
     const unsupportedProperty = mapping.getProperties()
       .find(property => property.startsWith(RML_NAMESPACE) && !SUPPORTED_PROPERTIES.has(property));
@@ -49,12 +50,18 @@ export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
       throw new Error(`The RML property <${unsupportedProperty}> is not supported`);
     }
 
-    // Every resource with a logical source is a triples map
-    const triplesMaps = mapping.getSubjects(RmlVocabulary.logicalSource);
-    if (triplesMaps.length === 0) {
+    // Every resource with a logical source is a triples map, of the graph that states its logical source
+    const graphTriplesMaps = mapping.getGraphs().map(graph =>
+      ({ graph, triplesMaps: mapping.getSubjects(RmlVocabulary.logicalSource, graph) }));
+    if (graphTriplesMaps.every(({ triplesMaps }) => triplesMaps.length === 0)) {
       throw new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
     }
-    return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+
+    // Each graph is read as a mapping of its own, so that the triples of different graphs cannot clash
+    return graphTriplesMaps.flatMap(({ graph, triplesMaps }) => {
+      context.currentGraph = graph;
+      return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+    });
   },
 };
 
@@ -70,7 +77,7 @@ export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
  */
 export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.Term]> = {
   name: 'readTriplesMap',
-  fun: ({ SUBRULE }) => ({ mapping, dataFactory }, triplesMap) => {
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph, dataFactory }, triplesMap) => {
     const logicalSource = SUBRULE(readLogicalSource, triplesMap);
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
     const subjectMap = SUBRULE(readSubjectMap, triplesMap);
@@ -88,7 +95,7 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
 
     // Each predicate-object map generates a quad per combination of its predicate and object maps,
     // in the graphs of both the subject map and the predicate-object map
-    const predicateObjectQuadMaps = mapping.getObjects(triplesMap, RmlVocabulary.predicateObjectMap)
+    const predicateObjectQuadMaps = mapping.getObjects(triplesMap, RmlVocabulary.predicateObjectMap, currentGraph)
       .flatMap((predicateObjectMap) => {
         const graphMaps = orDefaultGraph([
           ...subjectMap.graphMaps,
@@ -136,21 +143,22 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
  */
 export const readLogicalSource: RmlReadIndir<'readLogicalSource', RmlLogicalSourceDefinition, [RDF.Term]> = {
   name: 'readLogicalSource',
-  fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
-    const logicalSource = mapping.getRequiredObject(triplesMap, RmlVocabulary.logicalSource);
+  fun: () => ({ mapping, currentGraph, mappingDirectory }, triplesMap) => {
+    const logicalSource = mapping.getRequiredObject(triplesMap, RmlVocabulary.logicalSource, currentGraph);
 
     // The source is either a path itself, or a resource with a path and the root to resolve it against
-    const source = mapping.getRequiredObject(logicalSource, RmlVocabulary.source);
+    const source = mapping.getRequiredObject(logicalSource, RmlVocabulary.source, currentGraph);
     const sourcePath = source.termType === 'Literal' ?
       source.value :
-      mapping.getRequiredObject(source, RmlVocabulary.path).value;
-    const root = mapping.getOptionalObject(source, RmlVocabulary.root);
+      mapping.getRequiredObject(source, RmlVocabulary.path, currentGraph).value;
+    const root = mapping.getOptionalObject(source, RmlVocabulary.root, currentGraph);
 
     return {
       sourceUrl: resolveSourcePath(sourcePath, root, mappingDirectory),
-      referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
-          RML_REFERENCE_FORMULATION_CSV,
-      iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value,
+      referenceFormulation:
+        mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation, currentGraph)?.value ??
+        RML_REFERENCE_FORMULATION_CSV,
+      iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator, currentGraph)?.value,
     };
   },
 };
@@ -193,8 +201,8 @@ string {
  */
 export const readBaseIri: RmlReadIndir<'readBaseIri', string, [RDF.Term]> = {
   name: 'readBaseIri',
-  fun: () => ({ mapping, baseIRI }, triplesMap) =>
-    mapping.getOptionalObject(triplesMap, RmlVocabulary.baseIRI)?.value ?? baseIRI ?? '',
+  fun: () => ({ mapping, currentGraph, baseIRI }, triplesMap) =>
+    mapping.getOptionalObject(triplesMap, RmlVocabulary.baseIRI, currentGraph)?.value ?? baseIRI ?? '',
 };
 
 /**
@@ -213,7 +221,7 @@ export const readBaseIri: RmlReadIndir<'readBaseIri', string, [RDF.Term]> = {
  */
 export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.Term]> = {
   name: 'readSubjectMap',
-  fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph }, triplesMap) => {
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
 
     const termMaps = SUBRULE(
@@ -229,8 +237,9 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
     }
 
     // The classes and graph maps are only found on a subject map node, not on the constant shortcut
-    const subjectMaps = mapping.getObjects(triplesMap, RmlVocabulary.subjectMap);
-    const classes = subjectMaps.flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class));
+    const subjectMaps = mapping.getObjects(triplesMap, RmlVocabulary.subjectMap, currentGraph);
+    const classes = subjectMaps
+      .flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class, currentGraph));
     // A class is the object of an rdf:type quad, so it must be an IRI
     const classIris = classes.map((subjectClass) => {
       if (subjectClass.termType !== 'NamedNode') {
@@ -269,15 +278,16 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  */
 export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
   name: 'readObjectMaps',
-  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => {
-    const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object).map(constant =>
-      SUBRULE(readConstantTermMap, constant, 'object'));
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph }, predicateObjectMap, baseIRI) => {
+    const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object, currentGraph)
+      .map(constant => SUBRULE(readConstantTermMap, constant, 'object'));
 
-    const objectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
-      const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
+    const objectMapTerms = mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap, currentGraph);
+    const objectMaps = objectMapTerms.map((objectMap) => {
+      const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap, currentGraph);
       if (!parentTriplesMap) {
         // Join conditions select the records of a parent triples map, so they would be dropped silently
-        if (mapping.getObjects(objectMap, RmlVocabulary.joinCondition).length > 0) {
+        if (mapping.getObjects(objectMap, RmlVocabulary.joinCondition, currentGraph).length > 0) {
           throw new Error(
               `The RML property <${RmlVocabulary.joinCondition}> is not supported on the object map ${objectMap.value} without a <${RmlVocabulary.parentTriplesMap}>`,
           );
@@ -286,14 +296,15 @@ export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF
       }
 
       // A referencing object map generates the subjects of its parent, so term map properties would be dropped silently
-      const termMapProperty = TERM_MAP_PROPERTIES.find(property => mapping.getObjects(objectMap, property).length > 0);
+      const termMapProperty = TERM_MAP_PROPERTIES
+        .find(property => mapping.getObjects(objectMap, property, currentGraph).length > 0);
       if (termMapProperty) {
         throw new Error(`The RML property <${termMapProperty}> is not supported on the referencing object map ${objectMap.value}`);
       }
 
       // A referencing object map takes the subjects of the parent triples map, for the records that join
       const parentSubjectMap = SUBRULE(readSubjectMap, parentTriplesMap).termMap;
-      const joinConditions = mapping.getObjects(objectMap, RmlVocabulary.joinCondition)
+      const joinConditions = mapping.getObjects(objectMap, RmlVocabulary.joinCondition, currentGraph)
         .map(joinCondition => ({
           child: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.childMap, RmlVocabulary.child),
           parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
@@ -323,11 +334,11 @@ export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF
 export const readJoinExpressionMap:
 RmlReadIndir<'readJoinExpressionMap', RmlExpressionMap, [RDF.Term, string, string]> = {
   name: 'readJoinExpressionMap',
-  fun: ({ SUBRULE }) => ({ mapping }, joinCondition, expressionMapProperty, referenceProperty) => {
-    const expressionMap = mapping.getOptionalObject(joinCondition, expressionMapProperty);
+  fun: ({ SUBRULE }) => ({ mapping, currentGraph }, joinCondition, expressionMapProperty, referenceProperty) => {
+    const expressionMap = mapping.getOptionalObject(joinCondition, expressionMapProperty, currentGraph);
     if (expressionMap) {
       return SUBRULE(readExpressionMap, expressionMap);
     }
-    return { reference: mapping.getRequiredObject(joinCondition, referenceProperty).value };
+    return { reference: mapping.getRequiredObject(joinCondition, referenceProperty, currentGraph).value };
   },
 };
