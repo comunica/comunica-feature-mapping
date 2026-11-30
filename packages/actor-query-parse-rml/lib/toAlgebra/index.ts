@@ -4,7 +4,6 @@ export * from './model';
 export * from './modelUtils';
 export * from './readTermMaps';
 export * from './readTriplesMap';
-export * from './RmlLogicalSourceReferences';
 export * from './translateConstructs';
 export * from './translateExpressions';
 export * from './translateSources';

@@ -12,7 +12,6 @@ import {
   readBaseIri,
   readConstantTermMap,
   readExpressionMap,
-  RmlLogicalSourceReferences,
   rmlReadBuilder,
   rmlToAlgebraBuilder,
   rmlTranslateBuilder,
@@ -77,11 +76,10 @@ describe('rmlToAlgebraBuilder', () => {
   });
 
   it('should keep the natural datatype of a referenced literal', () => {
-    const references = new RmlLogicalSourceReferences(DF, 'reference');
     const expression = rmlToAlgebraBuilder.build()[translateTermMap.name](
       context,
       { reference: 'age', termType: RmlVocabulary.Literal, baseIRI: '' },
-      references,
+      { variablePrefix: 'reference', references: []},
     );
     expect(expression).toEqual(AF.createTermExpression(DF.variable('reference0')));
   });

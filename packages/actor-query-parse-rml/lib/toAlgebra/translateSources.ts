@@ -3,7 +3,7 @@ import type { RmlLogicalSource } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import type { RmlTranslateIndir } from './core';
 import type { RmlLogicalSourceDefinition, RmlReferencingObjectMap } from './model';
-import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
+import type { RmlLogicalSourceReferences } from './translateExpressions';
 import { translateExpressionMap } from './translateExpressions';
 
 // Translating logical sources and joins into the operations that read the records of a construct.

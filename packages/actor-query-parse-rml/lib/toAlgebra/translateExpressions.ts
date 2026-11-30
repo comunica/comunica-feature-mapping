@@ -1,12 +1,55 @@
 import type { Algebra } from '@comunica/utils-algebra';
+import type { RmlLogicalSourceReference } from '@comunica/utils-rml';
 import { FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_RML_TO_IRI } from '@comunica/utils-rml';
+import type * as RDF from '@rdfjs/types';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlTranslateIndir } from './core';
 import type { RmlExpressionMap, RmlTermMap } from './model';
 import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
-import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 
 // Translating term maps into the expressions that generate their terms.
+
+/**
+ * The references to read from a logical source, which the translation of its term maps collects.
+ */
+export type RmlLogicalSourceReferences = {
+  /**
+   * The prefix of the variable names, which differs between the sources of a join.
+   */
+  variablePrefix: string;
+  /**
+   * The references to read, each with the variable its values are bound to.
+   */
+  references: RmlLogicalSourceReference[];
+};
+
+/**
+ * Get the variable that the values of a reference are bound to, adding the reference on first use.
+ * @param references The references of the logical source.
+ * @param reference The reference to read.
+ * @return The variable of the reference, which stays unbound for records without a value.
+ * @example with variable prefix "reference"
+ * ```text
+ * "name" → ?reference0
+ * "age"  → ?reference1
+ * "name" → ?reference0, as the reference is already read
+ * ```
+ */
+export const translateReferenceVariable: RmlTranslateIndir<
+  'translateReferenceVariable',
+  RDF.Variable,
+  [RmlLogicalSourceReferences, string]
+> = {
+  name: 'translateReferenceVariable',
+  fun: () => ({ dataFactory }, { variablePrefix, references }, reference) => {
+    let variable = references.find(entry => entry.reference === reference)?.variable;
+    if (!variable) {
+      variable = dataFactory.variable(`${variablePrefix}${references.length}`);
+      references.push({ variable, reference });
+    }
+    return variable;
+  },
+};
 
 /**
  * Create the expression generating the term of a term map.
@@ -30,6 +73,8 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
 
     const createNamedExpression = (functionName: string, args: Algebra.Expression[]): Algebra.Expression =>
       algebraFactory.createNamedExpression(dataFactory.namedNode(functionName), args);
+    const getVariable = (reference: string): RDF.Variable =>
+      SUBRULE(translateReferenceVariable, references, reference);
 
     switch (termMap.termType) {
       case RmlVocabulary.IRI:
@@ -38,9 +83,9 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
         // change the structure of the IRI; the value of a reference is an IRI itself, which it inserts as is
         const encoding = isReferenceMap(termMap) ? 'none' : (termMap.termType === RmlVocabulary.IRI ? 'iri' : 'uri');
         const parts = isReferenceMap(termMap) ?
-            [ references.getVariable(termMap.reference) ] :
+            [ getVariable(termMap.reference) ] :
           termMap.template.map(part =>
-            isTemplateText(part) ? dataFactory.literal(part.text) : references.getVariable(part.reference));
+            isTemplateText(part) ? dataFactory.literal(part.text) : getVariable(part.reference));
 
         return createNamedExpression(FUNCTION_RML_TO_IRI, [
           dataFactory.literal(termMap.baseIRI),
@@ -76,7 +121,7 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
 
         // A referenced value keeps the natural datatype of the data
         return isReferenceMap(termMap) ?
-          algebraFactory.createTermExpression(references.getVariable(termMap.reference)) :
+          algebraFactory.createTermExpression(getVariable(termMap.reference)) :
           SUBRULE(translateExpressionMap, termMap, references);
       }
     }
@@ -100,13 +145,15 @@ export const translateExpressionMap: RmlTranslateIndir<
   [RmlExpressionMap, RmlLogicalSourceReferences]
 > = {
   name: 'translateExpressionMap',
-  fun: () => ({ algebraFactory, dataFactory }, expressionMap, references) => {
+  fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, expressionMap, references) => {
     if (isConstantMap(expressionMap)) {
       return algebraFactory.createTermExpression(expressionMap.constant);
     }
 
     const createReferenceExpression = (reference: string): Algebra.Expression => algebraFactory
-      .createOperatorExpression('str', [ algebraFactory.createTermExpression(references.getVariable(reference)) ]);
+      .createOperatorExpression('str', [
+        algebraFactory.createTermExpression(SUBRULE(translateReferenceVariable, references, reference)),
+      ]);
 
     if (isReferenceMap(expressionMap)) {
       return createReferenceExpression(expressionMap.reference);

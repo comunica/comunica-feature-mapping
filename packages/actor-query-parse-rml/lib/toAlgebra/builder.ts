@@ -25,7 +25,7 @@ import {
   translateTermVariable,
   translateTriplesMap,
 } from './translateConstructs';
-import { translateExpressionMap, translateTermMap } from './translateExpressions';
+import { translateExpressionMap, translateReferenceVariable, translateTermMap } from './translateExpressions';
 import { translateBoundCheck, translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
 
 /**
@@ -75,6 +75,7 @@ export const rmlTranslateBuilder = IndirBuilder
     // Rules of translateExpressions.ts
     translateTermMap,
     translateExpressionMap,
+    translateReferenceVariable,
   );
 
 /**

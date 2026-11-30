@@ -12,8 +12,8 @@ import type {
   RmlTermMap,
 } from './model';
 import { isConstantMap, isReferenceMap, isReferencingObjectMap, isSameLogicalSource } from './modelUtils';
-import { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
-import { translateTermMap } from './translateExpressions';
+import type { RmlLogicalSourceReferences } from './translateExpressions';
+import { translateReferenceVariable, translateTermMap } from './translateExpressions';
 import { translateJoin, translateLogicalSource } from './translateSources';
 
 // Translating the triples maps of a mapping into a union of constructs, down to the terms of the quad patterns.
@@ -153,12 +153,12 @@ export const translateConstruct: RmlTranslateIndir<
   [RmlLogicalSourceDefinition, RmlPlainTermMap, RmlQuadMap[]]
 > = {
   name: 'translateConstruct',
-  fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, subjectMap, quadMaps) => {
+  fun: ({ SUBRULE }) => ({ algebraFactory }, logicalSource, subjectMap, quadMaps) => {
     // 1. Build the quad patterns. Translating their term maps collects, in the bindings,
     //    the references to read and the expressions to bind, which the operation below needs.
     const bindings: IRmlConstructBindings = {
-      references: new RmlLogicalSourceReferences(dataFactory, 'reference'),
-      parentReferences: new RmlLogicalSourceReferences(dataFactory, 'parentReference'),
+      references: { variablePrefix: 'reference', references: []},
+      parentReferences: { variablePrefix: 'parentReference', references: []},
       termVariables: new Map(),
       termExpressions: [],
     };
@@ -225,7 +225,7 @@ RmlTranslateIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlT
     const isReferencedLiteral = isReferenceMap(termMap) && termMap.termType === RmlVocabulary.Literal &&
       !termMap.literalMap;
     if (isReferencedLiteral) {
-      return bindings.references.getVariable(termMap.reference);
+      return SUBRULE(translateReferenceVariable, bindings.references, termMap.reference);
     }
 
     return SUBRULE(translateTermVariable, bindings, termMap, bindings.references);
