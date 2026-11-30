@@ -1,0 +1,9 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The base IRI of a triples map overrides that of the mapping.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:baseIRI <http://triples-map.org/> ;
+  rml:subjectMap [ rml:template "person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .

@@ -1,0 +1,269 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "extend",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "extend",
+                      "input": {
+                        "type": "extend",
+                        "input": {
+                          "type": "rmllogicalsource",
+                          "sourceUrl": "file:///mappings/people.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV",
+                          "references": [
+                            {
+                              "variable": "?reference0",
+                              "reference": "property"
+                            },
+                            {
+                              "variable": "?reference1",
+                              "reference": "age"
+                            },
+                            {
+                              "variable": "?reference2",
+                              "reference": "name"
+                            },
+                            {
+                              "variable": "?reference3",
+                              "reference": "id"
+                            },
+                            {
+                              "variable": "?reference4",
+                              "reference": "homepage"
+                            },
+                            {
+                              "variable": "?reference5",
+                              "reference": "type"
+                            },
+                            {
+                              "variable": "?reference6",
+                              "reference": "language"
+                            }
+                          ]
+                        },
+                        "variable": "?term0",
+                        "expression": {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml/to-iri",
+                          "args": [
+                            "\"http://base.org/\"",
+                            "\"none\"",
+                            "?reference0"
+                          ]
+                        }
+                      },
+                      "variable": "?term1",
+                      "expression": {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "strdt",
+                        "args": [
+                          {
+                            "type": "expression",
+                            "subType": "operator",
+                            "operator": "str",
+                            "args": [
+                              "?reference1"
+                            ]
+                          },
+                          "http://www.w3.org/2001/XMLSchema#integer"
+                        ]
+                      }
+                    },
+                    "variable": "?term2",
+                    "expression": {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "strlang",
+                      "args": [
+                        {
+                          "type": "expression",
+                          "subType": "operator",
+                          "operator": "str",
+                          "args": [
+                            "?reference2"
+                          ]
+                        },
+                        "\"en\""
+                      ]
+                    }
+                  },
+                  "variable": "?term3",
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "concat",
+                    "args": [
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "str",
+                        "args": [
+                          "?reference3"
+                        ]
+                      },
+                      "\" \"",
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "str",
+                        "args": [
+                          "?reference2"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "variable": "?term4",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://blank",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "concat",
+                      "args": [
+                        "\"address \"",
+                        {
+                          "type": "expression",
+                          "subType": "operator",
+                          "operator": "str",
+                          "args": [
+                            "?reference3"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "variable": "?term5",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/static\""
+                ]
+              }
+            },
+            "variable": "?term6",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://rml/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"uri\"",
+                "\"http://example.org/\"",
+                "?reference3"
+              ]
+            }
+          },
+          "variable": "?term7",
+          "expression": {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "iri",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "operator",
+                "operator": "str",
+                "args": [
+                  "?reference4"
+                ]
+              }
+            ]
+          }
+        },
+        "variable": "?term8",
+        "expression": {
+          "type": "expression",
+          "subType": "operator",
+          "operator": "strdt",
+          "args": [
+            {
+              "type": "expression",
+              "subType": "operator",
+              "operator": "str",
+              "args": [
+                "?reference1"
+              ]
+            },
+            {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://rml/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"iri\"",
+                "\"http://example.org/\"",
+                "?reference5"
+              ]
+            }
+          ]
+        }
+      },
+      "variable": "?term9",
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "strlang",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "str",
+            "args": [
+              "?reference2"
+            ]
+          },
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "str",
+            "args": [
+              "?reference6"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<http://example.org/subject ?term0 http://example.org/shortcut>>",
+      "<<http://example.org/subject ?term0 \"constant\">>",
+      "<<http://example.org/subject ?term0 ?reference1>>",
+      "<<http://example.org/subject ?term0 ?term1>>",
+      "<<http://example.org/subject ?term0 ?term2>>",
+      "<<http://example.org/subject ?term0 ?term3>>",
+      "<<http://example.org/subject ?term0 ?term4>>",
+      "<<http://example.org/subject ?term0 ?term5>>",
+      "<<http://example.org/subject ?term0 ?term6>>",
+      "<<http://example.org/subject ?term0 ?term7>>",
+      "<<http://example.org/subject ?term0 ?term8>>",
+      "<<http://example.org/subject ?term0 ?term9>>"
+    ]
+  }
+}

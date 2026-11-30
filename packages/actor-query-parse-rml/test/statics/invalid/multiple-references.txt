@@ -1,0 +1,1 @@
+Expected at most one <http://w3id.org/rml/reference> on http://example.org/SubjectMap in the RML mapping

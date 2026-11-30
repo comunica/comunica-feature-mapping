@@ -1,0 +1,8 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# A constant blank node is bound to a variable, as a blank node in a pattern differs per instantiation.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object _:constant ] .

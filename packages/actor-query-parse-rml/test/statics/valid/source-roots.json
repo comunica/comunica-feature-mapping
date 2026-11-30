@@ -1,0 +1,44 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "union",
+    "input": [
+      {
+        "type": "construct",
+        "input": {
+          "type": "rmllogicalsource",
+          "sourceUrl": "file:///mappings/cities.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": []
+        },
+        "template": [
+          "<<http://example.org/city http://example.org/a http://example.org/b>>"
+        ]
+      },
+      {
+        "type": "construct",
+        "input": {
+          "type": "rmllogicalsource",
+          "sourceUrl": "countries.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": []
+        },
+        "template": [
+          "<<http://example.org/country http://example.org/a http://example.org/b>>"
+        ]
+      },
+      {
+        "type": "construct",
+        "input": {
+          "type": "rmllogicalsource",
+          "sourceUrl": "file:///mappings/people.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": []
+        },
+        "template": [
+          "<<http://example.org/person http://example.org/a http://example.org/b>>"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap ex:SubjectMap .
+ex:SubjectMap rml:template "http://example.org/{id}" ; rml:language "en" .

@@ -1,0 +1,1 @@
+Expected at most one datatype or language on the RML term map http://example.org/NameMap

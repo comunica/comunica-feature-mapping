@@ -1,0 +1,6 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+ex:PersonMap rml:logicalSource ex:PeopleSource ;
+  rml:subject ex:a .
+ex:PeopleSource rml:iterator "$" .

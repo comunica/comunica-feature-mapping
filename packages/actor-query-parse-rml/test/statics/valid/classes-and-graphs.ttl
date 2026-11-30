@@ -1,0 +1,12 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Classes generate rdf:type quads, in the graphs of the subject map, which also hold the other quads.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ; rml:class ex:Person ; rml:graph ex:subjectGraph ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:a ; rml:object ex:b ;
+    rml:graphMap [ rml:template "http://example.org/graph/{id}" ] ;
+    rml:graph rml:defaultGraph ;
+  ] .

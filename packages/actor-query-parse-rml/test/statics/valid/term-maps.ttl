@@ -1,0 +1,22 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Every kind of term map, generating all quads from a single read of the logical source.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subject ex:subject ;
+  rml:predicateObjectMap [
+    rml:predicateMap [ rml:reference "property" ; rml:termType rml:IRI ] ;
+    rml:object ex:shortcut ;
+    rml:objectMap [ rml:constant "constant" ; rml:termType rml:Literal ] ;
+    rml:objectMap [ rml:reference "age" ] ;
+    rml:objectMap [ rml:reference "age" ; rml:datatype xsd:integer ] ;
+    rml:objectMap [ rml:template "{name}" ; rml:language "en" ] ;
+    rml:objectMap [ rml:template "{id} {name}" ; rml:termType rml:Literal ] ;
+    rml:objectMap [ rml:template "address {id}" ; rml:termType rml:BlankNode ] ;
+    rml:objectMap [ rml:template "http://example.org/static" ] ;
+    rml:objectMap [ rml:template "http://example.org/{id}" ; rml:termType rml:URI ] ;
+    rml:objectMap [ rml:reference "homepage" ; rml:termType rml:UnsafeIRI ] ;
+    rml:objectMap [ rml:reference "age" ; rml:datatypeMap [ rml:template "http://example.org/{type}" ] ] ;
+    rml:objectMap [ rml:reference "name" ; rml:languageMap [ rml:reference "language" ] ] ;
+  ] .
