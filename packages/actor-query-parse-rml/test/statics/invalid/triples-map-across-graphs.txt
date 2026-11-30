@@ -1,1 +1,1 @@
-Expected exactly one subject map on the RML triples map http://example.org/PersonMap
+Expected exactly one subject map on the RML triples map http://example.org/PersonMap, in the graph http://example.org/PersonGraph

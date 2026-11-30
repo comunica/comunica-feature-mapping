@@ -1,5 +1,6 @@
 import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-rml-reference-formulation';
 import type * as RDF from '@rdfjs/types';
+import { termToString } from 'rdf-string';
 import { resolve } from 'relative-to-absolute-iri';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
@@ -37,7 +38,8 @@ const TERM_MAP_PROPERTIES = [
  * Read all triples maps of the RML mapping of the context, so that the whole mapping is checked before any of it is
  * translated. Each graph of the mapping is read as a mapping of its own, setting the current graph of the context.
  * @return The triples maps, to translate with translateMapping.
- * @throws Error if the mapping is invalid, or uses a feature that is not supported.
+ * @throws Error if the mapping is invalid, or uses a feature that is not supported, naming the graph if it is not the
+ * default graph.
  */
 export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
   name: 'readMapping',
@@ -60,7 +62,15 @@ export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
     // Each graph is read as a mapping of its own, so that the triples of different graphs cannot clash
     return graphTriplesMaps.flatMap(({ graph, triplesMaps }) => {
       context.currentGraph = graph;
-      return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+      try {
+        return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+      } catch (error: unknown) {
+        // The same triples map can be in several graphs, so an error names the graph it is in
+        if (graph.termType === 'DefaultGraph') {
+          throw error;
+        }
+        throw new Error(`${(<Error> error).message}, in the graph ${termToString(graph)}`, { cause: error });
+      }
     });
   },
 };
