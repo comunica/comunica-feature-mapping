@@ -24,6 +24,13 @@ so `IndirBuilder.create(rmlToAlgebraBuilder).patchRule(...)` replaces a rule for
 The rules starting with `read` (in `rmlReadBuilder`) read and check the mapping graph into a typed model of triples maps, starting from `readMapping`,
 and the rules starting with `translate` (in `rmlTranslateBuilder`) turn that model into expressions and operations, starting from `translateMapping`.
 Only reading can fail, so a model can be inspected or changed before it is translated. `rmlToAlgebraBuilder` merges both builders, and its rule `readAndTranslateMapping` runs both steps.
+
+> [!note]
+> The rules of `rmlReadBuilder`, `rmlTranslateBuilder` and `rmlToAlgebraBuilder` are versioned like [Traqula](https://github.com/comunica/traqula#versioning):
+> minor versions keep the name, signature and behavior of each rule,
+> but can add rules or change how existing rules are implemented, such as which rules they call.
+> This only affects projects that patch, delete or individually register rules.
+
 RML templates are parsed by a Chevrotain grammar built with the `ParserBuilder` of `@traqula/core`, in [`lib/RmlTemplate.ts`](./lib/RmlTemplate.ts).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

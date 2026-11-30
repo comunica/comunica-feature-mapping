@@ -72,7 +72,7 @@ describe('ActorQueryParseRml', () => {
   let mediatorRdfParse: any;
 
   /**
-   * Translate the given triples maps, and unwrap the constructs below the root distinct and union.
+   * Translate the given triples maps, and unwrap the constructs below the root distinct and, if any, union.
    * @return The logical sources or joins below the extends, and per quad pattern the expressions generating its terms.
    */
   async function translate(triplesMaps: string, baseIRI?: string): Promise<{
@@ -80,7 +80,9 @@ describe('ActorQueryParseRml', () => {
     quads: Record<QuadPosition, Algebra.Expression>[];
   }> {
     const { operation } = await actor.run({ query: `${PREFIXES}${triplesMaps}`, baseIRI, context });
-    const constructs = <Algebra.Construct[]> (<Algebra.Union> (<Algebra.Distinct> operation).input).input;
+    const { input: root } = <Algebra.Distinct> operation;
+    const constructs = <Algebra.Construct[]>
+      (root.type === Algebra.Types.UNION ? (<Algebra.Union> root).input : [ root ]);
     const inputs: Algebra.Operation[] = [];
     const quads = constructs.flatMap((construct) => {
       const expressions: Record<string, Algebra.Expression> = {};
@@ -152,10 +154,10 @@ ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ;
         reference('reference1', 'name'),
       ]);
       quadsOperation = AF.createExtend(quadsOperation, subject, personIri('http://base.org/'));
-      expect(operation).toEqual(AF.createDistinct(AF.createUnion([ AF.createConstruct(
+      expect(operation).toEqual(AF.createDistinct(AF.createConstruct(
         quadsOperation,
         [ AF.createPattern(subject, DF.namedNode('http://example.org/name'), object, DF.defaultGraph()) ],
-      ) ])));
+      )));
     });
 
     it('should parse the mapping in the media type of the context', async() => {

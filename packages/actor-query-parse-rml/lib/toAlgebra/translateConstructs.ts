@@ -29,9 +29,15 @@ export const translateMapping: RmlTranslateIndir<'translateMapping', Algebra.Dis
     const constructs = triplesMaps.flatMap(triplesMap => SUBRULE(translateTriplesMap, triplesMap));
 
     // An RDF dataset is a set, while instantiating the quad patterns gives a bag
-    return algebraFactory.createDistinct(constructs.length > 0 ?
-      algebraFactory.createUnion(constructs) :
-      algebraFactory.createConstruct(algebraFactory.createValues([], []), []));
+    let innerOP: Algebra.BaseOperation;
+    if (constructs.length === 0) {
+      innerOP = algebraFactory.createConstruct(algebraFactory.createValues([], []), []);
+    } else if (constructs.length === 1) {
+      innerOP = constructs[0];
+    } else {
+      innerOP = algebraFactory.createUnion(constructs);
+    }
+    return algebraFactory.createDistinct(innerOP);
   },
 };
 
@@ -43,7 +49,7 @@ export const translateMapping: RmlTranslateIndir<'translateMapping', Algebra.Dis
  * ```turtle
  * <#PersonMapping>                                     # ← read into this triples map
  *     rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] ,  # construct 1
- *         [ rml:predicate ex:livesIn ; rml:objectMap [                                              # construct 2
+ *         [ rml:predicate ex:livesIn ; rml:objectMap [                                             # construct 2
  *             rml:parentTriplesMap <#CityMapping> ;
  *             rml:joinCondition [ rml:child "city_id" ; rml:parent "id" ]
  *         ] ] .
@@ -89,11 +95,8 @@ export const translateTriplesMap: RmlTranslateIndir<'translateTriplesMap', Algeb
  *     rml:subjectMap [ rml:template "http://ex.org/account/{id}" ] .
  * ```
  */
-export const resolveSameRecordObjectMap: RmlTranslateIndir<
-  'resolveSameRecordObjectMap',
-  RmlObjectMap,
-  [RmlLogicalSourceDefinition, RmlObjectMap]
-> = {
+export const resolveSameRecordObjectMap:
+RmlTranslateIndir<'resolveSameRecordObjectMap', RmlObjectMap, [RmlLogicalSourceDefinition, RmlObjectMap]> = {
   name: 'resolveSameRecordObjectMap',
   fun: () => (_, logicalSource, objectMap) => {
     if (!isReferencingObjectMap(objectMap) || objectMap.joinConditions.length > 0) {
@@ -107,7 +110,7 @@ export const resolveSameRecordObjectMap: RmlTranslateIndir<
 /**
  * The variables that the operation below a construct binds, which its patterns refer to.
  */
-export interface IRmlConstructBindings {
+export interface RmlConstructBindings {
   /**
    * The references to read from the logical source of the triples map.
    */
@@ -156,7 +159,7 @@ export const translateConstruct: RmlTranslateIndir<
   fun: ({ SUBRULE }) => ({ algebraFactory }, logicalSource, subjectMap, quadMaps) => {
     // 1. Build the quad patterns. Translating their term maps collects, in the bindings,
     //    the references to read and the expressions to bind, which the operation below needs.
-    const bindings: IRmlConstructBindings = {
+    const bindings: RmlConstructBindings = {
       references: { variablePrefix: 'reference', references: []},
       parentReferences: { variablePrefix: 'parentReference', references: []},
       termVariables: new Map(),
@@ -210,7 +213,7 @@ export const translateConstruct: RmlTranslateIndir<
  * ```
  */
 export const translatePatternTerm:
-RmlTranslateIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlTermMap]> = {
+RmlTranslateIndir<'translatePatternTerm', RDF.Term, [RmlConstructBindings, RmlTermMap]> = {
   name: 'translatePatternTerm',
   fun: ({ SUBRULE }) => (_, bindings, termMap) => {
     // A constant goes into the pattern as is,
@@ -242,7 +245,7 @@ RmlTranslateIndir<'translatePatternTerm', RDF.Term, [IRmlConstructBindings, RmlT
 export const translateTermVariable: RmlTranslateIndir<
   'translateTermVariable',
   RDF.Variable,
-  [IRmlConstructBindings, RmlTermMap, RmlLogicalSourceReferences]
+  [RmlConstructBindings, RmlTermMap, RmlLogicalSourceReferences]
 > = {
   name: 'translateTermVariable',
   fun: ({ SUBRULE }) => ({ dataFactory }, bindings, termMap, references) => {

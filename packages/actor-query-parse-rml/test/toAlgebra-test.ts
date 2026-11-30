@@ -33,8 +33,7 @@ const MAPPING = new Parser({ factory: DF }).parse(`
  * @return The expression generating the subjects.
  */
 function getSubjectExpression(operation: Algebra.Distinct): Algebra.Expression {
-  const [ construct ] = <Algebra.Construct[]> (<Algebra.Union> operation.input).input;
-  return (<Algebra.Extend> construct.input).expression;
+  return (<Algebra.Extend> (<Algebra.Construct> operation.input).input).expression;
 }
 
 describe('rmlToAlgebraBuilder', () => {
