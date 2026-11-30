@@ -4,7 +4,7 @@ import { parseRmlTemplate } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
-  IRmlLiteralMap,
+  RmlLiteralMap,
   RmlExpressionMap,
   RmlPlainTermMap,
   RmlTermMap,
@@ -130,9 +130,9 @@ export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [R
 
     const [ literalMap, ...otherLiteralMaps ] = [
       ...SUBRULE(readTermMaps, objectMap, RmlVocabulary.datatypeMap, RmlVocabulary.datatype, 'datatype', baseIRI)
-        .map<IRmlLiteralMap>(datatypeMap => ({ position: 'datatype', termMap: datatypeMap })),
+        .map<RmlLiteralMap>(datatypeMap => ({ position: 'datatype', termMap: datatypeMap })),
       ...SUBRULE(readTermMaps, objectMap, RmlVocabulary.languageMap, RmlVocabulary.language, 'language', baseIRI)
-        .map<IRmlLiteralMap>(languageMap => ({ position: 'language', termMap: languageMap })),
+        .map<RmlLiteralMap>(languageMap => ({ position: 'language', termMap: languageMap })),
     ];
     // A literal has one datatype or one language, so more would be dropped silently
     if (otherLiteralMaps.length > 0) {

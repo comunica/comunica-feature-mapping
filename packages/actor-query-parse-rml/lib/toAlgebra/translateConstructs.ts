@@ -3,10 +3,10 @@ import type * as RDF from '@rdfjs/types';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type { RmlTranslateIndir } from './core';
 import type {
-  IRmlLogicalSource,
-  IRmlQuadMap,
-  IRmlReferencingObjectMap,
-  IRmlTriplesMap,
+  RmlLogicalSourceDefinition,
+  RmlQuadMap,
+  RmlReferencingObjectMap,
+  RmlTriplesMap,
   RmlObjectMap,
   RmlPlainTermMap,
   RmlTermMap,
@@ -23,7 +23,7 @@ import { translateJoin, translateLogicalSource } from './translateSources';
  * @param triplesMaps The triples maps, as read by {@link readMapping}.
  * @return A distinct union of construct operations, which gives the quads the mapping generates.
  */
-export const translateMapping: RmlTranslateIndir<'translateMapping', Algebra.Distinct, [IRmlTriplesMap[]]> = {
+export const translateMapping: RmlTranslateIndir<'translateMapping', Algebra.Distinct, [RmlTriplesMap[]]> = {
   name: 'translateMapping',
   fun: ({ SUBRULE }) => ({ algebraFactory }, triplesMaps) => {
     const constructs = triplesMaps.flatMap(triplesMap => SUBRULE(translateTriplesMap, triplesMap));
@@ -49,7 +49,7 @@ export const translateMapping: RmlTranslateIndir<'translateMapping', Algebra.Dis
  *         ] ] .
  * ```
  */
-export const translateTriplesMap: RmlTranslateIndir<'translateTriplesMap', Algebra.Construct[], [IRmlTriplesMap]> = {
+export const translateTriplesMap: RmlTranslateIndir<'translateTriplesMap', Algebra.Construct[], [RmlTriplesMap]> = {
   name: 'translateTriplesMap',
   fun: ({ SUBRULE }) => (_, { logicalSource, subjectMap, quadMaps }) => {
     // A parent triples map that reads the same records as this one needs no join
@@ -58,7 +58,7 @@ export const translateTriplesMap: RmlTranslateIndir<'translateTriplesMap', Algeb
 
     // A join changes the bindings, so each joining quad map reads the logical source in a construct of its own,
     // while all other quad maps share a single construct
-    const isJoining = ({ objectMap }: IRmlQuadMap): boolean => isReferencingObjectMap(objectMap);
+    const isJoining = ({ objectMap }: RmlQuadMap): boolean => isReferencingObjectMap(objectMap);
     const localQuadMaps = resolvedQuadMaps.filter(quadMap => !isJoining(quadMap));
     const joiningQuadMaps = resolvedQuadMaps.filter(isJoining);
 
@@ -92,7 +92,7 @@ export const translateTriplesMap: RmlTranslateIndir<'translateTriplesMap', Algeb
 export const resolveSameRecordObjectMap: RmlTranslateIndir<
   'resolveSameRecordObjectMap',
   RmlObjectMap,
-  [IRmlLogicalSource, RmlObjectMap]
+  [RmlLogicalSourceDefinition, RmlObjectMap]
 > = {
   name: 'resolveSameRecordObjectMap',
   fun: () => (_, logicalSource, objectMap) => {
@@ -150,7 +150,7 @@ export interface IRmlConstructBindings {
 export const translateConstruct: RmlTranslateIndir<
   'translateConstruct',
   Algebra.Construct,
-  [IRmlLogicalSource, RmlPlainTermMap, IRmlQuadMap[]]
+  [RmlLogicalSourceDefinition, RmlPlainTermMap, RmlQuadMap[]]
 > = {
   name: 'translateConstruct',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, subjectMap, quadMaps) => {
@@ -162,7 +162,7 @@ export const translateConstruct: RmlTranslateIndir<
       termVariables: new Map(),
       termExpressions: [],
     };
-    let joiningObjectMap: IRmlReferencingObjectMap | undefined;
+    let joiningObjectMap: RmlReferencingObjectMap | undefined;
 
     const subject = SUBRULE(translatePatternTerm, bindings, subjectMap);
     const patterns = quadMaps.flatMap(({ predicateMap, objectMap, graphMaps }) => {

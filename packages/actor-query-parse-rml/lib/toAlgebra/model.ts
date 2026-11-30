@@ -72,73 +72,73 @@ export type RmlLiteralTermMap = RmlRecordTermMap & {
   /**
    * The map generating the datatype or the language of the literals, as a literal has at most one of both.
    */
-  literalMap: IRmlLiteralMap;
+  literalMap: RmlLiteralMap;
 };
 /**
  * A map generating the datatype or the language of the literals of an object map.
  */
-export interface IRmlLiteralMap {
+export type RmlLiteralMap = {
   position: Extract<RmlTermPosition, 'datatype' | 'language'>;
   termMap: RmlPlainTermMap;
-}
+};
 
 /**
  * A logical source, with the IRI of its reference formulation.
  */
-export interface IRmlLogicalSource {
+export type RmlLogicalSourceDefinition = {
   sourceUrl: string;
   referenceFormulation: string;
   iterator?: string;
-}
+};
 
 /**
  * A subject map, with the classes and graph maps that apply to all quads of its triples map.
  */
-export interface IRmlSubjectMap {
+export type RmlSubjectMap = {
   termMap: RmlPlainTermMap;
   classes: RDF.NamedNode[];
   graphMaps: RmlPlainTermMap[];
-}
+};
 
 /**
  * The child and parent side of a join condition.
  */
-export interface IRmlJoinCondition {
+export type RmlJoinCondition = {
   child: RmlExpressionMap;
   parent: RmlExpressionMap;
-}
+};
 
 /**
  * An object map that takes the subjects of another triples map as objects, for the records that join.
  */
-export interface IRmlReferencingObjectMap {
-  parentLogicalSource: IRmlLogicalSource;
+export type RmlReferencingObjectMap = {
+  parentLogicalSource: RmlLogicalSourceDefinition;
   parentSubjectMap: RmlPlainTermMap;
-  joinConditions: IRmlJoinCondition[];
-}
+  joinConditions: RmlJoinCondition[];
+};
 
-export type RmlObjectMap = RmlTermMap | IRmlReferencingObjectMap;
+export type RmlObjectMap = RmlTermMap | RmlReferencingObjectMap;
 
 /**
  * The maps generating the predicates, objects and graphs of quads that share a subject map.
  */
-export interface IRmlQuadMap {
+export type RmlQuadMap = {
   predicateMap: RmlPlainTermMap;
   objectMap: RmlObjectMap;
   /**
    * At least one graph map, which is a constant default graph if the mapping gives none.
    */
   graphMaps: RmlPlainTermMap[];
-}
+};
 
 /**
  * A triples map, read from the mapping graph.
  */
-export interface IRmlTriplesMap {
-  logicalSource: IRmlLogicalSource;
+export type RmlTriplesMap = {
+  logicalSource: RmlLogicalSourceDefinition;
   /**
    * The map generating the subjects. Its classes and graph maps are part of the quad maps.
    */
   subjectMap: RmlPlainTermMap;
-  quadMaps: IRmlQuadMap[];
-}
+  quadMaps: RmlQuadMap[];
+};

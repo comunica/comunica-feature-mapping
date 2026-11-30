@@ -4,10 +4,10 @@ import { resolve } from 'relative-to-absolute-iri';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
-  IRmlLogicalSource,
-  IRmlQuadMap,
-  IRmlSubjectMap,
-  IRmlTriplesMap,
+  RmlLogicalSourceDefinition,
+  RmlQuadMap,
+  RmlSubjectMap,
+  RmlTriplesMap,
   RmlExpressionMap,
   RmlObjectMap,
   RmlPlainTermMap,
@@ -38,7 +38,7 @@ const TERM_MAP_PROPERTIES = [
  * @return The triples maps, to translate with translateMapping.
  * @throws Error if the mapping is invalid, or uses a feature that is not supported.
  */
-export const readMapping: RmlReadIndir<'readMapping', IRmlTriplesMap[], []> = {
+export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
   name: 'readMapping',
   fun: ({ SUBRULE }) => ({ mapping }) => {
     // Refuse mappings that use RML features we would otherwise ignore silently
@@ -67,7 +67,7 @@ export const readMapping: RmlReadIndir<'readMapping', IRmlTriplesMap[], []> = {
  *     rml:logicalSource [ rml:source "people.csv" ] .
  * ```
  */
-export const readTriplesMap: RmlReadIndir<'readTriplesMap', IRmlTriplesMap, [RDF.Term]> = {
+export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.Term]> = {
   name: 'readTriplesMap',
   fun: ({ SUBRULE }) => ({ mapping, dataFactory }, triplesMap) => {
     const logicalSource = SUBRULE(readLogicalSource, triplesMap);
@@ -79,7 +79,7 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', IRmlTriplesMap, [RDF
       (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.defaultGraph() }]);
 
     // Each class of the subject map generates an rdf:type quad
-    const classQuadMaps = subjectMap.classes.map<IRmlQuadMap>(subjectClass => ({
+    const classQuadMaps = subjectMap.classes.map<RmlQuadMap>(subjectClass => ({
       predicateMap: { constant: dataFactory.namedNode(RDF_TYPE) },
       objectMap: { constant: subjectClass },
       graphMaps: orDefaultGraph(subjectMap.graphMaps),
@@ -108,7 +108,7 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', IRmlTriplesMap, [RDF
           throw new Error(`Expected a predicate and an object on the RML predicate-object map ${predicateObjectMap.value}`);
         }
 
-        return predicateMaps.flatMap(predicateMap => objectMaps.map<IRmlQuadMap>(objectMap =>
+        return predicateMaps.flatMap(predicateMap => objectMaps.map<RmlQuadMap>(objectMap =>
           ({ predicateMap, objectMap, graphMaps })));
       });
 
@@ -133,7 +133,7 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', IRmlTriplesMap, [RDF
  * ] .
  * ```
  */
-export const readLogicalSource: RmlReadIndir<'readLogicalSource', IRmlLogicalSource, [RDF.Term]> = {
+export const readLogicalSource: RmlReadIndir<'readLogicalSource', RmlLogicalSourceDefinition, [RDF.Term]> = {
   name: 'readLogicalSource',
   fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
     const logicalSource = mapping.getRequiredObject(triplesMap, RmlVocabulary.logicalSource);
@@ -192,7 +192,7 @@ export const readBaseIri: RmlReadIndir<'readBaseIri', string, [RDF.Term]> = {
  * ] .
  * ```
  */
-export const readSubjectMap: RmlReadIndir<'readSubjectMap', IRmlSubjectMap, [RDF.Term]> = {
+export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.Term]> = {
   name: 'readSubjectMap',
   fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
     const baseIRI = SUBRULE(readBaseIri, triplesMap);

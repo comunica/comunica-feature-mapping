@@ -2,8 +2,8 @@ import type * as RDF from '@rdfjs/types';
 import type { RmlTemplatePart } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
-  IRmlLogicalSource,
-  IRmlReferencingObjectMap,
+  RmlLogicalSourceDefinition,
+  RmlReferencingObjectMap,
   RmlExpressionMap,
   RmlExpressionMapConst,
   RmlExpressionMapRef,
@@ -99,7 +99,7 @@ export function isReferenceMap<T extends RmlExpressionMap>(map: T): map is Extra
  * @param objectMap The object map.
  * @return If the object map refers to a parent triples map.
  */
-export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is IRmlReferencingObjectMap {
+export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is RmlReferencingObjectMap {
   return 'parentSubjectMap' in objectMap;
 }
 
@@ -109,7 +109,7 @@ export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is IR
  * @param right Another logical source.
  * @return If they have the same source, reference formulation and iterator.
  */
-export function isSameLogicalSource(left: IRmlLogicalSource, right: IRmlLogicalSource): boolean {
+export function isSameLogicalSource(left: RmlLogicalSourceDefinition, right: RmlLogicalSourceDefinition): boolean {
   return left.sourceUrl === right.sourceUrl &&
     left.referenceFormulation === right.referenceFormulation &&
     left.iterator === right.iterator;

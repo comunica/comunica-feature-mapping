@@ -2,7 +2,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import type { RmlLogicalSource } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import type { RmlTranslateIndir } from './core';
-import type { IRmlLogicalSource, IRmlReferencingObjectMap } from './model';
+import type { RmlLogicalSourceDefinition, RmlReferencingObjectMap } from './model';
 import type { RmlLogicalSourceReferences } from './RmlLogicalSourceReferences';
 import { translateExpressionMap } from './translateExpressions';
 
@@ -14,8 +14,11 @@ import { translateExpressionMap } from './translateExpressions';
  * @param references The references to read, and the variables to bind their values to.
  * @return The RML logical source operation.
  */
-export const translateLogicalSource:
-RmlTranslateIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource, RmlLogicalSourceReferences]> = {
+export const translateLogicalSource: RmlTranslateIndir<
+  'translateLogicalSource',
+  RmlLogicalSource,
+  [RmlLogicalSourceDefinition, RmlLogicalSourceReferences]
+> = {
   name: 'translateLogicalSource',
   fun: () => ({ rmlAlgebraFactory }, logicalSource, references) => rmlAlgebraFactory.createRmlLogicalSource(
     logicalSource.sourceUrl,
@@ -43,7 +46,7 @@ RmlTranslateIndir<'translateLogicalSource', RmlLogicalSource, [IRmlLogicalSource
 export const translateJoin: RmlTranslateIndir<
   'translateJoin',
   Algebra.Operation,
-  [IRmlLogicalSource, RmlLogicalSourceReferences, IRmlReferencingObjectMap, RmlLogicalSourceReferences]
+  [RmlLogicalSourceDefinition, RmlLogicalSourceReferences, RmlReferencingObjectMap, RmlLogicalSourceReferences]
 > = {
   name: 'translateJoin',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, references, objectMap, parentReferences) => {
