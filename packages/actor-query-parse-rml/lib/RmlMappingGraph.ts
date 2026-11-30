@@ -47,13 +47,14 @@ export class RmlMappingGraph extends RdfStore<number> {
   }
 
   /**
-   * Get all values of a property of a subject.
+   * Get the distinct values of a property of a subject, in any graph of the mapping.
    * @param subject The subject to read.
    * @param property The IRI of the property.
-   * @return The values, in term order.
+   * @return The values, once each, even if the mapping states them in several graphs.
    */
   public getObjects(subject: RDF.Term, property: string): RDF.Term[] {
-    return this.getQuads(subject, this.dataFactory.namedNode(property)).map(quad => quad.object);
+    return this.getDistinctTerms([ 'object' ], [ subject, this.dataFactory.namedNode(property) ])
+      .map(([ object ]) => object);
   }
 
   /**

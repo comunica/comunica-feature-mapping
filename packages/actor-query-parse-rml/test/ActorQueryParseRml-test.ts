@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
@@ -23,17 +23,23 @@ const DF = new DataFactory();
 const STATICS_DIRECTORY = join(__dirname, 'statics');
 const STATICS_BASE_IRI = 'http://base.org/';
 const STATICS_MAPPING_DIRECTORY = 'file:///mappings';
+/**
+ * The extensions of the mappings of the static tests: Turtle, or TriG for mappings that use named graphs.
+ */
+const STATICS_MAPPING_EXTENSIONS = new Set([ '.ttl', '.trig' ]);
 
 /**
  * List the mappings of a directory of static tests.
  * @param directory The directory, relative to the statics directory.
- * @return The name of each mapping, and its path without extension.
+ * @return The name of each mapping, its path, and the path of its expected result without extension.
  */
-function listStaticMappings(directory: string): [name: string, pathWithoutExtension: string][] {
+function listStaticMappings(directory: string): [name: string, mappingPath: string, expectedPath: string][] {
   return readdirSync(join(STATICS_DIRECTORY, directory))
-    .filter(file => file.endsWith('.ttl'))
-    .map(file => file.slice(0, -'.ttl'.length))
-    .map(name => [ name, join(STATICS_DIRECTORY, directory, name) ]);
+    .filter(file => STATICS_MAPPING_EXTENSIONS.has(extname(file)))
+    .map((file) => {
+      const name = file.slice(0, -extname(file).length);
+      return [ name, join(STATICS_DIRECTORY, directory, file), join(STATICS_DIRECTORY, directory, name) ];
+    });
 }
 
 /**
@@ -154,27 +160,27 @@ describe('ActorQueryParseRml', () => {
   describe('run on the static tests', () => {
     /**
      * Translate the mapping of a static test.
-     * @param path The path of the mapping, without extension.
+     * @param mappingPath The path of the mapping.
      * @return The operation of the mapping.
      */
-    async function translateStaticMapping(path: string): Promise<unknown> {
-      return translate(readFileSync(`${path}.ttl`, 'utf8'), STATICS_BASE_IRI);
+    async function translateStaticMapping(mappingPath: string): Promise<unknown> {
+      return translate(readFileSync(mappingPath, 'utf8'), STATICS_BASE_IRI);
     }
 
     beforeEach(() => {
       context = context.set(KeysQueryParseRml.mappingDirectory, STATICS_MAPPING_DIRECTORY);
     });
 
-    it.each(listStaticMappings('valid'))('should translate %s', async(_, path) => {
-      const actual = toStaticJson(await translateStaticMapping(path));
-      expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${path}.json`, actual)));
+    it.each(listStaticMappings('valid'))('should translate %s', async(_, mappingPath, expectedPath) => {
+      const actual = toStaticJson(await translateStaticMapping(mappingPath));
+      expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.json`, actual)));
     });
 
-    it.each(listStaticMappings('invalid'))('should reject %s', async(_, path) => {
-      const error: unknown = await translateStaticMapping(path).catch((rejection: Error) => rejection);
+    it.each(listStaticMappings('invalid'))('should reject %s', async(_, mappingPath, expectedPath) => {
+      const error: unknown = await translateStaticMapping(mappingPath).catch((rejection: Error) => rejection);
       expect(error).toBeInstanceOf(Error);
       const { message } = <Error> error;
-      expect(message).toBe(readExpectedResult(`${path}.txt`, `${message}\n`).trimEnd());
+      expect(message).toBe(readExpectedResult(`${expectedPath}.txt`, `${message}\n`).trimEnd());
     });
   });
 });
