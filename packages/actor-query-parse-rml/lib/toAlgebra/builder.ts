@@ -22,7 +22,6 @@ import {
   translateMapping,
   translatePatternTerm,
   resolveSameRecordObjectMap,
-  translateTermVariable,
   translateTriplesMap,
 } from './translateConstructs';
 import { translateExpressionMap, translateReferenceVariable, translateTermMap } from './translateExpressions';
@@ -62,7 +61,6 @@ export const rmlTranslateBuilder = IndirBuilder
     resolveSameRecordObjectMap,
     translateConstruct,
     translatePatternTerm,
-    translateTermVariable,
   ])
   .addMany(
     // Rules of translateSources.ts
