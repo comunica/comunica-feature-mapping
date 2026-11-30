@@ -17,6 +17,20 @@ import { readConstantTermMap, readExpressionMap, readObjectTermMap, readTermMaps
 // Reading a triples map from the mapping graph into the model.
 
 /**
+ * The properties of a term map, which a referencing object map does not have.
+ */
+const TERM_MAP_PROPERTIES = [
+  RmlVocabulary.constant,
+  RmlVocabulary.reference,
+  RmlVocabulary.template,
+  RmlVocabulary.termType,
+  RmlVocabulary.datatype,
+  RmlVocabulary.datatypeMap,
+  RmlVocabulary.language,
+  RmlVocabulary.languageMap,
+];
+
+/**
  * Read a triples map, with a quad map per class of its subject map and per predicate and object map combination.
  * @param triplesMap The node of the triples map in the mapping.
  * @return The logical source, subject map and quad maps of the triples map.
@@ -192,6 +206,8 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
  * @param predicateObjectMap The predicate-object map.
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @return The object maps.
+ * @throws Error if a referencing object map has the properties of a term map, or another object map has join
+ * conditions.
  * @example predicateObjectMap
  * ```turtle
  * <#PersonMapping> rml:predicateObjectMap [            # ← this term
@@ -214,7 +230,19 @@ export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [
     const objectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
       const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
       if (!parentTriplesMap) {
+        // Join conditions select the records of a parent triples map, so they would be dropped silently
+        if (mapping.getObjects(objectMap, RmlVocabulary.joinCondition).length > 0) {
+          throw new Error(`The RML property <${RmlVocabulary.joinCondition}> is not supported on the object map ${
+            objectMap.value} without a <${RmlVocabulary.parentTriplesMap}>`);
+        }
         return SUBRULE(readObjectTermMap, objectMap, baseIRI);
+      }
+
+      // A referencing object map generates the subjects of its parent, so term map properties would be dropped silently
+      const termMapProperty = TERM_MAP_PROPERTIES.find(property => mapping.getObjects(objectMap, property).length > 0);
+      if (termMapProperty) {
+        throw new Error(`The RML property <${termMapProperty}> is not supported on the referencing object map ${
+          objectMap.value}`);
       }
 
       // A referencing object map takes the subjects of the parent triples map, for the records that join

@@ -400,6 +400,27 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.o
         .rejects.toThrow(`The RML class Literal 'Person' is not an IRI`);
     });
 
+    it('should reject term map properties on a referencing object map', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:livesIn ; rml:objectMap ex:CityObjectMap ] .
+ex:CityObjectMap rml:parentTriplesMap ex:CityMap ; rml:datatype xsd:string .
+ex:CityMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/datatype> is not supported on the referencing object map ' +
+        'http://example.org/CityObjectMap',
+      );
+    });
+
+    it('should reject join conditions on an object map without a parent triples map', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; ${SUBJECT_MAP} ; rml:predicateObjectMap [
+  rml:predicate ex:livesIn ; rml:objectMap ex:CityObjectMap ] .
+ex:CityObjectMap rml:reference "city" ; rml:joinCondition [ rml:child "city" ; rml:parent "name" ] .`)).rejects.toThrow(
+        'The RML property <http://w3id.org/rml/joinCondition> is not supported on the object map ' +
+        'http://example.org/CityObjectMap without a <http://w3id.org/rml/parentTriplesMap>',
+      );
+    });
+
     it('should reject an invalid template while reading the mapping', async() => {
       await expect(translate(`ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/{id" ] .`))
         .rejects.toThrow(`Unclosed '{' in the RML template 'http://example.org/{id'`);
