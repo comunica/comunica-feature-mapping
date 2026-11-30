@@ -8,35 +8,10 @@ import type {
   RmlPlainTermMap,
   RmlTermMap,
   RmlTermPosition,
-  RmlTermType,
 } from './model';
-import { isConstantMap, isMappingConstant, isReferenceMap } from './modelUtils';
+import { isAllowedTermType, isConstantMap, isMappingConstant, isReferenceMap, RML_IRI_TERM_TYPES } from './modelUtils';
 
 // Reading term maps from the mapping graph into the model.
-
-const IRI_TERM_TYPES: RmlTermType[] = [ RmlVocabulary.IRI, RmlVocabulary.URI, RmlVocabulary.UnsafeIRI ];
-
-/**
- * The term types that are allowed in each position.
- */
-const ALLOWED_TERM_TYPES: Record<RmlTermPosition, RmlTermType[]> = {
-  subject: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
-  predicate: IRI_TERM_TYPES,
-  object: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode, RmlVocabulary.Literal ],
-  graph: [ ...IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
-  datatype: IRI_TERM_TYPES,
-  language: [ RmlVocabulary.Literal ],
-};
-
-/**
- * Check if a position allows a term type.
- * @param position The position of the terms.
- * @param termType The IRI of the term type.
- * @return If the term type is allowed in the position, which makes it an {@link RmlTermType}.
- */
-function isAllowedTermType(position: RmlTermPosition, termType: string): termType is RmlTermType {
-  return (<string[]> ALLOWED_TERM_TYPES[position]).includes(termType);
-}
 
 const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}|[ix])(?:-[a-z\d]{1,8})*$/iu;
 
@@ -186,7 +161,7 @@ RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPositi
   fun: () => ({ dataFactory }, constant, position, declaredTermType) => {
     // A named node matches any of the IRI term types
     const ownTermType = `${RML_NAMESPACE}${constant.termType}`;
-    const termTypes: string[] = constant.termType === 'NamedNode' ? IRI_TERM_TYPES : [ ownTermType ];
+    const termTypes: readonly string[] = constant.termType === 'NamedNode' ? RML_IRI_TERM_TYPES : [ ownTermType ];
     const isAllowedInPosition = termTypes.some(termType => isAllowedTermType(position, termType));
     const matchesDeclaredTermType = declaredTermType === undefined || termTypes.includes(declaredTermType);
     if (!isMappingConstant(constant) || !isAllowedInPosition || !matchesDeclaredTermType) {

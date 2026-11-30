@@ -1,4 +1,5 @@
 import type * as RDF from '@rdfjs/types';
+import { RmlVocabulary } from '../RmlVocabulary';
 import type {
   IRmlLogicalSource,
   IRmlReferencingObjectMap,
@@ -6,9 +7,43 @@ import type {
   RmlExpressionMapConst,
   RmlExpressionMapRef,
   RmlObjectMap,
+  RmlTermPosition,
+  RmlTermType,
 } from './model';
 
-// Type guards and comparisons on the model, so that the rules of the translation do not inspect its shape.
+// Type guards and comparisons on the model, so that the rules of the translation do not inspect its shape,
+// and the term types that each position allows.
+
+/**
+ * The term types that generate IRIs.
+ */
+export const RML_IRI_TERM_TYPES: readonly RmlTermType[] = [
+  RmlVocabulary.IRI,
+  RmlVocabulary.URI,
+  RmlVocabulary.UnsafeIRI,
+];
+
+/**
+ * The term types that are allowed in each position.
+ */
+const ALLOWED_TERM_TYPES: Record<RmlTermPosition, readonly RmlTermType[]> = {
+  subject: [ ...RML_IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
+  predicate: RML_IRI_TERM_TYPES,
+  object: [ ...RML_IRI_TERM_TYPES, RmlVocabulary.BlankNode, RmlVocabulary.Literal ],
+  graph: [ ...RML_IRI_TERM_TYPES, RmlVocabulary.BlankNode ],
+  datatype: RML_IRI_TERM_TYPES,
+  language: [ RmlVocabulary.Literal ],
+};
+
+/**
+ * Check if a position allows a term type.
+ * @param position The position of the terms.
+ * @param termType The IRI of the term type.
+ * @return If the term type is allowed in the position, which makes it an {@link RmlTermType}.
+ */
+export function isAllowedTermType(position: RmlTermPosition, termType: string): termType is RmlTermType {
+  return (<readonly string[]> ALLOWED_TERM_TYPES[position]).includes(termType);
+}
 
 /**
  * Check if a term of the mapping can be generated as is, as an {@link RmlConstant}.
