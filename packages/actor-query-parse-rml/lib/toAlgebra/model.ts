@@ -27,27 +27,35 @@ export type RmlExpressionMapTemplate = { template: string };
 
 /**
  * A map generating a term per record, or a constant term.
+ * Only an object map can have a literal map, so the other term maps are {@link RmlPlainTermMap}s.
  */
 export type RmlTermMap =
   | RmlExpressionMapConst
   | RmlTermMapRef
   | RmlTermMapTemplate;
-export type RmlTermMapRef = RmlExpressionMapRef & RmlTermMapBase;
-export type RmlTermMapTemplate = RmlExpressionMapTemplate & RmlTermMapBase;
-type RmlTermMapBase = {
+export type RmlTermMapRef = RmlExpressionMapRef & RmlTermMapBase<IRmlLiteralMap>;
+export type RmlTermMapTemplate = RmlExpressionMapTemplate & RmlTermMapBase<IRmlLiteralMap>;
+/**
+ * A term map without a literal map, such as the map of the subjects, or of the datatypes of an object map.
+ */
+export type RmlPlainTermMap =
+  | RmlExpressionMapConst
+  | RmlExpressionMapRef & RmlTermMapBase<never>
+  | RmlExpressionMapTemplate & RmlTermMapBase<never>;
+type RmlTermMapBase<LiteralMap> = {
   termType: string;
   baseIRI: string;
   /**
    * The map generating the datatype or the language of the literals, as a literal has at most one of both.
    */
-  literalMap?: IRmlLiteralMap;
+  literalMap?: LiteralMap;
 };
 /**
- * A map generating the datatype or the language of the literals of a term map.
+ * A map generating the datatype or the language of the literals of an object map.
  */
 export interface IRmlLiteralMap {
   position: Extract<RmlTermPosition, 'datatype' | 'language'>;
-  termMap: RmlTermMap;
+  termMap: RmlPlainTermMap;
 }
 
 /**
@@ -63,9 +71,9 @@ export interface IRmlLogicalSource {
  * A subject map, with the classes and graph maps that apply to all quads of its triples map.
  */
 export interface IRmlSubjectMap {
-  termMap: RmlTermMap;
+  termMap: RmlPlainTermMap;
   classes: RDF.Term[];
-  graphMaps: RmlTermMap[];
+  graphMaps: RmlPlainTermMap[];
 }
 
 /**
@@ -81,7 +89,7 @@ export interface IRmlJoinCondition {
  */
 export interface IRmlReferencingObjectMap {
   parentLogicalSource: IRmlLogicalSource;
-  parentSubjectMap: RmlTermMap;
+  parentSubjectMap: RmlPlainTermMap;
   joinConditions: IRmlJoinCondition[];
 }
 
@@ -91,12 +99,12 @@ export type RmlObjectMap = RmlTermMap | IRmlReferencingObjectMap;
  * The maps generating the predicates, objects and graphs of quads that share a subject map.
  */
 export interface IRmlQuadMap {
-  predicateMap: RmlTermMap;
+  predicateMap: RmlPlainTermMap;
   objectMap: RmlObjectMap;
   /**
    * At least one graph map, which is a constant default graph if the mapping gives none.
    */
-  graphMaps: RmlTermMap[];
+  graphMaps: RmlPlainTermMap[];
 }
 
 /**
@@ -107,6 +115,6 @@ export interface IRmlTriplesMap {
   /**
    * The map generating the subjects. Its classes and graph maps are part of the quad maps.
    */
-  subjectMap: RmlTermMap;
+  subjectMap: RmlPlainTermMap;
   quadMaps: IRmlQuadMap[];
 }

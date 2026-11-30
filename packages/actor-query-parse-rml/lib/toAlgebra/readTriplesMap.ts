@@ -10,9 +10,9 @@ import type {
   IRmlTriplesMap,
   RmlExpressionMap,
   RmlObjectMap,
-  RmlTermMap,
+  RmlPlainTermMap,
 } from './model';
-import { readConstantTermMap, readExpressionMap, readTermMap, readTermMaps } from './readTermMaps';
+import { readConstantTermMap, readExpressionMap, readObjectTermMap, readTermMaps } from './readTermMaps';
 
 // Reading a triples map from the mapping graph into the model.
 
@@ -34,7 +34,7 @@ export const readTriplesMap: RmlAlgebraIndir<'readTriplesMap', IRmlTriplesMap, [
     const subjectMap = SUBRULE(readSubjectMap, triplesMap);
 
     // Without graph maps, the quads are generated in the default graph
-    const orDefaultGraph = (graphMaps: RmlTermMap[]): RmlTermMap[] =>
+    const orDefaultGraph = (graphMaps: RmlPlainTermMap[]): RmlPlainTermMap[] =>
       (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.defaultGraph() }]);
 
     // Each class of the subject map generates an rdf:type quad
@@ -206,7 +206,7 @@ export const readObjectMaps: RmlAlgebraIndir<'readObjectMaps', RmlObjectMap[], [
     const objectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.objectMap).map((objectMap) => {
       const parentTriplesMap = mapping.getOptionalObject(objectMap, RmlVocabulary.parentTriplesMap);
       if (!parentTriplesMap) {
-        return SUBRULE(readTermMap, objectMap, 'object', baseIRI);
+        return SUBRULE(readObjectTermMap, objectMap, baseIRI);
       }
 
       // A referencing object map takes the subjects of the parent triples map, for the records that join

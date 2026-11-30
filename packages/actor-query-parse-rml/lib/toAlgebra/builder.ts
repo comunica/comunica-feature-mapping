@@ -2,6 +2,7 @@ import { IndirBuilder } from '@traqula/core';
 import {
   readConstantTermMap,
   readExpressionMap,
+  readObjectTermMap,
   readTermMap,
   readTermMaps,
 } from './readTermMaps';
@@ -47,6 +48,7 @@ export const rmlToAlgebraBuilder = IndirBuilder
     // Rules of readTermMaps.ts
     readTermMaps,
     readTermMap,
+    readObjectTermMap,
     readConstantTermMap,
     readExpressionMap,
   )
