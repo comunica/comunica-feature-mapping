@@ -10,7 +10,7 @@ import type {
   RmlTermPosition,
   RmlTermType,
 } from './model';
-import { isConstantMap, isReferenceMap } from './modelUtils';
+import { isConstantMap, isMappingConstant, isReferenceMap } from './modelUtils';
 
 // Reading term maps from the mapping graph into the model.
 
@@ -188,7 +188,7 @@ RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPositi
     const termTypes: string[] = constant.termType === 'NamedNode' ? IRI_TERM_TYPES : [ ownTermType ];
     const isAllowedInPosition = termTypes.some(termType => isAllowedTermType(position, termType));
     const matchesDeclaredTermType = declaredTermType === undefined || termTypes.includes(declaredTermType);
-    if (!isAllowedInPosition || !matchesDeclaredTermType) {
+    if (!isMappingConstant(constant) || !isAllowedInPosition || !matchesDeclaredTermType) {
       throw new Error(`The constant ${constant.termType} '${constant.value}' is not allowed as RML ${
         declaredTermType ? `<${declaredTermType}> ` : ''}${position}`);
     }
@@ -208,8 +208,8 @@ RmlAlgebraIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPositi
  * Read the constant, reference or template of an expression map.
  * @param expressionMap The expression map.
  * @return The expression map, with its template parsed into its fixed text and its references.
- * @throws Error if the expression map does not have exactly one constant, reference or template, or if its template
- * is invalid.
+ * @throws Error if the expression map does not have exactly one constant, reference or template, if its constant is
+ * a variable or a triple term, or if its template is invalid.
  * @example expressionMap, with one of
  * ```turtle
  * _:expressionMap rml:constant "Belgium" .             # ← _:expressionMap is this term
@@ -230,6 +230,11 @@ export const readExpressionMap: RmlAlgebraIndir<'readExpressionMap', RmlExpressi
     }
 
     if (constant) {
+      // A variable or a triple term cannot be generated as is
+      if (!isMappingConstant(constant)) {
+        throw new Error(`The constant ${constant.termType} '${constant.value}' is not supported on the RML map ${
+          expressionMap.value}`);
+      }
       return { constant };
     }
     return reference === undefined ? { template: parseRmlTemplate(template!) } : { reference };

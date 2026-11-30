@@ -5,7 +5,13 @@ import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import type { RmlAlgebraIndir } from '../lib/toAlgebra';
-import { createRmlAlgebraContext, readBaseIri, rmlToAlgebraBuilder } from '../lib/toAlgebra';
+import {
+  createRmlAlgebraContext,
+  readBaseIri,
+  readConstantTermMap,
+  readExpressionMap,
+  rmlToAlgebraBuilder,
+} from '../lib/toAlgebra';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
@@ -53,5 +59,26 @@ describe('rmlToAlgebraBuilder', () => {
     const operation = translator.translateMapping(context);
     expect((<Algebra.NamedExpression> getSubjectExpression(operation)).args[0])
       .toEqual(AF.createTermExpression(DF.literal('http://other.org/')));
+  });
+
+  describe('with a triple term as constant', () => {
+    const tripleTerm = DF.quad(DF.namedNode('ex:a'), DF.namedNode('ex:b'), DF.namedNode('ex:c'));
+    const expressionMap = DF.namedNode('http://example.org/ExpressionMap');
+    const tripleTermContext = createRmlAlgebraContext({
+      mappingQuads: [ DF.quad(expressionMap, DF.namedNode('http://w3id.org/rml/constant'), tripleTerm) ],
+      dataFactory: DF,
+      algebraFactory: AF,
+    });
+
+    it('should reject it in an expression map', () => {
+      expect(() => rmlToAlgebraBuilder.build()[readExpressionMap.name](tripleTermContext, expressionMap)).toThrow(
+        `The constant Quad '' is not supported on the RML map http://example.org/ExpressionMap`,
+      );
+    });
+
+    it('should reject it as a constant term map', () => {
+      expect(() => rmlToAlgebraBuilder.build()[readConstantTermMap.name](tripleTermContext, tripleTerm, 'object'))
+        .toThrow(`The constant Quad '' is not allowed as RML object`);
+    });
   });
 });

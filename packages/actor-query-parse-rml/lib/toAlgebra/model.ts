@@ -23,7 +23,12 @@ export type RmlExpressionMap =
     | RmlExpressionMapConst
     | RmlExpressionMapRef
     | RmlExpressionMapTemplate;
-export type RmlExpressionMapConst = { constant: RDF.Term };
+export type RmlExpressionMapConst = { constant: RmlConstant };
+/**
+ * A term that a mapping can generate as is: not a variable or a triple term.
+ * The default graph is the constant of the graph map rml:defaultGraph.
+ */
+export type RmlConstant = RDF.NamedNode | RDF.BlankNode | RDF.Literal | RDF.DefaultGraph;
 export type RmlExpressionMapRef = { reference: string };
 /**
  * A template, parsed into its fixed text and its references.
@@ -91,7 +96,7 @@ export interface IRmlLogicalSource {
  */
 export interface IRmlSubjectMap {
   termMap: RmlPlainTermMap;
-  classes: RDF.Term[];
+  classes: RDF.NamedNode[];
   graphMaps: RmlPlainTermMap[];
 }
 

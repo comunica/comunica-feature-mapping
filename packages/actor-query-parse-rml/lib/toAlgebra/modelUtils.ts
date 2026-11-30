@@ -1,3 +1,4 @@
+import type * as RDF from '@rdfjs/types';
 import type {
   IRmlLogicalSource,
   IRmlReferencingObjectMap,
@@ -8,6 +9,15 @@ import type {
 } from './model';
 
 // Type guards and comparisons on the model, so that the rules of the translation do not inspect its shape.
+
+/**
+ * Check if a term of the mapping can be generated as is, as an {@link RmlConstant}.
+ * @param term A term of the mapping.
+ * @return If the term is a named node, blank node or literal.
+ */
+export function isMappingConstant(term: RDF.Term): term is RDF.NamedNode | RDF.BlankNode | RDF.Literal {
+  return term.termType === 'NamedNode' || term.termType === 'BlankNode' || term.termType === 'Literal';
+}
 
 /**
  * Check if a map generates a constant term.

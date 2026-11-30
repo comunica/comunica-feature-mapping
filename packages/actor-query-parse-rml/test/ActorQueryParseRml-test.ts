@@ -394,6 +394,12 @@ ex:SubjectMap rml:reference "id" ; rml:template "http://example.org/{id}" .`)).r
         .toThrow('Expected exactly one constant, reference or template on the RML map http://example.org/SubjectMap');
     });
 
+    it('should reject a class that is not an IRI', async() => {
+      await expect(translate(`
+ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/person/{id}" ; rml:class "Person" ] .`))
+        .rejects.toThrow(`The RML class Literal 'Person' is not an IRI`);
+    });
+
     it('should reject an invalid template while reading the mapping', async() => {
       await expect(translate(`ex:PersonMap ${LOGICAL_SOURCE} ; rml:subjectMap [ rml:template "http://example.org/{id" ] .`))
         .rejects.toThrow(`Unclosed '{' in the RML template 'http://example.org/{id'`);

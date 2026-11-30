@@ -141,7 +141,7 @@ export const readBaseIri: RmlAlgebraIndir<'readBaseIri', string, [RDF.Term]> = {
  * Read the subject map of a triples map, with its classes and graph maps.
  * @param triplesMap The node of the triples map in the mapping.
  * @return The term map of the subjects, with the classes and graph maps that apply to all quads of the triples map.
- * @throws Error if the triples map does not have exactly one subject map.
+ * @throws Error if the triples map does not have exactly one subject map, or if a class is not an IRI.
  * @example triplesMap
  * ```turtle
  * <#PersonMapping> rml:subjectMap [                    # ← this term
@@ -172,7 +172,13 @@ export const readSubjectMap: RmlAlgebraIndir<'readSubjectMap', IRmlSubjectMap, [
     const subjectMaps = mapping.getObjects(triplesMap, RmlVocabulary.subjectMap);
     return {
       termMap: termMaps[0],
-      classes: subjectMaps.flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class)),
+      classes: subjectMaps.flatMap(subjectMap => mapping.getObjects(subjectMap, RmlVocabulary.class)
+        .map((subjectClass) => {
+          if (subjectClass.termType !== 'NamedNode') {
+            throw new Error(`The RML class ${subjectClass.termType} '${subjectClass.value}' is not an IRI`);
+          }
+          return subjectClass;
+        })),
       graphMaps: subjectMaps.flatMap(subjectMap =>
         SUBRULE(readTermMaps, subjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI)),
     };
