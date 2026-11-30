@@ -60,11 +60,18 @@ RmlAlgebraIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalS
 
       case RmlVocabulary.Literal: {
         const { literalMap } = termMap;
+        // A datatype is an IRI, while a language tag is the string value of its map,
+        // as a referenced value would otherwise keep a natural datatype that STRLANG does not accept
         if (literalMap) {
-          return algebraFactory.createOperatorExpression(literalMap.position === 'datatype' ? 'strdt' : 'strlang', [
-            SUBRULE(translateExpressionMap, termMap, references),
-            SUBRULE(translateTermMap, literalMap.termMap, references),
-          ]);
+          return literalMap.position === 'datatype' ?
+            algebraFactory.createOperatorExpression('strdt', [
+              SUBRULE(translateExpressionMap, termMap, references),
+              SUBRULE(translateTermMap, literalMap.termMap, references),
+            ]) :
+            algebraFactory.createOperatorExpression('strlang', [
+              SUBRULE(translateExpressionMap, termMap, references),
+              SUBRULE(translateExpressionMap, literalMap.termMap, references),
+            ]);
         }
 
         // A referenced value keeps the natural datatype of the data

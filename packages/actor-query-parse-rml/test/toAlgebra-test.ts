@@ -11,7 +11,9 @@ import {
   readBaseIri,
   readConstantTermMap,
   readExpressionMap,
+  RmlLogicalSourceReferences,
   rmlToAlgebraBuilder,
+  translateTermMap,
 } from '../lib/toAlgebra';
 
 const DF = new DataFactory();
@@ -60,6 +62,16 @@ describe('rmlToAlgebraBuilder', () => {
     const operation = translator.translateMapping(context);
     expect((<Algebra.NamedExpression> getSubjectExpression(operation)).args[0])
       .toEqual(AF.createTermExpression(DF.literal('http://other.org/')));
+  });
+
+  it('should keep the natural datatype of a referenced literal', () => {
+    const references = new RmlLogicalSourceReferences(DF, 'reference');
+    const expression = rmlToAlgebraBuilder.build()[translateTermMap.name](
+      context,
+      { reference: 'age', termType: RmlVocabulary.Literal, baseIRI: '' },
+      references,
+    );
+    expect(expression).toEqual(AF.createTermExpression(DF.variable('reference0')));
   });
 
   describe('with a triple term as constant', () => {

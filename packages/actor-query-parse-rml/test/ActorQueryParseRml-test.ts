@@ -245,7 +245,7 @@ ex:PersonMap ${LOGICAL_SOURCE} ; rml:subject ex:subject ;
           str('reference1'),
           templateIri([ 'http://example.org/', { reference: 'reference5' }]),
         ]),
-        operator('strlang', [ str('reference2'), variable('reference6') ]),
+        operator('strlang', [ str('reference2'), str('reference6') ]),
       ]);
     });
 
