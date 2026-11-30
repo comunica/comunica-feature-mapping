@@ -1,6 +1,5 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
-import { ExpressionType } from '@comunica/types';
 import { LangStringLiteral } from '@comunica/utils-expression-evaluator';
 import {
   concatenateRmlArguments,
@@ -25,9 +24,8 @@ export class ExpressionFunctionRmlToLangstr extends ExpressionFunctionBase {
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
         const language = (exprEval.evaluateDirectly?.(args[0], mapping) ??
           await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str();
-        // A constant tag was checked when the mapping was read.
-        // Like an invalid IRI, an invalid tag is not an expression error, so that it fails the query instead of a term.
-        if (args[0].expressionType !== ExpressionType.Term && !RML_LANGUAGE_TAG.test(language)) {
+        // Like an invalid IRI, an invalid tag is not an expression error, so that it fails the query instead of a term
+        if (!RML_LANGUAGE_TAG.test(language)) {
           throw new Error(`The RML mapping generates the language tag '${language}', which is not well-formed`);
         }
         const value = await concatenateRmlArguments(args, 1, mapping, exprEval);

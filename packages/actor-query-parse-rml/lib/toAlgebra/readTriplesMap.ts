@@ -175,7 +175,8 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
  * @example triplesMap
  * ```turtle
  * <#PersonMapping> rml:logicalSource [                  # ← this term
- *     rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ;   # or just rml:source "people.csv"
+ *     rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ;
+ *     # whereas rml:source "people.csv" is in the current working directory
  *     rml:referenceFormulation rml:CSV
  * ] .
  * ```

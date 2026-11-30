@@ -47,6 +47,13 @@ describe('ActorFunctionFactoryExpressionRmlToLiteral', () => {
       .resolves.toEqual(new Literal('1', `${XSD}integer`));
   });
 
+  it('should fail the query on the datatype rdf:langString', async() => {
+    const langString = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';
+    const error = await apply([ new NamedNode(langString), new StringLiteral('a') ]).catch((thrown: Error) => thrown);
+    expect(error).toEqual(new Error(`The RML mapping generates the datatype <${langString}>, which requires a language tag`));
+    expect(isExpressionError(<Error> error)).toBe(false);
+  });
+
   it('should give an expression error on a reference without value', async() => {
     const error = await apply([ new NamedNode(`${XSD}string`), new Variable('?missing') ])
       .catch((thrown: Error) => thrown);

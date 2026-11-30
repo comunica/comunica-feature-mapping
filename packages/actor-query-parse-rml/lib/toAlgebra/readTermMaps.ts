@@ -2,7 +2,7 @@ import { RML_LANGUAGE_TAG } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import type { RmlMappingGraph } from '../RmlMappingGraph';
 import { parseRmlTemplate } from '../RmlTemplate';
-import { RmlVocabulary } from '../RmlVocabulary';
+import { RDF_LANG_STRING, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
   RmlLiteralMap,
@@ -23,9 +23,6 @@ import {
 
 // Reading term maps from the mapping graph into the model.
 
-/**
- * The properties that give the terms of a term map a datatype or language.
- */
 /**
  * The properties that give the literals of a term map a datatype or language.
  */
@@ -221,6 +218,10 @@ RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition,
 
     if (position === 'language' && !RML_LANGUAGE_TAG.test(constant.value)) {
       throw new Error(`The RML language tag '${constant.value}' is not well-formed`);
+    }
+    // A literal with this datatype needs a language tag, which a datatype map can not give
+    if (position === 'datatype' && constant.value === RDF_LANG_STRING) {
+      throw new Error(`The RML datatype <${RDF_LANG_STRING}> is not supported, as it requires a language map`);
     }
 
     if (position === 'graph' && constant.value === RmlVocabulary.defaultGraph) {

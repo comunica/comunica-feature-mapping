@@ -20,6 +20,10 @@ export class ExpressionFunctionRmlToLiteral extends ExpressionFunctionBase {
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
         const datatype = (exprEval.evaluateDirectly?.(args[0], mapping) ??
           await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str();
+        // Like an invalid IRI, this is not an expression error, so that it fails the query instead of a term
+        if (datatype === TypeURL.RDF_LANG_STRING) {
+          throw new Error(`The RML mapping generates the datatype <${datatype}>, which requires a language tag`);
+        }
         const value = await concatenateRmlArguments(args, 1, mapping, exprEval);
         // The value is only serialized, so it is not parsed into the typed value of its datatype
         return datatype === TypeURL.XSD_STRING ? new StringLiteral(value) : new Literal(value, datatype);

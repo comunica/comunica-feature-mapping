@@ -36,7 +36,7 @@ describe('ActorFunctionFactoryExpressionRmlToLangstr', () => {
       .resolves.toEqual(new LangStringLiteral('Hallo Zoë', 'nl-be'));
   });
 
-  it('should not check a constant language tag again, which was checked when the mapping was read', async() => {
+  it('should lower-case a constant language tag', async() => {
     await expect(apply([ new StringLiteral('EN'), new Variable('?name') ]))
       .resolves.toEqual(new LangStringLiteral('Zoë', 'en'));
   });
