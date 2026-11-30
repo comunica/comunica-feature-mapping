@@ -12,6 +12,7 @@ import type {
   RmlObjectMap,
   RmlPlainTermMap,
 } from './model';
+import { describeMappingTerm } from './modelUtils';
 import { readConstantTermMap, readExpressionMap, readObjectTermMap, readTermMaps } from './readTermMaps';
 
 // Reading the triples maps of the mapping graph into the model.
@@ -215,7 +216,7 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
     // A class is the object of an rdf:type quad, so it must be an IRI
     const classIris = classes.map((subjectClass) => {
       if (subjectClass.termType !== 'NamedNode') {
-        throw new Error(`The RML class ${subjectClass.termType} '${subjectClass.value}' is not an IRI`);
+        throw new Error(`The RML class ${describeMappingTerm(subjectClass)} is not an IRI`);
       }
       return subjectClass;
     });

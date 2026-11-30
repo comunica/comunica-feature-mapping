@@ -1,4 +1,5 @@
 import type * as RDF from '@rdfjs/types';
+import { termToString } from 'rdf-string';
 import type { RmlTemplatePart } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
@@ -13,7 +14,7 @@ import type {
 } from './model';
 
 // Type guards and comparisons on the model, so that the rules of the translation do not inspect its shape,
-// and the term types that each position allows.
+// the term types that each position allows, and the description of mapping terms in errors.
 
 /**
  * The term types that generate IRIs.
@@ -113,4 +114,13 @@ export function isSameLogicalSource(left: RmlLogicalSourceDefinition, right: Rml
   return left.sourceUrl === right.sourceUrl &&
     left.referenceFormulation === right.referenceFormulation &&
     left.iterator === right.iterator;
+}
+
+/**
+ * Describe a term of the mapping in an error message.
+ * @param term A term of the mapping.
+ * @return The term type and the term in the string form of rdf-string, such as `Literal "Person"`.
+ */
+export function describeMappingTerm(term: RDF.Term): string {
+  return `${term.termType} ${termToString(term)}`;
 }

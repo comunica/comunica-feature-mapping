@@ -1,1 +1,1 @@
-The RML class Literal 'Person' is not an IRI
+The RML class Literal "Person" is not an IRI
