@@ -69,10 +69,12 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
         done();
       },
     });
+
     const metadata = async(): Promise<MetadataBindings> => ({
       state: new MetadataValidationState(),
       // Join actors order their inputs by cardinality.
       // It is never zero, as join actors take an input without results as proof of an empty join.
+      // TODO: the zero would be valid if Comunica releases the fix.
       cardinality: {
         type: 'estimate',
         value: estimatedRecordCount === undefined ? Number.POSITIVE_INFINITY : Math.max(1, estimatedRecordCount),
@@ -117,6 +119,7 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
       if (!values) {
         continue;
       }
+
       if (values.length === 1) {
         for (const entries of entryLists) {
           entries.push([ variable, values[0] ]);

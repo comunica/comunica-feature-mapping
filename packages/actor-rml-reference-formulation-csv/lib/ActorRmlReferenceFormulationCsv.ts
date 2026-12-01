@@ -28,15 +28,17 @@ export class ActorRmlReferenceFormulationCsv extends ActorRmlReferenceFormulatio
   public async run(action: IActionRmlReferenceFormulation): Promise<IActorRmlReferenceFormulationOutput> {
     const { data, dataSize, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
+
     // Check the references against the header row, and select the columns to parse
-    const columns = (header: string[]): (string | false)[] => {
+    function columns(header: string[]): (string | false)[] {
       const unknownReference = references.find(reference => !header.includes(reference));
       if (unknownReference !== undefined) {
         throw new Error(`The CSV data has no column '${unknownReference}', only '${header.join(`', '`)}'`);
       }
       // The parser does not keep the cells of columns that are not referenced
       return header.map(column => references.includes(column) && column);
-    };
+    }
+
     // Parse the data as a stream of rows.
     // Closing the rows also closes the data, and an error of the data is emitted by the rows.
     const parser = pipeline(data, parse({ columns, bom: true, skipEmptyLines: true }), () => {
