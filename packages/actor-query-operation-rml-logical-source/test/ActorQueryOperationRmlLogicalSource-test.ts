@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ActorQueryOperation } from '@comunica/bus-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
-import { ActionContext, Bus } from '@comunica/core';
+import { ActionContext, Bus, failTest, passTest } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
@@ -23,11 +23,13 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
   let context: IActionContext;
   let mediatorDereference: any;
   let mediatorRmlReferenceFormulation: any;
+  let referenceFormulationActor: any;
+  let sideData: any;
 
   beforeEach(() => {
     mediatorDereference = { mediate: jest.fn(async() => ({ data: 'data stream', url: 'http://example.org/data.csv' })) };
-    mediatorRmlReferenceFormulation = {
-      mediate: jest.fn(async() => ({
+    referenceFormulationActor = {
+      runObservable: jest.fn(async() => ({
         referencedValues: new ArrayIterator([
           { id: [ DF.literal('1') ], tag: [ DF.literal('a'), DF.literal('b') ]},
           { id: [ DF.literal('2') ]},
@@ -35,6 +37,8 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
         ], { autoStart: false }),
       })),
     };
+    sideData = { referenceFormulationActor };
+    mediatorRmlReferenceFormulation = { mediateActor: jest.fn(async() => passTest(referenceFormulationActor)) };
     actor = new ActorQueryOperationRmlLogicalSource({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
@@ -50,9 +54,23 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
     expect(actor).toBeInstanceOf(ActorQueryOperation);
   });
 
-  it('should test on RML logical sources', async() => {
-    await expect(actor.test({ operation: RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []), context }))
-      .resolves.toPassTestVoid();
+  it('should choose the actor of the reference formulation in its test, before fetching data', async() => {
+    const operation = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', [], 'rows');
+    const result = await actor.test({ operation, context });
+    expect(result.isPassed()).toBe(true);
+    expect(result.getSideData()).toEqual({ referenceFormulationActor });
+    expect(mediatorRmlReferenceFormulation.mediateActor).toHaveBeenCalledWith(expect.objectContaining({
+      referenceFormulation: 'ex:CSV',
+      iterator: 'rows',
+      references: [],
+    }));
+    expect(mediatorDereference.mediate).not.toHaveBeenCalled();
+  });
+
+  it('should not test on an unsupported reference formulation', async() => {
+    mediatorRmlReferenceFormulation.mediateActor.mockResolvedValue(failTest('unsupported reference formulation'));
+    await expect(actor.test({ operation: RAF.createRmlLogicalSource('data.csv', 'ex:XML', []), context }))
+      .resolves.toFailTest('unsupported reference formulation');
   });
 
   it('should not test on other operations', async() => {
@@ -67,16 +85,16 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
       { variable: DF.variable('sameId'), reference: 'id' },
       { variable: DF.variable('tag'), reference: 'tag' },
     ], 'rows');
-    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+    const output = getSafeBindings(await actor.run({ operation, context }, sideData));
 
     expect(mediatorDereference.mediate).toHaveBeenCalledWith(expect.objectContaining({ url: 'data.csv' }));
-    expect(mediatorRmlReferenceFormulation.mediate).toHaveBeenCalledWith(expect.objectContaining({
+    expect(referenceFormulationActor.runObservable).toHaveBeenCalledWith(expect.objectContaining({
       referenceFormulation: 'ex:CSV',
       data: 'data stream',
       dataSize: undefined,
       iterator: 'rows',
       references: [ 'id', 'tag' ],
-    }));
+    }), undefined);
     await expect(output.metadata()).resolves.toMatchObject({
       cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
       variables: [
@@ -108,18 +126,18 @@ describe('ActorQueryOperationRmlLogicalSource', () => {
   });
 
   it('should take the estimated number of records as cardinality', async() => {
-    mediatorRmlReferenceFormulation.mediate
+    referenceFormulationActor.runObservable
       .mockResolvedValue({ referencedValues: new ArrayIterator([], { autoStart: false }), estimatedRecordCount: 12 });
     const operation = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []);
-    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+    const output = getSafeBindings(await actor.run({ operation, context }, sideData));
     await expect(output.metadata()).resolves.toMatchObject({ cardinality: { type: 'estimate', value: 12 }});
   });
 
   it('should never estimate zero records', async() => {
-    mediatorRmlReferenceFormulation.mediate
+    referenceFormulationActor.runObservable
       .mockResolvedValue({ referencedValues: new ArrayIterator([], { autoStart: false }), estimatedRecordCount: 0 });
     const operation = RAF.createRmlLogicalSource('data.csv', 'ex:CSV', []);
-    const output = getSafeBindings(await actor.run({ operation, context }, undefined));
+    const output = getSafeBindings(await actor.run({ operation, context }, sideData));
     await expect(output.metadata()).resolves.toMatchObject({ cardinality: { type: 'estimate', value: 1 }});
   });
 
