@@ -1,6 +1,6 @@
 {
   "name": "@comunica/actor-function-factory-expression-rml-to-langstr",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "An expression-rml-to-langstr function-factory actor",
   "lsd:module": true,
   "license": "MIT",
@@ -40,6 +40,6 @@
     "@comunica/bus-function-factory": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-expression-evaluator": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0"
+    "@comunica/utils-rml": "^0.0.0"
   }
 }

@@ -1,6 +1,6 @@
 {
   "@context": [
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-materialize-rml/^5.0.0/components/context.jsonld"
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-materialize-rml/^0.0.0/components/context.jsonld"
   ],
   "import": [
     "ccmr:config/config-materialize.json"

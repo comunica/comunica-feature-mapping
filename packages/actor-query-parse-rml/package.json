@@ -1,6 +1,6 @@
 {
   "name": "@comunica/actor-query-parse-rml",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "An rml query-parse actor",
   "lsd:module": true,
   "license": "MIT",
@@ -39,12 +39,12 @@
   "dependencies": {
     "@comunica/bus-query-parse": "^5.5.0",
     "@comunica/bus-rdf-parse": "^5.5.0",
-    "@comunica/bus-rml-reference-formulation": "^5.5.0",
+    "@comunica/bus-rml-reference-formulation": "^0.0.0",
     "@comunica/context-entries": "^5.5.0",
     "@comunica/core": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-algebra": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0",
+    "@comunica/utils-rml": "^0.0.0",
     "@rdfjs/types": "*",
     "@traqula/core": "^1.5.0",
     "arrayify-stream": "^2.0.1",

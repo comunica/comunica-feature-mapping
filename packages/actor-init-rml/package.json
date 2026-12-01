@@ -1,6 +1,6 @@
 {
   "name": "@comunica/actor-init-rml",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "An rml init actor",
   "lsd:module": true,
   "license": "MIT",
@@ -44,7 +44,7 @@
     "@comunica/core": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-query-operation": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0",
+    "@comunica/utils-rml": "^0.0.0",
     "@rdfjs/types": "*",
     "asynciterator": "^3.10.0",
     "rdf-data-factory": "^2.1.0"

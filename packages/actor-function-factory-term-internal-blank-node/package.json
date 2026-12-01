@@ -1,6 +1,6 @@
 {
   "name": "@comunica/actor-function-factory-term-internal-blank-node",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "A term-internal-blank-node function-factory actor",
   "lsd:module": true,
   "license": "MIT",
@@ -39,6 +39,6 @@
   "dependencies": {
     "@comunica/bus-function-factory": "^5.5.0",
     "@comunica/utils-expression-evaluator": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0"
+    "@comunica/utils-rml": "^0.0.0"
   }
 }

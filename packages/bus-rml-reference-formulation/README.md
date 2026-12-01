@@ -20,7 +20,7 @@ $ yarn add @comunica/bus-rml-reference-formulation
 
 ## Bus usage
 
-* **Context**: `"https://linkedsoftwaredependencies.org/bundles/npm/@comunica/bus-rml-reference-formulation/^5.0.0/components/context.jsonld"`
+* **Context**: `"https://linkedsoftwaredependencies.org/bundles/npm/@comunica/bus-rml-reference-formulation/^0.0.0/components/context.jsonld"`
 * **Bus name**: `ActorRmlReferenceFormulation:_default_bus`
 
 ## Creating actors on this bus

@@ -1,6 +1,6 @@
 {
   "name": "@comunica/actor-query-operation-rml-logical-source",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "An rml-logical-source query-operation actor",
   "lsd:module": true,
   "license": "MIT",
@@ -43,13 +43,13 @@
     "@comunica/bus-dereference": "^5.5.0",
     "@comunica/bus-merge-bindings-context": "^5.5.0",
     "@comunica/bus-query-operation": "^5.5.0",
-    "@comunica/bus-rml-reference-formulation": "^5.5.0",
+    "@comunica/bus-rml-reference-formulation": "^0.0.0",
     "@comunica/context-entries": "^5.5.0",
     "@comunica/core": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-bindings-factory": "^5.5.0",
     "@comunica/utils-metadata": "^5.5.0",
-    "@comunica/utils-rml": "^5.5.0",
+    "@comunica/utils-rml": "^0.0.0",
     "@rdfjs/types": "*"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@comunica/bus-rml-reference-formulation",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "A comunica bus for rml-reference-formulation events.",
   "lsd:module": true,
   "license": "MIT",

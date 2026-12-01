@@ -1,6 +1,6 @@
 {
   "name": "@comunica/actor-rml-reference-formulation-csv",
-  "version": "5.5.0",
+  "version": "0.0.0",
   "description": "A csv rml-reference-formulation actor",
   "lsd:module": true,
   "license": "MIT",
@@ -37,7 +37,7 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
-    "@comunica/bus-rml-reference-formulation": "^5.5.0",
+    "@comunica/bus-rml-reference-formulation": "^0.0.0",
     "@comunica/context-entries": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "asynciterator": "^3.10.0",
