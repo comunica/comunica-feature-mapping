@@ -14,10 +14,6 @@ The merge joins are left out too, as no operation of a plan reports the order of
 The HTTP mediator of `config/http/mediators.json` mediates over the default HTTP bus,
 as the fallback bus of Comunica only has an actor for the Wayback Machine, which this engine does not use.
 
-Nested extend operations are evaluated in a single pass by
-[`@comunica/actor-query-operation-extend-chain`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-extend-chain),
-which replaces the extend actor of Comunica.
-
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 

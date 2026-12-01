@@ -22,7 +22,7 @@
     "ccmr:config/init/actors.json",
     "ccqs:config/merge-bindings-context/actors.json",
     "ccqs:config/merge-bindings-context/mediators.json",
-    "ccmr:config/query-operation/actors-extend-chain.json",
+    "ccqs:config/query-operation/actors/query/extend.json",
     "ccmr:config/query-operation/actors-rml-logical-source.json",
     "ccqs:config/query-operation/actors/query/construct.json",
     "ccqs:config/query-operation/actors/query/distinct.json",
