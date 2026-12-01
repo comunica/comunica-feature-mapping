@@ -15,6 +15,8 @@ export class ActorFunctionFactoryExpressionRmlToLiteral extends ActorFunctionFac
     super({
       ...args,
       functionNames: [ ExpressionFunctionRmlToLiteral.FUNCTION_NAME ],
+      // It takes any number of arguments, which the overloads of a term function can not express,
+      // and it reads terms and variables without evaluating them asynchronously
       termFunction: false,
     });
   }
