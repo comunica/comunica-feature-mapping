@@ -2,10 +2,15 @@ import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type { IActorQueryOperationTypedMediatedArgs } from '@comunica/bus-query-operation';
 import { ActorQueryOperationTypedMediated } from '@comunica/bus-query-operation';
-import type { MediatorRmlReferenceFormulation, RmlReferencedValues } from '@comunica/bus-rml-reference-formulation';
+import type {
+  IActionRmlReferenceFormulation,
+  IActorRmlReferenceFormulationOutput,
+  MediatorRmlReferenceFormulation,
+  RmlReferencedValues,
+} from '@comunica/bus-rml-reference-formulation';
 import { KeysInitQuery } from '@comunica/context-entries';
-import type { IActorTest, TestResult } from '@comunica/core';
-import { passTestVoid } from '@comunica/core';
+import type { Actor, IActorTest, TestResult } from '@comunica/core';
+import { failTest, passTestVoidWithSideData } from '@comunica/core';
 import type {
   Bindings,
   BindingsStream,
@@ -19,13 +24,15 @@ import { MetadataValidationState } from '@comunica/utils-metadata';
 import type { RmlLogicalSource, RmlLogicalSourceReference } from '@comunica/utils-rml';
 import { TypesRml } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
+import { Readable } from 'readable-stream';
 import { getLocalFileSize } from './getLocalFileSize';
 
 /**
  * A comunica RML Logical Source Query Operation Actor.
  * It evaluates the source operator of the RML algebra.
  */
-export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationTypedMediated<RmlLogicalSource> {
+export class ActorQueryOperationRmlLogicalSource
+  extends ActorQueryOperationTypedMediated<RmlLogicalSource, IActorQueryOperationRmlLogicalSourceSideData> {
   public readonly mediatorDereference: MediatorDereference;
   public readonly mediatorRmlReferenceFormulation: MediatorRmlReferenceFormulation;
   public readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext;
@@ -37,26 +44,46 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
     this.mediatorMergeBindingsContext = args.mediatorMergeBindingsContext;
   }
 
-  public async testOperation(): Promise<TestResult<IActorTest>> {
-    return passTestVoid();
+  public async testOperation(operation: RmlLogicalSource, context: IActionContext):
+  Promise<TestResult<IActorTest, IActorQueryOperationRmlLogicalSourceSideData>> {
+    // Find the actor of the reference formulation before the data is fetched, so that an unsupported one fails first.
+    // The data is not known yet, and an actor on the bus only tests the reference formulation and iterator.
+    const referenceFormulationActor = await this.mediatorRmlReferenceFormulation.mediateActor({
+      referenceFormulation: operation.referenceFormulation,
+      data: Readable.from([]),
+      iterator: operation.iterator,
+      references: [],
+      context,
+    });
+    if (referenceFormulationActor.isFailed()) {
+      return failTest(referenceFormulationActor.getFailMessage());
+    }
+    return passTestVoidWithSideData({ referenceFormulationActor: referenceFormulationActor.get() });
   }
 
-  public async runOperation(operation: RmlLogicalSource, context: IActionContext):
-  Promise<IQueryOperationResult> {
+  public async runOperation(
+    operation: RmlLogicalSource,
+    context: IActionContext,
+    { referenceFormulationActor }: IActorQueryOperationRmlLogicalSourceSideData,
+  ): Promise<IQueryOperationResult> {
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
 
     // Fetch the raw data of the source
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: operation.sourceUrl, context });
-    // Let the actor of the reference formulation split the data in records, and evaluate the references on each
-    const { referencedValues, estimatedRecordCount } = await this.mediatorRmlReferenceFormulation.mediate({
+    // Let the actor of the reference formulation that the test chose split the data in records,
+    // and evaluate the references on each
+    const action: IActionRmlReferenceFormulation = {
       referenceFormulation: operation.referenceFormulation,
       data,
       dataSize: await ActorQueryOperationRmlLogicalSource.getDataSize(url, headers),
       iterator: operation.iterator,
       references: [ ...new Set(operation.references.map(({ reference }) => reference)) ],
       context,
-    });
+    };
+    // The actors on the bus have no side data
+    // eslint-disable-next-line unicorn/no-useless-undefined
+    const { referencedValues, estimatedRecordCount } = await referenceFormulationActor.runObservable(action, undefined);
 
     // Bind the referenced values of each record to the variables of the references
     const bindingsStream: BindingsStream = referencedValues.transform<Bindings>({
@@ -133,7 +160,18 @@ export class ActorQueryOperationRmlLogicalSource extends ActorQueryOperationType
   }
 }
 
-export interface IActorQueryOperationRmlLogicalSourceArgs extends IActorQueryOperationTypedMediatedArgs {
+/**
+ * What the test of the logical source passes on to its run.
+ */
+export interface IActorQueryOperationRmlLogicalSourceSideData {
+  /**
+   * The actor that the mediator of the reference formulations chose for the reference formulation of the operation.
+   */
+  referenceFormulationActor: Actor<IActionRmlReferenceFormulation, IActorTest, IActorRmlReferenceFormulationOutput>;
+}
+
+export interface IActorQueryOperationRmlLogicalSourceArgs
+  extends IActorQueryOperationTypedMediatedArgs<IActorQueryOperationRmlLogicalSourceSideData> {
   /**
    * The mediator to fetch the data of a logical source with.
    */

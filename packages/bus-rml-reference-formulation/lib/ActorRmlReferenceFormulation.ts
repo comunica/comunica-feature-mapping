@@ -59,6 +59,7 @@ export interface IActionRmlReferenceFormulation extends IAction {
   referenceFormulation: string;
   /**
    * The raw data of the logical source, such as the bytes of a CSV file.
+   * The test of an actor must not read it: the logical source tests with an empty stream, before it fetches the data.
    */
   data: NodeJS.ReadableStream;
   /**
