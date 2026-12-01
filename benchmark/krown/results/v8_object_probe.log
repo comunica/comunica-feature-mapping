@@ -1,0 +1,14 @@
+scripts/v8_object_probe.js, Node.js 22.23.5 (V8 12.4.254.21-node.57), on the host, 2026-11-28 ~13:50 UTC (after the restart).
+A plain object used as a string set, the same pattern as @comunica/actor-query-operation-distinct-identity
+(newIdentityFilterQuads: `!(identity in identities) && (identities[identity] = true)`).
+keys inserted / elapsed:
+1048576 1.5s
+2097152 2.7s
+3145728 4.9s
+4194304 6.0s
+5242880 7.2s
+6291456 9.5s
+7340032 10.7s
+8388608 16.0s
+(no further line; killed by `timeout 120` at 120 s, i.e. no progress to 9437184 keys in 104 s)
+The earlier probe by the previous session (v8_object_dictionary_probe.log, before the restart) stopped at the same count.
