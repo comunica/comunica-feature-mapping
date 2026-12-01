@@ -25,88 +25,109 @@
                         "input": {
                           "type": "extend",
                           "input": {
-                            "type": "rmllogicalsource",
-                            "sourceUrl": "people.csv",
-                            "referenceFormulation": "http://w3id.org/rml/CSV",
-                            "references": [
-                              {
-                                "variable": "?reference0",
-                                "reference": "property"
-                              },
-                              {
-                                "variable": "?reference1",
-                                "reference": "age"
-                              },
-                              {
-                                "variable": "?reference2",
-                                "reference": "name"
-                              },
-                              {
-                                "variable": "?reference3",
-                                "reference": "id"
-                              },
-                              {
-                                "variable": "?reference4",
-                                "reference": "homepage"
-                              },
-                              {
-                                "variable": "?reference5",
-                                "reference": "type"
-                              },
-                              {
-                                "variable": "?reference6",
-                                "reference": "language"
-                              }
-                            ]
+                            "type": "extend",
+                            "input": {
+                              "type": "rmllogicalsource",
+                              "sourceUrl": "people.csv",
+                              "referenceFormulation": "http://w3id.org/rml/CSV",
+                              "references": [
+                                {
+                                  "variable": "?reference0",
+                                  "reference": "property"
+                                },
+                                {
+                                  "variable": "?reference1",
+                                  "reference": "age"
+                                },
+                                {
+                                  "variable": "?reference2",
+                                  "reference": "name"
+                                },
+                                {
+                                  "variable": "?reference3",
+                                  "reference": "id"
+                                },
+                                {
+                                  "variable": "?reference4",
+                                  "reference": "homepage"
+                                },
+                                {
+                                  "variable": "?reference5",
+                                  "reference": "type"
+                                },
+                                {
+                                  "variable": "?reference6",
+                                  "reference": "language"
+                                }
+                              ]
+                            },
+                            "variable": "?term0",
+                            "expression": {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://rml/to-iri",
+                              "args": [
+                                "\"http://base.org/\"",
+                                "\"none\"",
+                                "?reference0"
+                              ]
+                            }
                           },
-                          "variable": "?term0",
+                          "variable": "?term1",
                           "expression": {
                             "type": "expression",
                             "subType": "named",
-                            "name": "internal://rml/to-iri",
+                            "name": "internal://rml/to-literal",
                             "args": [
-                              "\"http://base.org/\"",
-                              "\"none\"",
-                              "?reference0"
+                              "http://www.w3.org/2001/XMLSchema#integer",
+                              "?reference1"
                             ]
                           }
                         },
-                        "variable": "?term1",
+                        "variable": "?term2",
                         "expression": {
                           "type": "expression",
                           "subType": "named",
-                          "name": "internal://rml/to-literal",
+                          "name": "internal://rml/to-langstr",
                           "args": [
-                            "http://www.w3.org/2001/XMLSchema#integer",
-                            "?reference1"
+                            "\"en\"",
+                            "?reference2"
                           ]
                         }
                       },
-                      "variable": "?term2",
+                      "variable": "?term3",
                       "expression": {
                         "type": "expression",
                         "subType": "named",
-                        "name": "internal://rml/to-langstr",
+                        "name": "internal://rml/to-literal",
                         "args": [
-                          "\"en\"",
+                          "http://www.w3.org/2001/XMLSchema#string",
+                          "?reference3",
+                          "\" \"",
                           "?reference2"
                         ]
                       }
                     },
-                    "variable": "?term3",
+                    "variable": "?term4",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
-                      "name": "internal://rml/to-literal",
+                      "name": "internal://blank",
                       "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "?reference3",
-                        "\" \"",
-                        "?reference2"
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"address \"",
+                            "?reference3"
+                          ]
+                        }
                       ]
                     }
                   },
-                  "variable": "?term4",
+                  "variable": "?term5",
                   "expression": {
                     "type": "expression",
                     "subType": "named",
@@ -114,66 +135,59 @@
                     "args": [
                       {
                         "type": "expression",
-                        "subType": "operator",
-                        "operator": "concat",
+                        "subType": "named",
+                        "name": "internal://rml/to-literal",
                         "args": [
-                          "\"address \"",
-                          {
-                            "type": "expression",
-                            "subType": "operator",
-                            "operator": "str",
-                            "args": [
-                              "?reference3"
-                            ]
-                          }
+                          "http://www.w3.org/2001/XMLSchema#string",
+                          "?reference3"
                         ]
                       }
                     ]
                   }
                 },
-                "variable": "?term5",
+                "variable": "?term6",
                 "expression": {
                   "type": "expression",
                   "subType": "named",
-                  "name": "internal://blank",
+                  "name": "internal://rml/to-iri",
                   "args": [
-                    {
-                      "type": "expression",
-                      "subType": "operator",
-                      "operator": "str",
-                      "args": [
-                        "?reference3"
-                      ]
-                    }
+                    "\"http://base.org/\"",
+                    "\"iri\"",
+                    "\"http://example.org/static\""
                   ]
                 }
               },
-              "variable": "?term6",
+              "variable": "?term7",
               "expression": {
                 "type": "expression",
                 "subType": "named",
                 "name": "internal://rml/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
-                  "\"http://example.org/static\""
+                  "\"uri\"",
+                  "\"http://example.org/\"",
+                  "?reference3"
                 ]
               }
             },
-            "variable": "?term7",
+            "variable": "?term8",
             "expression": {
               "type": "expression",
-              "subType": "named",
-              "name": "internal://rml/to-iri",
+              "subType": "operator",
+              "operator": "iri",
               "args": [
-                "\"http://base.org/\"",
-                "\"uri\"",
-                "\"http://example.org/\"",
-                "?reference3"
+                {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "str",
+                  "args": [
+                    "?reference4"
+                  ]
+                }
               ]
             }
           },
-          "variable": "?term8",
+          "variable": "?term9",
           "expression": {
             "type": "expression",
             "subType": "operator",
@@ -190,7 +204,7 @@
             ]
           }
         },
-        "variable": "?term9",
+        "variable": "?term10",
         "expression": {
           "type": "expression",
           "subType": "named",
@@ -211,7 +225,7 @@
           ]
         }
       },
-      "variable": "?term10",
+      "variable": "?term11",
       "expression": {
         "type": "expression",
         "subType": "named",
@@ -242,7 +256,8 @@
       "<<http://example.org/subject ?term0 ?term7>>",
       "<<http://example.org/subject ?term0 ?term8>>",
       "<<http://example.org/subject ?term0 ?term9>>",
-      "<<http://example.org/subject ?term0 ?term10>>"
+      "<<http://example.org/subject ?term0 ?term10>>",
+      "<<http://example.org/subject ?term0 ?term11>>"
     ]
   }
 }

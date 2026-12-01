@@ -66,7 +66,7 @@ export const translateReferenceVariable: RmlTranslateIndir<
  * [ rml:template "http://ex.org/{id}" ]               → <internal://rml/to-iri>(baseIRI, "iri", "http://ex.org/", ?reference0)
  * [ rml:reference "age" ; rml:datatype xsd:integer ]  → <internal://rml/to-literal>(xsd:integer, ?reference0)
  * [ rml:template "{a} {b}" ; rml:language "en" ]      → <internal://rml/to-langstr>("en", ?reference0, " ", ?reference1)
- * [ rml:reference "id" ; rml:termType rml:BlankNode ] → <internal://blank>(STR(?reference0))
+ * [ rml:reference "id" ; rml:termType rml:BlankNode ] → <internal://blank>(<internal://rml/to-literal>(xsd:string, ?reference0))
  * ```
  */
 export const translateTermMap:
@@ -107,10 +107,13 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
         return algebraFactory.createOperatorExpression('iri', [ SUBRULE(translateExpressionMap, termMap, references) ]);
 
       case RmlVocabulary.BlankNode:
-        return createNamedExpression(
-          FUNCTION_INTERNAL_BLANK_NODE,
-          [ SUBRULE(translateExpressionMap, termMap, references) ],
-        );
+        // RML identifies a blank node by the string its map generates, so the template is one string argument
+        return createNamedExpression(FUNCTION_INTERNAL_BLANK_NODE, [
+          createNamedExpression(FUNCTION_RML_TO_LITERAL, [
+            algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)),
+            ...getParts(),
+          ]),
+        ]);
 
       case RmlVocabulary.Literal: {
         const { literalMap } = termMap;
