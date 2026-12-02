@@ -1,7 +1,7 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
-import type { RmlAlgebraFactory } from '../rmlAlgebra';
+import { RmlAlgebraFactory } from '../rmlAlgebra';
 import { RmlMappingGraph } from '../RmlMappingGraph';
 
 /**
@@ -36,7 +36,7 @@ export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
    */
   algebraFactory: RmlAlgebraFactory;
   /**
-   * The number of attributes created so far, so that each new attribute is fresh in the whole translation.
+   * The number of attributes created so far, so that each new one is fresh.
    */
   attributeCount: number;
 };
@@ -50,7 +50,8 @@ export type RmlAlgebraContext = RmlReadContext & RmlTranslateContext;
  * The options to create the context of a translation with.
  */
 export type RmlAlgebraContextConfig =
-  Pick<RmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'> & {
+  Pick<RmlAlgebraContext, 'dataFactory' | 'baseIRI' | 'mappingDirectory'> &
+  Partial<Pick<RmlAlgebraContext, 'algebraFactory'>> & {
     /**
      * The quads of the RML mapping to translate.
      */
@@ -65,6 +66,7 @@ export type RmlAlgebraContextConfig =
 export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlgebraContext {
   const { mappingQuads, ...context } = config;
   return {
+    algebraFactory: new RmlAlgebraFactory(),
     ...context,
     mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
     attributeCount: 0,

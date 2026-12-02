@@ -1,7 +1,6 @@
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
-import { RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import type { RmlReadIndir } from '../lib/toAlgebra';
 import { createRmlAlgebraContext, readBaseIri, rmlToAlgebraBuilder } from '../lib/toAlgebra';
 
@@ -21,7 +20,6 @@ describe('rmlToAlgebraBuilder', () => {
     const context = createRmlAlgebraContext({
       mappingQuads: MAPPING,
       dataFactory: DF,
-      algebraFactory: new RmlAlgebraFactory(),
       baseIRI: 'http://base.org/',
     });
     const translate = (builder: typeof rmlToAlgebraBuilder): string =>

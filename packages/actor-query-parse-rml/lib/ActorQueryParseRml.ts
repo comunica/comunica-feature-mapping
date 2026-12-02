@@ -6,10 +6,9 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { ComunicaDataFactory } from '@comunica/types';
 import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import { RmlAlgebraFactory } from './rmlAlgebra';
+import type { RmlAlgebra } from './rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
 import { lowerRmlAlgebra } from './toSparql';
 
@@ -21,7 +20,7 @@ import { lowerRmlAlgebra } from './toSparql';
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
   /**
-   * The translator of mappings into algebra.
+   * The translator of mappings into the RML algebra.
    * It keeps the context of the run in progress, which is safe to share as a translation runs synchronously.
    */
   private readonly translator = rmlToAlgebraBuilder.build();
@@ -39,7 +38,17 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
-    // Parse the document of the mapping into quads
+    const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
+    const lowerContext = { dataFactory, algebraFactory: new MappingAlgebraFactory(dataFactory) };
+    return { operation: lowerRmlAlgebra(await this.translateToRmlAlgebra(action), lowerContext) };
+  }
+
+  /**
+   * Parse the RML mapping of an action, and translate it into the RML algebra.
+   * @param action The action with the mapping.
+   * @return The RML algebra of the mapping.
+   */
+  public async translateToRmlAlgebra(action: IActionQueryParse): Promise<RmlAlgebra.Union> {
     const { handle } = await this.mediatorRdfParse.mediate({
       context: action.context,
       handle: {
@@ -49,22 +58,12 @@ export class ActorQueryParseRml extends ActorQueryParse {
       },
       handleMediaType: action.context.get(KeysQueryParseMapping.mappingMediaType) ?? 'text/turtle',
     });
-    const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
-
-    // Translate the quads of the mapping into the RML algebra
-    const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const translationContext = createRmlAlgebraContext({
-      mappingQuads,
-      dataFactory,
-      algebraFactory: new RmlAlgebraFactory(),
+    return this.translator.readAndTranslateMapping(createRmlAlgebraContext({
+      mappingQuads: await arrayifyStream(handle.data),
+      dataFactory: action.context.getSafe(KeysInitQuery.dataFactory),
       baseIRI: action.baseIRI,
       mappingDirectory: action.context.get(KeysQueryParseMapping.mappingDirectory),
-    });
-    const rmlOperation = this.translator.readAndTranslateMapping(translationContext);
-
-    // Lower the RML algebra into the SPARQL algebra
-    const lowerContext = { dataFactory, algebraFactory: new MappingAlgebraFactory(dataFactory) };
-    return { operation: lowerRmlAlgebra(rmlOperation, lowerContext) };
+    }));
   }
 }
 

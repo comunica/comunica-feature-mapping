@@ -1,1 +1,0 @@
-The RML algebra joins the attribute a1 twice, which can not be lowered into SPARQL

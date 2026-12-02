@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { extname, join, parse } from 'node:path';
+import { extname, join } from 'node:path';
+import type { IActionQueryParse } from '@comunica/bus-query-parse';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
@@ -13,7 +14,6 @@ import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
-import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toAlgebra';
 import { lowerRmlAlgebra } from '../lib/toSparql';
 import '@comunica/utils-jest';
 
@@ -31,63 +31,50 @@ const STATICS_MAPPING_DIRECTORY = 'file:///mappings';
 const STATICS_MAPPING_MEDIA_TYPES: Record<string, string> = { '.ttl': 'text/turtle', '.trig': 'application/trig' };
 
 /**
- * List the mappings of a directory of static tests.
+ * List the files of a directory of static tests.
  * @param directory The directory, relative to the statics directory.
- * @return The name of each mapping, its path, and the path of its expected result without extension.
+ * @param extensions The extensions of the files to list.
+ * @return The name, path, and path of the expected result without extension of each file.
  */
-function listStaticMappings(directory: string): [name: string, mappingPath: string, expectedPath: string][] {
-  return readdirSync(join(STATICS_DIRECTORY, directory))
-    .filter(file => extname(file) in STATICS_MAPPING_MEDIA_TYPES)
-    .map((file) => {
-      const { name } = parse(file);
-      return [ name, join(STATICS_DIRECTORY, directory, file), join(STATICS_DIRECTORY, directory, name) ];
-    });
+function listStatics(directory: string, extensions: string[]): [name: string, path: string, expectedPath: string][] {
+  return readdirSync(join(STATICS_DIRECTORY, directory)).flatMap((file) => {
+    const extension = extensions.find(candidate => file.endsWith(candidate));
+    const name = file.slice(0, file.length - (extension?.length ?? 0));
+    const path = join(STATICS_DIRECTORY, directory);
+    return extension ? [[ name, join(path, file), join(path, name) ]] : [];
+  });
 }
 
 /**
- * List the RML algebra expressions of a directory of static lowering tests.
- * @param directory The directory, relative to the lowering directory of the statics directory.
- * @return The name of each expression, its path, and the path of its expected result without extension.
- */
-function listStaticOperations(directory: string): [name: string, operationPath: string, expectedPath: string][] {
-  const path = join(STATICS_DIRECTORY, 'lowering', directory);
-  return readdirSync(path)
-    .filter(file => file.endsWith('.rml.json'))
-    .map((file) => {
-      const name = file.slice(0, -'.rml.json'.length);
-      return [ name, join(path, file), join(path, name) ];
-    });
-}
-
-/**
- * Read an RML algebra expression of a static lowering test, written as {@link toStaticJson} writes it.
- * @param path The path of the expression.
- * @return The expression.
+ * Read the RML algebra of a static lowering test, written as {@link toStaticJson} writes it.
+ * @param path The path of the RML algebra.
+ * @return The RML algebra.
  */
 function readStaticOperation(path: string): RmlAlgebra.Operation {
   const factory = new RmlAlgebraFactory();
-  const toExpression = (value: any): RmlAlgebra.Expression => {
-    if (typeof value === 'string') {
-      return factory.createTermExpression(<RmlAlgebra.TermExpression['term']> stringToTerm(value, DF));
+  const toExpression = (value: any): RmlAlgebra.Expression => typeof value === 'string' ?
+    factory.createTermExpression(<RmlAlgebra.TermExpression['term']> stringToTerm(value, DF)) :
+    value;
+  return JSON.parse(readFileSync(path, 'utf8'), (key, value) => {
+    if (value?.function) {
+      return factory.createFunctionExpression(value.function, value.args.map(toExpression));
     }
-    return 'attribute' in value ?
-      factory.createAttributeExpression(value.attribute) :
-      factory.createFunctionExpression(value.function, value.args.map(toExpression));
-  };
-  const toOperation = (value: any): RmlAlgebra.Operation => {
-    switch (value.type) {
-      case RmlAlgebra.Types.EXTEND:
-        return { ...value, input: toOperation(value.input), expression: toExpression(value.expression) };
-      case RmlAlgebra.Types.PROJECT:
-        return { ...value, input: toOperation(value.input) };
-      case RmlAlgebra.Types.EQJOIN:
-      case RmlAlgebra.Types.UNION:
-        return { ...value, input: value.input.map(toOperation) };
-      default:
-        return value;
+    if (value?.attribute && !value.type) {
+      return factory.createAttributeExpression(value.attribute);
     }
-  };
-  return toOperation(JSON.parse(readFileSync(path, 'utf8')));
+    return key === 'expression' ? toExpression(value) : value;
+  });
+}
+
+/**
+ * Check that a static test failed with the error of its expected result.
+ * @param error The error, if any.
+ * @param expectedPath The path of the expected result without extension.
+ */
+function expectStaticError(error: unknown, expectedPath: string): void {
+  expect(error).toBeInstanceOf(Error);
+  const { message } = <Error> error;
+  expect(message).toBe(readExpectedResult(`${expectedPath}.txt`, `${message}\n`).trimEnd());
 }
 
 /**
@@ -130,21 +117,22 @@ describe('ActorQueryParseRml', () => {
   let context: IActionContext;
 
   /**
-   * Translate a Turtle mapping into its operation.
+   * Create the action to translate a Turtle mapping.
    * @param mapping The mapping.
    * @param baseIRI The base IRI of the mapping.
-   * @return The operation of the mapping.
+   * @return The action.
    */
-  async function translate(mapping: string, baseIRI?: string): Promise<unknown> {
-    return (await actor.run({ query: mapping, baseIRI, context })).operation;
+  function createAction(mapping: string, baseIRI?: string): IActionQueryParse {
+    return { query: mapping, baseIRI, context };
   }
 
   beforeEach(() => {
     mediatorRdfParse = {
       mediate: jest.fn(async(action: any) => {
         const turtle = (await arrayifyStream(action.handle.data)).join('');
+        // A fresh factory numbers the blank nodes of each mapping the same way, which keeps the translation stable
         const parser = new Parser({
-          factory: DF,
+          factory: new DataFactory(),
           format: action.handleMediaType,
           baseIRI: action.handle.metadata.baseIRI,
           blankNodePrefix: '',
@@ -182,7 +170,7 @@ describe('ActorQueryParseRml', () => {
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
 
     it('should parse the mapping as Turtle with the base IRI', async() => {
-      await translate(mapping, STATICS_BASE_IRI);
+      await actor.run(createAction(mapping, STATICS_BASE_IRI));
       expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
         handle: expect.objectContaining({ metadata: { baseIRI: STATICS_BASE_IRI }}),
         handleMediaType: 'text/turtle',
@@ -191,19 +179,22 @@ describe('ActorQueryParseRml', () => {
 
     it('should parse the mapping in the media type of the context', async() => {
       context = context.set(KeysQueryParseMapping.mappingMediaType, 'application/ld+json');
-      await translate(mapping);
+      await actor.run(createAction(mapping));
       expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
         handleMediaType: 'application/ld+json',
       }));
     });
 
     /**
-     * Translate the mapping, and get the URL of the source it reads.
-     * @return The source URL of the mapping source in the operation.
+     * Translate the mapping into the RML algebra, and get the URL of the source it reads.
+     * @return The source URL of the source operator.
      */
     async function translateSourceUrl(): Promise<string> {
-      const [ , sourceUrl ] = /"sourceUrl":"([^"]*)"/u.exec(JSON.stringify(await translate(mapping)))!;
-      return sourceUrl;
+      let operation: RmlAlgebra.Operation = await actor.translateToRmlAlgebra(createAction(mapping));
+      while (operation.type !== RmlAlgebra.Types.SOURCE) {
+        operation = Array.isArray(operation.input) ? operation.input[0] : operation.input;
+      }
+      return operation.logicalSource.sourceUrl;
     }
 
     it('should keep source paths in the mapping directory without a mapping directory', async() => {
@@ -217,78 +208,61 @@ describe('ActorQueryParseRml', () => {
   });
 
   describe('run on the static tests', () => {
+    const mappingExtensions = Object.keys(STATICS_MAPPING_MEDIA_TYPES);
+
     /**
-     * Translate the mapping of a static test, in the media type of its extension.
+     * Create the action to translate the mapping of a static test, in the media type of its extension.
      * @param mappingPath The path of the mapping.
-     * @return The operation of the mapping.
+     * @return The action.
      */
-    async function translateStaticMapping(mappingPath: string): Promise<unknown> {
+    function createStaticAction(mappingPath: string): IActionQueryParse {
       context = context.set(KeysQueryParseMapping.mappingMediaType, STATICS_MAPPING_MEDIA_TYPES[extname(mappingPath)]);
-      return translate(readFileSync(mappingPath, 'utf8'), STATICS_BASE_IRI);
+      return createAction(readFileSync(mappingPath, 'utf8'), STATICS_BASE_IRI);
     }
 
     beforeEach(() => {
       context = context.set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
     });
 
-    /**
-     * Translate the mapping of a static test into the RML algebra, as the actor does before lowering it.
-     * @param mappingPath The path of the mapping.
-     * @return The RML algebra expression of the mapping.
-     */
-    function translateStaticMappingToRmlAlgebra(mappingPath: string): RmlAlgebra.Operation {
-      const mappingQuads = new Parser({
-        factory: DF,
-        format: STATICS_MAPPING_MEDIA_TYPES[extname(mappingPath)],
-        baseIRI: STATICS_BASE_IRI,
-        blankNodePrefix: '',
-      }).parse(readFileSync(mappingPath, 'utf8'));
-      return rmlToAlgebraBuilder.build().readAndTranslateMapping(createRmlAlgebraContext({
-        mappingQuads,
-        dataFactory: DF,
-        algebraFactory: new RmlAlgebraFactory(),
-        baseIRI: STATICS_BASE_IRI,
-        mappingDirectory: STATICS_MAPPING_DIRECTORY,
-      }));
-    }
-
-    it.each(listStaticMappings('valid'))('should translate %s into the RML algebra', (_, mappingPath, expectedPath) => {
-      const actual = toStaticJson(translateStaticMappingToRmlAlgebra(mappingPath));
+    it.each(listStatics('valid', mappingExtensions))('should translate %s', async(_, path, expectedPath) => {
+      const actual = toStaticJson(await actor.translateToRmlAlgebra(createStaticAction(path)));
       expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.rml.json`, actual)));
     });
 
-    it.each(listStaticMappings('valid'))('should lower %s into SPARQL', async(_, mappingPath, expectedPath) => {
-      const actual = toStaticJson(await translateStaticMapping(mappingPath));
+    it.each(listStatics('valid', mappingExtensions))('should lower %s into SPARQL', async(_, path, expectedPath) => {
+      const actual = toStaticJson((await actor.run(createStaticAction(path))).operation);
       expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.sparql.json`, actual)));
     });
 
-    it.each(listStaticMappings('invalid'))('should reject %s', async(_, mappingPath, expectedPath) => {
-      const error: unknown = await translateStaticMapping(mappingPath).catch((rejection: Error) => rejection);
-      expect(error).toBeInstanceOf(Error);
-      const { message } = <Error> error;
-      expect(message).toBe(readExpectedResult(`${expectedPath}.txt`, `${message}\n`).trimEnd());
+    it.each(listStatics('invalid', mappingExtensions))('should reject %s', async(_, path, expectedPath) => {
+      expectStaticError(await actor.run(createStaticAction(path)).catch((error: unknown) => error), expectedPath);
     });
   });
 
   describe('lowering the static RML algebra', () => {
     const lowerContext = { dataFactory: DF, algebraFactory: new MappingAlgebraFactory(DF) };
 
-    it.each(listStaticOperations('valid'))('should lower %s', (_, operationPath, expectedPath) => {
-      const actual = toStaticJson(lowerRmlAlgebra(readStaticOperation(operationPath), lowerContext));
+    it.each(listStatics('lowering/valid', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
+      const actual = toStaticJson(lowerRmlAlgebra(readStaticOperation(path), lowerContext));
       expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.sparql.json`, actual)));
     });
 
-    it.each(listStaticOperations('invalid'))('should not lower %s', (_, operationPath, expectedPath) => {
-      const operation = readStaticOperation(operationPath);
-      let error: unknown;
-      try {
-        lowerRmlAlgebra(operation, lowerContext);
-      } catch (thrown: unknown) {
-        error = thrown;
-      }
-      expect(error).toBeInstanceOf(Error);
-      const { message } = <Error> error;
-      expect(message).toBe(readExpectedResult(`${expectedPath}.txt`, `${message}\n`).trimEnd());
+    it.each(listStatics('lowering/invalid', [ '.rml.json' ]))('should not lower %s', (_, path, expectedPath) => {
+      const operation = readStaticOperation(path);
+      expectStaticError(captureError(() => lowerRmlAlgebra(operation, lowerContext)), expectedPath);
     });
   });
 });
+
+/**
+ * Run a function, and capture the error it throws.
+ * @param run The function.
+ * @return The error, or undefined if it threw none.
+ */
+function captureError(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error: unknown) {
+    return error;
+  }
+}

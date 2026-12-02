@@ -5,12 +5,12 @@
     "input": {
       "type": "extend",
       "input": {
-        "type": "extend",
-        "input": {
-          "type": "union",
-          "input": [
-            {
-              "type": "project",
+        "type": "union",
+        "input": [
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
               "input": {
                 "type": "extend",
                 "input": {
@@ -18,34 +18,34 @@
                   "input": {
                     "type": "extend",
                     "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "sourceUrl": "file:///mappings/cities.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV",
-                        "references": []
-                      },
-                      "variable": "?subject",
-                      "expression": "http://example.org/city"
+                      "type": "mappingsource",
+                      "sourceUrl": "file:///mappings/cities.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": []
                     },
-                    "variable": "?predicate",
-                    "expression": "http://example.org/a"
+                    "variable": "?subject",
+                    "expression": "http://example.org/city"
                   },
-                  "variable": "?object",
-                  "expression": "http://example.org/b"
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
                 },
-                "variable": "?graph",
-                "expression": "http://w3id.org/rml/defaultGraph"
+                "variable": "?object",
+                "expression": "http://example.org/b"
               },
-              "variables": [
-                "?subject",
-                "?predicate",
-                "?object",
-                "?graph"
-              ]
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            {
-              "type": "project",
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          },
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
               "input": {
                 "type": "extend",
                 "input": {
@@ -53,34 +53,34 @@
                   "input": {
                     "type": "extend",
                     "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "sourceUrl": "countries.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV",
-                        "references": []
-                      },
-                      "variable": "?subject",
-                      "expression": "http://example.org/country"
+                      "type": "mappingsource",
+                      "sourceUrl": "countries.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": []
                     },
-                    "variable": "?predicate",
-                    "expression": "http://example.org/a"
+                    "variable": "?subject",
+                    "expression": "http://example.org/country"
                   },
-                  "variable": "?object",
-                  "expression": "http://example.org/b"
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
                 },
-                "variable": "?graph",
-                "expression": "http://w3id.org/rml/defaultGraph"
+                "variable": "?object",
+                "expression": "http://example.org/b"
               },
-              "variables": [
-                "?subject",
-                "?predicate",
-                "?object",
-                "?graph"
-              ]
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            {
-              "type": "project",
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          },
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
               "input": {
                 "type": "extend",
                 "input": {
@@ -88,34 +88,34 @@
                   "input": {
                     "type": "extend",
                     "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "sourceUrl": "/data/counties.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV",
-                        "references": []
-                      },
-                      "variable": "?subject",
-                      "expression": "http://example.org/county"
+                      "type": "mappingsource",
+                      "sourceUrl": "/data/counties.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": []
                     },
-                    "variable": "?predicate",
-                    "expression": "http://example.org/a"
+                    "variable": "?subject",
+                    "expression": "http://example.org/county"
                   },
-                  "variable": "?object",
-                  "expression": "http://example.org/b"
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
                 },
-                "variable": "?graph",
-                "expression": "http://w3id.org/rml/defaultGraph"
+                "variable": "?object",
+                "expression": "http://example.org/b"
               },
-              "variables": [
-                "?subject",
-                "?predicate",
-                "?object",
-                "?graph"
-              ]
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            {
-              "type": "project",
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          },
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
               "input": {
                 "type": "extend",
                 "input": {
@@ -123,34 +123,34 @@
                   "input": {
                     "type": "extend",
                     "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "sourceUrl": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV",
-                        "references": []
-                      },
-                      "variable": "?subject",
-                      "expression": "http://example.org/person"
+                      "type": "mappingsource",
+                      "sourceUrl": "people.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": []
                     },
-                    "variable": "?predicate",
-                    "expression": "http://example.org/a"
+                    "variable": "?subject",
+                    "expression": "http://example.org/person"
                   },
-                  "variable": "?object",
-                  "expression": "http://example.org/b"
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
                 },
-                "variable": "?graph",
-                "expression": "http://w3id.org/rml/defaultGraph"
+                "variable": "?object",
+                "expression": "http://example.org/b"
               },
-              "variables": [
-                "?subject",
-                "?predicate",
-                "?object",
-                "?graph"
-              ]
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            {
-              "type": "project",
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          },
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
               "input": {
                 "type": "extend",
                 "input": {
@@ -158,55 +158,33 @@
                   "input": {
                     "type": "extend",
                     "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "sourceUrl": "file:///mappings/regions %231 100%25%3F.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV",
-                        "references": []
-                      },
-                      "variable": "?subject",
-                      "expression": "http://example.org/region"
+                      "type": "mappingsource",
+                      "sourceUrl": "file:///mappings/regions %231 100%25%3F.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": []
                     },
-                    "variable": "?predicate",
-                    "expression": "http://example.org/a"
+                    "variable": "?subject",
+                    "expression": "http://example.org/region"
                   },
-                  "variable": "?object",
-                  "expression": "http://example.org/b"
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
                 },
-                "variable": "?graph",
-                "expression": "http://w3id.org/rml/defaultGraph"
+                "variable": "?object",
+                "expression": "http://example.org/b"
               },
-              "variables": [
-                "?subject",
-                "?predicate",
-                "?object",
-                "?graph"
-              ]
-            }
-          ]
-        },
-        "variable": "?defaultGraphSubject",
-        "expression": {
-          "type": "expression",
-          "subType": "operator",
-          "operator": "if",
-          "args": [
-            {
-              "type": "expression",
-              "subType": "operator",
-              "operator": "sameterm",
-              "args": [
-                "?graph",
-                "http://w3id.org/rml/defaultGraph"
-              ]
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "?subject",
-            "?unbound"
-          ]
-        }
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          }
+        ]
       },
-      "variable": "?namedGraph",
+      "variable": "?quadGraph",
       "expression": {
         "type": "expression",
         "subType": "operator",
@@ -221,14 +199,13 @@
               "http://w3id.org/rml/defaultGraph"
             ]
           },
-          "?unbound",
+          "",
           "?graph"
         ]
       }
     },
     "template": [
-      "<<?defaultGraphSubject ?predicate ?object>>",
-      "<<?subject ?predicate ?object ?namedGraph>>"
+      "<<?subject ?predicate ?object ?quadGraph>>"
     ]
   }
 }

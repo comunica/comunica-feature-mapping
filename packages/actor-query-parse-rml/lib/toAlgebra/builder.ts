@@ -77,8 +77,7 @@ export const rmlTranslateBuilder = IndirBuilder
 
 /**
  * Read an RML mapping into the model and translate it into the RML algebra.
- * @return The union of a relation per normalized triples map, from which Definition 3 creates the RDF dataset that
- * the mapping generates.
+ * @return The RML algebra of the mapping.
  */
 export const readAndTranslateMapping: RmlAlgebraIndir<'readAndTranslateMapping', RmlAlgebra.Union, []> = {
   name: 'readAndTranslateMapping',

@@ -300,9 +300,9 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  * @param predicateObjectMap The predicate-object map.
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
  * @param logicalSource The logical source of the triples map of the predicate-object map.
- * @return The object maps.
- * @throws Error if a referencing object map has the properties of a term map, or has no join conditions while its
- * parent triples map has another logical source, or if another object map has join conditions.
+ * @return The object maps, with the parent subject map for a referencing object map without join conditions.
+ * @throws Error if a referencing object map has term map properties, or lacks join conditions for another logical
+ * source, or if another object map has join conditions.
  * @example predicateObjectMap
  * ```turtle
  * <#PersonMapping> rml:predicateObjectMap [            # ← this term
@@ -350,13 +350,18 @@ RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string, RmlLogicalSour
           parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
         }));
       const parentLogicalSource = SUBRULE(readLogicalSource, parentTriplesMap);
-      // RML-Core: the records of different logical sources can only be joined on join conditions
-      if (joinConditions.length === 0 && !isSameLogicalSource(parentLogicalSource, logicalSource)) {
+      if (joinConditions.length > 0) {
+        return { parentLogicalSource, parentSubjectMap, joinConditions };
+      }
+
+      // Without join conditions, the parent subject map generates the objects from the same records (normalization
+      // step 4), which RML-Core only allows if both triples maps have the same logical source
+      if (!isSameLogicalSource(parentLogicalSource, logicalSource)) {
         throw new Error(
             `Expected a <${RmlVocabulary.joinCondition}> on the RML referencing object map ${objectMap.value}, as the logical source of its parent triples map is not the same`,
         );
       }
-      return { parentLogicalSource, parentSubjectMap, joinConditions };
+      return parentSubjectMap;
     });
 
     return [ ...constantObjectMaps, ...objectMaps ];

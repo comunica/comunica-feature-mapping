@@ -1,4 +1,5 @@
 import type * as RDF from '@rdfjs/types';
+import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlTemplatePart } from '../RmlTemplate';
 import type { RmlVocabulary } from '../RmlVocabulary';
 
@@ -83,13 +84,9 @@ export type RmlLiteralMap = {
 };
 
 /**
- * A logical source, with the IRI of its reference formulation.
+ * A logical source, as the source operator of the RML algebra reads it.
  */
-export type RmlLogicalSourceDefinition = {
-  sourceUrl: string;
-  referenceFormulation: string;
-  iterator?: string;
-};
+export type RmlLogicalSourceDefinition = RmlAlgebra.LogicalSource;
 
 /**
  * A subject map, with the classes and graph maps that apply to all quads of its triples map.
@@ -109,7 +106,8 @@ export type RmlJoinCondition = {
 };
 
 /**
- * An object map that takes the subjects of another triples map as objects, for the records that join.
+ * An object map that takes the subjects of another triples map as objects, for the records that join on at least one
+ * join condition.
  */
 export type RmlReferencingObjectMap = {
   parentLogicalSource: RmlLogicalSourceDefinition;

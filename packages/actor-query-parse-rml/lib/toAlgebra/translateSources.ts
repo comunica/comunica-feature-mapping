@@ -6,7 +6,7 @@ import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 // Translating logical sources into source operators, following Algorithm 2 of https://arxiv.org/abs/2503.10385.
 
 /**
- * The attribute of each reference that a source operator reads: the inverse of its function ℙ.
+ * The attribute of each reference that a source operator reads, the inverse of its function ℙ.
  */
 export type RmlSourceAttributes = Map<string, RmlAlgebra.Attribute>;
 
@@ -30,13 +30,9 @@ export const translateFreshAttribute: RmlTranslateIndir<'translateFreshAttribute
 /**
  * Create the source operator that reads the references of the given maps from a logical source.
  * @param logicalSource The logical source.
- * @param termMaps The term maps that are evaluated on its records.
- * @param joinMaps The child or parent maps of join conditions that are evaluated on its records.
+ * @param termMaps The term maps evaluated on its records.
+ * @param joinMaps The child or parent maps of join conditions evaluated on its records.
  * @return The source operator, and the attribute of each reference.
- * @example for a logical source with the term maps `[ rml:template "person/{id}" ]` and `[ rml:reference "name" ]`
- * ```text
- * Source^(people.csv, ε, { a0 → id, a1 → name })
- * ```
  */
 export const translateSource: RmlTranslateIndir<
   'translateSource',
@@ -56,10 +52,7 @@ export const translateSource: RmlTranslateIndir<
 
 /**
  * Give each reference of the given maps a fresh attribute, following Algorithm 2 (ExtractQueries).
- * Unlike Algorithm 2, which takes all references of the subgraph of a triples map, it only takes the references of
- * the maps that are evaluated on the records of the source operator: as a source operator only gives the records with a
- * value for each of its references, another reference would drop the records without a value for it.
- * @param termMaps The term maps, including their datatype or language maps.
+ * @param termMaps The term maps, with their datatype or language maps.
  * @param joinMaps The child or parent maps of join conditions.
  * @return The attribute of each reference, in the order of the maps.
  */
@@ -86,10 +79,9 @@ RmlTranslateIndir<'extractQueries', RmlSourceAttributes, [RmlTermMap[], RmlExpre
 };
 
 /**
- * Get the references of an expression map: its reference, or the references of its template (lines 3 to 6 of
- * Algorithm 2).
+ * Get the references of an expression map (lines 3 to 6 of Algorithm 2).
  * @param map The expression map.
- * @return The references, in order.
+ * @return Its reference, or the references of its template.
  */
 function getReferences(map: RmlExpressionMap): string[] {
   if (isConstantMap(map)) {
