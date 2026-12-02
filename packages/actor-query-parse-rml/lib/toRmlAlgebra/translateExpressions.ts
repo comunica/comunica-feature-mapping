@@ -1,8 +1,8 @@
+import type { RmlExpressionMap, RmlExpressionMapRef, RmlExpressionMapTemplate, RmlTermMap } from '../readRdf';
+import { isConstantMap, isReferenceMap, isTemplateText } from '../readRdf';
 import { RmlAlgebra } from '../rmlAlgebra';
 import { RmlVocabulary, XSD_STRING } from '../RmlVocabulary';
 import type { RmlTranslateIndir } from './core';
-import type { RmlExpressionMap, RmlExpressionMapRef, RmlExpressionMapTemplate, RmlTermMap } from './model';
-import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 import type { RmlSourceAttributes } from './translateSources';
 
 // Translating term maps into extend expressions, following Algorithm 3 of https://arxiv.org/abs/2503.10385.

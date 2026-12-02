@@ -1,4 +1,4 @@
-import { rmlTemplateLexerBuilder, rmlTemplateParserBuilder } from '../lib/RmlTemplate';
+import { rmlTemplateLexerBuilder, rmlTemplateParserBuilder } from '../lib/readRdf';
 
 describe('rmlTemplateParserBuilder', () => {
   it('should have a grammar that passes the validations of Chevrotain', () => {

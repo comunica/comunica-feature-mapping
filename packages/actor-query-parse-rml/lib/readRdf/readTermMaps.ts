@@ -1,7 +1,5 @@
 import { WELL_FORMED_LANGUAGE_TAG } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
-import type { RmlMappingGraph } from '../RmlMappingGraph';
-import { parseRmlTemplate } from '../RmlTemplate';
 import { RDF_LANG_STRING, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
@@ -20,6 +18,8 @@ import {
   isMappingConstant,
   isReferenceMap,
 } from './modelUtils';
+import type { RmlMappingGraph } from './RmlMappingGraph';
+import { parseRmlTemplate } from './RmlTemplate';
 
 // Reading term maps from the mapping graph into the model.
 

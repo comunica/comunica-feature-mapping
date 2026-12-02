@@ -66,7 +66,8 @@ export enum Functions {
 }
 
 /**
- * An attribute of a mapping relation.
+ * An attribute of a mapping relation, which the lowering into SPARQL turns into the variable of the same name.
+ * Unlike a variable, it has a value in every tuple, which can be ϵ where the variable is unbound.
  */
 export type Attribute = string;
 

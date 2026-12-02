@@ -1,7 +1,7 @@
+import type { RmlExpressionMap, RmlLogicalSourceDefinition, RmlTermMap } from '../readRdf';
+import { isConstantMap, isReferenceMap, isTemplateText } from '../readRdf';
 import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlTranslateIndir } from './core';
-import type { RmlExpressionMap, RmlLogicalSourceDefinition, RmlTermMap } from './model';
-import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 
 // Translating logical sources into source operators, following Algorithm 2 of https://arxiv.org/abs/2503.10385.
 

@@ -14,7 +14,7 @@ import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
-import { lowerRmlAlgebra } from '../lib/toSparql';
+import { lowerRmlAlgebra } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();

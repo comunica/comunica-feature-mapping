@@ -1,7 +1,7 @@
+import type { RmlNormalizedTriplesMap, RmlReferencingObjectMap, RmlTriplesMap } from '../readRdf';
+import { isReferencingObjectMap } from '../readRdf';
 import { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlTranslateIndir } from './core';
-import type { RmlNormalizedTriplesMap, RmlReferencingObjectMap, RmlTriplesMap } from './model';
-import { isReferencingObjectMap } from './modelUtils';
 import { translateJoinValue, translateTermMap } from './translateExpressions';
 import type { RmlSourceAttributes } from './translateSources';
 import { translateFreshAttribute, translateSource } from './translateSources';

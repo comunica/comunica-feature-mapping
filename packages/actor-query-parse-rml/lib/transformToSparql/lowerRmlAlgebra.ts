@@ -8,8 +8,7 @@ import {
   FUNCTION_MAPPING_TO_LITERAL,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
-import { TransformerSubTyped, visitOnlyKnownKeys } from '@traqula/core';
-import { RmlAlgebra } from '../rmlAlgebra';
+import { RmlAlgebra, RmlAlgebraTransformer } from '../rmlAlgebra';
 import { RmlVocabulary, XSD_STRING } from '../RmlVocabulary';
 
 /**
@@ -20,22 +19,12 @@ export interface IRmlLoweringContext {
   algebraFactory: MappingAlgebraFactory;
 }
 
-/**
- * A transformer of the RML algebra that only steps into the operands of operators and the arguments of functions.
- */
-const rmlTransformer = new TransformerSubTyped<RmlAlgebra.Node>({}, visitOnlyKnownKeys<RmlAlgebra.Node>({
-  [RmlAlgebra.Types.SOURCE]: { logicalSource: false, queries: false },
-  [RmlAlgebra.Types.EXTEND]: { input: true, expression: true },
-  [RmlAlgebra.Types.PROJECT]: { input: true, attributes: false },
-  [RmlAlgebra.Types.EQJOIN]: { input: true, conditions: false },
-  [RmlAlgebra.Types.UNION]: { input: true },
-  [RmlAlgebra.Types.EXPRESSION]: { term: false, args: true },
-}));
+const rmlAlgebraTransformer = new RmlAlgebraTransformer();
 
 /**
  * The encoding argument of the to-iri function, per extension function that encodes a referenced value.
  */
-const TO_IRI_ENCODINGS: Partial<Record<RmlAlgebra.Functions, string>> = {
+const TO_IRI_ENCODINGS: Partial<Record<string, string>> = {
   [RmlAlgebra.Functions.IRI_SAFE]: 'iri',
   [RmlAlgebra.Functions.URI_SAFE]: 'uri',
 };
@@ -191,7 +180,7 @@ function createNodeLowering(context: IRmlLoweringContext): (node: RmlAlgebra.Nod
   };
 
   const lowerNode = (node: RmlAlgebra.Node): Algebra.Operation =>
-    <Algebra.Operation> rmlTransformer.transformNodeSpecific(node, operationCallbacks, expressionCallbacks);
+    <Algebra.Operation> rmlAlgebraTransformer.transformNodeSpecific(node, operationCallbacks, expressionCallbacks);
   return lowerNode;
 }
 

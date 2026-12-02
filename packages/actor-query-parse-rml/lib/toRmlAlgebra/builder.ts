@@ -1,23 +1,7 @@
 import { IndirBuilder } from '@traqula/core';
+import { readMapping, rmlReadBuilder } from '../readRdf';
 import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlAlgebraContext, RmlAlgebraIndir } from './core';
-import {
-  readConstantTermMap,
-  readExpressionMap,
-  readObjectTermMap,
-  readTermMap,
-  readTermMaps,
-} from './readTermMaps';
-import {
-  readActiveGraph,
-  readBaseIri,
-  readJoinExpressionMap,
-  readLogicalSource,
-  readMapping,
-  readObjectMaps,
-  readSubjectMap,
-  readTriplesMap,
-} from './readTriplesMap';
 import { translateJoinValue, translateTermMap, translateValue } from './translateExpressions';
 import {
   normalizeTriplesMap,
@@ -26,30 +10,6 @@ import {
   translateReferencingObjectMap,
 } from './translateMapping';
 import { extractQueries, translateFreshAttribute, translateSource } from './translateSources';
-
-/**
- * The rules that read and check an RML mapping into the model of its triples maps, starting from {@link readMapping}.
- */
-export const rmlReadBuilder = IndirBuilder
-  .create(<const> [
-    // Rules of readTriplesMap.ts
-    readMapping,
-    readActiveGraph,
-    readTriplesMap,
-    readLogicalSource,
-    readBaseIri,
-    readSubjectMap,
-    readObjectMaps,
-    readJoinExpressionMap,
-  ])
-  .addMany(
-    // Rules of readTermMaps.ts
-    readTermMaps,
-    readTermMap,
-    readObjectTermMap,
-    readConstantTermMap,
-    readExpressionMap,
-  );
 
 /**
  * The rules that translate the triples maps of the model into the RML algebra, starting from {@link translateMapping}.

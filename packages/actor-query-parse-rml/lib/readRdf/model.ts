@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import type { RmlAlgebra } from '../rmlAlgebra';
-import type { RmlTemplatePart } from '../RmlTemplate';
 import type { RmlVocabulary } from '../RmlVocabulary';
+import type { RmlTemplatePart } from './RmlTemplate';
 
 type Satisfies<T extends U, U> = T;
 /**

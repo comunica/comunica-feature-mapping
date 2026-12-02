@@ -9,8 +9,8 @@ import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-ma
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
 import type { RmlAlgebra } from './rmlAlgebra';
-import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
-import { lowerRmlAlgebra } from './toSparql';
+import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toRmlAlgebra';
+import { lowerRmlAlgebra } from './transformToSparql';
 
 /**
  * A comunica RML Query Parse Actor.

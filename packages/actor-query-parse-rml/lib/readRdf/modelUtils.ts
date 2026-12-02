@@ -1,6 +1,5 @@
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
-import type { RmlTemplatePart } from '../RmlTemplate';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
   RmlLogicalSourceDefinition,
@@ -12,6 +11,7 @@ import type {
   RmlTermPosition,
   RmlTermType,
 } from './model';
+import type { RmlTemplatePart } from './RmlTemplate';
 
 // Type guards and comparisons on the model, so that the rules of the translation do not inspect its shape,
 // the term types that each position allows, and the description of mapping terms in errors.

@@ -22,11 +22,15 @@ The generated plan uses the functions of
 
 A mapping is translated into the RML algebra of the paper, which is then lowered into the SPARQL algebra of Comunica.
 
-The translation into the RML algebra is built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
-the rules in [`lib/toAlgebra`](./lib/toAlgebra) call each other by name through an `IndirBuilder` of `@traqula/core`,
+The code has a directory per step:
+[`lib/readRdf`](./lib/readRdf) reads and checks the mapping graph into a typed model of triples maps,
+[`lib/toRmlAlgebra`](./lib/toRmlAlgebra) translates that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra),
+and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`, a `TransformerSubTyped` of `@traqula/core`.
+
+The first two steps are built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
+their rules call each other by name through an `IndirBuilder` of `@traqula/core`,
 so `IndirBuilder.create(rmlToAlgebraBuilder).patchRule(...)` replaces a rule for every rule that uses it.
-The rules starting with `read` (in `rmlReadBuilder`) read and check the mapping graph into a typed model of triples maps, starting from `readMapping`,
-and the rules starting with `translate` (in `rmlTranslateBuilder`) turn that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra), starting from `translateMapping`.
+The rules starting with `read` (in `rmlReadBuilder`) start from `readMapping`, and the rules starting with `translate` (in `rmlTranslateBuilder`) from `translateMapping`.
 Only reading can fail, so a model can be inspected or changed before it is translated. `rmlToAlgebraBuilder` merges both builders, and its rule `readAndTranslateMapping` runs both steps.
 
 > [!note]
@@ -35,9 +39,7 @@ Only reading can fail, so a model can be inspected or changed before it is trans
 > but can add rules or change how existing rules are implemented, such as which rules they call.
 > This only affects projects that patch, delete or individually register rules.
 
-`lowerRmlAlgebra` in [`lib/toSparql`](./lib/toSparql) lowers the RML algebra with a `TransformerSubTyped` of `@traqula/core`.
-
-RML templates are parsed by a Chevrotain grammar built with the `ParserBuilder` of `@traqula/core`, in [`lib/RmlTemplate.ts`](./lib/RmlTemplate.ts).
+RML templates are parsed by a Chevrotain grammar built with the `ParserBuilder` of `@traqula/core`, in [`lib/readRdf/RmlTemplate.ts`](./lib/readRdf/RmlTemplate.ts).
 
 ## The RML algebra
 

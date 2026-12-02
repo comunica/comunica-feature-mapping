@@ -1,9 +1,10 @@
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
+import type { RmlReadIndir } from '../lib/readRdf';
+import { readBaseIri } from '../lib/readRdf';
 import { RmlAlgebraFactory } from '../lib/rmlAlgebra';
-import type { RmlReadIndir } from '../lib/toAlgebra';
-import { createRmlAlgebraContext, readBaseIri, rmlToAlgebraBuilder } from '../lib/toAlgebra';
+import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
 
 const DF = new DataFactory();
 const MAPPING = new Parser().parse(`
