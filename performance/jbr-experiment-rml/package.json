@@ -1,0 +1,24 @@
+{
+  "name": "@comunica/jbr-experiment-rml",
+  "version": "0.0.0",
+  "private": true,
+  "description": "jbr experiment types that measure the materialization of RML mappings",
+  "lsd:module": true,
+  "license": "MIT",
+  "main": "lib/index.js",
+  "typings": "lib/index",
+  "bin": {
+    "rml-benchmark-compare": "bin/compare.js",
+    "rml-benchmark-track": "bin/track.js"
+  },
+  "scripts": {
+    "build": "yarn run build:ts && yarn run build:components",
+    "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
+    "build:components": "componentsjs-generator"
+  },
+  "dependencies": {
+    "@rdfjs/types": "*",
+    "jbr": "^6.6.0",
+    "n3": "^2.0.0"
+  }
+}

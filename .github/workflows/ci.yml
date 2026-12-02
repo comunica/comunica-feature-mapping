@@ -85,3 +85,125 @@ jobs:
           max_attempts: 3
           # Retry because the test cases are fetched from GitHub
           command: yarn run test:spec
+
+  performance:
+    name: Performance comparison
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Four runs of the benchmarks take about 5 minutes, and installing both sides about as long.
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      # Checks out the pull request merged into its base, of which the first parent is the base to compare with.
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          path: head
+          fetch-depth: 2
+      - name: Check out the base
+        id: base
+        run: |
+          git -C head worktree add ../base HEAD^1
+          echo "sha=$(git -C base rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Use Node.js ${{ env.NODE_VERSION_LOWEST }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION_LOWEST }}
+          cache: yarn
+          cache-dependency-path: head/yarn.lock
+      - name: Install dependencies and build
+        run: |
+          yarn --cwd head install --frozen-lockfile
+          yarn --cwd base install --frozen-lockfile
+      # Benchmarks that are missing or fail on the base are shown as missing,
+      # so they do not fail pull requests that add or fix them.
+      - name: Generate the benchmark data
+        run: |
+          for side in head base; do
+            yarn --cwd "$side/performance/benchmark-synthetic" run jbr prepare -c 0 || [ "$side" = base ]
+          done
+      # Runs both sides on the same runner, as runners differ in speed,
+      # in a balanced order, so steady drift in its speed affects both sides alike.
+      - name: Run benchmarks
+        run: |
+          run=0
+          for side in base head head base; do
+            run=$((run + 1))
+            output="$side/performance/benchmark-synthetic/combinations/combination_0/output"
+            rm -f "$output/results.json"
+            yarn --cwd "$side/performance/benchmark-synthetic" run jbr run -c 0 || [ "$side" = base ]
+            mkdir -p "benchmarks/$side"
+            cp "$output/results.json" "benchmarks/$side/$run-synthetic.json" || [ "$side" = base ]
+          done
+      - name: Assemble the comparison comment
+        # Posted by the performance-comment workflow, as this job
+        # receives a read-only GITHUB_TOKEN on pull requests from forks.
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node head/performance/jbr-experiment-rml/bin/compare.js benchmarks/head benchmarks/base "$HEAD_SHA" "$BASE_SHA" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/benchmarks/" > comparison-comment.md
+          echo "$PULL_REQUEST_NUMBER" > comparison-pull-request.txt
+          cat comparison-comment.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: performance-comparison
+          path: |
+            comparison-comment.md
+            comparison-pull-request.txt
+
+  performance-history:
+    name: Performance history
+    # Stores the history on the gh-pages branch of the upstream repository, which must exist beforehand.
+    if: github.repository == 'jitsedesmet/comunica-feature-rml' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - lint
+      - test
+      - spectest
+    runs-on: ubuntu-latest
+    # Two runs of the benchmarks take about 3 minutes.
+    timeout-minutes: 30
+    # Runs one at a time, as each one pushes to the gh-pages branch.
+    # A newer pending run replaces an older pending one, so commits pushed in quick succession can lack a data point.
+    concurrency:
+      group: performance-history
+    permissions:
+      # Pushes the history to the gh-pages branch and comments the results on the commit.
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Use Node.js ${{ env.NODE_VERSION_LOWEST }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION_LOWEST }}
+          cache: yarn
+      - name: Install dependencies and build
+        run: yarn install --frozen-lockfile
+      # Writes outside the checkout, as storing the history switches it to the gh-pages branch.
+      - name: Run benchmarks
+        working-directory: performance/benchmark-synthetic
+        run: |
+          yarn run jbr prepare -c 0
+          mkdir -p "$RUNNER_TEMP/benchmarks"
+          for run in 1 2; do
+            yarn run jbr run -c 0
+            cp combinations/combination_0/output/results.json "$RUNNER_TEMP/benchmarks/$run-synthetic.json"
+          done
+          node ../jbr-experiment-rml/bin/track.js "$RUNNER_TEMP/benchmarks" > "$RUNNER_TEMP/benchmark-history.json"
+      - name: Store the benchmark history
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: Benchmarks
+          tool: customSmallerIsBetter
+          output-file-path: ${{ runner.temp }}/benchmark-history.json
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          auto-push: true
+          # GitHub Pages serves the charts of this directory, to which the comparison comments link.
+          benchmark-data-dir-path: benchmarks
+          comment-always: true
+          summary-always: true

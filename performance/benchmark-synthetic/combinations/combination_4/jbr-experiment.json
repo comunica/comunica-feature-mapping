@@ -1,0 +1,15 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/jbr/^6.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/jbr-experiment-rml/^0.0.0/components/context.jsonld"
+  ],
+  "@id": "urn:jbr:benchmark-synthetic:combination_4",
+  "@type": "ExperimentRmlSynthetic",
+  "rows": 1000000,
+  "seed": 1,
+  "enginePath": "../../engines/materialize-rml",
+  "runs": 1,
+  "warmupRuns": 0,
+  "timeoutSeconds": 300,
+  "maxMemoryMb": 8192
+}

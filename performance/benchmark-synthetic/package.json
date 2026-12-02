@@ -1,0 +1,14 @@
+{
+  "name": "benchmark-synthetic",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "jbr": "jbr",
+    "performance": "jbr prepare && jbr run",
+    "performance:ci": "jbr prepare -c 0 && jbr run -c 0"
+  },
+  "dependencies": {
+    "@comunica/jbr-experiment-rml": "^0.0.0",
+    "jbr": "^6.6.0"
+  }
+}

@@ -4,11 +4,12 @@
   "repository": "https://github.com/jitsedesmet/comunica-feature-rml/",
   "workspaces": [
     "engines/*",
-    "packages/*"
+    "packages/*",
+    "performance/*"
   ],
   "scripts": {
     "build": "yarn run build:ts && yarn run build:components",
-    "build:components": "componentsjs-generator engines/* packages/*",
+    "build:components": "componentsjs-generator engines/* packages/* performance/jbr-experiment-rml",
     "build:engines": "lerna run prepare",
     "build:ts": "tsc",
     "build-watch": "nodemon -e ts --ignore '*.d.ts' --exec yarn run build",

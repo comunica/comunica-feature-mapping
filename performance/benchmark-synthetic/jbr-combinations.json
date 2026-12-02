@@ -1,0 +1,15 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/jbr/^6.0.0/components/context.jsonld"
+  ],
+  "@id": "urn:jbr:benchmark-synthetic-combinations",
+  "@type": "FractionalCombinationProvider",
+  "commonGenerated": true,
+  "combinations": [
+    { "rows": 100000, "runs": 1, "warmupRuns": 0 },
+    { "rows": 1000, "runs": 5, "warmupRuns": 1 },
+    { "rows": 10000, "runs": 5, "warmupRuns": 1 },
+    { "rows": 100000, "runs": 3, "warmupRuns": 1 },
+    { "rows": 1000000, "runs": 1, "warmupRuns": 0 }
+  ]
+}

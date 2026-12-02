@@ -106,6 +106,16 @@ module.exports = config([
     },
   },
   {
+    // The benchmark tooling only runs in Node.js
+    files: [
+      'performance/**/*.ts',
+    ],
+    rules: {
+      'import/no-nodejs-modules': 'off',
+      'no-restricted-imports': noDeepImports('node:fs/promises'),
+    },
+  },
+  {
     files: [
       'eslint.config.js',
     ],
@@ -118,6 +128,10 @@ module.exports = config([
     ignores: [
       // The engine bundles are auto-generated code
       'engines/*/engine-default.js',
+      // The performance combination files, benchmark data and results are auto-generated
+      'performance/*/combinations/**',
+      'performance/*/generated/**',
+      'performance/*/output/**',
       // Dev-only files that are not checked in
       '**/bintest/**',
       '**/componentsjs-error-state.json',

@@ -22,5 +22,6 @@ documentation
 componentsjs-error-state.json
 engines/*/components
 packages/*/components
+performance/*/components
 *.tgz
 .husky/_
