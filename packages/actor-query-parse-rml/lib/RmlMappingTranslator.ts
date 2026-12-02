@@ -56,7 +56,7 @@ export class RmlMappingTranslator {
       dataFactory,
       algebraFactory: new MappingAlgebraFactory(dataFactory),
       logicalSources: await this.identifyLogicalSources(triplesMaps, context),
-      blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope),
+      blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope) ?? '',
     }, triplesMaps);
   }
 

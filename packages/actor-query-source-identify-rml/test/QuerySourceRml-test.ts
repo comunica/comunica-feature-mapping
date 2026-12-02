@@ -52,6 +52,7 @@ describe('QuerySourceRml', () => {
     expect(source.toString()).toBe('QuerySourceRml(mapping.ttl)');
     expect(isQuerySourceView(source)).toBe(true);
     await expect(source.getFilterFactor()).resolves.toBe(1);
+    expect(source.canContainBlankNodes()).toBe(false);
   });
 
   it('should only accept quad patterns', async() => {

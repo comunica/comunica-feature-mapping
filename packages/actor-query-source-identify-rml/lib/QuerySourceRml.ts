@@ -55,6 +55,14 @@ export class QuerySourceRml implements IQuerySourceView {
     return this.selectorShape;
   }
 
+  /**
+   * Keep the blank nodes of the mapping from being skolemized, which is all that this method is used for.
+   * @return False, as the mapping scopes its blank nodes itself, and generates the same one for the same value.
+   */
+  public canContainBlankNodes(): boolean {
+    return false;
+  }
+
   public unfoldPattern(pattern: Algebra.Pattern, context: IActionContext): Algebra.Operation {
     return unfoldPattern(pattern, this.viewDefinitions, this.dataFactory, {
       unionDefaultGraph: context.get(KeysQueryOperation.unionDefaultGraph),

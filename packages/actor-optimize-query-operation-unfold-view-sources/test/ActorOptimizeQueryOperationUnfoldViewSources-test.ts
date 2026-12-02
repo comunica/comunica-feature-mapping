@@ -3,7 +3,7 @@ import {
 } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
+import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { assignOperationSource } from '@comunica/utils-query-operation';
@@ -66,22 +66,6 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, context);
     expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, context);
     expect(contextOut).toBe(context);
-  });
-
-  it('should assign the links of property paths to the view, without skolemization', async() => {
-    const skolemized = { source: new QuerySourceSkolemized(viewSource, '0'), context: new ActionContext({ a: 'b' }) };
-    const view = { source: viewSource, context: skolemized.context };
-    const createPath = (predicate: Algebra.Link | Algebra.Nps, source: IQuerySourceWrapper): Algebra.Operation =>
-      AF.createPath(DF.variable('s'), assignOperationSource(predicate, source), DF.variable('o'));
-    const createOperation = (source: IQuerySourceWrapper): Algebra.Operation => AF.createJoin([
-      createPath(AF.createLink(DF.namedNode('ex:p')), source),
-      createPath(AF.createNps([ DF.namedNode('ex:p') ]), source),
-      createPath(AF.createLink(DF.namedNode('ex:p')), { source: otherSource }),
-    ]);
-
-    const { operation } = await actor.run({ operation: createOperation(skolemized), context });
-    expect(operation).toEqual(createOperation(view));
-    expect(viewSource.unfoldPattern).not.toHaveBeenCalled();
   });
 
   it('should unfold the patterns of an EXISTS', async() => {

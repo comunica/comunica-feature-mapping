@@ -39,9 +39,9 @@ export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
    */
   logicalSources: Map<string, IQuerySourceWrapper>;
   /**
-   * The scope of the generated blank nodes, which are identified by their value alone without it.
+   * The scope of the generated blank nodes: the same blank node needs the same scope and value.
    */
-  blankNodeScope?: string;
+  blankNodeScope: string;
 };
 
 /**

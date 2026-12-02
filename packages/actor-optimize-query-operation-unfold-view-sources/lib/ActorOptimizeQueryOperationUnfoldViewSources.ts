@@ -9,11 +9,10 @@ import type {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { IQuerySourceWrapper } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { isQuerySourceView } from '@comunica/utils-mapping';
-import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
+import { getOperationSource } from '@comunica/utils-query-operation';
 
 /**
  * A comunica Unfold View Sources Optimize Query Operation Actor.
@@ -31,43 +30,25 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const stopAtOperation = (): { continue: boolean } => ({ continue: false });
-    // The links of property paths become patterns when they are evaluated, which are unfolded then.
-    // They are assigned to the view itself, so that all its blank nodes are those of unfolded patterns.
-    const assignViewWithoutSkolemization = {
-      preVisitor: stopAtOperation,
-      transform: <O extends Algebra.Operation>(operation: O): O => {
-        const viewSource = ActorOptimizeQueryOperationUnfoldViewSources.getViewSourceWithoutSkolemization(operation);
-        return viewSource ? assignOperationSource(operation, viewSource) : operation;
-      },
-    };
-
     const operation = algebraUtils.mapOperation(action.operation, {
       [Algebra.Types.PATTERN]: {
-        preVisitor: stopAtOperation,
-        transform: pattern => ActorOptimizeQueryOperationUnfoldViewSources.getViewSourceWithoutSkolemization(pattern)
-          ?.source.unfoldPattern(pattern, action.context) ?? pattern,
+        preVisitor: () => ({ continue: false }),
+        transform: pattern => ActorOptimizeQueryOperationUnfoldViewSources.getViewSource(pattern)
+          ?.unfoldPattern(pattern, action.context) ?? pattern,
       },
-      [Algebra.Types.LINK]: assignViewWithoutSkolemization,
-      [Algebra.Types.NPS]: assignViewWithoutSkolemization,
     });
     return { operation, context: action.context };
   }
 
   /**
-   * Get the view that an operation is assigned to, instead of the source that skolemizes the blank nodes of that view.
+   * Get the view that an operation is assigned to.
    * @param operation An operation.
-   * @return The view and the context of the source of the operation, or undefined if that is no view.
+   * @return The view, or undefined if the source of the operation is none.
    */
-  public static getViewSourceWithoutSkolemization(
-    operation: Algebra.Operation,
-  ): IQuerySourceWrapper<IQuerySourceView> | undefined {
-    const querySource = getOperationSource(operation);
-    // A view scopes its blank nodes itself, and generates the same one for the same value in every operation.
-    // Skolemization is therefore not needed, and would tell the blank nodes of unfolded patterns apart from others.
-    const source = querySource?.source instanceof QuerySourceSkolemized ?
-      querySource.source.innerSource :
-      querySource?.source;
-    return source && isQuerySourceView(source) ? { source, context: querySource!.context } : undefined;
+  public static getViewSource(operation: Algebra.Operation): IQuerySourceView | undefined {
+    const source = getOperationSource(operation)?.source;
+    // All sources are wrapped to skolemize their blank nodes, also those that have none to skolemize
+    const innerSource = source instanceof QuerySourceSkolemized ? source.innerSource : source;
+    return innerSource && isQuerySourceView(innerSource) ? innerSource : undefined;
   }
 }

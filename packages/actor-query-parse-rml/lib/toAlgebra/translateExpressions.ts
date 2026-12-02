@@ -66,7 +66,7 @@ export const translateReferenceVariable: RmlTranslateIndir<
  * [ rml:template "http://ex.org/{id}" ]               → <internal://mapping/to-iri>(baseIRI, "iri", "http://ex.org/", ?reference0)
  * [ rml:reference "age" ; rml:datatype xsd:integer ]  → <internal://mapping/to-literal>(xsd:integer, ?reference0)
  * [ rml:template "{a} {b}" ; rml:language "en" ]      → <internal://mapping/to-langstr>("en", ?reference0, " ", ?reference1)
- * [ rml:reference "id" ; rml:termType rml:BlankNode ] → <internal://blank>(<internal://mapping/to-literal>(xsd:string, ?reference0))
+ * [ rml:reference "id" ; rml:termType rml:BlankNode ] → <internal://blank>(<internal://mapping/to-literal>(xsd:string, "0:", ?reference0))
  * ```
  */
 export const translateTermMap:
@@ -108,13 +108,11 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
 
       case RmlVocabulary.BlankNode:
         // RML identifies a blank node by the string its map generates, so the template is one string argument.
-        // A scope comes first with its length, so that no value of another scope gives the same string.
+        // The scope comes first with its length, so that no value of another scope gives the same string.
         return createNamedExpression(FUNCTION_INTERNAL_BLANK_NODE, [
           createNamedExpression(FUNCTION_MAPPING_TO_LITERAL, [
             algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)),
-            ...blankNodeScope === undefined ?
-                [] :
-                [ algebraFactory.createTermExpression(dataFactory.literal(`${blankNodeScope.length}:${blankNodeScope}`)) ],
+            algebraFactory.createTermExpression(dataFactory.literal(`${blankNodeScope.length}:${blankNodeScope}`)),
             ...getParts(),
           ]),
         ]);

@@ -126,6 +126,7 @@
                           "name": "internal://mapping/to-literal",
                           "args": [
                             "http://www.w3.org/2001/XMLSchema#string",
+                            "\"0:\"",
                             "\"address \"",
                             "?reference3"
                           ]
@@ -145,6 +146,7 @@
                         "name": "internal://mapping/to-literal",
                         "args": [
                           "http://www.w3.org/2001/XMLSchema#string",
+                          "\"0:\"",
                           "?reference3"
                         ]
                       }
