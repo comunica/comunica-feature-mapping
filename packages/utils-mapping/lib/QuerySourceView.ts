@@ -1,4 +1,4 @@
-import type { IQuerySource } from '@comunica/types';
+import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 
@@ -10,9 +10,14 @@ export interface IQuerySourceView extends IQuerySource {
    * Rewrite a quad pattern over the view into an operation over the sources that the view is defined on.
    * @param pattern The quad pattern to match with the quads of the view.
    * @param createVariable Creates a variable that occurs nowhere else in the query.
+   * @param context The query context.
    * @return An operation that binds exactly the variables of the pattern.
    */
-  unfoldPattern: (pattern: Algebra.Pattern, createVariable: () => RDF.Variable) => Algebra.Operation;
+  unfoldPattern: (
+    pattern: Algebra.Pattern,
+    createVariable: () => RDF.Variable,
+    context: IActionContext,
+  ) => Algebra.Operation;
 }
 
 /**

@@ -1,9 +1,11 @@
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysHttp, KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { Algebra } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { getOperationSource } from '@comunica/utils-query-operation';
+import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorQuerySourceIdentifyRml } from '../lib/ActorQuerySourceIdentifyRml';
@@ -11,43 +13,68 @@ import { QuerySourceRml } from '../lib/QuerySourceRml';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
-const AF = new AlgebraFactory(DF);
+const MAPPING = new Parser({ factory: DF }).parse(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PersonMap>
+  rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
+  rml:subjectMap [ rml:template "person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
+<http://example.org/CityMap>
+  rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "cities.csv" ] ] ;
+  rml:subject <http://example.org/city> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/c> ] .`);
 
 describe('ActorQuerySourceIdentifyRml', () => {
-  const constructs = [ 'a', 'b' ].map(localName => AF.createConstruct(
-    AF.createNop(),
-    [ AF.createPattern(DF.namedNode(`ex:${localName}`), DF.namedNode('ex:p'), DF.namedNode('ex:o')) ],
-  ));
-
   let actor: ActorQuerySourceIdentifyRml;
   let context: IActionContext;
-  let mediatorDereference: any;
-  let mediatorQueryParse: any;
+  let mediatorDereferenceRdf: any;
+  let mediatorQuerySourceIdentify: any;
   let mediatorQueryOperation: any;
 
+  /**
+   * Identify a mapping, and get what its view is defined by.
+   * @param sourceContext The context of the source of the mapping.
+   * @return The construct operations of the view, and the logical source that each of them reads, sorted by URL.
+   */
+  async function identifyViewDefinitions(sourceContext?: IActionContext): Promise<{
+    viewDefinitions: Algebra.Construct[];
+    logicalSources: any[];
+  }> {
+    const { querySource } = await actor
+      .run({ querySourceUnidentified: { type: 'rml', value: 'mapping.ttl', context: sourceContext }, context });
+    expect(querySource.source).toBeInstanceOf(QuerySourceRml);
+    expect(querySource.source)
+      .toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
+    expect(querySource.context).toBe(sourceContext);
+    const { viewDefinitions } = <any> querySource.source;
+    // The mapping source operation is the innermost input of each construct operation
+    const logicalSources = viewDefinitions.map((operation: any) => {
+      while (operation.input) {
+        operation = operation.input;
+      }
+      return getOperationSource(operation);
+    }).sort((left: any, right: any) => right.source.referenceValue.localeCompare(left.source.referenceValue));
+    return { viewDefinitions, logicalSources };
+  }
+
   beforeEach(() => {
-    mediatorDereference = {
-      mediate: jest.fn(async() => ({
-        data: Readable.from([ 'the ', 'mapping' ]),
-        url: 'http://example.org/mappings/mapping.ttl',
-        mediaType: 'application/trig',
-      })),
+    mediatorDereferenceRdf = {
+      mediate: jest.fn(async() => ({ data: Readable.from(MAPPING), url: 'http://example.org/mappings/mapping.ttl' })),
     };
-    mediatorQueryParse = {
-      mediate: jest.fn(async() => ({ operation: AF.createDistinct(AF.createUnion(constructs)) })),
+    // An identified logical source is only described by what it was identified from
+    mediatorQuerySourceIdentify = {
+      mediate: jest.fn(async({ querySourceUnidentified: { value, context: sourceContext }}: any) =>
+        ({ querySource: { source: { referenceValue: value }, context: sourceContext }})),
     };
     mediatorQueryOperation = {};
     actor = new ActorQuerySourceIdentifyRml({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
-      mediatorDereference,
-      mediatorQueryParse,
+      mediatorDereferenceRdf,
+      mediatorQuerySourceIdentify,
       mediatorQueryOperation,
     });
-    context = new ActionContext({
-      [KeysInitQuery.dataFactory.name]: DF,
-      [KeysInitQuery.baseIRI.name]: 'http://example.org/query/',
-    });
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
   it('should be an ActorQuerySourceIdentify', () => {
@@ -68,42 +95,35 @@ describe('ActorQuerySourceIdentifyRml', () => {
   });
 
   it('should identify a mapping as the view that its construct operations define', async() => {
-    const { querySource } = await actor
-      .run({ querySourceUnidentified: { type: 'rml', value: 'mapping.ttl' }, context });
-    expect(querySource.source).toBeInstanceOf(QuerySourceRml);
-    expect(querySource.source).toMatchObject({
-      referenceValue: 'mapping.ttl',
-      viewDefinitions: constructs,
-      dataFactory: DF,
-      mediatorQueryOperation,
-    });
-    expect(querySource.context).toBeUndefined();
-    expect(mediatorDereference.mediate).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
-    expect(mediatorQueryParse.mediate).toHaveBeenCalledWith({
-      query: 'the mapping',
-      queryFormat: { language: 'rml', version: '1.0' },
-      baseIRI: 'http://example.org/mappings/mapping.ttl',
-      // Only the logical sources of a mapping that is a local file can be local files
-      context: context
-        .set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/mappings/')
-        .set(KeysQueryParseMapping.mappingMediaType, 'application/trig')
-        .set(KeysDereference.blockFileAccess, true),
-    });
+    const { viewDefinitions, logicalSources } = await identifyViewDefinitions();
+    expect(mediatorDereferenceRdf.mediate).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
+    // Generated IRIs and the paths of sources are resolved against the URL of the mapping
+    expect(viewDefinitions.map(({ template }) => template[0].object.value).sort())
+      .toEqual([ 'http://example.org/b', 'http://example.org/c' ]);
+    expect(JSON.stringify(viewDefinitions)).toContain('http://example.org/mappings/mapping.ttl');
+    expect(logicalSources.map(({ source }) => source.referenceValue))
+      .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
   });
 
-  it('should parse a mapping with the context of its source', async() => {
-    mediatorDereference.mediate.mockResolvedValue({ data: Readable.from([]), url: 'file:///mappings/mapping.ttl' });
+  it('should keep the logical sources of a mapping that is fetched over HTTP from reading local files', async() => {
+    const { logicalSources } = await identifyViewDefinitions();
+    expect(logicalSources[0].context).toEqual(new ActionContext({ [KeysDereference.blockFileAccess.name]: true }));
+
+    mediatorDereferenceRdf.mediate
+      .mockResolvedValue({ data: Readable.from(MAPPING), url: 'file:///mappings/mapping.ttl' });
+    const { logicalSources: localLogicalSources } = await identifyViewDefinitions();
+    expect(localLogicalSources[0].source.referenceValue).toBe('file:///mappings/people.csv');
+    expect(localLogicalSources[0].context).toBeUndefined();
+  });
+
+  it('should fetch a mapping with the context of its source', async() => {
     const sourceContext = new ActionContext({
-      [KeysInitQuery.baseIRI.name]: 'http://example.org/base/',
-      [KeysQueryParseMapping.mappingDirectory.name]: 'file:///data/',
+      [KeysHttp.auth.name]: 'user:password',
+      [KeysQueryParseMapping.mappingDirectory.name]: 'http://example.org/ignored/',
     });
-    const { querySource } = await actor
-      .run({ querySourceUnidentified: { type: 'rml', value: 'mapping.ttl', context: sourceContext }, context });
-    expect(querySource.context).toBe(sourceContext);
-    expect(mediatorQueryParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
-      baseIRI: 'http://example.org/base/',
-      context: context.merge(sourceContext),
-    }));
-    expect(mediatorQueryParse.mediate.mock.calls[0][0].context.has(KeysDereference.blockFileAccess)).toBe(false);
+    const { logicalSources } = await identifyViewDefinitions(sourceContext);
+    expect(mediatorDereferenceRdf.mediate)
+      .toHaveBeenCalledWith({ url: 'mapping.ttl', context: context.merge(sourceContext) });
+    expect(logicalSources[0].source.referenceValue).toBe('http://example.org/mappings/people.csv');
   });
 });

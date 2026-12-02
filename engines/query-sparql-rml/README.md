@@ -9,7 +9,7 @@ so that the query and the mapping are optimized and planned as one.
 
 It is [Comunica SPARQL](https://github.com/comunica/comunica/tree/master/engines/query-sparql)
 with one more type of source, which can be combined with all others.
-It can also read local files, but a mapping that is no local file itself can not make it do so.
+It can also read local files, but a mapping that is fetched over HTTP can not make it do so.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica).
 
@@ -36,9 +36,8 @@ const bindingsStream = await new QueryEngine().queryBindings(`
 bindingsStream.on('data', bindings => console.log(bindings.toString()));
 ```
 
-The base IRI of the mapping is its URL, unless the context of the source gives another one:
-`{ type: 'rml', value: 'https://example.org/mapping.ttl', context: { baseIRI: 'http://example.org/' } }`.
-Source paths with `rml:root rml:MappingDirectory` are resolved against the directory of the mapping.
+The base IRI of the mapping is its URL, and source paths with `rml:root rml:MappingDirectory`
+are resolved against the directory of that URL.
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml),

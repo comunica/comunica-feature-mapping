@@ -67,8 +67,8 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
       otherPattern,
       unassignedPattern,
     ]));
-    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, expect.any(Function));
-    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, expect.any(Function));
+    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, expect.any(Function), context);
+    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, expect.any(Function), context);
     expect(contextOut).toBe(context);
   });
 
@@ -80,6 +80,8 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
       AF.createPath(DF.variable('s'), assignOperationSource(predicate, source), DF.variable('o'));
     const createOperation = (source: IQuerySourceWrapper): Algebra.Operation => AF.createFilter(
       AF.createJoin([
+        // The graphs of the patterns in a FROM are only set when it is evaluated
+        AF.createFrom(assignOperationSource(pattern, source), [ DF.namedNode('ex:g') ], []),
         createPath(AF.createLink(DF.namedNode('ex:p')), source),
         createPath(AF.createNps([ DF.namedNode('ex:p') ]), source),
         createPath(AF.createLink(DF.namedNode('ex:p')), { source: otherSource }),

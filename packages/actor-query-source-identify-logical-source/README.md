@@ -37,7 +37,8 @@ After installing, this package can be added to your engine's configuration as fo
       "@type": "ActorQuerySourceIdentifyLogicalSource",
       "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
       "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" },
-      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" }
+      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" },
+      "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
   ]
 }
@@ -48,3 +49,4 @@ After installing, this package can be added to your engine's configuration as fo
 * `mediatorDereference`: A mediator over the [Dereference bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference).
 * `mediatorResolveMappingSource`: A mediator over the [Resolve Mapping Source bus](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source).
 * `mediatorMergeBindingsContext`: A mediator over the [Merge Bindings Context bus](https://github.com/comunica/comunica/tree/master/packages/bus-merge-bindings-context).
+* `beforeActors`: The hypermedia actor accepts any URL, so this actor must come before it, in engines that have it.

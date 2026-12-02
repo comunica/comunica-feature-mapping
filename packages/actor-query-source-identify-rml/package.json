@@ -37,9 +37,9 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
-    "@comunica/bus-dereference": "^5.5.0",
+    "@comunica/actor-query-parse-rml": "^0.0.0",
+    "@comunica/bus-dereference-rdf": "^5.5.0",
     "@comunica/bus-query-operation": "^5.5.0",
-    "@comunica/bus-query-parse": "^5.5.0",
     "@comunica/bus-query-source-identify": "^5.5.0",
     "@comunica/context-entries": "^5.5.0",
     "@comunica/core": "^5.5.0",
@@ -47,8 +47,8 @@
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",
     "@comunica/utils-query-operation": "^5.5.0",
-    "@jeswr/stream-to-string": "^2.0.0",
     "@rdfjs/types": "*",
+    "arrayify-stream": "^2.0.1",
     "asynciterator": "^3.10.0",
     "rdf-terms": "^2.0.0"
   }

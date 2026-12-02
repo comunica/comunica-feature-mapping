@@ -63,13 +63,18 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
             action.operation,
             action.context.getSafe(KeysInitQuery.dataFactory),
           );
-          return viewSource.source.unfoldPattern(pattern, createVariable);
+          return viewSource.source.unfoldPattern(pattern, createVariable, action.context);
         },
       },
       // An EXISTS is evaluated per solution, whose terms an unfolded pattern can not take
       [Algebra.Types.EXPRESSION]: {
         preVisitor: stopAtOperation,
         transform: expression => algebraUtils.mapOperation(expression, assignViewSources),
+      },
+      // The graphs of the patterns in a FROM are only set when it is evaluated
+      [Algebra.Types.FROM]: {
+        preVisitor: stopAtOperation,
+        transform: from => algebraUtils.mapOperation(from, assignViewSources),
       },
     });
     return { operation, context: action.context };

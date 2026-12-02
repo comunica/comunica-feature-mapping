@@ -26,12 +26,15 @@ describe('System test: QuerySparqlRml', () => {
 
   /**
    * Evaluate a query, and serialize its solutions so that they can be compared.
-   * @param query The select query.
+   * @param query The select query, which is evaluated over the union of all graphs if it has a comment that says so.
    * @param sources The sources to query.
    * @return The sorted solutions, in which blank nodes have no label, as labels differ between sources.
    */
   async function querySolutions(query: string, ...sources: QuerySourceUnidentified[]): Promise<string[]> {
-    const bindingsStream = await engine.queryBindings(`${prefixes}\n${query}`, { sources: <any> sources });
+    const bindingsStream = await engine.queryBindings(`${prefixes}\n${query}`, {
+      sources: <any> sources,
+      unionDefaultGraph: query.includes('# unionDefaultGraph'),
+    });
     return (await bindingsStream.toArray()).map(bindings => [ ...bindings ]
       .map(([ variable, term ]) => `${variable.value}=${term.termType === 'BlankNode' ? '_:' : termToString(term)}`)
       .sort()
@@ -68,6 +71,11 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
+    [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
+    [ 'a named graph of a dataset clause', `
+      SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
+    [ 'the union of all graphs as default graph', `
+      SELECT * WHERE { ?person ex:address ?address } # unionDefaultGraph` ],
     [ 'a filter on patterns that do not exist', `
       SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {

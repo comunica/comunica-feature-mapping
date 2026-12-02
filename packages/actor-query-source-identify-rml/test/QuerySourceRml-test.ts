@@ -1,3 +1,4 @@
+import { KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
@@ -17,11 +18,13 @@ const BF = new BindingsFactory(DF);
 
 describe('QuerySourceRml', () => {
   const name = DF.namedNode('http://example.org/name');
+  const graph = DF.namedNode('http://example.org/graph');
   const viewDefinition = AF.createConstruct(
     AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('view0')),
-    [ AF.createPattern(DF.variable('x'), name, DF.variable('view0')) ],
+    [ AF.createPattern(DF.variable('x'), name, DF.variable('view0'), graph) ],
   );
-  const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
+  const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'), graph);
+  const defaultGraphPattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
   const solution = BF.bindings([[ DF.variable('s'), DF.namedNode('ex:alice') ]]);
   const metadata = {
     state: new MetadataValidationState(),
@@ -69,8 +72,15 @@ describe('QuerySourceRml', () => {
 
   it('should unfold a pattern over its view definitions', () => {
     const createVariable = (): RDF.Variable => DF.variable('fresh');
-    expect(source.unfoldPattern(pattern, createVariable))
+    expect(source.unfoldPattern(pattern, createVariable, context))
       .toEqual(unfoldPattern(pattern, [ viewDefinition ], createVariable, AF));
+    // The named graph of the view definition is only part of the default graph if that is the union of all graphs
+    expect(source.unfoldPattern(defaultGraphPattern, createVariable, context)).toEqual(AF.createUnion([]));
+    expect(source.unfoldPattern(
+      defaultGraphPattern,
+      createVariable,
+      context.set(KeysQueryOperation.unionDefaultGraph, true),
+    )).toEqual(unfoldPattern(defaultGraphPattern, [ viewDefinition ], createVariable, AF, true));
   });
 
   it('should evaluate the unfolded operation of a pattern', async() => {

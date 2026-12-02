@@ -3080,7 +3080,7 @@
     "@comunica/core" "^5.5.1"
     "@comunica/types" "^5.5.1"
 
-"@comunica/bus-dereference-rdf@^5.5.1":
+"@comunica/bus-dereference-rdf@^5.5.0", "@comunica/bus-dereference-rdf@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-dereference-rdf/-/bus-dereference-rdf-5.5.1.tgz#4e29c0077b18792ced4d6dbc4be34cdcbd38ac58"
   integrity sha512-4Iev/Er+h8CXyu9XSbHFCX6bZZEEHwrbaCsUV65fmwNGMfgRi2R1fqCarKTk8DlmDJtLAJtulyRk7I9fxLjN+A==

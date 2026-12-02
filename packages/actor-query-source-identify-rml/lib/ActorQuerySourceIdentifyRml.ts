@@ -1,10 +1,11 @@
-import type { MediatorDereference } from '@comunica/bus-dereference';
+import { RmlMappingTranslator } from '@comunica/actor-query-parse-rml';
+import type { MediatorDereferenceRdf } from '@comunica/bus-dereference-rdf';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
-import type { MediatorQueryParse } from '@comunica/bus-query-parse';
 import type {
   IActionQuerySourceIdentify,
   IActorQuerySourceIdentifyArgs,
   IActorQuerySourceIdentifyOutput,
+  MediatorQuerySourceIdentify,
 } from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
@@ -12,7 +13,8 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
-import { stringify as stringifyStream } from '@jeswr/stream-to-string';
+import type * as RDF from '@rdfjs/types';
+import arrayifyStream from 'arrayify-stream';
 import { QuerySourceRml } from './QuerySourceRml';
 
 /**
@@ -20,15 +22,17 @@ import { QuerySourceRml } from './QuerySourceRml';
  * It identifies an RML mapping as a view with the quads that the mapping generates.
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
-  public readonly mediatorDereference: MediatorDereference;
-  public readonly mediatorQueryParse: MediatorQueryParse;
+  public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
+  public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
+  private readonly mappingTranslator: RmlMappingTranslator;
 
   public constructor(args: IActorQuerySourceIdentifyRmlArgs) {
     super(args);
-    this.mediatorDereference = args.mediatorDereference;
-    this.mediatorQueryParse = args.mediatorQueryParse;
+    this.mediatorDereferenceRdf = args.mediatorDereferenceRdf;
+    this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
+    this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
   }
 
   public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest>> {
@@ -41,28 +45,17 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
 
   public async run(action: IActionQuerySourceIdentify): Promise<IActorQuerySourceIdentifyOutput> {
     const { value, context: sourceContext } = action.querySourceUnidentified;
-    const { data, url, mediaType } = await this.mediatorDereference
-      .mediate({ url: <string> value, context: action.context });
+    // The context of the source can hold what is needed to fetch the mapping, such as credentials
+    let context = sourceContext ? action.context.merge(sourceContext) : action.context;
+    const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: <string> value, context });
+    const mappingQuads: RDF.Quad[] = await arrayifyStream(data);
 
-    // The context of the source overrides the directory and media type that the mapping was fetched with
-    let context = action.context.set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href);
-    if (mediaType) {
-      context = context.set(KeysQueryParseMapping.mappingMediaType, mediaType);
-    }
-    // Only a mapping that is a local file itself can make this engine read local files
-    if (!url.startsWith('file:')) {
+    context = context.set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href);
+    // A mapping that is fetched from elsewhere can not make this engine read local files
+    if (/^https?:/u.test(url)) {
       context = context.set(KeysDereference.blockFileAccess, true);
     }
-    if (sourceContext) {
-      context = context.merge(sourceContext);
-    }
-    const { operation } = await this.mediatorQueryParse.mediate({
-      query: await stringifyStream(data),
-      queryFormat: { language: 'rml', version: '1.0' },
-      // The base IRI of the query is not that of the mapping
-      baseIRI: sourceContext?.get(KeysInitQuery.baseIRI) ?? url,
-      context,
-    });
+    const operation = await this.mappingTranslator.translate(mappingQuads, url, context);
 
     // The quads of the view are those of all construct operations of the mapping
     const viewDefinitions: Algebra.Construct[] = [];
@@ -85,13 +78,13 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
 
 export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdentifyArgs {
   /**
-   * The mediator to fetch the mapping with.
+   * The mediator to fetch and parse the mapping with.
    */
-  mediatorDereference: MediatorDereference;
+  mediatorDereferenceRdf: MediatorDereferenceRdf;
   /**
-   * The mediator to translate the mapping into an operation with.
+   * The mediator to identify the logical sources of the mapping with.
    */
-  mediatorQueryParse: MediatorQueryParse;
+  mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   /**
    * The mediator to evaluate the quad patterns that are not unfolded while optimizing with.
    */

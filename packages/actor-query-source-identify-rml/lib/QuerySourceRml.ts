@@ -1,5 +1,6 @@
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import { getVariables } from '@comunica/bus-query-source-identify';
+import { KeysQueryOperation } from '@comunica/context-entries';
 import type {
   BindingsStream,
   ComunicaDataFactory,
@@ -54,14 +55,24 @@ export class QuerySourceRml implements IQuerySourceView {
     return this.selectorShape;
   }
 
-  public unfoldPattern(pattern: Algebra.Pattern, createVariable: () => RDF.Variable): Algebra.Operation {
-    return unfoldPattern(pattern, this.viewDefinitions, createVariable, this.algebraFactory);
+  public unfoldPattern(
+    pattern: Algebra.Pattern,
+    createVariable: () => RDF.Variable,
+    context: IActionContext,
+  ): Algebra.Operation {
+    return unfoldPattern(
+      pattern,
+      this.viewDefinitions,
+      createVariable,
+      this.algebraFactory,
+      context.get(KeysQueryOperation.unionDefaultGraph),
+    );
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const pattern = <Algebra.Pattern> operation;
     const output = this.mediatorQueryOperation.mediate({
-      operation: this.unfoldPattern(pattern, createUnusedVariableFactory(pattern, this.dataFactory)),
+      operation: this.unfoldPattern(pattern, createUnusedVariableFactory(pattern, this.dataFactory), context),
       context,
     }).then(async(result) => {
       const { bindingsStream, metadata } = getSafeBindings(result);

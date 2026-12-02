@@ -2,22 +2,13 @@ import type { IActionQueryParse, IActorQueryParseArgs, IActorQueryParseOutput } 
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
-import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { ActionContext, failTest, passTestVoid } from '@comunica/core';
-import type { ComunicaDataFactory, IActionContext, IQuerySourceWrapper } from '@comunica/types';
-import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
-import {
-  KeysQueryParseMapping,
-  MappingAlgebraFactory,
-  QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
-} from '@comunica/utils-mapping';
+import { failTest, passTestVoid } from '@comunica/core';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import { RmlMappingGraph } from './RmlMappingGraph';
-import type { RmlTriplesMap } from './toAlgebra';
-import { getLogicalSourceKey, rmlReadBuilder, rmlTranslateBuilder } from './toAlgebra';
+import { RmlMappingTranslator } from './RmlMappingTranslator';
 
 /**
  * A comunica RML Query Parse Actor.
@@ -27,20 +18,13 @@ import { getLogicalSourceKey, rmlReadBuilder, rmlTranslateBuilder } from './toAl
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
   public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
-  /**
-   * The reader of mappings into the model of their triples maps.
-   * It keeps the context of the run in progress, which is safe to share as reading runs synchronously.
-   */
-  private readonly reader = rmlReadBuilder.build();
-  /**
-   * The translator of the model into algebra, which shares its context like the reader.
-   */
-  private readonly translator = rmlTranslateBuilder.build();
+  private readonly mappingTranslator: RmlMappingTranslator;
 
   public constructor(args: IActorQueryParseRmlArgs) {
     super(args);
     this.mediatorRdfParse = args.mediatorRdfParse;
     this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
+    this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
   }
 
   public async test(action: IActionQueryParse): Promise<TestResult<IActorTest>> {
@@ -62,49 +46,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
       handleMediaType: action.context.get(KeysQueryParseMapping.mappingMediaType) ?? 'text/turtle',
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
-
-    // Read the quads of the mapping into triples maps, and translate these into an algebra operation
-    const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const triplesMaps = this.reader.readMapping({
-      mapping: new RmlMappingGraph(mappingQuads, dataFactory),
-      dataFactory,
-      baseIRI: action.baseIRI,
-      mappingDirectory: action.context.get(KeysQueryParseMapping.mappingDirectory),
-    });
-    const operation = this.translator.translateMapping({
-      dataFactory,
-      algebraFactory: new MappingAlgebraFactory(dataFactory),
-      logicalSources: await this.identifyLogicalSources(triplesMaps, action.context),
-    }, triplesMaps);
-    return { operation };
-  }
-
-  /**
-   * Identify the logical sources of triples maps, once for all logical sources that read the same data.
-   * @param triplesMaps The triples maps of a mapping.
-   * @param context The context to identify the sources with.
-   * @return The identified sources, by the key that {@link getLogicalSourceKey} gives.
-   */
-  protected async identifyLogicalSources(
-    triplesMaps: RmlTriplesMap[],
-    context: IActionContext,
-  ): Promise<Map<string, IQuerySourceWrapper>> {
-    // A mapping that may not read local files, such as a remote one, can not make its logical sources do so
-    const sourceContext = context.get(KeysDereference.blockFileAccess) ?
-      new ActionContext().set(KeysDereference.blockFileAccess, true) :
-      undefined;
-    const querySourcesUnidentified = new Map<string, IQuerySourceUnidentifiedLogicalSource>();
-    for (const { logicalSource } of triplesMaps) {
-      querySourcesUnidentified.set(getLogicalSourceKey(logicalSource), {
-        type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
-        value: logicalSource.sourceUrl,
-        referenceFormulation: logicalSource.referenceFormulation,
-        context: sourceContext,
-      });
-    }
-    return new Map(await Promise.all([ ...querySourcesUnidentified ]
-      .map(async([ key, querySourceUnidentified ]): Promise<[string, IQuerySourceWrapper]> =>
-        [ key, (await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context })).querySource ])));
+    return { operation: await this.mappingTranslator.translate(mappingQuads, action.baseIRI, action.context) };
   }
 }
 

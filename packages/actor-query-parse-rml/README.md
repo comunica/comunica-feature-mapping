@@ -8,8 +8,7 @@ into an operation that constructs the quads the mapping generates,
 following the [RML algebra](https://arxiv.org/abs/2503.10385).
 
 It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
-[`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) and
-[`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) pass them.
+[`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
 The mapping is parsed as Turtle, unless the `KeysQueryParseMapping.mappingMediaType` context entry gives another media type.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
@@ -26,8 +25,8 @@ so `IndirBuilder.create(rmlReadBuilder).patchRule(...)` replaces a rule for ever
 The rules starting with `read` (in `rmlReadBuilder`) read and check the mapping graph into a typed model of triples maps, starting from `readMapping`,
 and the rules starting with `translate` (in `rmlTranslateBuilder`) turn that model into expressions and operations, starting from `translateMapping`.
 Only reading can fail, so a model can be inspected or changed before it is translated.
-Between both steps, the actor identifies the logical sources of the triples maps as query sources,
-which the source operations of the plan are assigned to.
+Between both steps, `RmlMappingTranslator` identifies the logical sources of the triples maps as query sources,
+which the source operations of the plan are assigned to. It translates the quads of a mapping, for use without this actor.
 
 > [!note]
 > The rules of `rmlReadBuilder` and `rmlTranslateBuilder` are versioned like [Traqula](https://github.com/comunica/traqula#versioning):

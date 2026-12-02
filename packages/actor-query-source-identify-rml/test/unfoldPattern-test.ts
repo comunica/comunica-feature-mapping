@@ -178,6 +178,33 @@ describe('unfoldPattern', () => {
     ));
   });
 
+  it('should match the quads of all graphs with the default graph if that is their union', () => {
+    const pattern = AF.createPattern(variable('s'), ex('name'), variable('n'));
+    const inGraph = (graph: RDF.Term): Algebra.Construct =>
+      viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('z'), graph));
+    expect(unfoldPattern(
+      pattern,
+      [ inGraph(variable('y')), inGraph(ex('graph')), inGraph(DF.defaultGraph()) ],
+      createVariable,
+      AF,
+      true,
+    )).toEqual(unfolded(
+      [ 's', 'n' ],
+      // A quad is only generated if its graph is bound
+      AF.createFilter(body('s', 'fresh0', 'n'), and(bound('s'), bound('n'), bound('fresh0'))),
+      AF.createFilter(body('s', 'fresh1', 'n'), and(bound('s'), bound('n'))),
+      AF.createFilter(body('s', 'fresh2', 'n'), and(bound('s'), bound('n'))),
+    ));
+    // A named graph is still only that graph
+    expect(unfoldPattern(
+      AF.createPattern(variable('s'), ex('name'), variable('n'), ex('other')),
+      [ inGraph(ex('graph')) ],
+      createVariable,
+      AF,
+      true,
+    )).toEqual(AF.createUnion([]));
+  });
+
   it('should not match triple terms', () => {
     const tripleTerm = DF.quad(variable('a'), ex('b'), variable('c'));
     expect(unfold(
