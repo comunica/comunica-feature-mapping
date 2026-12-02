@@ -1,0 +1,1 @@
+Expected no datatype or language on the RML term map http://example.org/FriendMap of term type <http://w3id.org/rml/IRI>

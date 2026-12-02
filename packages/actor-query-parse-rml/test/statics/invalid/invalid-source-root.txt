@@ -1,0 +1,1 @@
+The RML source root NamedNode http://example.org/DataDirectory is not <http://w3id.org/rml/CurrentWorkingDirectory>, <http://w3id.org/rml/MappingDirectory> or a literal path

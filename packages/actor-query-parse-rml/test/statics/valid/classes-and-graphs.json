@@ -1,0 +1,53 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "extend",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "mappingsource",
+          "sourceUrl": "people.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": [
+            {
+              "variable": "?reference0",
+              "reference": "id"
+            }
+          ]
+        },
+        "variable": "?term0",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://mapping/to-iri",
+          "args": [
+            "\"http://base.org/\"",
+            "\"iri\"",
+            "\"http://example.org/person/\"",
+            "?reference0"
+          ]
+        }
+      },
+      "variable": "?term1",
+      "expression": {
+        "type": "expression",
+        "subType": "named",
+        "name": "internal://mapping/to-iri",
+        "args": [
+          "\"http://base.org/\"",
+          "\"iri\"",
+          "\"http://example.org/graph/\"",
+          "?reference0"
+        ]
+      }
+    },
+    "template": [
+      "<<?term0 http://www.w3.org/1999/02/22-rdf-syntax-ns#type http://example.org/Person http://example.org/subjectGraph>>",
+      "<<?term0 http://example.org/a http://example.org/b http://example.org/subjectGraph>>",
+      "<<?term0 http://example.org/a http://example.org/b>>",
+      "<<?term0 http://example.org/a http://example.org/b ?term1>>"
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "extend",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "mappingsource",
+          "sourceUrl": "people.csv",
+          "referenceFormulation": "http://w3id.org/rml/CSV",
+          "references": [
+            {
+              "variable": "?reference0",
+              "reference": "id"
+            },
+            {
+              "variable": "?reference1",
+              "reference": "city"
+            }
+          ]
+        },
+        "variable": "?term0",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://mapping/to-iri",
+          "args": [
+            "\"http://base.org/\"",
+            "\"iri\"",
+            "\"http://example.org/person/\"",
+            "?reference0"
+          ]
+        }
+      },
+      "variable": "?term1",
+      "expression": {
+        "type": "expression",
+        "subType": "named",
+        "name": "internal://mapping/to-iri",
+        "args": [
+          "\"http://base.org/\"",
+          "\"iri\"",
+          "\"http://example.org/city/\"",
+          "?reference1"
+        ]
+      }
+    },
+    "template": [
+      "<<?term0 http://example.org/livesIn ?term1>>"
+    ]
+  }
+}

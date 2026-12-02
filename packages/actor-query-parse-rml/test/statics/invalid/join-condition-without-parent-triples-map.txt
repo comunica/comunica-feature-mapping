@@ -1,0 +1,1 @@
+The RML property <http://w3id.org/rml/joinCondition> is not supported on the object map http://example.org/CityObjectMap without a <http://w3id.org/rml/parentTriplesMap>

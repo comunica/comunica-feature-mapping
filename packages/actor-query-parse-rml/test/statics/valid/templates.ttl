@@ -1,0 +1,13 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Templates with escaped curly braces and backslashes, an empty reference, and no parts at all.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/{id}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:a ;
+    rml:objectMap [ rml:template "a\\{b\\}\\\\{c\\}d}\\" ; rml:termType rml:Literal ] ;
+    rml:objectMap [ rml:template "a{}" ; rml:termType rml:Literal ] ;
+    rml:objectMap [ rml:template "" ; rml:termType rml:Literal ] ;
+  ] .

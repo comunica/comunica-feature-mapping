@@ -1,0 +1,189 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "extend",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "join",
+          "input": [
+            {
+              "type": "filter",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "mappingsource",
+                    "sourceUrl": "people.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV",
+                    "references": [
+                      {
+                        "variable": "?reference0",
+                        "reference": "id"
+                      },
+                      {
+                        "variable": "?reference1",
+                        "reference": "city"
+                      },
+                      {
+                        "variable": "?reference2",
+                        "reference": "country"
+                      }
+                    ]
+                  },
+                  "variable": "?joinValue0",
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "str",
+                    "args": [
+                      "?reference1"
+                    ]
+                  }
+                },
+                "variable": "?joinValue1",
+                "expression": {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "concat",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "str",
+                      "args": [
+                        "?reference2"
+                      ]
+                    },
+                    "\"-\"",
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "str",
+                      "args": [
+                        "?reference0"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "expression": {
+                "type": "expression",
+                "subType": "operator",
+                "operator": "&&",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "bound",
+                    "args": [
+                      "?joinValue0"
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "bound",
+                    "args": [
+                      "?joinValue1"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "filter",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "mappingsource",
+                    "sourceUrl": "cities.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV",
+                    "references": [
+                      {
+                        "variable": "?parentReference0",
+                        "reference": "name"
+                      },
+                      {
+                        "variable": "?parentReference1",
+                        "reference": "population"
+                      }
+                    ]
+                  },
+                  "variable": "?joinValue0",
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "str",
+                    "args": [
+                      "?parentReference0"
+                    ]
+                  }
+                },
+                "variable": "?joinValue1",
+                "expression": "\"BE-1\""
+              },
+              "expression": {
+                "type": "expression",
+                "subType": "operator",
+                "operator": "&&",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "bound",
+                    "args": [
+                      "?joinValue0"
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "bound",
+                    "args": [
+                      "?joinValue1"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "variable": "?term0",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://mapping/to-iri",
+          "args": [
+            "\"http://base.org/\"",
+            "\"iri\"",
+            "\"http://example.org/person/\"",
+            "?reference0"
+          ]
+        }
+      },
+      "variable": "?term1",
+      "expression": {
+        "type": "expression",
+        "subType": "named",
+        "name": "internal://mapping/to-iri",
+        "args": [
+          "\"http://base.org/\"",
+          "\"iri\"",
+          "\"http://example.org/\"",
+          "?parentReference0",
+          "\"/\"",
+          "?parentReference1"
+        ]
+      }
+    },
+    "template": [
+      "<<?term0 http://example.org/livesIn ?term1>>"
+    ]
+  }
+}

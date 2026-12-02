@@ -1,0 +1,12 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "values",
+      "variables": [],
+      "bindings": []
+    },
+    "template": []
+  }
+}

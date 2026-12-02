@@ -1,0 +1,21 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Source paths resolve against their root: the current working directory by default, the mapping directory, or a path.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subject ex:person ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+ex:CityMap rml:logicalSource [ rml:source [ rml:path "cities.csv" ; rml:root rml:MappingDirectory ] ] ;
+  rml:subject ex:city ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+ex:CountryMap rml:logicalSource [ rml:source [ rml:path "countries.csv" ; rml:root rml:CurrentWorkingDirectory ] ] ;
+  rml:subject ex:country ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+ex:CountyMap rml:logicalSource [ rml:source [ rml:path "counties.csv" ; rml:root "/data" ] ] ;
+  rml:subject ex:county ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+# A path is not an IRI reference, so the characters with a meaning in IRIs are encoded in the IRI it resolves to.
+ex:RegionMap rml:logicalSource [ rml:source [ rml:path "regions #1 100%?.csv" ; rml:root rml:MappingDirectory ] ] ;
+  rml:subject ex:region ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .

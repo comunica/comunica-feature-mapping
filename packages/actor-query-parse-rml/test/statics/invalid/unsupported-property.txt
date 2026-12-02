@@ -1,0 +1,1 @@
+The RML property <http://w3id.org/rml/logicalTarget> is not supported
