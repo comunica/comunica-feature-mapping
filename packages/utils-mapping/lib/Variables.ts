@@ -1,33 +1,6 @@
-import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-
-/**
- * Create a factory of variables that occur nowhere in an operation, also not out of scope.
- * @param operation The operation that the variables are added to.
- * @param dataFactory The factory to create variables with.
- * @return A function that creates another variable on each call.
- */
-export function createUnusedVariableFactory(
-  operation: Algebra.Operation,
-  dataFactory: ComunicaDataFactory,
-): () => RDF.Variable {
-  const usedVariableNames = new Set<string>();
-  algebraUtils.transformer.visitObject(operation, (value: Partial<RDF.Term>) => {
-    if (value.termType === 'Variable') {
-      usedVariableNames.add(value.value!);
-    }
-  });
-  let counter = 0;
-  return () => {
-    let variableName: string;
-    do {
-      variableName = `view${counter++}`;
-    } while (usedVariableNames.has(variableName));
-    return dataFactory.variable(variableName);
-  };
-}
 
 /**
  * Copy an operation with its variables replaced.

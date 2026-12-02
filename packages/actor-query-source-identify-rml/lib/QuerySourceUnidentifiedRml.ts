@@ -20,6 +20,11 @@ export interface IQuerySourceUnidentifiedRml extends IQuerySourceUnidentifiedExp
    */
   baseIRI?: string;
   /**
+   * The scope of the generated blank nodes, which is the URL of the mapping by default.
+   * Mappings with the same scope generate the same blank node for the same value.
+   */
+  blankNodeScope?: string;
+  /**
    * If a quad is matched once per record that generates it, instead of once.
    * This saves removing duplicates, which keeps all solutions of a pattern in memory. It is off by default.
    */

@@ -36,9 +36,11 @@ const bindingsStream = await new QueryEngine().queryBindings(`
 bindingsStream.on('data', bindings => console.log(bindings.toString()));
 ```
 
-A mapping source has two optional entries:
+A mapping source has three optional entries:
 
 * `baseIRI`: The IRI to resolve generated relative IRIs against, which is the URL of the mapping by default.
+* `blankNodeScope`: The scope of the generated blank nodes, which is the URL of the mapping by default.
+  Mappings with the same scope generate the same blank node for the same value.
 * `asVirtualBag`: If `true`, a quad is matched once per record that generates it, instead of once.
   This saves removing duplicates, which keeps all solutions of a pattern in memory.
 
@@ -51,9 +53,3 @@ Source paths with `rml:root rml:MappingDirectory` are resolved against the direc
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml),
 with the CSV and JSONPath reference formulations.
-Blank nodes of two mappings that are generated from the same value are the same blank node.
-
-Two defects of Comunica give wrong answers, until they are fixed there:
-
-* An `EXISTS` or `NOT EXISTS` over the quads of a mapping can hold for solutions that it should not hold for.
-* One engine takes the entries above from the first query that uses a mapping, for all later queries.

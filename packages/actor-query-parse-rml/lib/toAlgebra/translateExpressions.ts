@@ -72,7 +72,7 @@ export const translateReferenceVariable: RmlTranslateIndir<
 export const translateTermMap:
 RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogicalSourceReferences]> = {
   name: 'translateTermMap',
-  fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, termMap, references) => {
+  fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory, blankNodeScope }, termMap, references) => {
     if (isConstantMap(termMap)) {
       return algebraFactory.createTermExpression(termMap.constant);
     }
@@ -107,10 +107,14 @@ RmlTranslateIndir<'translateTermMap', Algebra.Expression, [RmlTermMap, RmlLogica
         return algebraFactory.createOperatorExpression('iri', [ SUBRULE(translateExpressionMap, termMap, references) ]);
 
       case RmlVocabulary.BlankNode:
-        // RML identifies a blank node by the string its map generates, so the template is one string argument
+        // RML identifies a blank node by the string its map generates, so the template is one string argument.
+        // A scope comes first with its length, so that no value of another scope gives the same string.
         return createNamedExpression(FUNCTION_INTERNAL_BLANK_NODE, [
           createNamedExpression(FUNCTION_MAPPING_TO_LITERAL, [
             algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)),
+            ...blankNodeScope === undefined ?
+                [] :
+                [ algebraFactory.createTermExpression(dataFactory.literal(`${blankNodeScope.length}:${blankNodeScope}`)) ],
             ...getParts(),
           ]),
         ]);

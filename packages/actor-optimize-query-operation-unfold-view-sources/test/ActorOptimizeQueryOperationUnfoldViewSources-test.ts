@@ -2,7 +2,6 @@ import {
   QuerySourceSkolemized,
 } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
-import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
@@ -25,11 +24,9 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
 
   beforeEach(() => {
     actor = new ActorOptimizeQueryOperationUnfoldViewSources({ name: 'actor', bus: new Bus({ name: 'bus' }) });
-    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
-    // The view unfolds a pattern into the values of two variables that it creates
-    viewSource = {
-      unfoldPattern: jest.fn((_, createVariable) => AF.createValues([ createVariable(), createVariable() ], [])),
-    };
+    context = new ActionContext();
+    // The view unfolds a pattern into no values for its subject
+    viewSource = { unfoldPattern: jest.fn(pattern => AF.createValues([ pattern.subject ], [])) };
     otherSource = { queryBindings: jest.fn() };
   });
 
@@ -43,11 +40,11 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
 
   it('should unfold the patterns that are assigned to a view', async() => {
     const viewPattern = assignOperationSource(
-      AF.createPattern(DF.variable('view0'), DF.namedNode('ex:p'), DF.variable('o')),
+      AF.createPattern(DF.variable('a'), DF.namedNode('ex:p'), DF.variable('o')),
       { source: viewSource },
     );
     const skolemizedViewPattern = assignOperationSource(
-      AF.createPattern(DF.variable('view2'), DF.namedNode('ex:q'), DF.variable('o')),
+      AF.createPattern(DF.variable('b'), DF.namedNode('ex:q'), DF.variable('o')),
       { source: new QuerySourceSkolemized(viewSource, '0') },
     );
     const otherPattern = assignOperationSource(
@@ -60,27 +57,23 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
       operation: AF.createJoin([ viewPattern, skolemizedViewPattern, otherPattern, unassignedPattern ]),
       context,
     });
-    // The created variables are those that the whole operation does not have
     expect(operation).toEqual(AF.createJoin([
-      AF.createValues([ DF.variable('view1'), DF.variable('view3') ], []),
-      AF.createValues([ DF.variable('view4'), DF.variable('view5') ], []),
+      AF.createValues([ DF.variable('a') ], []),
+      AF.createValues([ DF.variable('b') ], []),
       otherPattern,
       unassignedPattern,
     ]));
-    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, expect.any(Function), context);
-    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, expect.any(Function), context);
+    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, context);
+    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, context);
     expect(contextOut).toBe(context);
   });
 
-  it('should assign the operations that are evaluated as they are to the view, without skolemization', async() => {
+  it('should assign the links of property paths to the view, without skolemization', async() => {
     const skolemized = { source: new QuerySourceSkolemized(viewSource, '0'), context: new ActionContext({ a: 'b' }) };
     const view = { source: viewSource, context: skolemized.context };
-    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
     const createPath = (predicate: Algebra.Link | Algebra.Nps, source: IQuerySourceWrapper): Algebra.Operation =>
       AF.createPath(DF.variable('s'), assignOperationSource(predicate, source), DF.variable('o'));
     const createOperation = (source: IQuerySourceWrapper): Algebra.Operation => AF.createJoin([
-      // The graphs of the patterns in a FROM are only set when it is evaluated
-      AF.createFrom(assignOperationSource(pattern, source), [ DF.namedNode('ex:g') ], []),
       createPath(AF.createLink(DF.namedNode('ex:p')), source),
       createPath(AF.createNps([ DF.namedNode('ex:p') ]), source),
       createPath(AF.createLink(DF.namedNode('ex:p')), { source: otherSource }),
@@ -98,8 +91,7 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
 
     const { operation } = await actor
       .run({ operation: createOperation(assignOperationSource(pattern, { source: viewSource })), context });
-    expect(operation)
-      .toEqual(createOperation(AF.createValues([ DF.variable('view0'), DF.variable('view1') ], [])));
+    expect(operation).toEqual(createOperation(AF.createValues([ DF.variable('s') ], [])));
   });
 
   it('should keep an operation without views', async() => {
@@ -108,7 +100,6 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
       AF.createBgp([ assignOperationSource(pattern, { source: otherSource }) ]),
       [ DF.variable('s') ],
     );
-    // Without views, the data factory to create variables with is not needed
-    await expect(actor.run({ operation, context: new ActionContext() })).resolves.toMatchObject({ operation });
+    await expect(actor.run({ operation, context })).resolves.toMatchObject({ operation });
   });
 });

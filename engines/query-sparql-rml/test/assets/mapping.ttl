@@ -5,4 +5,8 @@
 <#PersonMap> a rml:TriplesMap ;
   rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subjectMap [ rml:template "person/{id}" ; rml:class foaf:Person ] ;
-  rml:predicateObjectMap [ rml:predicate foaf:name ; rml:objectMap [ rml:reference "name" ] ] .
+  rml:predicateObjectMap [ rml:predicate foaf:name ; rml:objectMap [ rml:reference "name" ] ] ;
+  rml:predicateObjectMap [
+    rml:predicate foaf:account ;
+    rml:objectMap [ rml:template "account {id}" ; rml:termType rml:BlankNode ]
+  ] .

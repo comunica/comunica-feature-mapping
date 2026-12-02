@@ -10,7 +10,7 @@ import type {
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { createUnusedVariableFactory, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
+import { wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
@@ -20,7 +20,6 @@ import { unfoldPattern } from './unfoldPattern';
  * A view over the logical sources of an RML mapping, with the quads that the mapping generates.
  */
 export class QuerySourceRml implements IQuerySourceView {
-  private readonly algebraFactory: AlgebraFactory;
   private readonly selectorShape: FragmentSelectorShape;
 
   /**
@@ -37,13 +36,12 @@ export class QuerySourceRml implements IQuerySourceView {
     private readonly dataFactory: ComunicaDataFactory,
     private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
-    this.algebraFactory = new AlgebraFactory(dataFactory);
     const variables = [ 's', 'p', 'o', 'g' ].map(name => dataFactory.variable(name));
     this.selectorShape = {
       type: 'operation',
       operation: {
         operationType: 'pattern',
-        pattern: this.algebraFactory.createPattern(variables[0], variables[1], variables[2], variables[3]),
+        pattern: new AlgebraFactory(dataFactory).createPattern(variables[0], variables[1], variables[2], variables[3]),
       },
       variablesOptional: variables,
     };
@@ -57,12 +55,8 @@ export class QuerySourceRml implements IQuerySourceView {
     return this.selectorShape;
   }
 
-  public unfoldPattern(
-    pattern: Algebra.Pattern,
-    createVariable: () => RDF.Variable,
-    context: IActionContext,
-  ): Algebra.Operation {
-    return unfoldPattern(pattern, this.viewDefinitions, createVariable, this.algebraFactory, {
+  public unfoldPattern(pattern: Algebra.Pattern, context: IActionContext): Algebra.Operation {
+    return unfoldPattern(pattern, this.viewDefinitions, this.dataFactory, {
       unionDefaultGraph: context.get(KeysQueryOperation.unionDefaultGraph),
       asVirtualBag: this.asVirtualBag,
     });
@@ -71,7 +65,7 @@ export class QuerySourceRml implements IQuerySourceView {
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const pattern = <Algebra.Pattern> operation;
     const output = this.mediatorQueryOperation.mediate({
-      operation: this.unfoldPattern(pattern, createUnusedVariableFactory(pattern, this.dataFactory), context),
+      operation: this.unfoldPattern(pattern, context),
       context,
     }).then(async(result) => {
       const { bindingsStream, metadata } = getSafeBindings(result);

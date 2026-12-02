@@ -11,13 +11,13 @@ It handles the query sources of type `rml`, with the URL of a mapping as value: 
 The mapping is fetched as any RDF document, with the context of the source, and translated by
 [`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml).
 The directory of its URL is its mapping directory.
-`IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI`, which is its URL by default,
-and `asVirtualBag`, to match a quad once per record that generates it, without removing duplicates.
+`IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI` and `blankNodeScope`,
+which are its URL by default, and `asVirtualBag`, to match a quad once per record that generates it, without removing duplicates.
 
 Patterns are unfolded while optimizing by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 and otherwise when they are evaluated, such as the patterns of property paths.
-Blank nodes are identified by the values they are generated from, so those of two mappings are not told apart.
+A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
 The logical sources of a mapping that is fetched over HTTP can not be local files.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
 

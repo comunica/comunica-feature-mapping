@@ -13,6 +13,7 @@ export interface IBindingsStreamWithMetadata {
 
 /**
  * Create the stream of bindings that are still being prepared, such as while their data is fetched.
+ * A query source must return its bindings at once, with metadata that is asked for before they are read.
  * @param output The promise of the bindings and their metadata.
  * @param variables The variables of the bindings, which are their metadata if the promise rejects.
  * @return A stream with the metadata as property, which closes the prepared bindings if it is closed before them.

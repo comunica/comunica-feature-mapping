@@ -37,7 +37,7 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping into triples maps, and translate these into an algebra operation.
    * @param mappingQuads The quads of the mapping.
    * @param baseIRI The IRI to resolve generated relative IRIs against, unless a triples map defines its own.
-   * @param context The context, in which KeysQueryParseMapping.mappingDirectory resolves the paths of sources.
+   * @param context The context, with the mapping directory and blank node scope of KeysQueryParseMapping.
    * @return A distinct union of construct operations, over the identified logical sources of the mapping.
    */
   public async translate(
@@ -56,6 +56,7 @@ export class RmlMappingTranslator {
       dataFactory,
       algebraFactory: new MappingAlgebraFactory(dataFactory),
       logicalSources: await this.identifyLogicalSources(triplesMaps, context),
+      blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope),
     }, triplesMaps);
   }
 

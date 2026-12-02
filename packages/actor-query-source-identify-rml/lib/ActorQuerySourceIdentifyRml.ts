@@ -46,14 +46,16 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
   }
 
   public async run(action: IActionQuerySourceIdentify): Promise<IActorQuerySourceIdentifyOutput> {
-    const { value, baseIRI, asVirtualBag, context: sourceContext } =
+    const { value, baseIRI, blankNodeScope, asVirtualBag, context: sourceContext } =
       <IQuerySourceUnidentifiedRml> action.querySourceUnidentified;
     // The context of the source can hold what is needed to fetch the mapping, such as credentials
     let context = sourceContext ? action.context.merge(sourceContext) : action.context;
     const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: value, context });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(data);
 
-    context = context.set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href);
+    context = context
+      .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
+      .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
     // A mapping that is fetched from elsewhere can not make this engine read local files
     if (/^https?:/u.test(url)) {
       context = context.set(KeysDereference.blockFileAccess, true);

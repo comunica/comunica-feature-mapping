@@ -77,11 +77,11 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .rdf-test-suite-cache
-          key: ${{ runner.os }}-rml-test-cases-${{ hashFiles('engines/materialize-rml/package.json') }}
+          key: ${{ runner.os }}-spec-tests-${{ hashFiles('engines/*/package.json') }}
       - name: Run specification tests
         uses: nick-fields/retry@v4
         with:
-          timeout_minutes: 5
+          timeout_minutes: 15
           max_attempts: 3
-          # Retry because the test cases are fetched from GitHub
+          # Retry because the test cases are fetched from GitHub and W3C
           command: yarn run test:spec

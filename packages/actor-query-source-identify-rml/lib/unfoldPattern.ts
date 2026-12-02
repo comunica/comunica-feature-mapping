@@ -1,5 +1,7 @@
 import { getVariables } from '@comunica/bus-query-source-identify';
-import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import type { ComunicaDataFactory } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { mapOperationVariables } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { QuadTermName } from 'rdf-terms';
@@ -23,18 +25,28 @@ export interface IUnfoldPatternOptions {
  * Rewrite a quad pattern over a view into an operation over the sources that the view is defined on.
  * @param pattern The quad pattern to match with the quads of the view.
  * @param viewDefinitions The construct operations that generate the quads of the view.
- * @param createVariable Creates a variable that occurs nowhere else in the query.
- * @param algebraFactory The factory to create operations with.
+ * @param dataFactory The factory to create terms with.
  * @param options How the quads of the view are matched.
- * @return An operation that binds exactly the variables of the pattern, and is empty if no quad can match.
+ * @return An operation in which only the variables of the pattern are in scope, and that is empty if no quad can match.
  */
 export function unfoldPattern(
   pattern: Algebra.Pattern,
   viewDefinitions: Algebra.Construct[],
-  createVariable: () => RDF.Variable,
-  algebraFactory: AlgebraFactory,
+  dataFactory: ComunicaDataFactory,
   options: IUnfoldPatternOptions = {},
 ): Algebra.Operation {
+  const algebraFactory = new AlgebraFactory(dataFactory);
+  // The variables of the view definitions are named apart from those of the pattern, which is their whole scope
+  const patternVariables = getVariables(pattern);
+  let variableCount = 0;
+  const createVariable = (): RDF.Variable => {
+    let variable: RDF.Variable;
+    do {
+      variable = dataFactory.variable(`view${variableCount++}`);
+    } while (patternVariables.some(patternVariable => patternVariable.equals(variable)));
+    return variable;
+  };
+
   const matchedPositions = options.unionDefaultGraph && pattern.graph.termType === 'DefaultGraph' ?
     TRIPLE_TERM_NAMES :
     QUAD_TERM_NAMES;
@@ -47,7 +59,7 @@ export function unfoldPattern(
 
   const solutions = algebraFactory.createProject(
     matches.length === 1 ? matches[0] : algebraFactory.createUnion(matches),
-    getVariables(pattern),
+    patternVariables,
   );
   // The quads of a view are a set, while its definitions generate the same quad for every solution that gives it
   return options.asVirtualBag ? solutions : algebraFactory.createDistinct(solutions);
@@ -59,7 +71,7 @@ export function unfoldPattern(
  * @param head The quad pattern that the view definition instantiates per solution of its body.
  * @param body The operation of the view definition.
  * @param matchedPositions The positions in which the terms of the pattern and the generated quad must match.
- * @param createVariable Creates a variable that occurs nowhere else in the query.
+ * @param createVariable Creates a variable that is no variable of the pattern.
  * @param algebraFactory The factory to create operations with.
  * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
  */
@@ -93,7 +105,7 @@ function unfoldPatternOverHead(
       unfoldedVariables.set(headTerm.value, patternTerm);
     }
   }
-  // All other variables of the view definition are named apart from the variables of the query
+  // All other variables of the view definition are named apart from the variables of the pattern
   const unfoldVariable = (variable: RDF.Variable): RDF.Variable => {
     let unfoldedVariable = unfoldedVariables.get(variable.value);
     if (!unfoldedVariable) {

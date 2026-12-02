@@ -5,7 +5,6 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isQuerySourceView } from '@comunica/utils-mapping';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
-import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
@@ -71,31 +70,23 @@ describe('QuerySourceRml', () => {
   });
 
   it('should unfold a pattern over its view definitions', () => {
-    const createVariable = (): RDF.Variable => DF.variable('fresh');
-    expect(source.unfoldPattern(pattern, createVariable, context))
-      .toEqual(unfoldPattern(pattern, [ viewDefinition ], createVariable, AF));
+    expect(source.unfoldPattern(pattern, context)).toEqual(unfoldPattern(pattern, [ viewDefinition ], DF));
     // The named graph of the view definition is only part of the default graph if that is the union of all graphs
-    expect(source.unfoldPattern(defaultGraphPattern, createVariable, context)).toEqual(AF.createUnion([]));
-    expect(source.unfoldPattern(
-      defaultGraphPattern,
-      createVariable,
-      context.set(KeysQueryOperation.unionDefaultGraph, true),
-    )).toEqual(unfoldPattern(defaultGraphPattern, [ viewDefinition ], createVariable, AF, { unionDefaultGraph: true }));
+    expect(source.unfoldPattern(defaultGraphPattern, context)).toEqual(AF.createUnion([]));
+    expect(source.unfoldPattern(defaultGraphPattern, context.set(KeysQueryOperation.unionDefaultGraph, true)))
+      .toEqual(unfoldPattern(defaultGraphPattern, [ viewDefinition ], DF, { unionDefaultGraph: true }));
 
     const bag = new QuerySourceRml('mapping.ttl', [ viewDefinition ], true, DF, mediatorQueryOperation);
-    expect(bag.unfoldPattern(pattern, createVariable, context))
-      .toEqual(unfoldPattern(pattern, [ viewDefinition ], createVariable, AF, { asVirtualBag: true }));
+    expect(bag.unfoldPattern(pattern, context))
+      .toEqual(unfoldPattern(pattern, [ viewDefinition ], DF, { asVirtualBag: true }));
   });
 
   it('should evaluate the unfolded operation of a pattern', async() => {
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
-    // The variable of the view definition is named apart from the variables of the pattern, which has no view0
-    expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({
-      operation: unfoldPattern(pattern, [ viewDefinition ], () => DF.variable('view0'), AF),
-      context,
-    });
+    expect(mediatorQueryOperation.mediate)
+      .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, [ viewDefinition ], DF), context });
   });
 
   it('should fail the bindings after their metadata if the unfolded operation can not be evaluated', async() => {

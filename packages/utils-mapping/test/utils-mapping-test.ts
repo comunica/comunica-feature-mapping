@@ -1,6 +1,5 @@
 import { ActionContext } from '@comunica/core';
 import type { Bindings, BindingsStream, MetadataBindings } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
@@ -8,7 +7,6 @@ import { getOperationSource } from '@comunica/utils-query-operation';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
-  createUnusedVariableFactory,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_TO_IRI,
   isQuerySourceView,
@@ -57,24 +55,7 @@ describe('utils-mapping', () => {
     it('should only accept the query sources that unfold patterns', () => {
       expect(isQuerySourceView(<any> { unfoldPattern: jest.fn() })).toBe(true);
       expect(isQuerySourceView(<any> { queryBindings: jest.fn() })).toBe(false);
-    });
-  });
-
-  describe('createUnusedVariableFactory', () => {
-    it('should skip the variables of an operation, also those that are not in scope', () => {
-      const AF = new AlgebraFactory(DF);
-      const operation: Algebra.Operation = AF.createProject(AF.createFilter(
-        AF.createBgp([ AF.createPattern(DF.variable('view0'), DF.namedNode('ex:p'), DF.literal('o')) ]),
-        AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable('view2')) ]),
-      ), [ DF.variable('view1') ]);
-      // Metadata often holds sources, which have cyclic references and must not be traversed
-      const cyclicMetadata: Record<string, unknown> = { variable: DF.variable('view3') };
-      cyclicMetadata.self = cyclicMetadata;
-      operation.metadata = cyclicMetadata;
-
-      const createVariable = createUnusedVariableFactory(operation, DF);
-      expect(createVariable()).toEqual(DF.variable('view3'));
-      expect(createVariable()).toEqual(DF.variable('view4'));
+      expect(isQuerySourceView(<any> { unfoldPattern: true })).toBe(false);
     });
   });
 

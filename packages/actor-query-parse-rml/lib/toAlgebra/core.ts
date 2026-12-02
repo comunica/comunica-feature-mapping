@@ -38,6 +38,10 @@ export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
    * The identified logical sources of the triples maps, by the key that {@link getLogicalSourceKey} gives.
    */
   logicalSources: Map<string, IQuerySourceWrapper>;
+  /**
+   * The scope of the generated blank nodes, which are identified by their value alone without it.
+   */
+  blankNodeScope?: string;
 };
 
 /**

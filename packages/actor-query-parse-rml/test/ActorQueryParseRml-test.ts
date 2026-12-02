@@ -196,6 +196,22 @@ describe('ActorQueryParseRml', () => {
       });
     });
 
+    it('should scope generated blank nodes if the context has a scope', async() => {
+      // The mapping has no blank nodes itself, as their labels would change those of the static tests
+      const blankNodeMapping = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:PersonMap rml:logicalSource ex:Source ; rml:subjectMap ex:SubjectMap ; rml:predicateObjectMap ex:ObjectMap .
+ex:Source rml:source "people.csv" .
+ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
+ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
+      // Without a scope, the string that identifies a blank node is its value alone
+      expect(JSON.stringify(await translate(blankNodeMapping))).not.toContain(':scope');
+      context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
+      expect(toStaticJson(await translate(blankNodeMapping)).replaceAll(/\s+/gu, ' '))
+        .toContain('"http://www.w3.org/2001/XMLSchema#string", "\\"5:scope\\"", "\\"person \\"", "?reference0"');
+    });
+
     it('should keep logical sources from reading local files if the mapping may not', async() => {
       context = context.set(KeysDereference.blockFileAccess, true);
       await translate(mapping);

@@ -19,7 +19,9 @@ const MAPPING = new Parser({ factory: DF }).parse(`
 <http://example.org/PersonMap>
   rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subjectMap [ rml:template "person/{id}" ] ;
-  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/account> ;
+    rml:objectMap [ rml:template "account {id}" ; rml:termType rml:BlankNode ] ] .
 <http://example.org/CityMap>
   rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "cities.csv" ] ] ;
   rml:subject <http://example.org/city> ;
@@ -105,7 +107,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
     // Generated IRIs and the paths of sources are resolved against the URL of the mapping
     expect(viewDefinitions.map(({ template }) => template[0].object.value).sort())
       .toEqual([ 'http://example.org/b', 'http://example.org/c' ]);
-    expect(JSON.stringify(viewDefinitions)).toContain('http://example.org/mappings/mapping.ttl');
+    expect(JSON.stringify(viewDefinitions)).toContain('"value":"http://example.org/mappings/mapping.ttl"');
     expect(logicalSources.map(({ source }) => source.referenceValue))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
   });
@@ -134,8 +136,17 @@ describe('ActorQuerySourceIdentifyRml', () => {
 
   it('should resolve generated IRIs against the base IRI of the source', async() => {
     const { viewDefinitions } = await identifyViewDefinitions({ baseIRI: 'http://base.org/' });
-    expect(JSON.stringify(viewDefinitions)).toContain('http://base.org/');
-    expect(JSON.stringify(viewDefinitions)).not.toContain('http://example.org/mappings/mapping.ttl');
+    expect(JSON.stringify(viewDefinitions)).toContain('"value":"http://base.org/"');
+    expect(JSON.stringify(viewDefinitions)).not.toContain('"value":"http://example.org/mappings/mapping.ttl"');
+  });
+
+  it('should scope generated blank nodes by the URL of the mapping, or by the scope of the source', async() => {
+    const { viewDefinitions } = await identifyViewDefinitions();
+    expect(JSON.stringify(viewDefinitions)).toContain('"39:http://example.org/mappings/mapping.ttl"');
+
+    const { viewDefinitions: scopedViewDefinitions } = await identifyViewDefinitions({ blankNodeScope: 'scope' });
+    expect(JSON.stringify(scopedViewDefinitions)).toContain('"5:scope"');
+    expect(JSON.stringify(scopedViewDefinitions)).not.toContain('"39:http://example.org/mappings/mapping.ttl"');
   });
 
   it('should identify a mapping as a bag if the source says so', async() => {

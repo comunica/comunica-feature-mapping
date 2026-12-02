@@ -72,9 +72,6 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
-    [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
-    [ 'a named graph of a dataset clause', `
-      SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
     [ 'the union of all graphs as default graph', `
       SELECT * WHERE { ?person ex:address ?address } # unionDefaultGraph` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {
@@ -83,12 +80,19 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, mapping)).resolves.toEqual(expected);
   });
 
-  // TODO: waits for Comunica to keep the BIND of a variable that the solution of an EXISTS already binds
+  // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
+  // them, see https://github.com/comunica/comunica/issues/1643. The EXISTS waits for Comunica to keep the BIND of
+  // a variable that the solution of the EXISTS already binds.
   // eslint-disable-next-line jest/no-disabled-tests
-  it.skip('should answer a filter on patterns that do not exist like over the materialized quads', async() => {
-    const query = 'SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }';
+  it.skip.each([
+    [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
+    [ 'a named graph of a dataset clause', `
+      SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
+    [ 'a filter on patterns that do not exist', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
+  ])('should answer %s like over the materialized quads', async(_, query) => {
     const expected = await querySolutions(query, materialized);
-    expect(expected).toHaveLength(1);
+    expect(expected.length).toBeGreaterThan(0);
     await expect(querySolutions(query, mapping)).resolves.toEqual(expected);
   });
 
@@ -113,6 +117,23 @@ describe('System test: QuerySparqlRml', () => {
     it('should match a quad once per record that generates it for a source that is a bag', async() => {
       await expect(querySolutions(query, getSource({ asVirtualBag: true, baseIRI: 'http://base.org/' }))).resolves
         .toEqual([ 'person=http://base.org/person/1', 'person=http://base.org/person/1', 'person=http://base.org/person/2' ]);
+    });
+
+    it('should generate the same blank nodes for the same scope only', async() => {
+      // Every scope has an engine of its own, see the skipped test below
+      const getAccounts = async(blankNodeScope?: string): Promise<string[]> => {
+        const bindingsStream = await new QueryEngine().queryBindings(
+          `${prefixes} SELECT DISTINCT ?account WHERE { ?person foaf:account ?account }`,
+          { sources: <any> [ getSource({ blankNodeScope }) ]},
+        );
+        return (await bindingsStream.toArray()).map(bindings => bindings.get('account')!.value).sort();
+      };
+      const accounts = await getAccounts('scope');
+      expect(accounts).toHaveLength(2);
+      await expect(getAccounts('scope')).resolves.toEqual(accounts);
+      await expect(getAccounts('other scope')).resolves.not.toEqual(accounts);
+      // The scope is the URL of the mapping by default
+      await expect(getAccounts()).resolves.toEqual(await getAccounts(value));
     });
 
     // TODO: waits for Comunica to tell sources with the same URL and other options apart in its source cache
