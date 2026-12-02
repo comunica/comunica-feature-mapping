@@ -4,9 +4,11 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isQuerySourceView } from '@comunica/utils-mapping';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
+import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
+import { unfoldPattern } from '../lib/unfoldPattern';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -20,20 +22,6 @@ describe('QuerySourceRml', () => {
     [ AF.createPattern(DF.variable('x'), name, DF.variable('view0')) ],
   );
   const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
-  // The variable of the view definition is named apart from the variables of the pattern, which has no view0
-  const unfoldedPattern = AF.createDistinct(AF.createProject(AF.createFilter(
-    AF.createPattern(DF.variable('s'), DF.namedNode('http://example.org/data'), DF.variable('view0')),
-    AF.createOperatorExpression('&&', [
-      AF.createOperatorExpression('&&', [
-        AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable('s')) ]),
-        AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable('view0')) ]),
-      ]),
-      AF.createOperatorExpression(
-        'sameterm',
-        [ AF.createTermExpression(DF.literal('Alice')), AF.createTermExpression(DF.variable('view0')) ],
-      ),
-    ]),
-  ), [ DF.variable('s') ]));
   const solution = BF.bindings([[ DF.variable('s'), DF.namedNode('ex:alice') ]]);
   const metadata = {
     state: new MetadataValidationState(),
@@ -80,30 +68,27 @@ describe('QuerySourceRml', () => {
   });
 
   it('should unfold a pattern over its view definitions', () => {
-    const otherPattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:other'), DF.variable('o'));
-    expect(source.unfoldPattern(otherPattern, jest.fn())).toEqual(AF.createUnion([]));
-    expect(source.unfoldPattern(AF.createPattern(DF.variable('s'), name, DF.variable('o')), jest.fn()))
-      .toEqual(AF.createDistinct(AF.createProject(AF.createFilter(
-        AF.createPattern(DF.variable('s'), DF.namedNode('http://example.org/data'), DF.variable('o')),
-        AF.createOperatorExpression('&&', [
-          AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable('s')) ]),
-          AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable('o')) ]),
-        ]),
-      ), [ DF.variable('s'), DF.variable('o') ])));
+    const createVariable = (): RDF.Variable => DF.variable('fresh');
+    expect(source.unfoldPattern(pattern, createVariable))
+      .toEqual(unfoldPattern(pattern, [ viewDefinition ], createVariable, AF));
   });
 
   it('should evaluate the unfolded operation of a pattern', async() => {
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
-    expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({ operation: unfoldedPattern, context });
+    // The variable of the view definition is named apart from the variables of the pattern, which has no view0
+    expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({
+      operation: unfoldPattern(pattern, [ viewDefinition ], () => DF.variable('view0'), AF),
+      context,
+    });
   });
 
   it('should fail the bindings after their metadata if the unfolded operation can not be evaluated', async() => {
     mediatorQueryOperation.mediate.mockRejectedValue(new Error('no actor evaluates the operation'));
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
-      .toMatchObject({ cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY }, variables: []});
+      .toMatchObject({ variables: [{ variable: DF.variable('s'), canBeUndef: true }]});
     await expect(bindingsStream.toArray()).rejects.toThrow('no actor evaluates the operation');
   });
 });

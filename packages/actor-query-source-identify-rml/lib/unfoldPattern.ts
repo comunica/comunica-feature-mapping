@@ -1,9 +1,8 @@
+import { getVariables } from '@comunica/bus-query-source-identify';
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import { mapOperationVariables } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
-import { uniqTerms } from 'rdf-terms';
-
-const QUAD_POSITIONS = <const> [ 'subject', 'predicate', 'object', 'graph' ];
+import { QUAD_TERM_NAMES, uniqTerms } from 'rdf-terms';
 
 /**
  * Rewrite a quad pattern over a view into an operation over the sources that the view is defined on.
@@ -27,11 +26,9 @@ export function unfoldPattern(
   }
 
   // The quads of a view are a set, while its definitions generate the same quad for every solution that gives it
-  const patternVariables = uniqTerms(QUAD_POSITIONS.map(position => pattern[position])
-    .filter(term => term.termType === 'Variable'));
   return algebraFactory.createDistinct(algebraFactory.createProject(
     matches.length === 1 ? matches[0] : algebraFactory.createUnion(matches),
-    patternVariables,
+    getVariables(pattern),
   ));
 }
 
@@ -44,7 +41,7 @@ export function unfoldPattern(
  * @param algebraFactory The factory to create operations with.
  * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
  */
-export function unfoldPatternOverHead(
+function unfoldPatternOverHead(
   pattern: Algebra.Pattern,
   head: Algebra.Pattern,
   body: Algebra.Operation,
@@ -56,10 +53,17 @@ export function unfoldPatternOverHead(
   // The term of the unfolded operation that each variable of the pattern is equal to
   const patternVariableValues = new Map<string, RDF.Term>();
 
-  // A variable of the head takes the name of the pattern variable in its position, if both are still free
-  for (const position of QUAD_POSITIONS) {
+  // A variable of the head takes the name of the pattern variable in its position, if both are still free.
+  // This is a pass of its own, so that the names do not depend on the order of the positions.
+  for (const position of QUAD_TERM_NAMES) {
     const patternTerm = pattern[position];
     const headTerm = head[position];
+    // The default graph only matches itself, a view generates no triple terms, and other terms must be the same
+    if (patternTerm.termType === 'Quad' ||
+      (patternTerm.termType === 'DefaultGraph') !== (headTerm.termType === 'DefaultGraph') ||
+      (patternTerm.termType !== 'Variable' && headTerm.termType !== 'Variable' && !patternTerm.equals(headTerm))) {
+      return;
+    }
     if (patternTerm.termType === 'Variable' && headTerm.termType === 'Variable' &&
       !patternVariableValues.has(patternTerm.value) && !unfoldedVariables.has(headTerm.value)) {
       patternVariableValues.set(patternTerm.value, patternTerm);
@@ -79,14 +83,9 @@ export function unfoldPatternOverHead(
   const headVariables: RDF.Variable[] = [];
   const equalTerms: [RDF.Term, RDF.Term][] = [];
   const extensions: [RDF.Variable, RDF.Term][] = [];
-  for (const position of QUAD_POSITIONS) {
+  for (const position of QUAD_TERM_NAMES) {
     const patternTerm = pattern[position];
     let headTerm: RDF.Term = head[position];
-    // The default graph only matches itself, and a view generates no triple terms
-    if (patternTerm.termType === 'Quad' ||
-      (patternTerm.termType === 'DefaultGraph') !== (headTerm.termType === 'DefaultGraph')) {
-      return;
-    }
     if (headTerm.termType === 'Variable') {
       headTerm = unfoldVariable(headTerm);
       headVariables.push(headTerm);
@@ -104,6 +103,7 @@ export function unfoldPatternOverHead(
         equalTerms.push([ patternValue, headTerm ]);
       }
     } else if (!patternValue.equals(headTerm)) {
+      // A repeated pattern variable can not be two terms
       return;
     }
   }

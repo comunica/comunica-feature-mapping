@@ -46,7 +46,6 @@
     "@comunica/types": "^5.5.0",
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",
-    "@comunica/utils-metadata": "^5.5.0",
     "@comunica/utils-query-operation": "^5.5.0",
     "@jeswr/stream-to-string": "^2.0.0",
     "@rdfjs/types": "*",

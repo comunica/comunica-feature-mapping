@@ -1,7 +1,11 @@
 import { ActionContext } from '@comunica/core';
+import type { Bindings, BindingsStream, MetadataBindings } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
+import { BindingsFactory } from '@comunica/utils-bindings-factory';
+import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { getOperationSource } from '@comunica/utils-query-operation';
+import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createUnusedVariableFactory,
@@ -12,6 +16,7 @@ import {
   mapOperationVariables,
   MappingAlgebraFactory,
   TypesMapping,
+  wrapPromisedBindingsStream,
 } from '../lib';
 
 const DF = new DataFactory();
@@ -101,6 +106,41 @@ describe('utils-mapping', () => {
       expect(copy.input.input[1].equals(expectedPattern)).toBe(true);
       expect(getOperationSource(copy.input.input[0])).toBe(logicalSource);
       expect(operation.variable).toEqual(DF.variable('b'));
+    });
+  });
+
+  describe('wrapPromisedBindingsStream', () => {
+    const variables = [ DF.variable('v') ];
+    const metadata: MetadataBindings = {
+      state: new MetadataValidationState(),
+      cardinality: { type: 'exact', value: 1 },
+      variables: [{ variable: variables[0], canBeUndef: false }],
+    };
+    const bindings = new BindingsFactory(DF).bindings([[ variables[0], DF.literal('value') ]]);
+    const createPreparedBindingsStream = (): BindingsStream =>
+      new ArrayIterator<Bindings>([ bindings ], { autoStart: false });
+
+    it('should give the bindings and metadata once they are prepared', async() => {
+      const output = Promise.resolve({ bindingsStream: createPreparedBindingsStream(), metadata });
+      const bindingsStream = wrapPromisedBindingsStream(output, variables);
+      await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
+      await expect(bindingsStream.toArray()).resolves.toEqual([ bindings ]);
+    });
+
+    it('should fail when it is read, after giving metadata, if the bindings can not be prepared', async() => {
+      const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+      await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
+        cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
+        variables: [{ variable: variables[0], canBeUndef: true }],
+      });
+      await expect(bindingsStream.toArray()).rejects.toThrow('no data');
+    });
+
+    it('should close the bindings that are prepared after it is closed', async() => {
+      const prepared = createPreparedBindingsStream();
+      wrapPromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables).destroy();
+      await new Promise(setImmediate);
+      expect(prepared.done).toBe(true);
     });
   });
 

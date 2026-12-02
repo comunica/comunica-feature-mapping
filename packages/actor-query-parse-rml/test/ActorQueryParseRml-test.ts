@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, parse } from 'node:path';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
@@ -190,9 +190,20 @@ describe('ActorQueryParseRml', () => {
           type: 'logicalSource',
           value: 'people.json',
           referenceFormulation: 'http://w3id.org/rml/JSONPath',
+          context: undefined,
         },
         context,
       });
+    });
+
+    it('should keep logical sources from reading local files if the mapping may not', async() => {
+      context = context.set(KeysDereference.blockFileAccess, true);
+      await translate(mapping);
+      expect(mediatorQuerySourceIdentify.mediate).toHaveBeenCalledWith(expect.objectContaining({
+        querySourceUnidentified: expect.objectContaining({
+          context: new ActionContext({ [KeysDereference.blockFileAccess.name]: true }),
+        }),
+      }));
     });
   });
 

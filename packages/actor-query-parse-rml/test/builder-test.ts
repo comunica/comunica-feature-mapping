@@ -1,8 +1,9 @@
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
-import type { RmlReadIndir } from '../lib/toAlgebra';
-import { createRmlReadContext, readBaseIri, rmlReadBuilder } from '../lib/toAlgebra';
+import { RmlMappingGraph } from '../lib/RmlMappingGraph';
+import type { RmlReadContext, RmlReadIndir } from '../lib/toAlgebra';
+import { readBaseIri, rmlReadBuilder } from '../lib/toAlgebra';
 
 const DF = new DataFactory();
 const MAPPING = new Parser().parse(`
@@ -17,7 +18,8 @@ describe('rmlReadBuilder', () => {
       name: readBaseIri.name,
       fun: () => () => 'http://patched.org/',
     };
-    const context = createRmlReadContext({ mappingQuads: MAPPING, dataFactory: DF, baseIRI: 'http://base.org/' });
+    const context: RmlReadContext =
+      { mapping: new RmlMappingGraph(MAPPING, DF), dataFactory: DF, baseIRI: 'http://base.org/' };
     const read = (builder: typeof rmlReadBuilder): string => JSON.stringify(builder.build().readMapping(context));
     expect(read(rmlReadBuilder)).toContain('http://base.org/');
     const patched = read(IndirBuilder.create(rmlReadBuilder).patchRule(fixedBaseIri));

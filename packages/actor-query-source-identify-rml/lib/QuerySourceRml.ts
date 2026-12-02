@@ -1,20 +1,18 @@
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
+import { getVariables } from '@comunica/bus-query-source-identify';
 import type {
   BindingsStream,
   ComunicaDataFactory,
   FragmentSelectorShape,
   IActionContext,
-  MetadataBindings,
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { createUnusedVariableFactory } from '@comunica/utils-mapping';
-import { MetadataValidationState } from '@comunica/utils-metadata';
+import { createUnusedVariableFactory, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
-import { TransformIterator } from 'asynciterator';
 import { unfoldPattern } from './unfoldPattern';
 
 /**
@@ -65,20 +63,11 @@ export class QuerySourceRml implements IQuerySourceView {
     const output = this.mediatorQueryOperation.mediate({
       operation: this.unfoldPattern(pattern, createUnusedVariableFactory(pattern, this.dataFactory)),
       context,
-    }).then(getSafeBindings);
-    const bindingsStream: BindingsStream = new TransformIterator(
-      async() => (await output).bindingsStream,
-      { autoStart: false },
-    );
-
-    // An operation that can not be evaluated fails the bindings, which are still read after their metadata
-    const setMetadata = (metadata: MetadataBindings): void => bindingsStream.setProperty('metadata', metadata);
-    output.then(({ metadata }) => metadata()).then(setMetadata, () => setMetadata({
-      state: new MetadataValidationState(),
-      cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
-      variables: [],
-    }));
-    return bindingsStream;
+    }).then(async(result) => {
+      const { bindingsStream, metadata } = getSafeBindings(result);
+      return { bindingsStream, metadata: await metadata() };
+    });
+    return wrapPromisedBindingsStream(output, getVariables(pattern));
   }
 
   public queryQuads(): AsyncIterator<RDF.Quad> {

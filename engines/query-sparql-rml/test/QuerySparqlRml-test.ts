@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { QuerySourceUnidentified } from '@comunica/types';
@@ -64,6 +66,10 @@ describe('System test: QuerySparqlRml', () => {
     [ 'an aggregate', 'SELECT ?p (COUNT(*) AS ?count) WHERE { ?s ?p ?o } GROUP BY ?p' ],
     [ 'a quad that several records generate', 'SELECT * WHERE { ?city ex:country "Belgium" . ?s a foaf:Person }' ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
+    [ 'a blank node of a pattern and a property path', `
+      SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
+    [ 'a filter on patterns that do not exist', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {
     const expected = await querySolutions(query, materialized);
     expect(expected.length > 0).toBe(!query.includes('ex:unknown') && !query.includes('?subject'));
@@ -90,6 +96,24 @@ describe('System test: QuerySparqlRml', () => {
       .match(/"type":"[a-z]+"/gu);
     expect(operationTypes).toContain('"type":"mappingsource"');
     expect(operationTypes).not.toContain('"type":"pattern"');
+  });
+
+  it('should not read local files for a mapping that is no local file', async() => {
+    const server = createServer((request, response) => {
+      response.setHeader('content-type', 'text/turtle');
+      response.end(readFileSync(mappingPath, 'utf8').replaceAll(
+        /rml:source \[ rml:root rml:MappingDirectory ; rml:path "([^"]+)" \]/gu,
+        (_, file: string) => `rml:source "${pathToFileURL(path.join(assets, file)).href}"`,
+      ));
+    });
+    await new Promise<void>(resolve => server.listen(0, resolve));
+    try {
+      const { port } = <AddressInfo> server.address();
+      await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', { type: 'rml', value: `http://localhost:${port}/` }))
+        .rejects.toThrow('is not allowed within this scope');
+    } finally {
+      server.close();
+    }
   });
 
   it('should reject a mapping that can not be read', async() => {

@@ -1,8 +1,7 @@
 import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
-import { RmlMappingGraph } from '../RmlMappingGraph';
+import type { RmlMappingGraph } from '../RmlMappingGraph';
 
 /**
  * The state that the rules reading a mapping into the model share.
@@ -40,29 +39,6 @@ export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
    */
   logicalSources: Map<string, IQuerySourceWrapper>;
 };
-
-/**
- * The options to create the context of reading a mapping with.
- */
-export type RmlReadContextConfig = Omit<RmlReadContext, 'mapping'> & {
-  /**
-   * The quads of the RML mapping to read.
-   */
-  mappingQuads: RDF.Quad[];
-};
-
-/**
- * Create the context of reading a mapping.
- * @param config The quads of the mapping, the factory, and the IRIs to resolve relative IRIs and paths against.
- * @return The context that the rules reading the mapping share.
- */
-export function createRmlReadContext(config: RmlReadContextConfig): RmlReadContext {
-  const { mappingQuads, ...context } = config;
-  return {
-    ...context,
-    mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
-  };
-}
 
 /**
  * A rule that reads a mapping into the model, which calls other rules by name, so that a builder can replace them.

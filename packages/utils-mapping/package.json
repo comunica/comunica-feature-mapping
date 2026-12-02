@@ -37,7 +37,9 @@
     "@comunica/core": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-algebra": "^5.5.0",
+    "@comunica/utils-metadata": "^5.5.0",
     "@comunica/utils-query-operation": "^5.5.0",
-    "@rdfjs/types": "*"
+    "@rdfjs/types": "*",
+    "asynciterator": "^3.10.0"
   }
 }

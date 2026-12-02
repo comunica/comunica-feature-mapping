@@ -1,5 +1,5 @@
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
@@ -83,9 +83,11 @@ describe('ActorQuerySourceIdentifyRml', () => {
       query: 'the mapping',
       queryFormat: { language: 'rml', version: '1.0' },
       baseIRI: 'http://example.org/mappings/mapping.ttl',
+      // Only the logical sources of a mapping that is a local file can be local files
       context: context
         .set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/mappings/')
-        .set(KeysQueryParseMapping.mappingMediaType, 'application/trig'),
+        .set(KeysQueryParseMapping.mappingMediaType, 'application/trig')
+        .set(KeysDereference.blockFileAccess, true),
     });
   });
 
@@ -102,5 +104,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
       baseIRI: 'http://example.org/base/',
       context: context.merge(sourceContext),
     }));
+    expect(mediatorQueryParse.mediate.mock.calls[0][0].context.has(KeysDereference.blockFileAccess)).toBe(false);
   });
 });

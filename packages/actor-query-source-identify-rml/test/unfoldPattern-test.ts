@@ -144,9 +144,19 @@ describe('unfoldPattern', () => {
     expect(unfold(pattern, viewDefinition(AF.createPattern(ex('p'), ex('p'), ex('p')))))
       .toEqual(unfolded(
         [ 's' ],
-        AF.createExtend(body('fresh2', 'fresh3', 'fresh4'), variable('s'), term(ex('p'))),
+        AF.createExtend(body('fresh3', 'fresh2', 'fresh4'), variable('s'), term(ex('p'))),
       ));
     expect(unfold(pattern, viewDefinition(AF.createPattern(ex('p'), ex('p'), ex('q'))))).toEqual(AF.createUnion([]));
+  });
+
+  it('should name a head variable after a pattern variable in any of its positions', () => {
+    expect(unfold(
+      AF.createPattern(variable('s'), ex('p'), variable('o')),
+      viewDefinition(AF.createPattern(variable('x'), variable('y'), variable('y'))),
+    )).toEqual(unfolded([ 's', 'o' ], AF.createFilter(
+      body('s', 'o', 'fresh0'),
+      and(bound('s'), bound('o'), sameTerm(ex('p'), variable('o'))),
+    )));
   });
 
   it('should only match the default graph with the default graph', () => {

@@ -113,14 +113,14 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('data.csv does not exist');
   });
 
-  describe('getMetadata', () => {
-    it('should take the estimated number of records as cardinality', () => {
-      expect(QuerySourceLogicalSource.getMetadata([], 12).cardinality).toEqual({ type: 'estimate', value: 12 });
+  it.each([[ 12, 12 ], [ 0, 1 ]])('should estimate %s records as a cardinality of %s', async(records, cardinality) => {
+    referenceFormulationActor.runObservable.mockResolvedValue({
+      referencedValues: new ArrayIterator([], { autoStart: false }),
+      estimatedRecordCount: records,
     });
-
-    it('should never estimate zero records', () => {
-      expect(QuerySourceLogicalSource.getMetadata([], 0).cardinality).toEqual({ type: 'estimate', value: 1 });
-    });
+    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    await expect(getMetadataBindings(bindingsStream)()).resolves
+      .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});
   });
 
   describe('getDataSize', () => {

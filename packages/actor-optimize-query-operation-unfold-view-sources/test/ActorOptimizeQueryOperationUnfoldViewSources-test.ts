@@ -4,7 +4,8 @@ import {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import { DataFactory } from 'rdf-data-factory';
@@ -69,6 +70,27 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, expect.any(Function));
     expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, expect.any(Function));
     expect(contextOut).toBe(context);
+  });
+
+  it('should assign the operations that are evaluated as they are to the view, without skolemization', async() => {
+    const skolemized = { source: new QuerySourceSkolemized(viewSource, '0'), context: new ActionContext({ a: 'b' }) };
+    const view = { source: viewSource, context: skolemized.context };
+    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+    const createPath = (predicate: Algebra.Link | Algebra.Nps, source: IQuerySourceWrapper): Algebra.Operation =>
+      AF.createPath(DF.variable('s'), assignOperationSource(predicate, source), DF.variable('o'));
+    const createOperation = (source: IQuerySourceWrapper): Algebra.Operation => AF.createFilter(
+      AF.createJoin([
+        createPath(AF.createLink(DF.namedNode('ex:p')), source),
+        createPath(AF.createNps([ DF.namedNode('ex:p') ]), source),
+        createPath(AF.createLink(DF.namedNode('ex:p')), { source: otherSource }),
+      ]),
+      // The solutions that an EXISTS is evaluated for are filled in into its patterns, which are then unfolded
+      AF.createExistenceExpression(true, assignOperationSource(pattern, source)),
+    );
+
+    const { operation } = await actor.run({ operation: createOperation(skolemized), context });
+    expect(operation).toEqual(createOperation(view));
+    expect(viewSource.unfoldPattern).not.toHaveBeenCalled();
   });
 
   it('should keep an operation without views', async() => {

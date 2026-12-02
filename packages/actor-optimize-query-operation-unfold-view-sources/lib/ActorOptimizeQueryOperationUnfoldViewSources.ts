@@ -10,11 +10,11 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { IQuerySource } from '@comunica/types';
+import type { IQuerySourceWrapper } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { createUnusedVariableFactory, isQuerySourceView } from '@comunica/utils-mapping';
-import { getOperationSource } from '@comunica/utils-query-operation';
+import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 
 /**
@@ -34,12 +34,27 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
     let createVariable: (() => RDF.Variable) | undefined;
+    const stopAtOperation = (): { continue: boolean } => ({ continue: false });
+    const assignViewSource = {
+      preVisitor: stopAtOperation,
+      transform: <O extends Algebra.Operation>(operation: O): O => {
+        const viewSource = ActorOptimizeQueryOperationUnfoldViewSources.getViewSource(operation);
+        return viewSource ? assignOperationSource(operation, viewSource) : operation;
+      },
+    };
+    // The operations that are evaluated as they are: their patterns are unfolded once they have their terms
+    const assignViewSources = {
+      [Algebra.Types.PATTERN]: assignViewSource,
+      [Algebra.Types.LINK]: assignViewSource,
+      [Algebra.Types.NPS]: assignViewSource,
+    };
+
     const operation = algebraUtils.mapOperation(action.operation, {
+      ...assignViewSources,
       [Algebra.Types.PATTERN]: {
-        preVisitor: () => ({ continue: false }),
+        preVisitor: stopAtOperation,
         transform: (pattern) => {
-          const viewSource = ActorOptimizeQueryOperationUnfoldViewSources
-            .getViewSource(getOperationSource(pattern)?.source);
+          const viewSource = ActorOptimizeQueryOperationUnfoldViewSources.getViewSource(pattern);
           if (!viewSource) {
             return pattern;
           }
@@ -48,20 +63,29 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
             action.operation,
             action.context.getSafe(KeysInitQuery.dataFactory),
           );
-          return viewSource.unfoldPattern(pattern, createVariable);
+          return viewSource.source.unfoldPattern(pattern, createVariable);
         },
+      },
+      // An EXISTS is evaluated per solution, whose terms an unfolded pattern can not take
+      [Algebra.Types.EXPRESSION]: {
+        preVisitor: stopAtOperation,
+        transform: expression => algebraUtils.mapOperation(expression, assignViewSources),
       },
     });
     return { operation, context: action.context };
   }
 
   /**
-   * Get the view of a query source, also if its blank nodes are skolemized.
-   * @param querySource The query source of an operation, if it has one.
-   * @return The query source as a view, or undefined if it is none.
+   * Get the view that an operation is assigned to, without the skolemization of its blank nodes.
+   * A view identifies its blank nodes by the values they are generated from, in every operation over it.
+   * @param operation An operation.
+   * @return The view and the context of the source of the operation, or undefined if that is no view.
    */
-  public static getViewSource(querySource: IQuerySource | undefined): IQuerySourceView | undefined {
-    const innerSource = querySource instanceof QuerySourceSkolemized ? querySource.innerSource : querySource;
-    return innerSource && isQuerySourceView(innerSource) ? innerSource : undefined;
+  public static getViewSource(operation: Algebra.Operation): IQuerySourceWrapper<IQuerySourceView> | undefined {
+    const querySource = getOperationSource(operation);
+    const source = querySource?.source instanceof QuerySourceSkolemized ?
+      querySource.source.innerSource :
+      querySource?.source;
+    return source && isQuerySourceView(source) ? { source, context: querySource!.context } : undefined;
   }
 }

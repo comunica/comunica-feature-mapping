@@ -7,7 +7,7 @@ import type {
   IActorQuerySourceIdentifyOutput,
 } from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
@@ -48,6 +48,10 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
     let context = action.context.set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href);
     if (mediaType) {
       context = context.set(KeysQueryParseMapping.mappingMediaType, mediaType);
+    }
+    // Only a mapping that is a local file itself can make this engine read local files
+    if (!url.startsWith('file:')) {
+      context = context.set(KeysDereference.blockFileAccess, true);
     }
     if (sourceContext) {
       context = context.merge(sourceContext);

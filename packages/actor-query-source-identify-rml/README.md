@@ -15,6 +15,7 @@ Patterns are unfolded while optimizing by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 and otherwise when they are evaluated, such as the patterns of property paths.
 Blank nodes are identified by the values they are generated from, so those of two mappings are not told apart.
+The logical sources of a mapping can only be local files if the mapping is one itself.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

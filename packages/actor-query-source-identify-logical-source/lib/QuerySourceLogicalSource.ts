@@ -13,16 +13,14 @@ import type {
   FragmentSelectorShape,
   IActionContext,
   IQuerySource,
-  MetadataBindings,
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
-import type { MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
-import { TypesMapping } from '@comunica/utils-mapping';
+import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
+import { TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
-import { TransformIterator } from 'asynciterator';
 import { getLocalFileSize } from './getLocalFileSize';
 
 /**
@@ -62,31 +60,10 @@ export class QuerySourceLogicalSource implements IQuerySource {
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const { iterator, references } = <MappingSource> operation;
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
-    const records = this.readRecords(references, iterator, context);
-    const bindingsStream: BindingsStream = new TransformIterator(async() => {
-      const bindingsFactory = await BindingsFactory.create(
-        this.mediatorMergeBindingsContext,
-        context,
-        context.getSafe(KeysInitQuery.dataFactory),
-      );
-      const { referencedValues } = await records;
-      return referencedValues.transform<Bindings>({
-        autoStart: false,
-        transform(recordValues, done, push) {
-          const recordBindings = QuerySourceLogicalSource.getRecordBindings(recordValues, references, bindingsFactory);
-          for (const bindings of recordBindings) {
-            push(bindings);
-          }
-          done();
-        },
-      });
-    }, { autoStart: false });
-
-    // Data that can not be read fails the bindings, which are still read after their metadata
-    const setMetadata = (estimatedRecordCount?: number): void => bindingsStream
-      .setProperty('metadata', QuerySourceLogicalSource.getMetadata(references, estimatedRecordCount));
-    records.then(({ estimatedRecordCount }) => setMetadata(estimatedRecordCount), () => setMetadata());
-    return bindingsStream;
+    return wrapPromisedBindingsStream(
+      this.readBindings(references, iterator, context),
+      references.map(({ variable }) => variable),
+    );
   }
 
   public queryQuads(): AsyncIterator<RDF.Quad> {
@@ -106,17 +83,19 @@ export class QuerySourceLogicalSource implements IQuerySource {
   }
 
   /**
-   * Fetch the data, and let the actor of the reference formulation select the referenced values of its records.
-   * @param references The references to evaluate on each record.
+   * Fetch the data, and bind the referenced values that the actor of the reference formulation selects in its records.
+   * @param references The references to evaluate on each record, and the variables to bind their values to.
    * @param iterator The expression selecting the records, if the reference formulation needs one.
    * @param context The query context.
-   * @return The referenced values of each record, and an estimate of the number of records.
+   * @return The bindings, in which every variable can be unbound, as a record may lack any referenced value.
    */
-  protected async readRecords(
+  protected async readBindings(
     references: MappingSourceReference[],
     iterator: string | undefined,
     context: IActionContext,
-  ): Promise<IActorResolveMappingSourceOutput> {
+  ): Promise<IBindingsStreamWithMetadata> {
+    const bindingsFactory = await BindingsFactory
+      .create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory));
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
     const action: IActionResolveMappingSource = {
       referenceFormulation: this.referenceFormulation,
@@ -128,26 +107,30 @@ export class QuerySourceLogicalSource implements IQuerySource {
     };
     // The actors on the bus have no side data
     // eslint-disable-next-line unicorn/no-useless-undefined
-    return this.referenceFormulationActor.runObservable(action, undefined);
-  }
+    const records = await this.referenceFormulationActor.runObservable(action, undefined);
 
-  /**
-   * Create the metadata of the bindings of a mapping source operation.
-   * @param references The references and the variables that their values are bound to.
-   * @param estimatedRecordCount An estimate of the number of records, if there is one.
-   * @return The metadata, in which every variable can be unbound, as a record may lack any referenced value.
-   */
-  public static getMetadata(references: MappingSourceReference[], estimatedRecordCount?: number): MetadataBindings {
     return {
-      state: new MetadataValidationState(),
-      // Join actors order their inputs by cardinality.
-      // It is never zero, as join actors take an input without results as proof of an empty join.
-      // TODO: the zero would be valid if Comunica releases the fix.
-      cardinality: {
-        type: 'estimate',
-        value: estimatedRecordCount === undefined ? Number.POSITIVE_INFINITY : Math.max(1, estimatedRecordCount),
+      bindingsStream: records.referencedValues.transform<Bindings>({
+        autoStart: false,
+        transform(recordValues, done, push) {
+          const recordBindings = QuerySourceLogicalSource.getRecordBindings(recordValues, references, bindingsFactory);
+          for (const bindings of recordBindings) {
+            push(bindings);
+          }
+          done();
+        },
+      }),
+      metadata: {
+        state: new MetadataValidationState(),
+        // Join actors order their inputs by cardinality.
+        // It is never zero, as join actors take an input without results as proof of an empty join.
+        // TODO: the zero would be valid if Comunica releases the fix.
+        cardinality: {
+          type: 'estimate',
+          value: Math.max(1, records.estimatedRecordCount ?? Number.POSITIVE_INFINITY),
+        },
+        variables: references.map(({ variable }) => ({ variable, canBeUndef: true })),
       },
-      variables: references.map(({ variable }) => ({ variable, canBeUndef: true })),
     };
   }
 

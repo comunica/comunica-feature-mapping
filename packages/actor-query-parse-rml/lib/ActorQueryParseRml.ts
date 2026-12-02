@@ -2,9 +2,9 @@ import type { IActionQueryParse, IActorQueryParseArgs, IActorQueryParseOutput } 
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { failTest, passTestVoid } from '@comunica/core';
+import { ActionContext, failTest, passTestVoid } from '@comunica/core';
 import type { ComunicaDataFactory, IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import {
@@ -15,8 +15,9 @@ import {
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
+import { RmlMappingGraph } from './RmlMappingGraph';
 import type { RmlTriplesMap } from './toAlgebra';
-import { createRmlReadContext, getLogicalSourceKey, rmlReadBuilder, rmlTranslateBuilder } from './toAlgebra';
+import { getLogicalSourceKey, rmlReadBuilder, rmlTranslateBuilder } from './toAlgebra';
 
 /**
  * A comunica RML Query Parse Actor.
@@ -64,12 +65,12 @@ export class ActorQueryParseRml extends ActorQueryParse {
 
     // Read the quads of the mapping into triples maps, and translate these into an algebra operation
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const triplesMaps = this.reader.readMapping(createRmlReadContext({
-      mappingQuads,
+    const triplesMaps = this.reader.readMapping({
+      mapping: new RmlMappingGraph(mappingQuads, dataFactory),
       dataFactory,
       baseIRI: action.baseIRI,
       mappingDirectory: action.context.get(KeysQueryParseMapping.mappingDirectory),
-    }));
+    });
     const operation = this.translator.translateMapping({
       dataFactory,
       algebraFactory: new MappingAlgebraFactory(dataFactory),
@@ -88,12 +89,17 @@ export class ActorQueryParseRml extends ActorQueryParse {
     triplesMaps: RmlTriplesMap[],
     context: IActionContext,
   ): Promise<Map<string, IQuerySourceWrapper>> {
+    // A mapping that may not read local files, such as a remote one, can not make its logical sources do so
+    const sourceContext = context.get(KeysDereference.blockFileAccess) ?
+      new ActionContext().set(KeysDereference.blockFileAccess, true) :
+      undefined;
     const querySourcesUnidentified = new Map<string, IQuerySourceUnidentifiedLogicalSource>();
     for (const { logicalSource } of triplesMaps) {
       querySourcesUnidentified.set(getLogicalSourceKey(logicalSource), {
         type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
         value: logicalSource.sourceUrl,
         referenceFormulation: logicalSource.referenceFormulation,
+        context: sourceContext,
       });
     }
     return new Map(await Promise.all([ ...querySourcesUnidentified ]
