@@ -1,14 +1,14 @@
 {
-  "name": "@comunica/actor-function-factory-expression-internal-blank-node",
+  "name": "@comunica/actor-function-factory-term-internal-blank-node",
   "version": "0.0.0",
-  "description": "A expression-internal-blank-node function-factory actor",
+  "description": "A term-internal-blank-node function-factory actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
-    "directory": "packages/actor-function-factory-expression-internal-blank-node"
+    "directory": "packages/actor-function-factory-term-internal-blank-node"
   },
   "bugs": {
     "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
@@ -17,7 +17,7 @@
     "comunica",
     "actor",
     "function-factory",
-    "expression-internal-blank-node"
+    "term-internal-blank-node"
   ],
   "sideEffects": false,
   "main": "lib/index.js",
@@ -38,9 +38,7 @@
   },
   "dependencies": {
     "@comunica/bus-function-factory": "^5.5.0",
-    "@comunica/context-entries": "^5.5.0",
     "@comunica/utils-expression-evaluator": "^5.5.0",
-    "@comunica/utils-rml": "^0.0.0",
-    "@rdfjs/types": "*"
+    "@comunica/utils-rml": "^0.0.0"
   }
 }

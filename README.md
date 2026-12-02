@@ -28,7 +28,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-function-factory-expression-rml-to-iri`](./packages/actor-function-factory-expression-rml-to-iri): The function that generates IRIs.
 * [`@comunica/actor-function-factory-expression-rml-to-langstr`](./packages/actor-function-factory-expression-rml-to-langstr): The function that generates language-tagged strings.
 * [`@comunica/actor-function-factory-expression-rml-to-literal`](./packages/actor-function-factory-expression-rml-to-literal): The function that generates typed literals.
-* [`@comunica/actor-function-factory-expression-internal-blank-node`](./packages/actor-function-factory-expression-internal-blank-node): The function that generates blank nodes.
+* [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
 * [`@comunica/utils-rml`](./packages/utils-rml): The RML algebra operation, context keys and function names.
 
 ## Usage
