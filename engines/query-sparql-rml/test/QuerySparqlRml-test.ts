@@ -168,6 +168,6 @@ describe('System test: QuerySparqlRml', () => {
   it('should reject a mapping that can not be read', async() => {
     await expect(engine.queryBindings('SELECT * WHERE { ?s ?p ?o }', {
       sources: <any> [{ type: 'rml', value: pathToFileURL(path.join(assets, 'missing.ttl')).href }],
-    })).rejects.toThrow('Could not dereference');
+    })).rejects.toThrow('Could not dereference \'file:///');
   });
 });

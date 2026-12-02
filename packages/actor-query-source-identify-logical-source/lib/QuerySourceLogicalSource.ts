@@ -53,8 +53,11 @@ export class QuerySourceLogicalSource implements IQuerySource {
   }
 
   public async getSelectorShape(): Promise<FragmentSelectorShape> {
-    // Selector shapes are typed for the operations of SPARQL, but they match any operation type
-    return { type: 'operation', operation: { operationType: 'type', type: <any> TypesMapping.MAPPING_SOURCE }};
+    return { type: 'operation', operation: {
+      operationType: 'type',
+      // Selector shapes are typed for the operations of SPARQL, but they match any operation type
+      type: <any> TypesMapping.MAPPING_SOURCE,
+    }};
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
