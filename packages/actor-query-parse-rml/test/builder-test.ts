@@ -1,6 +1,7 @@
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
+import { RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import type { RmlReadIndir } from '../lib/toAlgebra';
 import { createRmlAlgebraContext, readBaseIri, rmlToAlgebraBuilder } from '../lib/toAlgebra';
 
@@ -28,5 +29,18 @@ describe('rmlToAlgebraBuilder', () => {
     const patched = translate(IndirBuilder.create(rmlToAlgebraBuilder).patchRule(fixedBaseIri));
     expect(patched).toContain('http://patched.org/');
     expect(patched).not.toContain('http://base.org/');
+  });
+});
+
+describe('createRmlAlgebraContext', () => {
+  it('should use the given algebra factory', () => {
+    const algebraFactory = new RmlAlgebraFactory();
+    expect(createRmlAlgebraContext({ mappingQuads: MAPPING, dataFactory: DF, algebraFactory }).algebraFactory)
+      .toBe(algebraFactory);
+  });
+
+  it('should create an algebra factory if none is given, also if it is undefined', () => {
+    expect(createRmlAlgebraContext({ mappingQuads: MAPPING, dataFactory: DF, algebraFactory: undefined })
+      .algebraFactory).toBeInstanceOf(RmlAlgebraFactory);
   });
 });

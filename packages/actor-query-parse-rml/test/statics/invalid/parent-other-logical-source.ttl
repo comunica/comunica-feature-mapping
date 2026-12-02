@@ -5,6 +5,7 @@
 # RML-Core: a parent triples map on another logical source needs join conditions.
 ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
-  rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [ rml:parentTriplesMap ex:CityMap ] ] .
+  rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap ex:CityObjectMap ] .
+ex:CityObjectMap rml:parentTriplesMap ex:CityMap .
 ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .

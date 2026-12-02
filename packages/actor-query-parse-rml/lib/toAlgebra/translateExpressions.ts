@@ -103,14 +103,14 @@ export const translateValue: RmlTranslateIndir<
  * Create the extend expression of the string value of the child or parent map of a join condition.
  * @param expressionMap The child or parent map.
  * @param attributes The attribute of each reference of the source operator it is evaluated on.
- * @return The constant, or the concatenation of the reference or the parts of the template.
+ * @return The string value of the constant, or the concatenation of the reference or the parts of the template.
  */
 export const translateJoinValue:
 RmlTranslateIndir<'translateJoinValue', RmlAlgebra.Expression, [RmlExpressionMap, RmlSourceAttributes]> = {
   name: 'translateJoinValue',
-  fun: ({ SUBRULE }) => ({ algebraFactory }, expressionMap, attributes) => {
+  fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, expressionMap, attributes) => {
     if (isConstantMap(expressionMap)) {
-      return algebraFactory.createTermExpression(expressionMap.constant);
+      return algebraFactory.createTermExpression(dataFactory.literal(expressionMap.constant.value));
     }
     const value = SUBRULE(translateValue, expressionMap, attributes);
     return isReferenceMap(expressionMap) ?

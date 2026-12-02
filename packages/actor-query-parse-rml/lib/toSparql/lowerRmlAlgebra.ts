@@ -116,18 +116,26 @@ function createNodeLowering(context: IRmlLoweringContext): (node: RmlAlgebra.Nod
       transform: (copy: { input: unknown }, orig: RmlAlgebra.Project) => algebraFactory
         .createProject(<Algebra.Operation> copy.input, orig.attributes.map(toVariable)),
     },
-    // The right side binds each right attribute to the variable of its left attribute, on which SPARQL joins,
-    // and both sides must bind it, as SPARQL matches an unbound variable with any value
+    // The right side binds each right attribute to the variable of its left one, or compares it if already bound,
+    // and both sides must bind the join variables, as SPARQL matches an unbound variable with any value
     [RmlAlgebra.Types.EQJOIN]: {
       transform: (copy: { input: unknown }, orig: RmlAlgebra.EqJoin) => {
-        let [ left, right ] = <Algebra.Operation[]> copy.input;
-        const joinVariables = orig.conditions.map(([ leftAttribute ]) => toVariable(leftAttribute));
-        for (const [ index, [ , rightAttribute ]] of orig.conditions.entries()) {
-          right = algebraFactory
-            .createExtend(right, joinVariables[index], createTerm(toVariable(rightAttribute)));
+        const [ left, rightInput ] = <Algebra.Operation[]> copy.input;
+        let right = rightInput;
+        const joinVariables = new Map<RmlAlgebra.Attribute, RDF.Variable>();
+        for (const [ leftAttribute, rightAttribute ] of orig.conditions) {
+          const rightValue = createTerm(toVariable(rightAttribute));
+          const joinVariable = joinVariables.get(leftAttribute);
+          if (joinVariable) {
+            right = algebraFactory.createFilter(right, algebraFactory
+              .createOperatorExpression('sameterm', [ createTerm(joinVariable), rightValue ]));
+          } else {
+            joinVariables.set(leftAttribute, toVariable(leftAttribute));
+            right = algebraFactory.createExtend(right, toVariable(leftAttribute), rightValue);
+          }
         }
-        left = filterBound(left, joinVariables);
-        return algebraFactory.createJoin([ left, filterBound(right, joinVariables) ]);
+        const boundVariables = [ ...joinVariables.values() ];
+        return algebraFactory.createJoin([ filterBound(left, boundVariables), filterBound(right, boundVariables) ]);
       },
     },
     // Without relations, the union is the empty relation over the quad attributes

@@ -64,10 +64,10 @@ export type RmlAlgebraContextConfig =
  * @return The context that the rules of the translation share.
  */
 export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlgebraContext {
-  const { mappingQuads, ...context } = config;
+  const { mappingQuads, algebraFactory, ...context } = config;
   return {
-    algebraFactory: new RmlAlgebraFactory(),
     ...context,
+    algebraFactory: algebraFactory ?? new RmlAlgebraFactory(),
     mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
     attributeCount: 0,
   };

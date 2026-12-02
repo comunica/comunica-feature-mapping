@@ -130,9 +130,9 @@ describe('ActorQueryParseRml', () => {
     mediatorRdfParse = {
       mediate: jest.fn(async(action: any) => {
         const turtle = (await arrayifyStream(action.handle.data)).join('');
-        // A fresh factory numbers the blank nodes of each mapping the same way, which keeps the translation stable
+        // A fresh factory with a fixed prefix labels the blank nodes of each parse the same way
         const parser = new Parser({
-          factory: new DataFactory(),
+          factory: new DataFactory({ blankNodePrefix: 'df_' }),
           format: action.handleMediaType,
           baseIRI: action.handle.metadata.baseIRI,
           blankNodePrefix: '',
