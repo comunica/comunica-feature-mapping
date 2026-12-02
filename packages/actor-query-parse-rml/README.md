@@ -17,7 +17,7 @@ Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are reso
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
 [`@comunica/actor-function-factory-expression-rml-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-rml-to-iri) and
-[`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node).
+[`@comunica/actor-function-factory-expression-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-internal-blank-node).
 
 The translation is built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
 the rules in [`lib/toAlgebra`](./lib/toAlgebra) call each other by name through an `IndirBuilder` of `@traqula/core`,
