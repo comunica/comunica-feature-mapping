@@ -7,6 +7,7 @@ import type { IActionContext } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { getOperationSource } from '@comunica/utils-query-operation';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -73,6 +74,7 @@ function toStaticJson(value: unknown): string {
 describe('ActorQueryParseRml', () => {
   let actor: ActorQueryParseRml;
   let mediatorRdfParse: any;
+  let mediatorQuerySourceIdentify: any;
   let context: IActionContext;
 
   /**
@@ -98,7 +100,17 @@ describe('ActorQueryParseRml', () => {
         return { handle: { data: Readable.from(parser.parse(turtle)) }};
       }),
     };
-    actor = new ActorQueryParseRml({ name: 'actor', bus: new Bus({ name: 'bus' }), mediatorRdfParse });
+    // An identified logical source is only described by what it was identified from
+    mediatorQuerySourceIdentify = {
+      mediate: jest.fn(async({ querySourceUnidentified: { value, referenceFormulation }}: any) =>
+        ({ querySource: { source: { referenceValue: value, referenceFormulation }}})),
+    };
+    actor = new ActorQueryParseRml({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+      mediatorRdfParse,
+      mediatorQuerySourceIdentify,
+    });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
@@ -144,12 +156,12 @@ describe('ActorQueryParseRml', () => {
     });
 
     /**
-     * Translate the mapping, and get the URL of the source it reads.
-     * @return The source URL of the logical source below the distinct construct.
+     * Translate the mapping, and get the URL of the logical source it reads.
+     * @return The URL of the logical source that the mapping source below the distinct construct is assigned to.
      */
-    async function translateSourceUrl(): Promise<string> {
+    async function translateSourceUrl(): Promise<unknown> {
       const { input: { input }} = <{ input: { input: MappingSource }}> await translate(mapping);
-      return input.sourceUrl;
+      return getOperationSource(input)!.source.referenceValue;
     }
 
     it('should keep source paths in the mapping directory without a mapping directory', async() => {
@@ -159,6 +171,28 @@ describe('ActorQueryParseRml', () => {
     it('should resolve source paths against a mapping directory with a trailing slash', async() => {
       context = context.set(KeysQueryParseMapping.mappingDirectory, 'file:///mappings/');
       await expect(translateSourceUrl()).resolves.toBe('file:///mappings/people.csv');
+    });
+
+    it('should identify logical sources that read the same data once', async() => {
+      await translate(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PersonMap>
+  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.a[*]" ] ;
+  rml:subject <http://example.org/person> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
+<http://example.org/OtherPersonMap>
+  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.b[*]" ] ;
+  rml:subject <http://example.org/person> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/c> ] .`);
+      expect(mediatorQuerySourceIdentify.mediate).toHaveBeenCalledTimes(1);
+      expect(mediatorQuerySourceIdentify.mediate).toHaveBeenCalledWith({
+        querySourceUnidentified: {
+          type: 'logicalSource',
+          value: 'people.json',
+          referenceFormulation: 'http://w3id.org/rml/JSONPath',
+        },
+        context,
+      });
     });
   });
 

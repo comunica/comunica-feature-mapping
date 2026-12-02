@@ -1,14 +1,14 @@
 {
-  "name": "@comunica/actor-query-operation-mapping-source",
+  "name": "@comunica/actor-query-source-identify-rml",
   "version": "0.0.0",
-  "description": "A mapping-source query-operation actor",
+  "description": "A rml query-source-identify actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
-    "directory": "packages/actor-query-operation-mapping-source"
+    "directory": "packages/actor-query-source-identify-rml"
   },
   "bugs": {
     "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
@@ -16,14 +16,11 @@
   "keywords": [
     "comunica",
     "actor",
-    "query-operation",
-    "mapping-source"
+    "query-source-identify",
+    "rml"
   ],
   "sideEffects": false,
   "main": "lib/index.js",
-  "browser": {
-    "./lib/getLocalFileSize.js": "./lib/getLocalFileSizeBrowser.js"
-  },
   "typings": "lib/index",
   "publishConfig": {
     "access": "public"
@@ -41,16 +38,19 @@
   },
   "dependencies": {
     "@comunica/bus-dereference": "^5.5.0",
-    "@comunica/bus-merge-bindings-context": "^5.5.0",
     "@comunica/bus-query-operation": "^5.5.0",
-    "@comunica/bus-resolve-mapping-source": "^0.0.0",
+    "@comunica/bus-query-parse": "^5.5.0",
+    "@comunica/bus-query-source-identify": "^5.5.0",
     "@comunica/context-entries": "^5.5.0",
     "@comunica/core": "^5.5.0",
     "@comunica/types": "^5.5.0",
-    "@comunica/utils-bindings-factory": "^5.5.0",
+    "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",
     "@comunica/utils-metadata": "^5.5.0",
+    "@comunica/utils-query-operation": "^5.5.0",
+    "@jeswr/stream-to-string": "^2.0.0",
     "@rdfjs/types": "*",
-    "readable-stream": "^4.8.0"
+    "asynciterator": "^3.10.0",
+    "rdf-terms": "^2.0.0"
   }
 }

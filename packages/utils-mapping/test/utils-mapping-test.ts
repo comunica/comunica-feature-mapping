@@ -1,10 +1,15 @@
 import { ActionContext } from '@comunica/core';
+import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
+import { getOperationSource } from '@comunica/utils-query-operation';
 import { DataFactory } from 'rdf-data-factory';
 import {
+  createUnusedVariableFactory,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_TO_IRI,
+  isQuerySourceView,
   KeysQueryParseMapping,
+  mapOperationVariables,
   MappingAlgebraFactory,
   TypesMapping,
 } from '../lib';
@@ -14,19 +19,17 @@ const RAF = new MappingAlgebraFactory();
 
 describe('utils-mapping', () => {
   describe('MappingAlgebraFactory', () => {
-    it('should create a logical source with an iterator', () => {
+    const logicalSource = { source: <any> 'logical source' };
+
+    it('should create a mapping source that is assigned to its logical source', () => {
       const references = [{ variable: DF.variable('v'), reference: 'r' }];
-      expect(RAF.createMappingSource('data.json', 'ex:JSONPath', references, '$.items[*]')).toEqual({
-        type: TypesMapping.MAPPING_SOURCE,
-        sourceUrl: 'data.json',
-        referenceFormulation: 'ex:JSONPath',
-        iterator: '$.items[*]',
-        references,
-      });
+      const source = RAF.createMappingSource(logicalSource, references, '$.items[*]');
+      expect(source).toMatchObject({ type: TypesMapping.MAPPING_SOURCE, iterator: '$.items[*]', references });
+      expect(getOperationSource(source)).toBe(logicalSource);
     });
 
-    it('should create a logical source without an iterator', () => {
-      const source = RAF.createMappingSource('data.csv', 'ex:CSV', []);
+    it('should create a mapping source without an iterator', () => {
+      const source = RAF.createMappingSource(logicalSource, []);
       expect(source.iterator).toBeUndefined();
       expect(source.references).toEqual([]);
     });
@@ -34,18 +37,70 @@ describe('utils-mapping', () => {
     it('should be copied by the algebra transformer of Comunica without breaking its terms or metadata', () => {
       const AF = new AlgebraFactory(DF);
       const variable = DF.variable('v');
-      const source = RAF.createMappingSource('data.csv', 'ex:CSV', [{ variable, reference: 'r' }]);
-      // Metadata often holds actors, which have cyclic references and must not be traversed
-      const cyclicMetadata: Record<string, unknown> = {};
-      cyclicMetadata.self = cyclicMetadata;
-      source.metadata = cyclicMetadata;
+      const source = RAF.createMappingSource(logicalSource, [{ variable, reference: 'r' }]);
 
       const copy = <any> algebraUtils.mapOperation(AF.createJoin([ source, source ]), {});
       expect(copy.input[0]).not.toBe(source);
       expect(copy.input[0].type).toBe(TypesMapping.MAPPING_SOURCE);
       expect(copy.input[0].references[0].reference).toBe('r');
       expect(copy.input[0].references[0].variable.equals(variable)).toBe(true);
-      expect(copy.input[0].metadata.self).toBe(cyclicMetadata);
+      expect(getOperationSource(copy.input[0])).toBe(logicalSource);
+    });
+  });
+
+  describe('isQuerySourceView', () => {
+    it('should only accept the query sources that unfold patterns', () => {
+      expect(isQuerySourceView(<any> { unfoldPattern: jest.fn() })).toBe(true);
+      expect(isQuerySourceView(<any> { queryBindings: jest.fn() })).toBe(false);
+    });
+  });
+
+  describe('createUnusedVariableFactory', () => {
+    it('should skip the variables of an operation, also those that are not in scope', () => {
+      const AF = new AlgebraFactory(DF);
+      const operation: Algebra.Operation = AF.createProject(AF.createFilter(
+        AF.createBgp([ AF.createPattern(DF.variable('view0'), DF.namedNode('ex:p'), DF.literal('o')) ]),
+        AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable('view2')) ]),
+      ), [ DF.variable('view1') ]);
+      // Metadata often holds sources, which have cyclic references and must not be traversed
+      const cyclicMetadata: Record<string, unknown> = { variable: DF.variable('view3') };
+      cyclicMetadata.self = cyclicMetadata;
+      operation.metadata = cyclicMetadata;
+
+      const createVariable = createUnusedVariableFactory(operation, DF);
+      expect(createVariable()).toEqual(DF.variable('view3'));
+      expect(createVariable()).toEqual(DF.variable('view4'));
+    });
+  });
+
+  describe('mapOperationVariables', () => {
+    it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
+      const logicalSource = { source: <any> 'logical source' };
+      const AF = new AlgebraFactory(DF);
+      const iri = DF.namedNode('ex:iri');
+      const operation = AF.createExtend(
+        AF.createJoin([
+          RAF.createMappingSource(logicalSource, [{ variable: DF.variable('a'), reference: 'r' }]),
+          AF.createPattern(DF.variable('a'), iri, DF.quad(DF.variable('c'), iri, iri)),
+        ]),
+        DF.variable('b'),
+        AF.createOperatorExpression('concat', [ DF.variable('a'), iri ].map(term => AF.createTermExpression(term))),
+      );
+
+      const copy = <any> mapOperationVariables(operation, variable => DF.variable(`${variable.value}2`));
+      expect(copy).toMatchObject({
+        variable: DF.variable('b2'),
+        input: { input: [
+          { iterator: undefined, references: [{ variable: DF.variable('a2'), reference: 'r' }]},
+          { type: 'pattern', subject: DF.variable('a2'), object: { subject: DF.variable('c2') }},
+        ]},
+        expression: { args: [{ term: DF.variable('a2') }, { term: iri }]},
+      });
+      expect(copy.expression.args[1].term).toBe(iri);
+      const expectedPattern = AF.createPattern(DF.variable('a2'), iri, DF.quad(DF.variable('c2'), iri, iri));
+      expect(copy.input.input[1].equals(expectedPattern)).toBe(true);
+      expect(getOperationSource(copy.input.input[0])).toBe(logicalSource);
+      expect(operation.variable).toEqual(DF.variable('b'));
     });
   });
 

@@ -7,9 +7,15 @@
         "type": "construct",
         "input": {
           "type": "mappingsource",
-          "sourceUrl": "file:///mappings/cities.csv",
-          "referenceFormulation": "http://w3id.org/rml/CSV",
-          "references": []
+          "references": [],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "file:///mappings/cities.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
         },
         "template": [
           "<<http://example.org/city http://example.org/a http://example.org/b>>"
@@ -19,9 +25,15 @@
         "type": "construct",
         "input": {
           "type": "mappingsource",
-          "sourceUrl": "countries.csv",
-          "referenceFormulation": "http://w3id.org/rml/CSV",
-          "references": []
+          "references": [],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "countries.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
         },
         "template": [
           "<<http://example.org/country http://example.org/a http://example.org/b>>"
@@ -31,9 +43,15 @@
         "type": "construct",
         "input": {
           "type": "mappingsource",
-          "sourceUrl": "/data/counties.csv",
-          "referenceFormulation": "http://w3id.org/rml/CSV",
-          "references": []
+          "references": [],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "/data/counties.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
         },
         "template": [
           "<<http://example.org/county http://example.org/a http://example.org/b>>"
@@ -43,9 +61,15 @@
         "type": "construct",
         "input": {
           "type": "mappingsource",
-          "sourceUrl": "people.csv",
-          "referenceFormulation": "http://w3id.org/rml/CSV",
-          "references": []
+          "references": [],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "people.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
         },
         "template": [
           "<<http://example.org/person http://example.org/a http://example.org/b>>"
@@ -55,9 +79,15 @@
         "type": "construct",
         "input": {
           "type": "mappingsource",
-          "sourceUrl": "file:///mappings/regions %231 100%25%3F.csv",
-          "referenceFormulation": "http://w3id.org/rml/CSV",
-          "references": []
+          "references": [],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "file:///mappings/regions %231 100%25%3F.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
         },
         "template": [
           "<<http://example.org/region http://example.org/a http://example.org/b>>"

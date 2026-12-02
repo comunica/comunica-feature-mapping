@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@comunica/bus-query-parse": "^5.5.0",
+    "@comunica/bus-query-source-identify": "^5.5.0",
     "@comunica/bus-rdf-parse": "^5.5.0",
     "@comunica/bus-resolve-mapping-source": "^0.0.0",
     "@comunica/context-entries": "^5.5.0",

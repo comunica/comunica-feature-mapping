@@ -19,21 +19,12 @@ export interface MappingSourceReference {
 
 /**
  * A non-standard operator to represent the source operator of the RML algebra.
- * It returns one solution per combination of referenced values, for each record the iterator selects in the source.
+ * It returns one solution per combination of referenced values, for each record the iterator selects
+ * in the logical source that the operation is assigned to, see {@link MappingAlgebraFactory.createMappingSource}.
  * https://arxiv.org/abs/2503.10385
  */
 export interface MappingSourceUnopened extends Algebra.BaseOperation {
   type: TypesMapping.MAPPING_SOURCE;
-  /**
-   * The URL or path of the data to read.
-   * @example `file:///data/people.csv`
-   */
-  sourceUrl: string;
-  /**
-   * The IRI of the language that the iterator and the references are written in.
-   * @example `http://w3id.org/rml/JSONPath`
-   */
-  referenceFormulation: string;
   /**
    * An expression in the reference formulation that selects the records in the data.
    * Reference formulations with a fixed notion of records, such as the rows of CSV, need none.

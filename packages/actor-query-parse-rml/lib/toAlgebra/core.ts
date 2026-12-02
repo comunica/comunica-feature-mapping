@@ -1,4 +1,4 @@
-import type { ComunicaDataFactory } from '@comunica/types';
+import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
@@ -35,30 +35,28 @@ export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
    * The factory to create algebra operations with, including the RML logical source.
    */
   algebraFactory: MappingAlgebraFactory;
+  /**
+   * The identified logical sources of the triples maps, by the key that {@link getLogicalSourceKey} gives.
+   */
+  logicalSources: Map<string, IQuerySourceWrapper>;
 };
 
 /**
- * The state that all rules of the translation share, to both read a mapping and translate it.
+ * The options to create the context of reading a mapping with.
  */
-export type RmlAlgebraContext = RmlReadContext & RmlTranslateContext;
+export type RmlReadContextConfig = Omit<RmlReadContext, 'mapping'> & {
+  /**
+   * The quads of the RML mapping to read.
+   */
+  mappingQuads: RDF.Quad[];
+};
 
 /**
- * The options to create the context of a translation with.
+ * Create the context of reading a mapping.
+ * @param config The quads of the mapping, the factory, and the IRIs to resolve relative IRIs and paths against.
+ * @return The context that the rules reading the mapping share.
  */
-export type RmlAlgebraContextConfig =
-  Pick<RmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'> & {
-    /**
-     * The quads of the RML mapping to translate.
-     */
-    mappingQuads: RDF.Quad[];
-  };
-
-/**
- * Create the context of the translation of a mapping.
- * @param config The quads of the mapping, the factories, and the IRIs to resolve relative IRIs and paths against.
- * @return The context that the rules of the translation share.
- */
-export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlgebraContext {
+export function createRmlReadContext(config: RmlReadContextConfig): RmlReadContext {
   const { mappingQuads, ...context } = config;
   return {
     ...context,
@@ -77,9 +75,3 @@ export type RmlReadIndir<Name extends string, ReturnType, Params extends any[]> 
  */
 export type RmlTranslateIndir<Name extends string, ReturnType, Params extends any[]> =
   IndirDef<RmlTranslateContext, Name, ReturnType, Params>;
-
-/**
- * A rule that both reads a mapping and translates it, which calls other rules by name.
- */
-export type RmlAlgebraIndir<Name extends string, ReturnType, Params extends any[]> =
-  IndirDef<RmlAlgebraContext, Name, ReturnType, Params>;

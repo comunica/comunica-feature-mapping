@@ -1,0 +1,128 @@
+import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import { mapOperationVariables } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
+import { uniqTerms } from 'rdf-terms';
+
+const QUAD_POSITIONS = <const> [ 'subject', 'predicate', 'object', 'graph' ];
+
+/**
+ * Rewrite a quad pattern over a view into an operation over the sources that the view is defined on.
+ * @param pattern The quad pattern to match with the quads of the view.
+ * @param viewDefinitions The construct operations that generate the quads of the view.
+ * @param createVariable Creates a variable that occurs nowhere else in the query.
+ * @param algebraFactory The factory to create operations with.
+ * @return An operation that binds exactly the variables of the pattern, and is empty if no quad can match.
+ */
+export function unfoldPattern(
+  pattern: Algebra.Pattern,
+  viewDefinitions: Algebra.Construct[],
+  createVariable: () => RDF.Variable,
+  algebraFactory: AlgebraFactory,
+): Algebra.Operation {
+  const matches = viewDefinitions.flatMap(({ template, input }) => template
+    .map(head => unfoldPatternOverHead(pattern, head, input, createVariable, algebraFactory))
+    .filter(match => match !== undefined));
+  if (matches.length === 0) {
+    return algebraFactory.createUnion([]);
+  }
+
+  // The quads of a view are a set, while its definitions generate the same quad for every solution that gives it
+  const patternVariables = uniqTerms(QUAD_POSITIONS.map(position => pattern[position])
+    .filter(term => term.termType === 'Variable'));
+  return algebraFactory.createDistinct(algebraFactory.createProject(
+    matches.length === 1 ? matches[0] : algebraFactory.createUnion(matches),
+    patternVariables,
+  ));
+}
+
+/**
+ * Rewrite a quad pattern into the solutions of a view definition whose generated quad matches the pattern.
+ * @param pattern The quad pattern to match.
+ * @param head The quad pattern that the view definition instantiates per solution of its body.
+ * @param body The operation of the view definition.
+ * @param createVariable Creates a variable that occurs nowhere else in the query.
+ * @param algebraFactory The factory to create operations with.
+ * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
+ */
+export function unfoldPatternOverHead(
+  pattern: Algebra.Pattern,
+  head: Algebra.Pattern,
+  body: Algebra.Operation,
+  createVariable: () => RDF.Variable,
+  algebraFactory: AlgebraFactory,
+): Algebra.Operation | undefined {
+  // The variable in the unfolded operation of each variable of the view definition
+  const unfoldedVariables = new Map<string, RDF.Variable>();
+  // The term of the unfolded operation that each variable of the pattern is equal to
+  const patternVariableValues = new Map<string, RDF.Term>();
+
+  // A variable of the head takes the name of the pattern variable in its position, if both are still free
+  for (const position of QUAD_POSITIONS) {
+    const patternTerm = pattern[position];
+    const headTerm = head[position];
+    if (patternTerm.termType === 'Variable' && headTerm.termType === 'Variable' &&
+      !patternVariableValues.has(patternTerm.value) && !unfoldedVariables.has(headTerm.value)) {
+      patternVariableValues.set(patternTerm.value, patternTerm);
+      unfoldedVariables.set(headTerm.value, patternTerm);
+    }
+  }
+  // All other variables of the view definition are named apart from the variables of the query
+  const unfoldVariable = (variable: RDF.Variable): RDF.Variable => {
+    let unfoldedVariable = unfoldedVariables.get(variable.value);
+    if (!unfoldedVariable) {
+      unfoldedVariable = createVariable();
+      unfoldedVariables.set(variable.value, unfoldedVariable);
+    }
+    return unfoldedVariable;
+  };
+
+  const headVariables: RDF.Variable[] = [];
+  const equalTerms: [RDF.Term, RDF.Term][] = [];
+  const extensions: [RDF.Variable, RDF.Term][] = [];
+  for (const position of QUAD_POSITIONS) {
+    const patternTerm = pattern[position];
+    let headTerm: RDF.Term = head[position];
+    // The default graph only matches itself, and a view generates no triple terms
+    if (patternTerm.termType === 'Quad' ||
+      (patternTerm.termType === 'DefaultGraph') !== (headTerm.termType === 'DefaultGraph')) {
+      return;
+    }
+    if (headTerm.termType === 'Variable') {
+      headTerm = unfoldVariable(headTerm);
+      headVariables.push(headTerm);
+    }
+
+    const patternValue = patternTerm.termType === 'Variable' ?
+      patternVariableValues.get(patternTerm.value) :
+      patternTerm;
+    if (!patternValue) {
+      // The first value of a pattern variable binds it
+      patternVariableValues.set(patternTerm.value, headTerm);
+      extensions.push([ <RDF.Variable> patternTerm, headTerm ]);
+    } else if (patternValue.termType === 'Variable' || headTerm.termType === 'Variable') {
+      if (!patternValue.equals(headTerm)) {
+        equalTerms.push([ patternValue, headTerm ]);
+      }
+    } else if (!patternValue.equals(headTerm)) {
+      return;
+    }
+  }
+
+  const createFunctionCall = (operator: string, terms: RDF.Term[]): Algebra.Expression => algebraFactory
+    .createOperatorExpression(operator, terms.map(term => algebraFactory.createTermExpression(term)));
+  // A quad is only generated for the solutions that bind all variables of the head
+  const conditions = [
+    ...uniqTerms(headVariables).map(headVariable => createFunctionCall('bound', [ headVariable ])),
+    ...equalTerms.map(terms => createFunctionCall('sameterm', terms)),
+  ];
+
+  let operation = mapOperationVariables(body, unfoldVariable);
+  if (conditions.length > 0) {
+    operation = algebraFactory.createFilter(operation, conditions
+      .reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ])));
+  }
+  for (const [ variable, term ] of extensions) {
+    operation = algebraFactory.createExtend(operation, variable, algebraFactory.createTermExpression(term));
+  }
+  return operation;
+}

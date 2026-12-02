@@ -1,14 +1,16 @@
 # Comunica RML
 
-A [Comunica](https://comunica.dev/) feature monorepo that materializes [RML](https://w3id.org/rml/portal) mappings:
-it generates the RDF quads that a mapping defines over non-RDF data, such as CSV and JSON files.
+A [Comunica](https://comunica.dev/) feature monorepo for [RML](https://w3id.org/rml/portal) mappings,
+which define RDF quads over non-RDF data, such as CSV and JSON files.
+It materializes those quads, or answers SPARQL queries over them without materializing them.
 A mapping is translated into a plan following the [RML algebra](https://arxiv.org/abs/2503.10385),
 which is evaluated by the same actors that evaluate SPARQL queries.
 
 This repository depends on the published [`@comunica/*` packages](https://github.com/comunica/comunica),
 and requires no changes to them.
 
-**If you want to _use_ it, have a look at [`@comunica/materialize-rml`](./engines/materialize-rml).**
+**If you want to _use_ it, have a look at [`@comunica/materialize-rml`](./engines/materialize-rml)
+or [`@comunica/query-sparql-rml`](./engines/query-sparql-rml).**
 
 ## Packages
 
@@ -16,12 +18,16 @@ Engines in the [engines directory](./engines):
 
 * [`@comunica/materialize-rml`](./engines/materialize-rml): A standalone engine for materializing RML mappings.
 * [`@comunica/config-materialize-rml`](./engines/config-materialize-rml): The configuration files of that engine.
+* [`@comunica/query-sparql-rml`](./engines/query-sparql-rml): A SPARQL query engine that queries RML mappings as virtual sources.
+* [`@comunica/config-query-sparql-rml`](./engines/config-query-sparql-rml): The configuration files of that engine.
 
 Packages in the [packages directory](./packages):
 
 * [`@comunica/actor-init-rml`](./packages/actor-init-rml): The init actor and the engine base class.
 * [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Translates an RML mapping into an algebra operation.
-* [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates the mapping source operation.
+* [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): The logical sources of mappings, which evaluate the mapping source operation.
+* [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as views with the quads they generate.
+* [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.
 * [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for the languages that select values in a source.
 * [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
 * [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.
@@ -29,7 +35,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-function-factory-expression-mapping-to-langstr`](./packages/actor-function-factory-expression-mapping-to-langstr): The function that generates language-tagged strings.
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.
 * [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
-* [`@comunica/utils-mapping`](./packages/utils-mapping): The RML algebra operation, context keys and function names.
+* [`@comunica/utils-mapping`](./packages/utils-mapping): The RML algebra operation, the types of its sources, context keys and function names.
 
 ## Usage
 
@@ -53,6 +59,20 @@ quads.on('data', quad => console.log(quad));
 ```
 
 `materialize` returns a stream of [RDF/JS](https://rdf.js.org/) quads without duplicates.
+
+To query the quads of a mapping without materializing them, pass the mapping as a source:
+
+```bash
+$ yarn add @comunica/query-sparql-rml
+```
+
+```typescript
+import { QueryEngine } from '@comunica/query-sparql-rml';
+
+const bindingsStream = await new QueryEngine().queryBindings(`SELECT * WHERE { ?s ?p ?o } LIMIT 100`, {
+  sources: [{ type: 'rml', value: 'https://example.org/mapping.ttl' }],
+});
+```
 
 ## Development Setup
 

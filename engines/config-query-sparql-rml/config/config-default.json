@@ -1,0 +1,21 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-query-sparql/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-materialize-rml/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-query-sparql-rml/^0.0.0/components/context.jsonld"
+  ],
+  "import": [
+    "ccqs:config/config-default.json",
+    "ccqs:config/dereference/actors-file.json",
+    "ccmr:config/function-factory/actors-internal-blank-node.json",
+    "ccmr:config/function-factory/actors-mapping-to-iri.json",
+    "ccmr:config/function-factory/actors-mapping-to-langstr.json",
+    "ccmr:config/function-factory/actors-mapping-to-literal.json",
+    "ccqsr:config/optimize-query-operation/actors.json",
+    "ccmr:config/query-parse/actors.json",
+    "ccmr:config/query-source-identify/actors.json",
+    "ccqsr:config/query-source-identify/actors.json",
+    "ccmr:config/resolve-mapping-source/actors.json",
+    "ccmr:config/resolve-mapping-source/mediators.json"
+  ]
+}

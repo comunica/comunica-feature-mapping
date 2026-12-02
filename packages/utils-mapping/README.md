@@ -7,6 +7,9 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `TypesMapping`: The types of the algebra operations that are specific to mappings.
 * `MappingSource`, `MappingSourceReference`: The interfaces of the mapping source operation.
 * `MappingAlgebraFactory`: A factory for the mapping source operation.
+* `IQuerySourceUnidentifiedLogicalSource`: The query source that a mapping source operation is assigned to.
+* `IQuerySourceView`: A query source whose quads are defined by operations over other sources.
+* `createUnusedVariableFactory`, `mapOperationVariables`: Naming the variables of operations apart.
 * `KeysQueryParseMapping`: The context keys of the RML query parser.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`:
   The names of the functions that the expressions of a mapping call.

@@ -1,0 +1,44 @@
+{
+  "name": "@comunica/config-query-sparql-rml",
+  "version": "0.0.0",
+  "description": "Default configuration files for Comunica SPARQL RML",
+  "lsd:module": true,
+  "license": "MIT",
+  "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
+    "directory": "engines/config-query-sparql-rml"
+  },
+  "bugs": {
+    "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
+  },
+  "keywords": [
+    "comunica",
+    "sparql",
+    "rml",
+    "config"
+  ],
+  "sideEffects": false,
+  "main": "lib/index.js",
+  "typings": "lib/index",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "components",
+    "config",
+    "lib/**/*.d.ts",
+    "lib/**/*.js",
+    "lib/**/*.js.map"
+  ],
+  "scripts": {
+    "build": "yarn run build:ts && yarn run build:components",
+    "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
+    "build:components": "componentsjs-generator"
+  },
+  "dependencies": {
+    "@comunica/config-materialize-rml": "^0.0.0",
+    "@comunica/config-query-sparql": "^5.5.0"
+  }
+}

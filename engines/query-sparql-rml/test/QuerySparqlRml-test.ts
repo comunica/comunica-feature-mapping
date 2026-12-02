@@ -1,0 +1,100 @@
+import { readFileSync } from 'node:fs';
+import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { QuerySourceUnidentified } from '@comunica/types';
+import type * as RDF from '@rdfjs/types';
+import { Store } from 'n3';
+import { DataFactory } from 'rdf-data-factory';
+import { termToString } from 'rdf-string';
+import { RmlEngine } from '../../materialize-rml/lib/RmlEngine';
+import { QueryEngine } from '../lib/QueryEngine';
+
+const DF = new DataFactory();
+// The mapping of the materialization engine, over two CSV files
+const assets = path.join(__dirname, '../../materialize-rml/test/assets');
+const mappingPath = path.join(assets, 'mapping.ttl');
+const mapping: QuerySourceUnidentified = { type: 'rml', value: pathToFileURL(mappingPath).href };
+const prefixes = `
+PREFIX ex: <http://example.org/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>`;
+
+describe('System test: QuerySparqlRml', () => {
+  let engine: QueryEngine;
+  let materialized: Store;
+
+  /**
+   * Evaluate a query, and serialize its solutions so that they can be compared.
+   * @param query The select query.
+   * @param sources The sources to query.
+   * @return The sorted solutions, in which blank nodes have no label, as labels differ between sources.
+   */
+  async function querySolutions(query: string, ...sources: QuerySourceUnidentified[]): Promise<string[]> {
+    const bindingsStream = await engine.queryBindings(`${prefixes}\n${query}`, { sources: <any> sources });
+    return (await bindingsStream.toArray()).map(bindings => [ ...bindings ]
+      .map(([ variable, term ]) => `${variable.value}=${term.termType === 'BlankNode' ? '_:' : termToString(term)}`)
+      .sort()
+      .join(' ')).sort();
+  }
+
+  beforeAll(async() => {
+    const quads = await new RmlEngine()
+      .materialize(readFileSync(mappingPath, 'utf8'), { mappingDirectory: `${pathToFileURL(assets).href}/` });
+    materialized = new Store(await quads.toArray());
+  });
+
+  beforeEach(() => {
+    engine = new QueryEngine();
+  });
+
+  it.each([
+    [ 'a single pattern', 'SELECT * WHERE { ?person foaf:name ?name }' ],
+    [ 'a pattern of only variables', 'SELECT * WHERE { ?s ?p ?o }' ],
+    [ 'a subject', 'SELECT * WHERE { <http://example.org/person/1> ?p ?o }' ],
+    [ 'a join over a referencing object map', `
+      SELECT ?name ?country WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:country ?country }` ],
+    [ 'a join without solutions', 'SELECT * WHERE { ?subject foaf:name ?name ; ex:country ?country }' ],
+    [ 'a predicate that is not generated', 'SELECT * WHERE { ?s ex:unknown ?o }' ],
+    [ 'named graphs', 'SELECT * WHERE { GRAPH ?graph { ?person ex:known ?known } }' ],
+    [ 'a named graph', `
+      SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address } FILTER(isBlank(?address)) }` ],
+    [ 'an optional and a filter', `
+      SELECT ?name ?city WHERE {
+        ?person foaf:name ?name OPTIONAL { ?person ex:livesIn ?city } FILTER(?name != "Alice"@en)
+      }` ],
+    [ 'an aggregate', 'SELECT ?p (COUNT(*) AS ?count) WHERE { ?s ?p ?o } GROUP BY ?p' ],
+    [ 'a quad that several records generate', 'SELECT * WHERE { ?city ex:country "Belgium" . ?s a foaf:Person }' ],
+    [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
+  ])('should answer %s like over the materialized quads', async(_, query) => {
+    const expected = await querySolutions(query, materialized);
+    expect(expected.length > 0).toBe(!query.includes('ex:unknown') && !query.includes('?subject'));
+    await expect(querySolutions(query, mapping)).resolves.toEqual(expected);
+  });
+
+  it('should join the quads of a mapping with those of other sources', async() => {
+    const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
+    const population = new Store([ DF.quad(ex('city/Ghent'), ex('population'), DF.literal('1')) ]);
+    const query = `
+      SELECT ?name ?population WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:population ?population }`;
+    const expected = await querySolutions(query, materialized, population);
+    expect(expected).toHaveLength(1);
+    await expect(querySolutions(query, mapping, population)).resolves.toEqual(expected);
+  });
+
+  it('should unfold the mapping into the query plan', async() => {
+    const { data } = await engine.explain(
+      `${prefixes} SELECT * WHERE { ?person foaf:name ?name ; ex:livesIn ?city }`,
+      { sources: <any> [ mapping ]},
+      'logical',
+    );
+    const operationTypes = JSON.stringify(data, (key, value) => key === 'metadata' ? undefined : value)
+      .match(/"type":"[a-z]+"/gu);
+    expect(operationTypes).toContain('"type":"mappingsource"');
+    expect(operationTypes).not.toContain('"type":"pattern"');
+  });
+
+  it('should reject a mapping that can not be read', async() => {
+    await expect(engine.queryBindings('SELECT * WHERE { ?s ?p ?o }', {
+      sources: <any> [{ type: 'rml', value: pathToFileURL(path.join(assets, 'missing.ttl')).href }],
+    })).rejects.toThrow('Could not dereference');
+  });
+});

@@ -17,8 +17,6 @@
                   "type": "extend",
                   "input": {
                     "type": "mappingsource",
-                    "sourceUrl": "people.csv",
-                    "referenceFormulation": "http://w3id.org/rml/CSV",
                     "references": [
                       {
                         "variable": "?reference0",
@@ -32,7 +30,15 @@
                         "variable": "?reference2",
                         "reference": "country"
                       }
-                    ]
+                    ],
+                    "metadata": {
+                      "scopedSource": {
+                        "source": {
+                          "referenceValue": "people.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV"
+                        }
+                      }
+                    }
                   },
                   "variable": "?joinValue0",
                   "expression": {
@@ -102,8 +108,6 @@
                   "type": "extend",
                   "input": {
                     "type": "mappingsource",
-                    "sourceUrl": "cities.csv",
-                    "referenceFormulation": "http://w3id.org/rml/CSV",
                     "references": [
                       {
                         "variable": "?parentReference0",
@@ -113,7 +117,15 @@
                         "variable": "?parentReference1",
                         "reference": "population"
                       }
-                    ]
+                    ],
+                    "metadata": {
+                      "scopedSource": {
+                        "source": {
+                          "referenceValue": "cities.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV"
+                        }
+                      }
+                    }
                   },
                   "variable": "?joinValue0",
                   "expression": {

@@ -3,6 +3,7 @@ import type { MappingSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { RmlTranslateIndir } from './core';
 import type { RmlLogicalSourceDefinition, RmlReferencingObjectMap } from './model';
+import { getLogicalSourceKey } from './modelUtils';
 import type { RmlLogicalSourceReferences } from './translateExpressions';
 import { translateExpressionMap } from './translateExpressions';
 
@@ -20,9 +21,8 @@ export const translateLogicalSource: RmlTranslateIndir<
   [RmlLogicalSourceDefinition, RmlLogicalSourceReferences]
 > = {
   name: 'translateLogicalSource',
-  fun: () => ({ algebraFactory }, logicalSource, references) => algebraFactory.createMappingSource(
-    logicalSource.sourceUrl,
-    logicalSource.referenceFormulation,
+  fun: () => ({ algebraFactory, logicalSources }, logicalSource, references) => algebraFactory.createMappingSource(
+    logicalSources.get(getLogicalSourceKey(logicalSource))!,
     references.references,
     logicalSource.iterator,
   ),
