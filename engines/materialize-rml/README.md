@@ -4,8 +4,9 @@
 
 A standalone engine that materializes [RML](https://w3id.org/rml/portal) mappings:
 it generates the RDF quads that a mapping defines over non-RDF data, such as CSV and JSON files.
-The mapping is translated into a plan following the [RML algebra](https://arxiv.org/abs/2503.10385),
-which is evaluated by the same actors that evaluate SPARQL queries.
+The mapping is translated following the [RML algebra](https://arxiv.org/abs/2503.10385),
+whose operators are then expressed in the SPARQL algebra, plus one source operator that SPARQL does not have.
+That plan is evaluated by the same actors that evaluate SPARQL queries, and an actor for the source operator.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica).
 

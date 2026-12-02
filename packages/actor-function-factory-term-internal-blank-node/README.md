@@ -7,6 +7,13 @@ that constructs a [term function](https://github.com/comunica/comunica/tree/mast
 capable of evaluating `<internal://blank>(?value)`, which gives the same blank node for the same argument.
 This is unlike `BNODE(?value)`, which gives a different blank node in every solution.
 
+The label is the string value of the argument, with the characters a label may not contain replaced,
+so equal strings give the same blank node, wherever the call is.
+The RML translation passes the string that a blank node map generates.
+RML identifies a blank node by that string, so two maps, or two records, that generate the same string
+give the same blank node, also in different triples maps.
+Those clashes are intended: see [kg-construct/rml-core#47](https://github.com/kg-construct/rml-core/issues/47#issuecomment-1123785592).
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 
