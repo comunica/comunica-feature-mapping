@@ -10,6 +10,7 @@ import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorQuerySourceIdentifyRml } from '../lib/ActorQuerySourceIdentifyRml';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
+import type { IQuerySourceUnidentifiedRml } from '../lib/QuerySourceUnidentifiedRml';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -33,19 +34,23 @@ describe('ActorQuerySourceIdentifyRml', () => {
 
   /**
    * Identify a mapping, and get what its view is defined by.
-   * @param sourceContext The context of the source of the mapping.
+   * @param options The options of the source of the mapping.
    * @return The construct operations of the view, and the logical source that each of them reads, sorted by URL.
    */
-  async function identifyViewDefinitions(sourceContext?: IActionContext): Promise<{
+  async function identifyViewDefinitions(options: Partial<IQuerySourceUnidentifiedRml> = {}): Promise<{
     viewDefinitions: Algebra.Construct[];
     logicalSources: any[];
   }> {
-    const { querySource } = await actor
-      .run({ querySourceUnidentified: { type: 'rml', value: 'mapping.ttl', context: sourceContext }, context });
+    const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value: 'mapping.ttl', ...options };
+    const { querySource } = await actor.run({ querySourceUnidentified, context });
     expect(querySource.source).toBeInstanceOf(QuerySourceRml);
-    expect(querySource.source)
-      .toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
-    expect(querySource.context).toBe(sourceContext);
+    expect(querySource.source).toMatchObject({
+      referenceValue: 'mapping.ttl',
+      asVirtualBag: options.asVirtualBag ?? false,
+      dataFactory: DF,
+      mediatorQueryOperation,
+    });
+    expect(querySource.context).toBe(options.context);
     const { viewDefinitions } = <any> querySource.source;
     // The mapping source operation is the innermost input of each construct operation
     const logicalSources = viewDefinitions.map((operation: any) => {
@@ -121,9 +126,19 @@ describe('ActorQuerySourceIdentifyRml', () => {
       [KeysHttp.auth.name]: 'user:password',
       [KeysQueryParseMapping.mappingDirectory.name]: 'http://example.org/ignored/',
     });
-    const { logicalSources } = await identifyViewDefinitions(sourceContext);
+    const { logicalSources } = await identifyViewDefinitions({ context: sourceContext });
     expect(mediatorDereferenceRdf.mediate)
       .toHaveBeenCalledWith({ url: 'mapping.ttl', context: context.merge(sourceContext) });
     expect(logicalSources[0].source.referenceValue).toBe('http://example.org/mappings/people.csv');
+  });
+
+  it('should resolve generated IRIs against the base IRI of the source', async() => {
+    const { viewDefinitions } = await identifyViewDefinitions({ baseIRI: 'http://base.org/' });
+    expect(JSON.stringify(viewDefinitions)).toContain('http://base.org/');
+    expect(JSON.stringify(viewDefinitions)).not.toContain('http://example.org/mappings/mapping.ttl');
+  });
+
+  it('should identify a mapping as a bag if the source says so', async() => {
+    await expect(identifyViewDefinitions({ asVirtualBag: true })).resolves.toBeTruthy();
   });
 });

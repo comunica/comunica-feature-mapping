@@ -187,7 +187,7 @@ describe('unfoldPattern', () => {
       [ inGraph(variable('y')), inGraph(ex('graph')), inGraph(DF.defaultGraph()) ],
       createVariable,
       AF,
-      true,
+      { unionDefaultGraph: true },
     )).toEqual(unfolded(
       [ 's', 'n' ],
       // A quad is only generated if its graph is bound
@@ -201,8 +201,21 @@ describe('unfoldPattern', () => {
       [ inGraph(ex('graph')) ],
       createVariable,
       AF,
-      true,
+      { unionDefaultGraph: true },
     )).toEqual(AF.createUnion([]));
+  });
+
+  it('should keep the solutions that generate the same quad for a view that is a bag', () => {
+    expect(unfoldPattern(
+      AF.createPattern(variable('s'), ex('name'), variable('n')),
+      [ viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))) ],
+      createVariable,
+      AF,
+      { asVirtualBag: true },
+    )).toEqual(AF.createProject(
+      AF.createFilter(body('s', 'n', 'fresh0'), and(bound('s'), bound('n'))),
+      [ variable('s'), variable('n') ],
+    ));
   });
 
   it('should not match triple terms', () => {

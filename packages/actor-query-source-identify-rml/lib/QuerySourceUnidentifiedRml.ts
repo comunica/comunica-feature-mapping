@@ -1,0 +1,27 @@
+import type { IQuerySourceUnidentifiedExpanded } from '@comunica/types';
+
+/**
+ * The type of the query sources that are RML mappings.
+ */
+export const QUERY_SOURCE_TYPE_RML = 'rml';
+
+/**
+ * An unidentified RML mapping, of which the generated quads are queried without materializing them.
+ */
+export interface IQuerySourceUnidentifiedRml extends IQuerySourceUnidentifiedExpanded {
+  type: typeof QUERY_SOURCE_TYPE_RML;
+  /**
+   * The URL or path of the mapping.
+   * @example `https://example.org/mapping.ttl`
+   */
+  value: string;
+  /**
+   * The IRI to resolve generated relative IRIs against, which is the URL of the mapping by default.
+   */
+  baseIRI?: string;
+  /**
+   * If a quad is matched once per record that generates it, instead of once.
+   * This saves removing duplicates, which keeps all solutions of a pattern in memory. It is off by default.
+   */
+  asVirtualBag?: boolean;
+}

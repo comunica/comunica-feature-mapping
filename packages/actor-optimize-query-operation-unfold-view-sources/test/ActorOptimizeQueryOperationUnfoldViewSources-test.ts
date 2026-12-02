@@ -78,21 +78,28 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
     const createPath = (predicate: Algebra.Link | Algebra.Nps, source: IQuerySourceWrapper): Algebra.Operation =>
       AF.createPath(DF.variable('s'), assignOperationSource(predicate, source), DF.variable('o'));
-    const createOperation = (source: IQuerySourceWrapper): Algebra.Operation => AF.createFilter(
-      AF.createJoin([
-        // The graphs of the patterns in a FROM are only set when it is evaluated
-        AF.createFrom(assignOperationSource(pattern, source), [ DF.namedNode('ex:g') ], []),
-        createPath(AF.createLink(DF.namedNode('ex:p')), source),
-        createPath(AF.createNps([ DF.namedNode('ex:p') ]), source),
-        createPath(AF.createLink(DF.namedNode('ex:p')), { source: otherSource }),
-      ]),
-      // The solutions that an EXISTS is evaluated for are filled in into its patterns, which are then unfolded
-      AF.createExistenceExpression(true, assignOperationSource(pattern, source)),
-    );
+    const createOperation = (source: IQuerySourceWrapper): Algebra.Operation => AF.createJoin([
+      // The graphs of the patterns in a FROM are only set when it is evaluated
+      AF.createFrom(assignOperationSource(pattern, source), [ DF.namedNode('ex:g') ], []),
+      createPath(AF.createLink(DF.namedNode('ex:p')), source),
+      createPath(AF.createNps([ DF.namedNode('ex:p') ]), source),
+      createPath(AF.createLink(DF.namedNode('ex:p')), { source: otherSource }),
+    ]);
 
     const { operation } = await actor.run({ operation: createOperation(skolemized), context });
     expect(operation).toEqual(createOperation(view));
     expect(viewSource.unfoldPattern).not.toHaveBeenCalled();
+  });
+
+  it('should unfold the patterns of an EXISTS', async() => {
+    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+    const createOperation = (existsInput: Algebra.Operation): Algebra.Operation =>
+      AF.createFilter(AF.createNop(), AF.createExistenceExpression(true, existsInput));
+
+    const { operation } = await actor
+      .run({ operation: createOperation(assignOperationSource(pattern, { source: viewSource })), context });
+    expect(operation)
+      .toEqual(createOperation(AF.createValues([ DF.variable('view0'), DF.variable('view1') ], [])));
   });
 
   it('should keep an operation without views', async() => {

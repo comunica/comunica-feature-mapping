@@ -44,7 +44,7 @@ describe('QuerySourceRml', () => {
         metadata: async() => metadata,
       })),
     };
-    source = new QuerySourceRml('mapping.ttl', [ viewDefinition ], DF, mediatorQueryOperation);
+    source = new QuerySourceRml('mapping.ttl', [ viewDefinition ], false, DF, mediatorQueryOperation);
     context = new ActionContext();
   });
 
@@ -80,7 +80,11 @@ describe('QuerySourceRml', () => {
       defaultGraphPattern,
       createVariable,
       context.set(KeysQueryOperation.unionDefaultGraph, true),
-    )).toEqual(unfoldPattern(defaultGraphPattern, [ viewDefinition ], createVariable, AF, true));
+    )).toEqual(unfoldPattern(defaultGraphPattern, [ viewDefinition ], createVariable, AF, { unionDefaultGraph: true }));
+
+    const bag = new QuerySourceRml('mapping.ttl', [ viewDefinition ], true, DF, mediatorQueryOperation);
+    expect(bag.unfoldPattern(pattern, createVariable, context))
+      .toEqual(unfoldPattern(pattern, [ viewDefinition ], createVariable, AF, { asVirtualBag: true }));
   });
 
   it('should evaluate the unfolded operation of a pattern', async() => {

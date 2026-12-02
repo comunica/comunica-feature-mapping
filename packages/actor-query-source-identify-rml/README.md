@@ -10,7 +10,9 @@ that generate the matching quads, over the logical sources of the mapping.
 It handles the query sources of type `rml`, with the URL of a mapping as value: `{ type: 'rml', value: 'https://example.org/mapping.ttl' }`.
 The mapping is fetched as any RDF document, with the context of the source, and translated by
 [`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml).
-Its URL is the base IRI of the terms it generates, and the directory of that URL is its mapping directory.
+The directory of its URL is its mapping directory.
+`IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI`, which is its URL by default,
+and `asVirtualBag`, to match a quad once per record that generates it, without removing duplicates.
 
 Patterns are unfolded while optimizing by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),

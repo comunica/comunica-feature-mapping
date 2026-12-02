@@ -6,12 +6,26 @@ import type { QuadTermName } from 'rdf-terms';
 import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
 
 /**
+ * How the quads of a view are matched with a quad pattern.
+ */
+export interface IUnfoldPatternOptions {
+  /**
+   * If a pattern over the default graph matches the quads of all graphs.
+   */
+  unionDefaultGraph?: boolean;
+  /**
+   * If a quad is matched once per solution of a view definition that generates it, instead of once.
+   */
+  asVirtualBag?: boolean;
+}
+
+/**
  * Rewrite a quad pattern over a view into an operation over the sources that the view is defined on.
  * @param pattern The quad pattern to match with the quads of the view.
  * @param viewDefinitions The construct operations that generate the quads of the view.
  * @param createVariable Creates a variable that occurs nowhere else in the query.
  * @param algebraFactory The factory to create operations with.
- * @param unionDefaultGraph If a pattern over the default graph matches the quads of all graphs.
+ * @param options How the quads of the view are matched.
  * @return An operation that binds exactly the variables of the pattern, and is empty if no quad can match.
  */
 export function unfoldPattern(
@@ -19,9 +33,9 @@ export function unfoldPattern(
   viewDefinitions: Algebra.Construct[],
   createVariable: () => RDF.Variable,
   algebraFactory: AlgebraFactory,
-  unionDefaultGraph = false,
+  options: IUnfoldPatternOptions = {},
 ): Algebra.Operation {
-  const matchedPositions = unionDefaultGraph && pattern.graph.termType === 'DefaultGraph' ?
+  const matchedPositions = options.unionDefaultGraph && pattern.graph.termType === 'DefaultGraph' ?
     TRIPLE_TERM_NAMES :
     QUAD_TERM_NAMES;
   const matches = viewDefinitions.flatMap(({ template, input }) => template
@@ -31,11 +45,12 @@ export function unfoldPattern(
     return algebraFactory.createUnion([]);
   }
 
-  // The quads of a view are a set, while its definitions generate the same quad for every solution that gives it
-  return algebraFactory.createDistinct(algebraFactory.createProject(
+  const solutions = algebraFactory.createProject(
     matches.length === 1 ? matches[0] : algebraFactory.createUnion(matches),
     getVariables(pattern),
-  ));
+  );
+  // The quads of a view are a set, while its definitions generate the same quad for every solution that gives it
+  return options.asVirtualBag ? solutions : algebraFactory.createDistinct(solutions);
 }
 
 /**

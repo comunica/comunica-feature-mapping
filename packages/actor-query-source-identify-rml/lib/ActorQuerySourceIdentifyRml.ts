@@ -16,6 +16,8 @@ import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { QuerySourceRml } from './QuerySourceRml';
+import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
+import { QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
 
 /**
  * A comunica RML Query Source Identify Actor.
@@ -37,17 +39,18 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
 
   public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest>> {
     const { type, value } = action.querySourceUnidentified;
-    if (type !== 'rml' || typeof value !== 'string') {
+    if (type !== QUERY_SOURCE_TYPE_RML || typeof value !== 'string') {
       return failTest(`${this.name} requires a query source of type rml with the URL of a mapping as value.`);
     }
     return passTestVoid();
   }
 
   public async run(action: IActionQuerySourceIdentify): Promise<IActorQuerySourceIdentifyOutput> {
-    const { value, context: sourceContext } = action.querySourceUnidentified;
+    const { value, baseIRI, asVirtualBag, context: sourceContext } =
+      <IQuerySourceUnidentifiedRml> action.querySourceUnidentified;
     // The context of the source can hold what is needed to fetch the mapping, such as credentials
     let context = sourceContext ? action.context.merge(sourceContext) : action.context;
-    const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: <string> value, context });
+    const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: value, context });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(data);
 
     context = context.set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href);
@@ -55,7 +58,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
     if (/^https?:/u.test(url)) {
       context = context.set(KeysDereference.blockFileAccess, true);
     }
-    const operation = await this.mappingTranslator.translate(mappingQuads, url, context);
+    const operation = await this.mappingTranslator.translate(mappingQuads, baseIRI ?? url, context);
 
     // The quads of the view are those of all construct operations of the mapping
     const viewDefinitions: Algebra.Construct[] = [];
@@ -65,8 +68,9 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
     return {
       querySource: {
         source: new QuerySourceRml(
-          <string> value,
+          value,
           viewDefinitions,
+          asVirtualBag ?? false,
           action.context.getSafe(KeysInitQuery.dataFactory),
           this.mediatorQueryOperation,
         ),
