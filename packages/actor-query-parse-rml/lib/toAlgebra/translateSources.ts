@@ -1,5 +1,5 @@
 import type { Algebra } from '@comunica/utils-algebra';
-import type { RmlLogicalSource } from '@comunica/utils-rml';
+import type { MappingSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { RmlTranslateIndir } from './core';
 import type { RmlLogicalSourceDefinition, RmlReferencingObjectMap } from './model';
@@ -16,11 +16,11 @@ import { translateExpressionMap } from './translateExpressions';
  */
 export const translateLogicalSource: RmlTranslateIndir<
   'translateLogicalSource',
-  RmlLogicalSource,
+  MappingSource,
   [RmlLogicalSourceDefinition, RmlLogicalSourceReferences]
 > = {
   name: 'translateLogicalSource',
-  fun: () => ({ algebraFactory }, logicalSource, references) => algebraFactory.createRmlLogicalSource(
+  fun: () => ({ algebraFactory }, logicalSource, references) => algebraFactory.createMappingSource(
     logicalSource.sourceUrl,
     logicalSource.referenceFormulation,
     references.references,

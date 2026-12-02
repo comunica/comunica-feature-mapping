@@ -9,14 +9,14 @@ following the [RML algebra](https://arxiv.org/abs/2503.10385).
 
 It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
-The mapping is parsed as Turtle, unless the `KeysQueryParseRml.mappingMediaType` context entry gives another media type.
+The mapping is parsed as Turtle, unless the `KeysQueryParseMapping.mappingMediaType` context entry gives another media type.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
-Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseRml.mappingDirectory` context entry of [`@comunica/utils-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-rml).
+Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
-[`@comunica/actor-function-factory-expression-rml-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-rml-to-iri) and
+[`@comunica/actor-function-factory-expression-mapping-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-iri) and
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node).
 
 The translation is built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:

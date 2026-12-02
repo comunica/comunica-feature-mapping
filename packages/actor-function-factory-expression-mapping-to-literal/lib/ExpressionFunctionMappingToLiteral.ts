@@ -1,0 +1,33 @@
+import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
+import type { IEvalContext, TermExpression } from '@comunica/types';
+import { Literal, StringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
+import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
+
+/**
+ * A function that generates a literal from its datatype and the parts of its value.
+ * Its first argument is the datatype IRI, and the next ones are the parts in order, of which the string values
+ * are concatenated, such as the fixed text and referenced values of a template.
+ * Unlike STRDT, it does not parse the typed value, as RML only serializes the literals it generates.
+ * It replaces STRDT over a CONCAT of STR calls, so that a literal needs a single function call.
+ */
+export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase {
+  public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_LITERAL;
+
+  public constructor() {
+    super({
+      arity: Number.POSITIVE_INFINITY,
+      operator: ExpressionFunctionMappingToLiteral.FUNCTION_NAME,
+      apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
+        const datatype = (exprEval.evaluateDirectly?.(args[0], mapping) ??
+          await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str();
+        // Like an invalid IRI, this is not an expression error, so that it fails the query instead of a term
+        if (datatype === TypeURL.RDF_LANG_STRING) {
+          throw new Error(`The mapping generates the datatype <${datatype}>, which requires a language tag`);
+        }
+        const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
+        // The value is only serialized, so it is not parsed into the typed value of its datatype
+        return datatype === TypeURL.XSD_STRING ? new StringLiteral(value) : new Literal(value, datatype);
+      },
+    });
+  }
+}

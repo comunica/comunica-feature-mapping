@@ -1,8 +1,8 @@
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { FunctionArgumentsCache, IActionContext } from '@comunica/types';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { getSafeQuads } from '@comunica/utils-query-operation';
-import { KeysQueryParseRml } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
@@ -70,10 +70,10 @@ export class RmlEngineBase {
       context = context.set(KeysInitQuery.baseIRI, options.baseIRI);
     }
     if (options.mappingDirectory !== undefined) {
-      context = context.set(KeysQueryParseRml.mappingDirectory, options.mappingDirectory);
+      context = context.set(KeysQueryParseMapping.mappingDirectory, options.mappingDirectory);
     }
     if (options.mappingMediaType !== undefined) {
-      context = context.set(KeysQueryParseRml.mappingMediaType, options.mappingMediaType);
+      context = context.set(KeysQueryParseMapping.mappingMediaType, options.mappingMediaType);
     }
     return context;
   }

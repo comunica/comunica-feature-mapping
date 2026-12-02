@@ -5,7 +5,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { ComunicaDataFactory } from '@comunica/types';
-import { KeysQueryParseRml, RmlAlgebraFactory } from '@comunica/utils-rml';
+import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
@@ -45,7 +45,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
         metadata: { baseIRI: action.baseIRI },
         context: action.context,
       },
-      handleMediaType: action.context.get(KeysQueryParseRml.mappingMediaType) ?? 'text/turtle',
+      handleMediaType: action.context.get(KeysQueryParseMapping.mappingMediaType) ?? 'text/turtle',
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
 
@@ -54,9 +54,9 @@ export class ActorQueryParseRml extends ActorQueryParse {
     const translationContext = createRmlAlgebraContext({
       mappingQuads,
       dataFactory,
-      algebraFactory: new RmlAlgebraFactory(dataFactory),
+      algebraFactory: new MappingAlgebraFactory(dataFactory),
       baseIRI: action.baseIRI,
-      mappingDirectory: action.context.get(KeysQueryParseRml.mappingDirectory),
+      mappingDirectory: action.context.get(KeysQueryParseMapping.mappingDirectory),
     });
     return { operation: this.translator.readAndTranslateMapping(translationContext) };
   }

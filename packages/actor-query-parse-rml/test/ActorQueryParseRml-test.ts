@@ -5,8 +5,8 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import type { RmlLogicalSource } from '@comunica/utils-rml';
-import { KeysQueryParseRml } from '@comunica/utils-rml';
+import type { MappingSource } from '@comunica/utils-mapping';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -136,7 +136,7 @@ describe('ActorQueryParseRml', () => {
     });
 
     it('should parse the mapping in the media type of the context', async() => {
-      context = context.set(KeysQueryParseRml.mappingMediaType, 'application/ld+json');
+      context = context.set(KeysQueryParseMapping.mappingMediaType, 'application/ld+json');
       await translate(mapping);
       expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
         handleMediaType: 'application/ld+json',
@@ -148,7 +148,7 @@ describe('ActorQueryParseRml', () => {
      * @return The source URL of the logical source below the distinct construct.
      */
     async function translateSourceUrl(): Promise<string> {
-      const { input: { input }} = <{ input: { input: RmlLogicalSource }}> await translate(mapping);
+      const { input: { input }} = <{ input: { input: MappingSource }}> await translate(mapping);
       return input.sourceUrl;
     }
 
@@ -157,7 +157,7 @@ describe('ActorQueryParseRml', () => {
     });
 
     it('should resolve source paths against a mapping directory with a trailing slash', async() => {
-      context = context.set(KeysQueryParseRml.mappingDirectory, 'file:///mappings/');
+      context = context.set(KeysQueryParseMapping.mappingDirectory, 'file:///mappings/');
       await expect(translateSourceUrl()).resolves.toBe('file:///mappings/people.csv');
     });
   });
@@ -169,12 +169,12 @@ describe('ActorQueryParseRml', () => {
      * @return The operation of the mapping.
      */
     async function translateStaticMapping(mappingPath: string): Promise<unknown> {
-      context = context.set(KeysQueryParseRml.mappingMediaType, STATICS_MAPPING_MEDIA_TYPES[extname(mappingPath)]);
+      context = context.set(KeysQueryParseMapping.mappingMediaType, STATICS_MAPPING_MEDIA_TYPES[extname(mappingPath)]);
       return translate(readFileSync(mappingPath, 'utf8'), STATICS_BASE_IRI);
     }
 
     beforeEach(() => {
-      context = context.set(KeysQueryParseRml.mappingDirectory, STATICS_MAPPING_DIRECTORY);
+      context = context.set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
     });
 
     it.each(listStaticMappings('valid'))('should translate %s', async(_, mappingPath, expectedPath) => {

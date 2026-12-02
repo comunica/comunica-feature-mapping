@@ -16,7 +16,7 @@
                 "input": {
                   "type": "extend",
                   "input": {
-                    "type": "rmllogicalsource",
+                    "type": "mappingsource",
                     "sourceUrl": "people.csv",
                     "referenceFormulation": "http://w3id.org/rml/CSV",
                     "references": [
@@ -101,7 +101,7 @@
                 "input": {
                   "type": "extend",
                   "input": {
-                    "type": "rmllogicalsource",
+                    "type": "mappingsource",
                     "sourceUrl": "cities.csv",
                     "referenceFormulation": "http://w3id.org/rml/CSV",
                     "references": [
@@ -158,7 +158,7 @@
         "expression": {
           "type": "expression",
           "subType": "named",
-          "name": "internal://rml/to-iri",
+          "name": "internal://mapping/to-iri",
           "args": [
             "\"http://base.org/\"",
             "\"iri\"",
@@ -171,7 +171,7 @@
       "expression": {
         "type": "expression",
         "subType": "named",
-        "name": "internal://rml/to-iri",
+        "name": "internal://mapping/to-iri",
         "args": [
           "\"http://base.org/\"",
           "\"iri\"",

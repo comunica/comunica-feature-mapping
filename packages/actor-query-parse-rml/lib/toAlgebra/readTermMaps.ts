@@ -1,4 +1,4 @@
-import { RML_LANGUAGE_TAG } from '@comunica/utils-rml';
+import { WELL_FORMED_LANGUAGE_TAG } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { RmlMappingGraph } from '../RmlMappingGraph';
 import { parseRmlTemplate } from '../RmlTemplate';
@@ -216,7 +216,7 @@ RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition,
       throw createNotAllowedError();
     }
 
-    if (position === 'language' && !RML_LANGUAGE_TAG.test(constant.value)) {
+    if (position === 'language' && !WELL_FORMED_LANGUAGE_TAG.test(constant.value)) {
       throw new Error(`The RML language tag '${constant.value}' is not well-formed`);
     }
     // A literal with this datatype needs a language tag, which a datatype map can not give

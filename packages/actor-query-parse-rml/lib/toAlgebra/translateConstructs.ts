@@ -144,7 +144,7 @@ export interface RmlConstructBindings {
  * CONSTRUCT { ?term0 ex:name ?reference1 }
  * WHERE {
  *   # Each record of people.csv binds ?reference0 to its "id" and ?reference1 to its "name"
- *   BIND(<internal://rml/to-iri>("", "iri", "http://ex.org/person/", ?reference0) AS ?term0)
+ *   BIND(<internal://mapping/to-iri>("", "iri", "http://ex.org/person/", ?reference0) AS ?term0)
  * }
  * ```
  */

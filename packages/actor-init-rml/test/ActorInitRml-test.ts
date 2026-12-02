@@ -1,7 +1,7 @@
 import { ActorInit } from '@comunica/bus-init';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, ActionContextKey, Bus } from '@comunica/core';
-import { KeysQueryParseRml } from '@comunica/utils-rml';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorInitRml, RmlEngineBase } from '../lib';
@@ -58,8 +58,8 @@ describe('ActorInitRml', () => {
       expect(context.get(KeysInitQuery.queryTimestamp)).toBeInstanceOf(Date);
       expect(context.get(KeysInitQuery.functionArgumentsCache)).toEqual({});
       expect(context.has(KeysInitQuery.baseIRI)).toBe(false);
-      expect(context.has(KeysQueryParseRml.mappingDirectory)).toBe(false);
-      expect(context.has(KeysQueryParseRml.mappingMediaType)).toBe(false);
+      expect(context.has(KeysQueryParseMapping.mappingDirectory)).toBe(false);
+      expect(context.has(KeysQueryParseMapping.mappingMediaType)).toBe(false);
       expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
     });
 
@@ -75,8 +75,8 @@ describe('ActorInitRml', () => {
       const { context, baseIRI } = mediatorQueryParse.mediate.mock.calls[0][0];
       expect(baseIRI).toBe('http://example.org/');
       expect(context.get(KeysInitQuery.baseIRI)).toBe('http://example.org/');
-      expect(context.get(KeysQueryParseRml.mappingDirectory)).toBe('file:///mappings/');
-      expect(context.get(KeysQueryParseRml.mappingMediaType)).toBe('application/ld+json');
+      expect(context.get(KeysQueryParseMapping.mappingDirectory)).toBe('file:///mappings/');
+      expect(context.get(KeysQueryParseMapping.mappingMediaType)).toBe('application/ld+json');
       expect(context.get(key)).toBe('value');
       expect(context.get(KeysInitQuery.dataFactory)).toBe(DF);
     });

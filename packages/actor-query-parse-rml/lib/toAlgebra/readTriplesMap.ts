@@ -1,4 +1,4 @@
-import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-rml-reference-formulation';
+import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import type * as RDF from '@rdfjs/types';
 import { resolve } from 'relative-to-absolute-iri';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';

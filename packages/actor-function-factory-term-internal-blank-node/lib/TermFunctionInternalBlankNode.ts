@@ -1,7 +1,7 @@
 import { TermFunctionBase } from '@comunica/bus-function-factory';
 import type { Term } from '@comunica/utils-expression-evaluator';
 import { BlankNode, declare } from '@comunica/utils-expression-evaluator';
-import { FUNCTION_INTERNAL_BLANK_NODE } from '@comunica/utils-rml';
+import { FUNCTION_INTERNAL_BLANK_NODE } from '@comunica/utils-mapping';
 
 /**
  * Replace a character that a blank node label may not contain by its code point.

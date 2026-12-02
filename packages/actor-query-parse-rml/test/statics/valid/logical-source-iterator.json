@@ -5,7 +5,7 @@
     "input": {
       "type": "extend",
       "input": {
-        "type": "rmllogicalsource",
+        "type": "mappingsource",
         "sourceUrl": "people.xml",
         "referenceFormulation": "http://w3id.org/rml/XPath",
         "iterator": "//person",
@@ -20,7 +20,7 @@
       "expression": {
         "type": "expression",
         "subType": "named",
-        "name": "internal://rml/to-iri",
+        "name": "internal://mapping/to-iri",
         "args": [
           "\"http://base.org/\"",
           "\"iri\"",

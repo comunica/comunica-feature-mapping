@@ -6,7 +6,7 @@ Default configuration files for [Comunica Materialize RML](https://github.com/ji
 They configure only the actors that evaluate the plan of an RML mapping, reusing those of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql) where possible.
 
-The RML logical source can not be evaluated with bindings substituted into it,
+The mapping source operation can not be evaluated with bindings substituted into it,
 so `config/rdf-join/actors-inner.json` configures no bind join actors:
 only the hash, symmetric hash and nested loop joins, and the actors for joins of zero, one or many entries.
 The merge joins are left out too, as no operation of a plan reports the order of its results.

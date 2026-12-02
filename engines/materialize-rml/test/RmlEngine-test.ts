@@ -103,6 +103,6 @@ describe('System test: RmlEngine', () => {
       mappingDirectory: `${pathToFileURL(assets).href}/`,
     });
     await expect(quads.toArray()).rejects
-      .toThrow(`The RML mapping generates the invalid IRI 'http://example.org/Carol, PhD'`);
+      .toThrow(`The mapping generates the invalid IRI 'http://example.org/Carol, PhD'`);
   });
 });

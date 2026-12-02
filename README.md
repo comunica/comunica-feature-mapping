@@ -21,15 +21,15 @@ Packages in the [packages directory](./packages):
 
 * [`@comunica/actor-init-rml`](./packages/actor-init-rml): The init actor and the engine base class.
 * [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Translates an RML mapping into an algebra operation.
-* [`@comunica/actor-query-operation-rml-logical-source`](./packages/actor-query-operation-rml-logical-source): Evaluates the RML logical source operation.
-* [`@comunica/bus-rml-reference-formulation`](./packages/bus-rml-reference-formulation): A bus for the languages that select values in a source.
-* [`@comunica/actor-rml-reference-formulation-csv`](./packages/actor-rml-reference-formulation-csv): The CSV reference formulation.
-* [`@comunica/actor-rml-reference-formulation-jsonpath`](./packages/actor-rml-reference-formulation-jsonpath): The JSONPath reference formulation.
-* [`@comunica/actor-function-factory-expression-rml-to-iri`](./packages/actor-function-factory-expression-rml-to-iri): The function that generates IRIs.
-* [`@comunica/actor-function-factory-expression-rml-to-langstr`](./packages/actor-function-factory-expression-rml-to-langstr): The function that generates language-tagged strings.
-* [`@comunica/actor-function-factory-expression-rml-to-literal`](./packages/actor-function-factory-expression-rml-to-literal): The function that generates typed literals.
+* [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates the mapping source operation.
+* [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for the languages that select values in a source.
+* [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
+* [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.
+* [`@comunica/actor-function-factory-expression-mapping-to-iri`](./packages/actor-function-factory-expression-mapping-to-iri): The function that generates IRIs.
+* [`@comunica/actor-function-factory-expression-mapping-to-langstr`](./packages/actor-function-factory-expression-mapping-to-langstr): The function that generates language-tagged strings.
+* [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.
 * [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
-* [`@comunica/utils-rml`](./packages/utils-rml): The RML algebra operation, context keys and function names.
+* [`@comunica/utils-mapping`](./packages/utils-mapping): The RML algebra operation, context keys and function names.
 
 ## Usage
 

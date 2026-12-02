@@ -27,7 +27,7 @@
                           "input": {
                             "type": "extend",
                             "input": {
-                              "type": "rmllogicalsource",
+                              "type": "mappingsource",
                               "sourceUrl": "people.csv",
                               "referenceFormulation": "http://w3id.org/rml/CSV",
                               "references": [
@@ -65,7 +65,7 @@
                             "expression": {
                               "type": "expression",
                               "subType": "named",
-                              "name": "internal://rml/to-iri",
+                              "name": "internal://mapping/to-iri",
                               "args": [
                                 "\"http://base.org/\"",
                                 "\"none\"",
@@ -77,7 +77,7 @@
                           "expression": {
                             "type": "expression",
                             "subType": "named",
-                            "name": "internal://rml/to-literal",
+                            "name": "internal://mapping/to-literal",
                             "args": [
                               "http://www.w3.org/2001/XMLSchema#integer",
                               "?reference1"
@@ -88,7 +88,7 @@
                         "expression": {
                           "type": "expression",
                           "subType": "named",
-                          "name": "internal://rml/to-langstr",
+                          "name": "internal://mapping/to-langstr",
                           "args": [
                             "\"en\"",
                             "?reference2"
@@ -99,7 +99,7 @@
                       "expression": {
                         "type": "expression",
                         "subType": "named",
-                        "name": "internal://rml/to-literal",
+                        "name": "internal://mapping/to-literal",
                         "args": [
                           "http://www.w3.org/2001/XMLSchema#string",
                           "?reference3",
@@ -117,7 +117,7 @@
                         {
                           "type": "expression",
                           "subType": "named",
-                          "name": "internal://rml/to-literal",
+                          "name": "internal://mapping/to-literal",
                           "args": [
                             "http://www.w3.org/2001/XMLSchema#string",
                             "\"address \"",
@@ -136,7 +136,7 @@
                       {
                         "type": "expression",
                         "subType": "named",
-                        "name": "internal://rml/to-literal",
+                        "name": "internal://mapping/to-literal",
                         "args": [
                           "http://www.w3.org/2001/XMLSchema#string",
                           "?reference3"
@@ -149,7 +149,7 @@
                 "expression": {
                   "type": "expression",
                   "subType": "named",
-                  "name": "internal://rml/to-iri",
+                  "name": "internal://mapping/to-iri",
                   "args": [
                     "\"http://base.org/\"",
                     "\"iri\"",
@@ -161,7 +161,7 @@
               "expression": {
                 "type": "expression",
                 "subType": "named",
-                "name": "internal://rml/to-iri",
+                "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
                   "\"uri\"",
@@ -208,12 +208,12 @@
         "expression": {
           "type": "expression",
           "subType": "named",
-          "name": "internal://rml/to-literal",
+          "name": "internal://mapping/to-literal",
           "args": [
             {
               "type": "expression",
               "subType": "named",
-              "name": "internal://rml/to-iri",
+              "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
                 "\"iri\"",
@@ -229,7 +229,7 @@
       "expression": {
         "type": "expression",
         "subType": "named",
-        "name": "internal://rml/to-langstr",
+        "name": "internal://mapping/to-langstr",
         "args": [
           {
             "type": "expression",

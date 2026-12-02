@@ -1,4 +1,4 @@
-import { RmlAlgebraFactory } from '@comunica/utils-rml';
+import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -21,7 +21,7 @@ describe('rmlToAlgebraBuilder', () => {
     const context = createRmlAlgebraContext({
       mappingQuads: MAPPING,
       dataFactory: DF,
-      algebraFactory: new RmlAlgebraFactory(DF),
+      algebraFactory: new MappingAlgebraFactory(DF),
       baseIRI: 'http://base.org/',
     });
     const translate = (builder: typeof rmlToAlgebraBuilder): string =>
