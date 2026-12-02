@@ -2,6 +2,8 @@ import type * as RDF from '@rdfjs/types';
 
 // The RML algebra of Min Oo and Hartig (https://arxiv.org/abs/2503.10385), with the changes for RML-Core that the
 // README of this package lists.
+export type Node = Operation | Expression;
+export type Operation = Source | Extend | Project | EqJoin | Union;
 
 /**
  * The types of the operators and extend expressions, which differ from those of the SPARQL algebra.
@@ -147,7 +149,7 @@ export interface Union {
   input: Operation[];
 }
 
-export type Operation = Source | Extend | Project | EqJoin | Union;
+export type Expression = TermExpression | AttributeExpression | FunctionExpression;
 
 /**
  * An RDF term, which evaluates to itself.
@@ -173,10 +175,6 @@ export interface AttributeExpression {
 export interface FunctionExpression {
   type: Types.EXPRESSION;
   subType: ExpressionTypes.FUNCTION;
-  function: Functions;
+  function: string | Functions;
   args: Expression[];
 }
-
-export type Expression = TermExpression | AttributeExpression | FunctionExpression;
-
-export type Node = Operation | Expression;
