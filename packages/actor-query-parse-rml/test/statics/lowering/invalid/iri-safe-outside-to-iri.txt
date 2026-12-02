@@ -1,0 +1,1 @@
+The RML algebra function iriSafe can only be lowered into SPARQL as part of the value of toIRI

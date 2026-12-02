@@ -12,7 +12,7 @@ import type {
   RmlObjectMap,
   RmlPlainTermMap,
 } from './model';
-import { describeMappingTerm } from './modelUtils';
+import { describeMappingTerm, isSameLogicalSource } from './modelUtils';
 import {
   LITERAL_PROPERTIES,
   readConstantTermMap,
@@ -121,9 +121,9 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
     const baseIRI = SUBRULE(readBaseIri, triplesMap);
     const subjectMap = SUBRULE(readSubjectMap, triplesMap, baseIRI);
 
-    // Without graph maps, the quads are generated in the default graph
+    // Without graph maps, the quads are generated in the default graph, which is the graph rml:defaultGraph
     const orDefaultGraph = (graphMaps: RmlPlainTermMap[]): RmlPlainTermMap[] =>
-      (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.defaultGraph() }]);
+      (graphMaps.length > 0 ? graphMaps : [{ constant: dataFactory.namedNode(RmlVocabulary.defaultGraph) }]);
 
     // Each class of the subject map generates an rdf:type quad
     const classQuadMaps = subjectMap.classes.map<RmlQuadMap>(subjectClass => ({
@@ -140,7 +140,7 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
           ...subjectMap.graphMaps,
           ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
         ]);
-        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI);
+        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI, logicalSource);
         const predicateMaps = SUBRULE(
           readTermMaps,
           predicateObjectMap,
@@ -299,9 +299,10 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  * Read the object maps of a predicate-object map, including those that refer to a parent triples map.
  * @param predicateObjectMap The predicate-object map.
  * @param baseIRI The IRI that generated relative IRIs are resolved against.
+ * @param logicalSource The logical source of the triples map of the predicate-object map.
  * @return The object maps.
- * @throws Error if a referencing object map has the properties of a term map, or another object map has join
- * conditions.
+ * @throws Error if a referencing object map has the properties of a term map, or has no join conditions while its
+ * parent triples map has another logical source, or if another object map has join conditions.
  * @example predicateObjectMap
  * ```turtle
  * <#PersonMapping> rml:predicateObjectMap [            # ← this term
@@ -315,9 +316,10 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  * ] .
  * ```
  */
-export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string]> = {
+export const readObjectMaps:
+RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, string, RmlLogicalSourceDefinition]> = {
   name: 'readObjectMaps',
-  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI) => {
+  fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, baseIRI, logicalSource) => {
     const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object).map(constant =>
       SUBRULE(readConstantTermMap, constant, 'object'));
 
@@ -348,6 +350,12 @@ export const readObjectMaps: RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF
           parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
         }));
       const parentLogicalSource = SUBRULE(readLogicalSource, parentTriplesMap);
+      // RML-Core: the records of different logical sources can only be joined on join conditions
+      if (joinConditions.length === 0 && !isSameLogicalSource(parentLogicalSource, logicalSource)) {
+        throw new Error(
+            `Expected a <${RmlVocabulary.joinCondition}> on the RML referencing object map ${objectMap.value}, as the logical source of its parent triples map is not the same`,
+        );
+      }
       return { parentLogicalSource, parentSubjectMap, joinConditions };
     });
 

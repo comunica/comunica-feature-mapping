@@ -1,7 +1,7 @@
 import type { ComunicaDataFactory } from '@comunica/types';
-import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
+import type { RmlAlgebraFactory } from '../rmlAlgebra';
 import { RmlMappingGraph } from '../RmlMappingGraph';
 
 /**
@@ -28,13 +28,17 @@ export type RmlReadContext = {
 };
 
 /**
- * The state that the rules translating the model into algebra share.
+ * The state that the rules translating the model into the RML algebra share.
  */
 export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
   /**
-   * The factory to create algebra operations with, including the RML logical source.
+   * The factory to create the operators and expressions of the RML algebra with.
    */
-  algebraFactory: MappingAlgebraFactory;
+  algebraFactory: RmlAlgebraFactory;
+  /**
+   * The number of attributes created so far, so that each new attribute is fresh in the whole translation.
+   */
+  attributeCount: number;
 };
 
 /**
@@ -63,6 +67,7 @@ export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlg
   return {
     ...context,
     mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
+    attributeCount: 0,
   };
 }
 
@@ -73,7 +78,8 @@ export type RmlReadIndir<Name extends string, ReturnType, Params extends any[]> 
   IndirDef<RmlReadContext, Name, ReturnType, Params>;
 
 /**
- * A rule that translates the model into algebra, which calls other rules by name, so that a builder can replace them.
+ * A rule that translates the model into the RML algebra, which calls other rules by name, so that a builder can
+ * replace them.
  */
 export type RmlTranslateIndir<Name extends string, ReturnType, Params extends any[]> =
   IndirDef<RmlTranslateContext, Name, ReturnType, Params>;

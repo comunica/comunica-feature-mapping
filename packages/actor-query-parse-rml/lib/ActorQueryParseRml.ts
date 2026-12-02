@@ -9,7 +9,9 @@ import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-ma
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
+import { RmlAlgebraFactory } from './rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toAlgebra';
+import { lowerRmlAlgebra } from './toSparql';
 
 /**
  * A comunica RML Query Parse Actor.
@@ -49,16 +51,20 @@ export class ActorQueryParseRml extends ActorQueryParse {
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
 
-    // Translate the quads of the mapping into an algebra operation
+    // Translate the quads of the mapping into the RML algebra
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const translationContext = createRmlAlgebraContext({
       mappingQuads,
       dataFactory,
-      algebraFactory: new MappingAlgebraFactory(dataFactory),
+      algebraFactory: new RmlAlgebraFactory(),
       baseIRI: action.baseIRI,
       mappingDirectory: action.context.get(KeysQueryParseMapping.mappingDirectory),
     });
-    return { operation: this.translator.readAndTranslateMapping(translationContext) };
+    const rmlOperation = this.translator.readAndTranslateMapping(translationContext);
+
+    // Lower the RML algebra into the SPARQL algebra
+    const lowerContext = { dataFactory, algebraFactory: new MappingAlgebraFactory(dataFactory) };
+    return { operation: lowerRmlAlgebra(rmlOperation, lowerContext) };
   }
 }
 

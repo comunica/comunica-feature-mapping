@@ -1,0 +1,101 @@
+import type * as RDF from '@rdfjs/types';
+import type * as RmlAlgebra from './RmlAlgebra';
+import { ExpressionTypes, Types } from './RmlAlgebra';
+
+/**
+ * A factory for the operators and extend expressions of the {@link RmlAlgebra}.
+ */
+export class RmlAlgebraFactory {
+  /**
+   * Create Source^(s,q,ℙ).
+   * @param logicalSource The data source and the query selecting its records.
+   * @param queries The function ℙ from attributes to the references giving their values.
+   * @return The source operator.
+   */
+  public createSource(
+    logicalSource: RmlAlgebra.LogicalSource,
+    queries: Record<RmlAlgebra.Attribute, string>,
+  ): RmlAlgebra.Source {
+    return { type: Types.SOURCE, logicalSource, queries };
+  }
+
+  /**
+   * Create Extend^a_φ(r).
+   * @param input The relation r.
+   * @param attribute The attribute a, which r does not have.
+   * @param expression The extend expression φ.
+   * @return The extend operator.
+   */
+  public createExtend(
+    input: RmlAlgebra.Operation,
+    attribute: RmlAlgebra.Attribute,
+    expression: RmlAlgebra.Expression,
+  ): RmlAlgebra.Extend {
+    return { type: Types.EXTEND, input, attribute, expression };
+  }
+
+  /**
+   * Create Project^P(r).
+   * @param input The relation r.
+   * @param attributes The attributes P of r to keep.
+   * @return The project operator.
+   */
+  public createProject(input: RmlAlgebra.Operation, attributes: RmlAlgebra.Attribute[]): RmlAlgebra.Project {
+    return { type: Types.PROJECT, input, attributes };
+  }
+
+  /**
+   * Create EqJoin^𝕁(r₁, r₂).
+   * @param left The relation r₁.
+   * @param right The relation r₂, with other attributes than r₁.
+   * @param conditions The pairs 𝕁 of an attribute of r₁ and one of r₂ that must have equal values.
+   * @return The equijoin operator.
+   */
+  public createEqJoin(
+    left: RmlAlgebra.Operation,
+    right: RmlAlgebra.Operation,
+    conditions: [ RmlAlgebra.Attribute, RmlAlgebra.Attribute ][],
+  ): RmlAlgebra.EqJoin {
+    return { type: Types.EQJOIN, input: [ left, right ], conditions };
+  }
+
+  /**
+   * Create Union(r₁, …, rₙ).
+   * @param input The relations, with the same attributes.
+   * @return The union operator.
+   */
+  public createUnion(input: RmlAlgebra.Operation[]): RmlAlgebra.Union {
+    return { type: Types.UNION, input };
+  }
+
+  /**
+   * Create the extend expression of an RDF term.
+   * @param term The term.
+   * @return The term expression.
+   */
+  public createTermExpression(term: RDF.NamedNode | RDF.BlankNode | RDF.Literal): RmlAlgebra.TermExpression {
+    return { type: Types.EXPRESSION, subType: ExpressionTypes.TERM, term };
+  }
+
+  /**
+   * Create the extend expression of an attribute.
+   * @param attribute The attribute.
+   * @return The attribute expression.
+   */
+  public createAttributeExpression(attribute: RmlAlgebra.Attribute): RmlAlgebra.AttributeExpression {
+    return { type: Types.EXPRESSION, subType: ExpressionTypes.ATTRIBUTE, attribute };
+  }
+
+  /**
+   * Create the extend expression of an extension function applied to extend expressions.
+   * @param name The extension function.
+   * @param args The extend expressions of its arguments.
+   * @return The function expression.
+   */
+  public createFunctionExpression(
+    name: RmlAlgebra.Functions,
+    args: RmlAlgebra.Expression[],
+  ): RmlAlgebra.FunctionExpression {
+    return { type: Types.EXPRESSION, subType: ExpressionTypes.FUNCTION, function: name, args };
+  }
+}

@@ -200,7 +200,7 @@ function readTermType(
 export const readConstantTermMap:
 RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string?]> = {
   name: 'readConstantTermMap',
-  fun: () => ({ dataFactory }, constant, position, declaredTermType) => {
+  fun: () => (_, constant, position, declaredTermType) => {
     const createNotAllowedError = (): Error => new Error(
         `The constant ${describeMappingTerm(constant)} is not allowed as RML ${declaredTermType ? `<${declaredTermType}> ` : ''}${position}`,
     );
@@ -224,9 +224,6 @@ RmlReadIndir<'readConstantTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition,
       throw new Error(`The RML datatype <${RDF_LANG_STRING}> is not supported, as it requires a language map`);
     }
 
-    if (position === 'graph' && constant.value === RmlVocabulary.defaultGraph) {
-      return { constant: dataFactory.defaultGraph() };
-    }
     return { constant };
   },
 };

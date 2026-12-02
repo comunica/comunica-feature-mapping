@@ -1,5 +1,5 @@
-import type { Algebra } from '@comunica/utils-algebra';
 import { IndirBuilder } from '@traqula/core';
+import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlAlgebraContext, RmlAlgebraIndir } from './core';
 import {
   readConstantTermMap,
@@ -18,15 +18,14 @@ import {
   readSubjectMap,
   readTriplesMap,
 } from './readTriplesMap';
+import { translateJoinValue, translateTermMap, translateValue } from './translateExpressions';
 import {
-  translateConstruct,
+  normalizeTriplesMap,
   translateMapping,
-  translatePatternTerm,
-  resolveSameRecordObjectMap,
-  translateTriplesMap,
-} from './translateConstructs';
-import { translateExpressionMap, translateReferenceVariable, translateTermMap } from './translateExpressions';
-import { translateBoundCheck, translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
+  translateNormalizedTriplesMap,
+  translateReferencingObjectMap,
+} from './translateMapping';
+import { extractQueries, translateFreshAttribute, translateSource } from './translateSources';
 
 /**
  * The rules that read and check an RML mapping into the model of its triples maps, starting from {@link readMapping}.
@@ -53,36 +52,35 @@ export const rmlReadBuilder = IndirBuilder
   );
 
 /**
- * The rules that translate the triples maps of the model into algebra, starting from {@link translateMapping}.
+ * The rules that translate the triples maps of the model into the RML algebra, starting from {@link translateMapping}.
  */
 export const rmlTranslateBuilder = IndirBuilder
   .create(<const> [
-    // Rules of translateConstructs.ts
+    // Rules of translateMapping.ts
     translateMapping,
-    translateTriplesMap,
-    resolveSameRecordObjectMap,
-    translateConstruct,
-    translatePatternTerm,
+    normalizeTriplesMap,
+    translateNormalizedTriplesMap,
+    translateReferencingObjectMap,
   ])
   .addMany(
     // Rules of translateSources.ts
-    translateLogicalSource,
-    translateJoin,
-    translateJoinInput,
-    translateBoundCheck,
+    translateSource,
+    extractQueries,
+    translateFreshAttribute,
   )
   .addMany(
     // Rules of translateExpressions.ts
     translateTermMap,
-    translateExpressionMap,
-    translateReferenceVariable,
+    translateValue,
+    translateJoinValue,
   );
 
 /**
- * Read an RML mapping into the model and translate it into algebra.
- * @return A distinct union of construct operations, which gives the quads the mapping generates.
+ * Read an RML mapping into the model and translate it into the RML algebra.
+ * @return The union of a relation per normalized triples map, from which Definition 3 creates the RDF dataset that
+ * the mapping generates.
  */
-export const readAndTranslateMapping: RmlAlgebraIndir<'readAndTranslateMapping', Algebra.Distinct, []> = {
+export const readAndTranslateMapping: RmlAlgebraIndir<'readAndTranslateMapping', RmlAlgebra.Union, []> = {
   name: 'readAndTranslateMapping',
   fun: ({ SUBRULE }) => () => SUBRULE(translateMapping, SUBRULE(readMapping)),
 };

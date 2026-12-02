@@ -1,0 +1,164 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-eqjoin",
+            "input": [
+              {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-extend",
+                  "input": {
+                    "type": "rml-extend",
+                    "input": {
+                      "type": "rml-extend",
+                      "input": {
+                        "type": "rml-source",
+                        "logicalSource": {
+                          "sourceUrl": "people.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV"
+                        },
+                        "queries": {
+                          "a0": "id",
+                          "a1": "city",
+                          "a2": "country"
+                        }
+                      },
+                      "attribute": "subject",
+                      "expression": {
+                        "function": "toIRI",
+                        "args": [
+                          {
+                            "function": "concat",
+                            "args": [
+                              "\"http://example.org/person/\"",
+                              {
+                                "function": "iriSafe",
+                                "args": [
+                                  {
+                                    "attribute": "a0"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          "\"http://base.org/\""
+                        ]
+                      }
+                    },
+                    "attribute": "predicate",
+                    "expression": "http://example.org/livesIn"
+                  },
+                  "attribute": "a5",
+                  "expression": {
+                    "function": "concat",
+                    "args": [
+                      {
+                        "attribute": "a1"
+                      }
+                    ]
+                  }
+                },
+                "attribute": "a7",
+                "expression": {
+                  "function": "concat",
+                  "args": [
+                    {
+                      "attribute": "a2"
+                    },
+                    "\"-\"",
+                    {
+                      "attribute": "a0"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-extend",
+                  "input": {
+                    "type": "rml-source",
+                    "logicalSource": {
+                      "sourceUrl": "cities.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV"
+                    },
+                    "queries": {
+                      "a3": "name",
+                      "a4": "population"
+                    }
+                  },
+                  "attribute": "a6",
+                  "expression": {
+                    "function": "concat",
+                    "args": [
+                      {
+                        "attribute": "a3"
+                      }
+                    ]
+                  }
+                },
+                "attribute": "a8",
+                "expression": "\"BE-1\""
+              }
+            ],
+            "conditions": [
+              [
+                "a5",
+                "a6"
+              ],
+              [
+                "a7",
+                "a8"
+              ]
+            ]
+          },
+          "attribute": "object",
+          "expression": {
+            "function": "toIRI",
+            "args": [
+              {
+                "function": "concat",
+                "args": [
+                  "\"http://example.org/\"",
+                  {
+                    "function": "iriSafe",
+                    "args": [
+                      {
+                        "attribute": "a3"
+                      }
+                    ]
+                  },
+                  "\"/\"",
+                  {
+                    "function": "iriSafe",
+                    "args": [
+                      {
+                        "attribute": "a4"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "\"http://base.org/\""
+            ]
+          }
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

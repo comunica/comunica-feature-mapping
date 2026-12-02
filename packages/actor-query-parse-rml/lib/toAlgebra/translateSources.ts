@@ -1,117 +1,102 @@
-import type { Algebra } from '@comunica/utils-algebra';
-import type { MappingSource } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
+import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlTranslateIndir } from './core';
-import type { RmlLogicalSourceDefinition, RmlReferencingObjectMap } from './model';
-import type { RmlLogicalSourceReferences } from './translateExpressions';
-import { translateExpressionMap } from './translateExpressions';
+import type { RmlExpressionMap, RmlLogicalSourceDefinition, RmlTermMap } from './model';
+import { isConstantMap, isReferenceMap, isTemplateText } from './modelUtils';
 
-// Translating logical sources and joins into the operations that read the records of a construct.
+// Translating logical sources into source operators, following Algorithm 2 of https://arxiv.org/abs/2503.10385.
 
 /**
- * Create the operation reading references from a logical source.
- * @param logicalSource The logical source to read.
- * @param references The references to read, and the variables to bind their values to.
- * @return The RML logical source operation.
+ * The attribute of each reference that a source operator reads: the inverse of its function ℙ.
  */
-export const translateLogicalSource: RmlTranslateIndir<
-  'translateLogicalSource',
-  MappingSource,
-  [RmlLogicalSourceDefinition, RmlLogicalSourceReferences]
-> = {
-  name: 'translateLogicalSource',
-  fun: () => ({ algebraFactory }, logicalSource, references) => algebraFactory.createMappingSource(
-    logicalSource.sourceUrl,
-    logicalSource.referenceFormulation,
-    references.references,
-    logicalSource.iterator,
-  ),
+export type RmlSourceAttributes = Map<string, RmlAlgebra.Attribute>;
+
+/**
+ * A source operator, with the attribute of each reference it reads.
+ */
+export interface RmlTranslatedSource {
+  operation: RmlAlgebra.Source;
+  attributes: RmlSourceAttributes;
+}
+
+/**
+ * Create an attribute that the translation has not used before.
+ * @return The fresh attribute, `a0`, `a1`, and so on.
+ */
+export const translateFreshAttribute: RmlTranslateIndir<'translateFreshAttribute', RmlAlgebra.Attribute, []> = {
+  name: 'translateFreshAttribute',
+  fun: () => context => `a${context.attributeCount++}`,
 };
 
 /**
- * Create the join of the records of a logical source with those of the parent logical source of an object map.
- * @param logicalSource The logical source of the triples map.
- * @param references The references of the logical source, to which those of the join conditions are added.
- * @param objectMap The object map that refers to a parent triples map.
- * @param parentReferences The references of the parent logical source, extended like the child references.
- * @return The join operation.
- * @example objectMap, with join condition rml:child "city_id" ; rml:parent "id"
+ * Create the source operator that reads the references of the given maps from a logical source.
+ * @param logicalSource The logical source.
+ * @param termMaps The term maps that are evaluated on its records.
+ * @param joinMaps The child or parent maps of join conditions that are evaluated on its records.
+ * @return The source operator, and the attribute of each reference.
+ * @example for a logical source with the term maps `[ rml:template "person/{id}" ]` and `[ rml:reference "name" ]`
  * ```text
- * JOIN(
- *   FILTER(BOUND(?joinValue0), EXTEND(people.csv, ?joinValue0 = STR(?reference0))),       # ?reference0 is "city_id"
- *   FILTER(BOUND(?joinValue0), EXTEND(cities.csv, ?joinValue0 = STR(?parentReference0)))  # ?parentReference0 is "id"
- * )
+ * Source^(people.csv, ε, { a0 → id, a1 → name })
  * ```
  */
-export const translateJoin: RmlTranslateIndir<
-  'translateJoin',
-  Algebra.Operation,
-  [RmlLogicalSourceDefinition, RmlLogicalSourceReferences, RmlReferencingObjectMap, RmlLogicalSourceReferences]
+export const translateSource: RmlTranslateIndir<
+  'translateSource',
+  RmlTranslatedSource,
+  [RmlLogicalSourceDefinition, RmlTermMap[], RmlExpressionMap[]]
 > = {
-  name: 'translateJoin',
-  fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, references, objectMap, parentReferences) => {
-    // The values of a join condition are equal, so both sides bind them to the same variable
-    const joinVariables = objectMap.joinConditions
-      .map((_, index) => dataFactory.variable(`joinValue${index}`));
-
-    // Compute the values to join on, which adds their references to those that each side reads
-    const childJoinValues = objectMap.joinConditions
-      .map(({ child }) => SUBRULE(translateExpressionMap, child, references));
-    const parentJoinValues = objectMap.joinConditions
-      .map(({ parent }) => SUBRULE(translateExpressionMap, parent, parentReferences));
-
-    const childInput = SUBRULE(
-      translateJoinInput,
-      SUBRULE(translateLogicalSource, logicalSource, references),
-      joinVariables,
-      childJoinValues,
-    );
-    const parentInput = SUBRULE(
-      translateJoinInput,
-      SUBRULE(translateLogicalSource, objectMap.parentLogicalSource, parentReferences),
-      joinVariables,
-      parentJoinValues,
-    );
-    return algebraFactory.createJoin([ childInput, parentInput ]);
+  name: 'translateSource',
+  fun: ({ SUBRULE }) => ({ algebraFactory }, logicalSource, termMaps, joinMaps) => {
+    const attributes = SUBRULE(extractQueries, termMaps, joinMaps);
+    const queries: Record<RmlAlgebra.Attribute, string> = {};
+    for (const [ reference, attribute ] of attributes) {
+      queries[attribute] = reference;
+    }
+    return { operation: algebraFactory.createSource(logicalSource, queries), attributes };
   },
 };
 
 /**
- * Bind the values of the join conditions on one side of a join, and keep the records that have all of them.
- * @param input The operation of one side of the join.
- * @param joinVariables The variables to bind the values to, one per join condition.
- * @param joinValues The expressions generating the values, one per join condition.
- * @return The input of the join.
+ * Give each reference of the given maps a fresh attribute, following Algorithm 2 (ExtractQueries).
+ * Unlike Algorithm 2, which takes all references of the subgraph of a triples map, it only takes the references of
+ * the maps that are evaluated on the records of the source operator: as a source operator only gives the records with a
+ * value for each of its references, another reference would drop the records without a value for it.
+ * @param termMaps The term maps, including their datatype or language maps.
+ * @param joinMaps The child or parent maps of join conditions.
+ * @return The attribute of each reference, in the order of the maps.
  */
-export const translateJoinInput: RmlTranslateIndir<
-  'translateJoinInput',
-  Algebra.Operation,
-  [Algebra.Operation, RDF.Variable[], Algebra.Expression[]]
-> = {
-  name: 'translateJoinInput',
-  fun: ({ SUBRULE }) => ({ algebraFactory }, input, joinVariables, joinValues) => {
-    if (joinVariables.length === 0) {
-      return input;
+export const extractQueries:
+RmlTranslateIndir<'extractQueries', RmlSourceAttributes, [RmlTermMap[], RmlExpressionMap[]]> = {
+  name: 'extractQueries',
+  fun: ({ SUBRULE }) => (_, termMaps, joinMaps) => {
+    const maps: RmlExpressionMap[] = [
+      ...termMaps.flatMap(termMap => 'literalMap' in termMap && termMap.literalMap ?
+          [ termMap, termMap.literalMap.termMap ] :
+          [ termMap ]),
+      ...joinMaps,
+    ];
+    const attributes: RmlSourceAttributes = new Map();
+    for (const map of maps) {
+      for (const reference of getReferences(map)) {
+        if (!attributes.has(reference)) {
+          attributes.set(reference, SUBRULE(translateFreshAttribute));
+        }
+      }
     }
-
-    for (const [ index, joinVariable ] of joinVariables.entries()) {
-      input = algebraFactory.createExtend(input, joinVariable, joinValues[index]);
-    }
-
-    // A join would match anything on an unbound variable
-    return algebraFactory.createFilter(input, SUBRULE(translateBoundCheck, joinVariables));
+    return attributes;
   },
 };
 
 /**
- * Create the expression that tests if all given variables are bound.
- * @param variables The variables to test.
- * @return The conjunction of a BOUND expression per variable.
+ * Get the references of an expression map: its reference, or the references of its template (lines 3 to 6 of
+ * Algorithm 2).
+ * @param map The expression map.
+ * @return The references, in order.
  */
-export const translateBoundCheck: RmlTranslateIndir<'translateBoundCheck', Algebra.Expression, [RDF.Variable[]]> = {
-  name: 'translateBoundCheck',
-  fun: () => ({ algebraFactory }, variables) => variables
-    .map(variable => algebraFactory
-      .createOperatorExpression('bound', [ algebraFactory.createTermExpression(variable) ]))
-    .reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ])),
-};
+function getReferences(map: RmlExpressionMap): string[] {
+  if (isConstantMap(map)) {
+    return [];
+  }
+  if (isReferenceMap(map)) {
+    return [ map.reference ];
+  }
+  return map.template.flatMap(part => isTemplateText(part) ? [] : [ part.reference ]);
+}

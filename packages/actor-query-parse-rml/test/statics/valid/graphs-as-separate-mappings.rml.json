@@ -1,0 +1,121 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {
+                  "a0": "id"
+                }
+              },
+              "attribute": "subject",
+              "expression": {
+                "function": "toIRI",
+                "args": [
+                  {
+                    "function": "concat",
+                    "args": [
+                      "\"http://example.org/person/\"",
+                      {
+                        "function": "iriSafe",
+                        "args": [
+                          {
+                            "attribute": "a0"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
+            },
+            "attribute": "predicate",
+            "expression": "http://example.org/a"
+          },
+          "attribute": "object",
+          "expression": "http://example.org/b"
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "cities.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {
+                  "a1": "name"
+                }
+              },
+              "attribute": "subject",
+              "expression": {
+                "function": "toIRI",
+                "args": [
+                  {
+                    "function": "concat",
+                    "args": [
+                      "\"http://example.org/city/\"",
+                      {
+                        "function": "iriSafe",
+                        "args": [
+                          {
+                            "attribute": "a1"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
+            },
+            "attribute": "predicate",
+            "expression": "http://example.org/a"
+          },
+          "attribute": "object",
+          "expression": "http://example.org/b"
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

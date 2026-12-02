@@ -6,6 +6,7 @@ import {
   TermDictionaryNumberRecordFullTerms,
   TermDictionaryQuotedIndexed,
 } from 'rdf-stores';
+import { termToString } from 'rdf-string';
 
 /**
  * The quads of an RML mapping, in a sorted store indexed for lookups by subject and property, and by property.
@@ -36,10 +37,14 @@ export class RmlMappingGraph extends RdfStore<number> {
 
   /**
    * Get the graphs of the mapping.
-   * @return The distinct graphs, including the default graph if it has triples.
+   * @return The distinct graphs, including the default graph if it has triples, which comes first,
+   * followed by the other graphs in the order of their string form, so that the order does not depend on the store.
    */
   public getGraphs(): RDF.Term[] {
-    return this.getDistinctTerms([ 'graph' ]).map(([ graph ]) => graph);
+    return this.getDistinctTerms([ 'graph' ])
+      .map(([ graph ]) => graph)
+      .sort((left, right) => (left.termType === 'DefaultGraph' ? '' : termToString(left))
+        .localeCompare(right.termType === 'DefaultGraph' ? '' : termToString(right)));
   }
 
   /**
