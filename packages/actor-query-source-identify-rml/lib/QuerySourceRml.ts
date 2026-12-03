@@ -10,17 +10,15 @@ import type {
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { wrapPromisedBindingsStream } from '@comunica/utils-mapping';
+import { QuerySourceBindingsOnly, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
-import type * as RDF from '@rdfjs/types';
-import type { AsyncIterator } from 'asynciterator';
 import type { IViewDefinition } from './unfoldPattern';
 import { createViewDefinitions, unfoldPattern } from './unfoldPattern';
 
 /**
  * A view over the logical sources of an RML mapping, with the quads that the mapping generates.
  */
-export class QuerySourceRml implements IQuerySourceView {
+export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySourceView {
   /**
    * The quads that the mapping generates, each with the body that generates it.
    */
@@ -46,6 +44,7 @@ export class QuerySourceRml implements IQuerySourceView {
     private readonly dataFactory: ComunicaDataFactory,
     private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
+    super();
     this.viewDefinitions = createViewDefinitions(constructs, dataFactory);
     for (const viewDefinition of this.viewDefinitions) {
       const { predicate } = viewDefinition.head;
@@ -109,18 +108,6 @@ export class QuerySourceRml implements IQuerySourceView {
       return { bindingsStream, metadata: await metadata() };
     });
     return wrapPromisedBindingsStream(output, getVariables(pattern));
-  }
-
-  public queryQuads(): AsyncIterator<RDF.Quad> {
-    throw new Error(`${this.toString()} does not support construct operations`);
-  }
-
-  public queryBoolean(): Promise<boolean> {
-    throw new Error(`${this.toString()} does not support ask operations`);
-  }
-
-  public queryVoid(): Promise<void> {
-    throw new Error(`${this.toString()} does not support update operations`);
   }
 
   public toString(): string {

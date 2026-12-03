@@ -28,9 +28,7 @@ const BF = new BindingsFactory(DF);
  */
 class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
   public readonly referenceFormulation = 'ex:CSV';
-  public output: IActorResolveMappingSourceOutput = {
-    referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
-  };
+  public output!: IActorResolveMappingSourceOutput;
 
   public async run(): Promise<IActorResolveMappingSourceOutput> {
     return this.output;
@@ -78,9 +76,6 @@ describe('QuerySourceLogicalSource', () => {
       type: 'operation',
       operation: { operationType: 'type', type: TypesMapping.MAPPING_SOURCE },
     });
-    expect(() => source.queryQuads()).toThrow(`${source.toString()} does not support construct operations`);
-    expect(() => source.queryBoolean()).toThrow(`${source.toString()} does not support ask operations`);
-    expect(() => source.queryVoid()).toThrow(`${source.toString()} does not support update operations`);
   });
 
   it('should bind every combination of the referenced values of each record', async() => {

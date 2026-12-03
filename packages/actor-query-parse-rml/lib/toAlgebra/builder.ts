@@ -24,7 +24,7 @@ import {
   translateTriplesMap,
 } from './translateConstructs';
 import { translateExpressionMap, translateReferenceVariable, translateTermMap } from './translateExpressions';
-import { translateBoundCheck, translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
+import { translateJoin, translateJoinInput, translateLogicalSource } from './translateSources';
 
 /**
  * The rules that read and check an RML mapping into the model of its triples maps, starting from {@link readMapping}.
@@ -67,7 +67,6 @@ export const rmlTranslateBuilder = IndirBuilder
     translateLogicalSource,
     translateJoin,
     translateJoinInput,
-    translateBoundCheck,
   )
   .addMany(
     // Rules of translateExpressions.ts

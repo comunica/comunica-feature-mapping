@@ -68,9 +68,6 @@ describe('QuerySourceRml', () => {
       },
       variablesOptional: variables,
     });
-    expect(() => source.queryQuads()).toThrow(`${source.toString()} does not support construct operations`);
-    expect(() => source.queryBoolean()).toThrow(`${source.toString()} does not support ask operations`);
-    expect(() => source.queryVoid()).toThrow(`${source.toString()} does not support update operations`);
   });
 
   it('should unfold a pattern over its view definitions', () => {

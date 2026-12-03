@@ -12,15 +12,13 @@ import type {
   BindingsStream,
   FragmentSelectorShape,
   IActionContext,
-  IQuerySource,
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
-import { TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
+import { QuerySourceBindingsOnly, TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
-import type { AsyncIterator } from 'asynciterator';
 import { getLocalFileSize } from './getLocalFileSize';
 
 /**
@@ -32,7 +30,7 @@ export type ReferenceFormulationActor =
 /**
  * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
  */
-export class QuerySourceLogicalSource implements IQuerySource {
+export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * @param referenceValue The URL or path of the data.
    * @param referenceFormulation The IRI of the language that iterators and references are written in.
@@ -46,7 +44,9 @@ export class QuerySourceLogicalSource implements IQuerySource {
     private readonly referenceFormulationActor: ReferenceFormulationActor,
     private readonly mediatorDereference: MediatorDereference,
     private readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext,
-  ) {}
+  ) {
+    super();
+  }
 
   public async getFilterFactor(): Promise<number> {
     return 0;
@@ -67,18 +67,6 @@ export class QuerySourceLogicalSource implements IQuerySource {
     );
   }
 
-  public queryQuads(): AsyncIterator<RDF.Quad> {
-    throw new Error(`${this.toString()} does not support construct operations`);
-  }
-
-  public queryBoolean(): Promise<boolean> {
-    throw new Error(`${this.toString()} does not support ask operations`);
-  }
-
-  public queryVoid(): Promise<void> {
-    throw new Error(`${this.toString()} does not support update operations`);
-  }
-
   public toString(): string {
     return `QuerySourceLogicalSource(${this.referenceValue})`;
   }
@@ -95,9 +83,10 @@ export class QuerySourceLogicalSource implements IQuerySource {
     iterator: string | undefined,
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
-    const bindingsFactory = await BindingsFactory
-      .create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory));
-    const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
+    const [ bindingsFactory, { data, url, headers }] = await Promise.all([
+      BindingsFactory.create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory)),
+      this.mediatorDereference.mediate({ url: this.referenceValue, context }),
+    ]);
     const action: IActionResolveMappingSource = {
       referenceFormulation: this.referenceFormulation,
       data,

@@ -49,7 +49,6 @@
     "@comunica/utils-query-operation": "^5.5.0",
     "@rdfjs/types": "*",
     "arrayify-stream": "^2.0.1",
-    "asynciterator": "^3.10.0",
     "rdf-terms": "^2.0.0"
   }
 }

@@ -12,18 +12,30 @@ import { matchPatternMappings, QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-te
 import { QueryEngine } from '../lib/QueryEngine';
 
 const DF = new DataFactory();
+// The factory of quads that an instantiation may make invalid, such as with a literal subject
+const BQF = new DataFactory<RDF.BaseQuad>();
 const AF = new AlgebraFactory(DF);
 const PREFIXES = 'PREFIX : <http://ex.org/> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>';
 const DATA = ':a :data 1 . :b :data 2 . :a :other :o1 . :b :other :o2 .';
 const TRIPLE_TERM_DATA = ':a :data <<( :x :y :z )>> . :b :data <<( :x :y2 :z2 )>> . :c :data 3 .';
+const CONSTRUCT = 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }';
 
 /**
  * A view of one construct operation, a quad pattern over it, and the data that its body is evaluated over.
  */
 interface IUnfoldingCase {
-  data: string;
-  construct: string;
-  pattern: string;
+  /**
+   * The data, which is DATA by default.
+   */
+  data?: string;
+  /**
+   * The construct query, which is CONSTRUCT by default.
+   */
+  construct?: string;
+  /**
+   * The group of a select query with one quad pattern, which is `?s ?p ?o` by default.
+   */
+  pattern?: string;
   /**
    * The graph of each head, which a construct template can not write: an IRI, a variable, or the default graph.
    */
@@ -78,7 +90,7 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     if (term.termType === 'Quad') {
       const [ subject, predicate, object ] = TRIPLE_TERM_NAMES.map(position => instantiate(term[position], solution));
       return subject && predicate && object && isValid(subject, 'subject') && isValid(predicate, 'predicate') ?
-        DF.quad(<RDF.Quad_Subject> subject, <RDF.Quad_Predicate> predicate, <RDF.Quad_Object> object) :
+        BQF.quad(subject, predicate, object) :
         undefined;
     }
     return term;
@@ -118,28 +130,33 @@ describe('unfoldPattern over the quads of a construct operation', () => {
    * @return The serialized solutions of matching the generated quads, and of evaluating the unfolded pattern.
    */
   async function evaluate(unfoldingCase: IUnfoldingCase): Promise<{ expected: string[]; actual: string[] }> {
-    const { data, construct: constructQuery, pattern: patternQuery, headGraphs = [], options = {}} = unfoldingCase;
+    const {
+      data = DATA,
+      construct: constructQuery = CONSTRUCT,
+      pattern: patternGroup = '?s ?p ?o',
+      headGraphs = [],
+      options = {},
+    } = unfoldingCase;
     const store = new Store(new Parser({ format: 'application/trig*' })
       .parse(`@prefix : <http://ex.org/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ${data}`));
     const construct = await parseFirst<Algebra.Construct>(constructQuery, Algebra.Types.CONSTRUCT);
     construct.template = construct.template.map(({ subject, predicate, object }, index) =>
       AF.createPattern(subject, predicate, object, headGraphs[index] ?? DF.defaultGraph()));
-    const pattern = await parseFirst<Algebra.Pattern>(patternQuery, Algebra.Types.PATTERN);
+    const pattern = await parseFirst<Algebra.Pattern>(`SELECT * { ${patternGroup} }`, Algebra.Types.PATTERN);
 
     // The quads that the construct operation generates
     const solutions = await (await engine.queryBindings(construct.input, { sources: [ store ]})).toArray();
-    const quads = new Map<string, RDF.Quad>();
+    const quads = new Map<string, RDF.BaseQuad>();
     let quadCount = 0;
     for (const solution of solutions) {
       for (const head of construct.template) {
-        const terms = QUAD_TERM_NAMES.map(position => instantiate(head[position], solution));
-        if (terms.every((term, index) => term && isValid(term, QUAD_TERM_NAMES[index]))) {
-          const quad = DF.quad(
-            <RDF.Quad_Subject> terms[0],
-            <RDF.Quad_Predicate> terms[1],
-            <RDF.Quad_Object> terms[2],
-            <RDF.Quad_Graph> terms[3],
-          );
+        const terms = QUAD_TERM_NAMES.flatMap((position) => {
+          const term = instantiate(head[position], solution);
+          return term && isValid(term, position) ? [ term ] : [];
+        });
+        if (terms.length === QUAD_TERM_NAMES.length) {
+          const [ subject, predicate, object, graph ] = terms;
+          const quad = BQF.quad(subject, predicate, object, graph);
           quads.set(options.asVirtualBag ? String(quadCount++) : termToString(quad), quad);
         }
       }
@@ -167,130 +184,98 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     // Triple terms in the pattern, the head, or the data
     [ 'a pattern with a ground triple term, over a head variable', {
       data: TRIPLE_TERM_DATA,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p <<( :x :y :z )>> }',
+      pattern: '?s :p <<( :x :y :z )>>',
     }],
     [ 'a pattern with a triple term with variables, over a head variable', {
       data: TRIPLE_TERM_DATA,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p <<( ?a ?b ?c )>> }',
+      pattern: '?s :p <<( ?a ?b ?c )>>',
     }],
     [ 'a pattern with a triple term with a repeated variable', {
       data: `${TRIPLE_TERM_DATA} :d :data <<( :x :y :x )>> .`,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p <<( ?a ?b ?a )>> }',
+      pattern: '?s :p <<( ?a ?b ?a )>>',
     }],
     [ 'a pattern with a triple term, over a triple term that the body builds', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p ?t } WHERE { ?x :data ?y BIND(TRIPLE(?x, :q, ?y) AS ?t) }',
-      pattern: 'SELECT * { ?s :p <<( ?a :q ?b )>> }',
+      pattern: '?s :p <<( ?a :q ?b )>>',
     }],
     [ 'a head with a triple term with variables', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p <<( ?x :q ?y )>> } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a head with a triple term, under a pattern with a triple term', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p <<( ?x :q ?y )>> } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p <<( ?s :q ?b )>> }',
+      pattern: '?s :p <<( ?s :q ?b )>>',
     }],
     [ 'a head with a triple term, under a pattern with a ground triple term', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p <<( ?x :q ?y )>> } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p <<( :a :q 1 )>> }',
+      pattern: '?s :p <<( :a :q 1 )>>',
     }],
     [ 'a head with a triple term with a variable named like a pattern variable', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p <<( ?s :q :c )>> } WHERE { ?x :data ?y BIND(:zz AS ?s) }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a head with a ground triple term', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p <<( :a :q :b )>> } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     // Instantiations that are no valid quads
     [ 'a literal subject', {
-      data: DATA,
       construct: 'CONSTRUCT { ?y :p ?x } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a triple term subject', {
       data: TRIPLE_TERM_DATA,
       construct: 'CONSTRUCT { ?y :p ?x } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a literal predicate', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x ?y :o } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a blank node predicate', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x ?b :o } WHERE { ?x :data ?y BIND(BNODE() AS ?b) }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a literal graph', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p :o } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { GRAPH ?g { ?s ?p ?o } }',
+      pattern: 'GRAPH ?g { ?s ?p ?o }',
       headGraphs: [ DF.variable('y') ],
     }],
     [ 'a literal graph under the union of all graphs', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p :o } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
       headGraphs: [ DF.variable('y') ],
       options: { unionDefaultGraph: true },
     }],
     [ 'a triple term with a literal subject', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p <<( ?y :q :o )>> } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     // Repeated variables and constants
     [ 'a repeated pattern variable', {
       data: `${DATA} :c :data :c .`,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p ?s }',
+      pattern: '?s :p ?s',
     }],
     [ 'repeated variables in both', {
       data: `${DATA} :c :data :c .`,
       construct: 'CONSTRUCT { ?x ?x ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?s ?s }',
+      pattern: '?s ?s ?s',
     }],
     [ 'a repeated pattern variable over two head variables', {
       data: `${DATA} :c :data :c .`,
       construct: 'CONSTRUCT { ?x ?y ?x } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?s ?o }',
+      pattern: '?s ?s ?o',
     }],
     [ 'a pattern variable that meets a constant and a variable', {
       data: `${DATA} :c :data :c .`,
       construct: 'CONSTRUCT { :c :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?s }',
+      pattern: '?s ?p ?s',
     }],
     [ 'a literal that only has the same value', {
       data: ':a :data "01"^^xsd:integer . :b :data 1 .',
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s :p 1 }',
+      pattern: '?s :p 1',
     }],
     // Graphs
     [ 'a graph variable over the default graph', {
-      data: DATA,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { GRAPH ?g { ?s ?p ?o } }',
+      pattern: 'GRAPH ?g { ?s ?p ?o }',
     }],
     [ 'a graph variable that is also the subject', {
-      data: DATA,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { GRAPH ?g { ?g ?p ?o } }',
+      pattern: 'GRAPH ?g { ?g ?p ?o }',
       headGraphs: [ DF.variable('x') ],
     }],
     [ 'a triple in two graphs under the union of all graphs', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p ?y . ?x :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
       headGraphs: [ undefined, DF.namedNode('http://ex.org/g') ],
       options: { unionDefaultGraph: true },
     }],
@@ -298,50 +283,31 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     [ 'a head variable that the body may leave unbound', {
       data: `${DATA} :c :data 3 .`,
       construct: 'CONSTRUCT { ?x :p ?z } WHERE { ?x :data ?y OPTIONAL { ?x :other ?z } }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a body variable named like a pattern variable', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y . ?x :other ?o }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a body with VALUES', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p ?y } WHERE { VALUES (?x ?y) { (:a 1) (:b 2) (:c UNDEF) } }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a body with VALUES of a variable named like a pattern variable', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y VALUES ?o { 1 } }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     [ 'a body with an aggregate', {
-      data: DATA,
       construct: 'CONSTRUCT { ?x :p ?c } WHERE { { SELECT ?x (COUNT(?o) AS ?c) { ?x :other ?o } GROUP BY ?x } }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
     // Bags
     [ 'a bag', {
       data: `${DATA} :a :data2 1 .`,
       construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data|:data2 ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
       options: { asVirtualBag: true },
     }],
     [ 'a set', {
       data: `${DATA} :a :data2 1 .`,
       construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data|:data2 ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
     }],
   ])('should match %s', async(_, unfoldingCase) => {
     const { expected, actual } = await evaluate(unfoldingCase);
     expect(actual).toEqual(expected);
-  });
-
-  it('should reject a head with a blank node, which a construct operation generates anew per solution', async() => {
-    await expect(evaluate({
-      data: DATA,
-      construct: 'CONSTRUCT { _:b :p ?y } WHERE { ?x :data ?y }',
-      pattern: 'SELECT * { ?s ?p ?o }',
-    })).rejects.toThrow('A view definition can not generate blank nodes in its head, only terms of its body.');
   });
 });

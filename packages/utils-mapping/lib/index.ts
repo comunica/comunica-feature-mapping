@@ -5,6 +5,7 @@ export * from './MappingAlgebraFactory';
 export * from './MappingFunctionArguments';
 export * from './MappingFunctionNames';
 export * from './PromisedBindingsStream';
+export * from './QuerySourceBindingsOnly';
 export * from './QuerySourceUnidentifiedLogicalSource';
 export * from './QuerySourceView';
 export * from './TypesMapping';

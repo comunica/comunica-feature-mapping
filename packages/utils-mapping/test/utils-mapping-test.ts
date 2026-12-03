@@ -1,5 +1,12 @@
 import { ActionContext } from '@comunica/core';
-import type { Bindings, BindingsStream, IQuerySource, IQuerySourceWrapper, MetadataBindings } from '@comunica/types';
+import type {
+  Bindings,
+  BindingsStream,
+  FragmentSelectorShape,
+  IQuerySource,
+  IQuerySourceWrapper,
+  MetadataBindings,
+} from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
@@ -15,6 +22,7 @@ import {
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
+  QuerySourceBindingsOnly,
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
@@ -62,6 +70,48 @@ describe('utils-mapping', () => {
       expect(sourceCopy.references[0].reference).toBe('r');
       expect(sourceCopy.references[0].variable.equals(variable)).toBe(true);
       expect(getOperationSource(sourceCopy)).toBe(logicalSource);
+    });
+
+    it('should filter on the conjunction of conditions, and not filter without conditions', () => {
+      const AF = new AlgebraFactory(DF);
+      const input = AF.createNop();
+      const [ first, second ] = [ 'a', 'b' ].map(name => AF.createTermExpression(DF.variable(name)));
+      expect(RAF.createFilterOnAll(input, [])).toBe(input);
+      expect(RAF.createFilterOnAll(input, [ first ])).toEqual(AF.createFilter(input, first));
+      expect(RAF.createFilterOnAll(input, [ first, second ]))
+        .toEqual(AF.createFilter(input, AF.createOperatorExpression('&&', [ first, second ])));
+    });
+  });
+
+  describe('QuerySourceBindingsOnly', () => {
+    /**
+     * A source that only has the members that a subclass must implement.
+     */
+    class QuerySourceBindings extends QuerySourceBindingsOnly {
+      public readonly referenceValue = 'data.csv';
+
+      public async getFilterFactor(): Promise<number> {
+        return 0;
+      }
+
+      public async getSelectorShape(): Promise<FragmentSelectorShape> {
+        return { type: 'disjunction', children: []};
+      }
+
+      public queryBindings(): BindingsStream {
+        return new ArrayIterator<Bindings>([], { autoStart: false });
+      }
+
+      public toString(): string {
+        return 'QuerySourceBindings';
+      }
+    }
+
+    it('should reject construct, ask and update operations', () => {
+      const source = new QuerySourceBindings();
+      expect(() => source.queryQuads()).toThrow('QuerySourceBindings does not support construct operations');
+      expect(() => source.queryBoolean()).toThrow('QuerySourceBindings does not support ask operations');
+      expect(() => source.queryVoid()).toThrow('QuerySourceBindings does not support update operations');
     });
   });
 

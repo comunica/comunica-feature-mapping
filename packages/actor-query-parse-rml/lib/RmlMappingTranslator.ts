@@ -66,7 +66,7 @@ export class RmlMappingTranslator {
    * @param logicalSourceContext The context to read the logical sources with, if they need one.
    * @return The triples maps, and the context to translate them with.
    */
-  protected async read(
+  private async read(
     mappingQuads: RDF.Quad[],
     context: IActionContext,
     logicalSourceContext?: IActionContext,
@@ -94,7 +94,7 @@ export class RmlMappingTranslator {
    * @param logicalSourceContext The context to read the sources with, if they need one.
    * @return The identified sources, by the key that {@link getLogicalSourceKey} gives.
    */
-  protected async identifyLogicalSources(
+  private async identifyLogicalSources(
     triplesMaps: RmlTriplesMap[],
     context: IActionContext,
     logicalSourceContext?: IActionContext,

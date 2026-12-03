@@ -2,6 +2,7 @@ import {
   QuerySourceSkolemized,
 } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
+import { KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
@@ -27,7 +28,6 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
 
   beforeEach(() => {
     actor = new ActorOptimizeQueryOperationUnfoldViewSources({ name: 'actor', bus: new Bus({ name: 'bus' }) });
-    context = new ActionContext();
     // The view unfolds a pattern into no values for its subject
     unfoldPattern = jest.fn<Algebra.Operation, [Algebra.Pattern, IActionContext]>(
       pattern => AF.createValues([ <RDF.Variable> pattern.subject ], []),
@@ -36,6 +36,7 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     viewSource = <IQuerySourceView> view;
     const other: Pick<IQuerySource, 'referenceValue'> = { referenceValue: 'other' };
     otherSource = <IQuerySource> other;
+    context = new ActionContext({ [KeysQueryOperation.querySources.name]: [{ source: viewSource }]});
   });
 
   it('should be an ActorOptimizeQueryOperation', () => {
@@ -86,12 +87,20 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(operation).toEqual(createOperation(AF.createValues([ DF.variable('s') ], [])));
   });
 
-  it('should keep an operation without views', async() => {
+  it('should keep an operation without views among the query sources', async() => {
     const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
     const operation = AF.createProject(
       AF.createBgp([ assignOperationSource(pattern, { source: otherSource }) ]),
       [ DF.variable('s') ],
     );
     await expect(actor.run({ operation, context })).resolves.toMatchObject({ operation });
+    // Without views, the operation is not even copied
+    for (const querySources of [ undefined, [{ source: otherSource }]]) {
+      const contextWithoutViews = context.set(KeysQueryOperation.querySources, querySources);
+      await expect(actor.run({ operation, context: contextWithoutViews })).resolves.toEqual({
+        operation,
+        context: contextWithoutViews,
+      });
+    }
   });
 });

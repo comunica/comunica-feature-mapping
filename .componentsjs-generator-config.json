@@ -10,7 +10,8 @@
     "TermFunctionBase",
     "RmlMappingGraph",
     "IQuerySource",
-    "IQuerySourceView"
+    "IQuerySourceView",
+    "QuerySourceBindingsOnly"
   ],
   "modulePrefix": {}
 }

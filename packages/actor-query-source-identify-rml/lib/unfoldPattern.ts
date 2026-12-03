@@ -1,11 +1,10 @@
 import { getVariables } from '@comunica/bus-query-source-identify';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory } from '@comunica/utils-algebra';
-import { mapOperationVariables } from '@comunica/utils-mapping';
+import { MappingAlgebraFactory, mapOperationVariables } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { QuadTermName } from 'rdf-terms';
-import { mapTermsNested, QUAD_TERM_NAMES, someTermsNested, TRIPLE_TERM_NAMES } from 'rdf-terms';
+import { everyTermsNested, mapTermsNested, QUAD_TERM_NAMES, someTermsNested, TRIPLE_TERM_NAMES } from 'rdf-terms';
 
 /**
  * How the quads of a view are matched with a quad pattern.
@@ -41,6 +40,11 @@ export interface IViewDefinition {
 type Admitted = 'term' | 'resource' | 'iri';
 
 /**
+ * How few terms each kind of admitted terms holds: an IRI is a resource, which is a term.
+ */
+const STRICTNESS: Record<Admitted, number> = { term: 0, resource: 1, iri: 2 };
+
+/**
  * The terms admitted in each position of a quad, and of a triple term.
  */
 const ADMITTED_PER_POSITION: Record<QuadTermName, Admitted> = {
@@ -51,9 +55,7 @@ const ADMITTED_PER_POSITION: Record<QuadTermName, Admitted> = {
 };
 
 /**
- * Split construct operations into a view definition per quad of their templates.
- * A body only keeps the solutions that bind each head variable to a term that its positions admit, as a construct
- * operation generates no invalid quads, and a head with a constant that its position does not admit is left out.
+ * Split construct operations into a view definition per quad of their templates, which only keeps valid quads.
  * @param constructs The construct operations that define a view.
  * @param dataFactory The factory to create terms with.
  * @return The view definitions.
@@ -63,21 +65,19 @@ export function createViewDefinitions(
   constructs: Algebra.Construct[],
   dataFactory: ComunicaDataFactory,
 ): IViewDefinition[] {
-  const algebraFactory = new AlgebraFactory(dataFactory);
+  const algebraFactory = new MappingAlgebraFactory(dataFactory);
   return constructs.flatMap(({ template, input }) => template.flatMap((head) => {
     if (someTermsNested(head, term => term.termType === 'BlankNode')) {
       throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
     }
-    const admittedPerVariable = new Map<string, [RDF.Variable, Admitted]>();
-    const isValid = QUAD_TERM_NAMES
-      .every(position => admit(head[position], ADMITTED_PER_POSITION[position], admittedPerVariable));
-    if (!isValid) {
+    // A head with a constant that its position does not admit generates no quads
+    const admittedPerVariable = new Map<string, Admitted>();
+    if (!everyTermsNested(head, (term, positions) => admit(term, positions, admittedPerVariable))) {
       return [];
     }
-    const conditions = [ ...admittedPerVariable.values() ]
-      .map(([ variable, admitted ]) => createAdmittedCondition(algebraFactory, variable, admitted));
-    const body = conditions.length > 0 ? algebraFactory.createFilter(input, and(algebraFactory, conditions)) : input;
-    return [{ head, body }];
+    const conditions = [ ...admittedPerVariable ].map(([ name, admitted ]) =>
+      createAdmittedCondition(algebraFactory, dataFactory.variable(name), admitted));
+    return [{ head, body: algebraFactory.createFilterOnAll(input, conditions) }];
   }));
 }
 
@@ -95,7 +95,7 @@ export function unfoldPattern(
   dataFactory: ComunicaDataFactory,
   options: IUnfoldPatternOptions = {},
 ): Algebra.Operation {
-  const algebraFactory = new AlgebraFactory(dataFactory);
+  const algebraFactory = new MappingAlgebraFactory(dataFactory);
   // The variables of the view definitions are named apart from those of the pattern, which is their whole scope
   const patternVariables = getVariables(pattern);
   let variableCount = 0;
@@ -151,34 +151,33 @@ function isTerm(value: BodyValue): value is RDF.Term {
  * @return If the term is the same in every solution.
  */
 function isGround(term: RDF.Term): boolean {
-  return term.termType === 'Quad' ? getVariables(term).length === 0 : term.termType !== 'Variable';
+  return term.termType === 'Quad' ?
+      !someTermsNested(term, nestedTerm => nestedTerm.termType === 'Variable') :
+    term.termType !== 'Variable';
 }
 
 /**
- * Collect the terms that the variables of a head term must be, and check that its constants are admitted.
- * @param term A term of a head.
- * @param admitted The terms that its position admits.
+ * Collect the terms that a head variable must be, and check that a head constant is admitted.
+ * @param term A term of a head, which is no triple term.
+ * @param positions The position of the term, after those of the triple terms that hold it.
  * @param admittedPerVariable The terms that each variable must be so far, by its most restrictive position.
- * @return False if the term is a constant that its position does not admit, so that the head generates no quad.
+ * @return False if the term can not be at its position, so that the head generates no quad.
  */
-function admit(
-  term: RDF.Term,
-  admitted: Admitted,
-  admittedPerVariable: Map<string, [RDF.Variable, Admitted]>,
-): boolean {
+function admit(term: RDF.Term, positions: QuadTermName[], admittedPerVariable: Map<string, Admitted>): boolean {
+  const triplePositions = positions.slice(0, -1);
+  // A triple term is only an object
+  if (triplePositions.some(position => position !== 'object')) {
+    return false;
+  }
+  const admitted = ADMITTED_PER_POSITION[positions[triplePositions.length]];
   switch (term.termType) {
     case 'Variable': {
-      const previous = admittedPerVariable.get(term.value)?.[1];
-      // An IRI is a resource, which is a term
-      if (!previous || admitted === 'iri' || (admitted === 'resource' && previous === 'term')) {
-        admittedPerVariable.set(term.value, [ term, admitted ]);
+      const previous = admittedPerVariable.get(term.value);
+      if (previous === undefined || STRICTNESS[admitted] > STRICTNESS[previous]) {
+        admittedPerVariable.set(term.value, admitted);
       }
       return true;
     }
-    case 'Quad':
-      // A triple term is only an object, of a valid triple
-      return admitted === 'term' && TRIPLE_TERM_NAMES
-        .every(position => admit(term[position], ADMITTED_PER_POSITION[position], admittedPerVariable));
     case 'Literal':
       return admitted === 'term';
     default:
@@ -195,7 +194,7 @@ function admit(
  * @return The condition, which also requires the variable to be bound.
  */
 function createAdmittedCondition(
-  algebraFactory: AlgebraFactory,
+  algebraFactory: MappingAlgebraFactory,
   variable: RDF.Variable,
   admitted: Admitted,
 ): Algebra.Expression {
@@ -214,24 +213,7 @@ function createAdmittedCondition(
 }
 
 /**
- * Create the conjunction of conditions.
- * @param algebraFactory The factory to create expressions with.
- * @param conditions The conditions, at least one.
- * @return The expression that holds if all of them do.
- */
-function and(algebraFactory: AlgebraFactory, conditions: Algebra.Expression[]): Algebra.Expression {
-  return conditions.reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ]));
-}
-
-/**
  * Unifies a quad pattern with the head of a view definition, and rewrites the pattern into the body.
- *
- * A view definition generates its head once per solution of its body, which only keeps valid RDF 1.2 quads:
- * - a head variable takes the name of the pattern variable at its position, so that the body binds it directly;
- * - a pattern variable that meets anything else, such as a constant or the subject of a triple term, is a BIND;
- * - two values that must be the same, such as those of a repeated variable, are a FILTER(sameTerm);
- * - a pattern triple term over a head variable needs `isTRIPLE` of it, and matches its SUBJECT, PREDICATE and OBJECT.
- * Every other variable of the body is renamed to a fresh one, so that it can not capture a variable of the pattern.
  * @example pattern `?s ex:name ?s` over head `?x ex:name ?y`: the body, with `?x` renamed to `?s` and `?y` to
  *   `?view0`, under `FILTER(sameTerm(?s, ?view0))`.
  */
@@ -259,7 +241,7 @@ class HeadUnification {
     private readonly head: Algebra.Pattern,
     private readonly isUnionOfGraphs: boolean,
     private readonly createVariable: () => RDF.Variable,
-    private readonly algebraFactory: AlgebraFactory,
+    private readonly algebraFactory: MappingAlgebraFactory,
   ) {}
 
   /**
@@ -295,10 +277,10 @@ class HeadUnification {
     }
 
     // 3. Keep the solutions that generate a matching quad, and bind the pattern variables that are not named yet
-    let operation = mapOperationVariables(body, variable => this.renameBodyVariable(variable));
-    if (this.conditions.length > 0) {
-      operation = this.algebraFactory.createFilter(operation, and(this.algebraFactory, this.conditions));
-    }
+    let operation = this.algebraFactory.createFilterOnAll(
+      mapOperationVariables(body, variable => this.renameBodyVariable(variable)),
+      this.conditions,
+    );
     for (const [ variable, value ] of this.patternVariableBinds) {
       operation = this.algebraFactory.createExtend(operation, variable, this.toExpression(value));
     }
