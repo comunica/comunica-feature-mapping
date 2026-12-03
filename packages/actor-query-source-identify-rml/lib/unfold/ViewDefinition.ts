@@ -67,12 +67,15 @@ export function createViewDefinitions(
 function callsFreshTermFunction(operation: Algebra.Operation): boolean {
   let isCalled = false;
   algebraUtils.visitOperationSub(operation, {}, {
-    expression: { operator: { preVisitor: ({ operator }) => {
-      isCalled ||= FRESH_TERM_FUNCTIONS.has(operator);
-      if (isCalled) {
-        return { shortcut: false };
-      }
-    } }},
+    expression: {
+      operator: {
+        // Stop at the first call
+        preVisitor: ({ operator }) => {
+          isCalled = FRESH_TERM_FUNCTIONS.has(operator);
+          return { shortcut: isCalled };
+        },
+      },
+    },
   });
   return isCalled;
 }

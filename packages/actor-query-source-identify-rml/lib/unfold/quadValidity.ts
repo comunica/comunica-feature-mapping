@@ -2,7 +2,7 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { QuadTermName } from 'rdf-terms';
-import { everyTermsNested } from 'rdf-terms';
+import { QUAD_TERM_NAMES } from 'rdf-terms';
 
 /**
  * The terms that a position of a quad admits in RDF 1.2, from least to most restrictive: each holds the next.
@@ -47,33 +47,41 @@ export function createValidityConditions(
 ): Algebra.Expression[] | undefined {
   // The terms that each variable must be, by its most restrictive position
   const admittedPerVariable = new Map<string, Admitted>();
-
-  // The path to a term is the positions of the triple terms that hold it, and then its own position
-  const areConstantsAdmitted = everyTermsNested(pattern, (term, path) => {
-    const tripleTermPositions = path.slice(0, -1);
-    const position = path[tripleTermPositions.length];
-    // A triple term is only an object
-    if (!tripleTermPositions.every(tripleTermPosition => tripleTermPosition === 'object')) {
-      return false;
-    }
-
-    const admitted = ADMITTED_PER_POSITION[position];
-    if (term.termType === 'Variable') {
-      const admittedSoFar = admittedPerVariable.get(term.value);
-      if (admittedSoFar === undefined || admitted > admittedSoFar) {
-        admittedPerVariable.set(term.value, admitted);
-      }
-      return true;
-    }
-    // Only a literal is not admitted everywhere: an IRI is, and the default graph only occurs as graph
-    return term.termType !== 'Literal' || admitted === Admitted.TERM;
-  });
-
-  if (!areConstantsAdmitted) {
+  if (!areConstantsAdmitted(pattern, admittedPerVariable)) {
     return undefined;
   }
   return [ ...admittedPerVariable ].map(([ name, admitted ]) =>
     createAdmittedCondition(algebraFactory, dataFactory.variable(name), admitted));
+}
+
+/**
+ * Check if the constants of a quad are admitted at their positions, and record the positions of its variables.
+ * @param quad A quad pattern, or a triple term of one.
+ * @param admittedPerVariable The terms that each variable must be so far, which is made more restrictive.
+ * @return If no constant makes the quad invalid.
+ */
+function areConstantsAdmitted(quad: RDF.BaseQuad, admittedPerVariable: Map<string, Admitted>): boolean {
+  return QUAD_TERM_NAMES.every((position) => {
+    const term = quad[position];
+    const admitted = ADMITTED_PER_POSITION[position];
+    switch (term.termType) {
+      case 'Variable': {
+        const admittedSoFar = admittedPerVariable.get(term.value);
+        if (admittedSoFar === undefined || admitted > admittedSoFar) {
+          admittedPerVariable.set(term.value, admitted);
+        }
+        return true;
+      }
+      // Like a literal, a triple term is only admitted as object
+      case 'Literal':
+        return admitted === Admitted.TERM;
+      case 'Quad':
+        return admitted === Admitted.TERM && areConstantsAdmitted(term, admittedPerVariable);
+      // An IRI is admitted everywhere, and the default graph only occurs as graph
+      default:
+        return true;
+    }
+  });
 }
 
 /**
