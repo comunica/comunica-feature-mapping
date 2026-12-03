@@ -77,7 +77,7 @@ export function createViewDefinitions(
     }
     const conditions = [ ...admittedPerVariable ].map(([ name, admitted ]) =>
       createAdmittedCondition(algebraFactory, dataFactory.variable(name), admitted));
-    return [{ head, body: algebraFactory.createFilterOnAll(input, conditions) }];
+    return [{ head, body: algebraFactory.createConjunctiveFilter(input, conditions) }];
   }));
 }
 
@@ -277,7 +277,7 @@ class HeadUnification {
     }
 
     // 3. Keep the solutions that generate a matching quad, and bind the pattern variables that are not named yet
-    let operation = this.algebraFactory.createFilterOnAll(
+    let operation = this.algebraFactory.createConjunctiveFilter(
       mapOperationVariables(body, variable => this.renameBodyVariable(variable)),
       this.conditions,
     );

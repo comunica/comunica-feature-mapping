@@ -23,11 +23,6 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
    * The quads that the mapping generates, each with the body that generates it.
    */
   public readonly viewDefinitions: IViewDefinition[];
-  /**
-   * The view definitions with a constant predicate, by that predicate, so that a pattern only meets those it can match.
-   */
-  private readonly viewDefinitionsPerPredicate = new Map<string, IViewDefinition[]>();
-  private readonly viewDefinitionsWithVariablePredicate: IViewDefinition[] = [];
   private readonly selectorShape: FragmentSelectorShape;
 
   /**
@@ -46,16 +41,6 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
   ) {
     super();
     this.viewDefinitions = createViewDefinitions(constructs, dataFactory);
-    for (const viewDefinition of this.viewDefinitions) {
-      const { predicate } = viewDefinition.head;
-      if (predicate.termType === 'Variable') {
-        this.viewDefinitionsWithVariablePredicate.push(viewDefinition);
-      } else {
-        const viewDefinitions = this.viewDefinitionsPerPredicate.get(predicate.value) ?? [];
-        viewDefinitions.push(viewDefinition);
-        this.viewDefinitionsPerPredicate.set(predicate.value, viewDefinitions);
-      }
-    }
 
     const [ subject, predicate, object, graph ] = [ 's', 'p', 'o', 'g' ].map(name => dataFactory.variable(name));
     this.selectorShape = {
@@ -85,14 +70,7 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
   }
 
   public unfoldPattern(pattern: Algebra.Pattern, context: IActionContext): Algebra.Operation {
-    // A constant predicate is always an IRI in a valid quad
-    const viewDefinitions = pattern.predicate.termType === 'Variable' ?
-      this.viewDefinitions :
-        [
-          ...this.viewDefinitionsPerPredicate.get(pattern.predicate.value) ?? [],
-          ...this.viewDefinitionsWithVariablePredicate,
-        ];
-    return unfoldPattern(pattern, viewDefinitions, this.dataFactory, {
+    return unfoldPattern(pattern, this.viewDefinitions, this.dataFactory, {
       unionDefaultGraph: context.get(KeysQueryOperation.unionDefaultGraph),
       asVirtualBag: this.asVirtualBag,
     });

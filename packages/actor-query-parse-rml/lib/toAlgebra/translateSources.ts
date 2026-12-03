@@ -95,7 +95,7 @@ export const translateJoinInput: RmlTranslateIndir<
     }
 
     // A join would match anything on an unbound variable
-    return algebraFactory.createFilterOnAll(input, joinVariables.map(joinVariable => algebraFactory
+    return algebraFactory.createConjunctiveFilter(input, joinVariables.map(joinVariable => algebraFactory
       .createOperatorExpression('bound', [ algebraFactory.createTermExpression(joinVariable) ])));
   },
 };

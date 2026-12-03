@@ -30,7 +30,7 @@ export class MappingAlgebraFactory extends AlgebraFactory {
    * @param conditions The conditions to hold.
    * @return The filter on the conjunction of the conditions, or the input itself if there are none.
    */
-  public createFilterOnAll(input: Algebra.Operation, conditions: Algebra.Expression[]): Algebra.Operation {
+  public createConjunctiveFilter(input: Algebra.Operation, conditions: Algebra.Expression[]): Algebra.Operation {
     if (conditions.length === 0) {
       return input;
     }

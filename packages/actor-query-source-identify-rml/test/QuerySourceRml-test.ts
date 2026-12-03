@@ -82,24 +82,6 @@ describe('QuerySourceRml', () => {
       .toEqual(unfoldPattern(pattern, viewDefinitions, DF, { asVirtualBag: true }));
   });
 
-  it('should only unfold a pattern over the view definitions that can have its predicate', () => {
-    const anyPredicate = AF.createConstruct(
-      AF.createPattern(DF.variable('x'), DF.variable('y'), DF.variable('z')),
-      [ AF.createPattern(DF.variable('x'), DF.variable('y'), DF.variable('z'), graph) ],
-    );
-    const otherPredicate = AF.createConstruct(
-      AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('z')),
-      [ AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/other'), DF.variable('z'), graph) ],
-    );
-    const constructs = [ construct, anyPredicate, otherPredicate ];
-    const view = new QuerySourceRml('mapping.ttl', constructs, false, DF, mediatorQueryOperation);
-    const [ named, any, other ] = view.viewDefinitions;
-    expect(view.unfoldPattern(pattern, context)).toEqual(unfoldPattern(pattern, [ named, any ], DF));
-    const variablePredicatePattern = AF.createPattern(DF.variable('s'), DF.variable('p'), DF.variable('o'), graph);
-    expect(view.unfoldPattern(variablePredicatePattern, context))
-      .toEqual(unfoldPattern(variablePredicatePattern, [ named, any, other ], DF));
-  });
-
   it('should evaluate the unfolded operation of a pattern', async() => {
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);

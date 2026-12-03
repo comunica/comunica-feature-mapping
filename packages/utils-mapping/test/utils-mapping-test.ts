@@ -76,9 +76,9 @@ describe('utils-mapping', () => {
       const AF = new AlgebraFactory(DF);
       const input = AF.createNop();
       const [ first, second ] = [ 'a', 'b' ].map(name => AF.createTermExpression(DF.variable(name)));
-      expect(RAF.createFilterOnAll(input, [])).toBe(input);
-      expect(RAF.createFilterOnAll(input, [ first ])).toEqual(AF.createFilter(input, first));
-      expect(RAF.createFilterOnAll(input, [ first, second ]))
+      expect(RAF.createConjunctiveFilter(input, [])).toBe(input);
+      expect(RAF.createConjunctiveFilter(input, [ first ])).toEqual(AF.createFilter(input, first));
+      expect(RAF.createConjunctiveFilter(input, [ first, second ]))
         .toEqual(AF.createFilter(input, AF.createOperatorExpression('&&', [ first, second ])));
     });
   });
