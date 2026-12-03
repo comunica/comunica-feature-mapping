@@ -310,4 +310,12 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     const { expected, actual } = await evaluate(unfoldingCase);
     expect(actual).toEqual(expected);
   });
+
+  it('should reject a head with a blank node, which a construct operation generates anew per solution', async() => {
+    await expect(evaluate({
+      data: DATA,
+      construct: 'CONSTRUCT { _:b :p ?y } WHERE { ?x :data ?y }',
+      pattern: 'SELECT * { ?s ?p ?o }',
+    })).rejects.toThrow('A view definition can not generate blank nodes in its head, only terms of its body.');
+  });
 });
