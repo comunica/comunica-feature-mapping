@@ -1,6 +1,12 @@
 import type { IQuerySourceUnidentifiedExpanded, QuerySourceUnidentifiedExpanded } from '@comunica/types';
 
 /**
+ * The description of an RML mapping as a query source, as a user writes it in `sources`:
+ * `{ type: 'rml', value: <mapping url> }`, with the options that only mappings have.
+ * `ActorQuerySourceIdentifyRml` claims the sources of this type, and identifies them as a `QuerySourceRml`.
+ */
+
+/**
  * The type of the query sources that are RML mappings.
  */
 export const QUERY_SOURCE_TYPE_RML = 'rml';
