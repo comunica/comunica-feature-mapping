@@ -83,10 +83,9 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     iterator: string | undefined,
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
-    const [ bindingsFactory, { data, url, headers }] = await Promise.all([
-      BindingsFactory.create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory)),
-      this.mediatorDereference.mediate({ url: this.referenceValue, context }),
-    ]);
+    const bindingsFactory = await BindingsFactory
+      .create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory));
+    const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
     const action: IActionResolveMappingSource = {
       referenceFormulation: this.referenceFormulation,
       data,
