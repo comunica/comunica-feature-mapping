@@ -9,7 +9,7 @@ import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-me
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
-import { unfoldPattern } from '../lib/unfoldPattern';
+import { createViewDefinitions, unfoldPattern } from '../lib/unfoldPattern';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -19,10 +19,11 @@ const BF = new BindingsFactory(DF);
 describe('QuerySourceRml', () => {
   const name = DF.namedNode('http://example.org/name');
   const graph = DF.namedNode('http://example.org/graph');
-  const viewDefinition = AF.createConstruct(
+  const construct = AF.createConstruct(
     AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('view0')),
     [ AF.createPattern(DF.variable('x'), name, DF.variable('view0'), graph) ],
   );
+  const viewDefinitions = createViewDefinitions([ construct ], DF);
   const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'), graph);
   const defaultGraphPattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
   const solution = BF.bindings([[ DF.variable('s'), DF.namedNode('ex:alice') ]]);
@@ -45,7 +46,7 @@ describe('QuerySourceRml', () => {
     }));
     const mediator: Pick<MediatorQueryOperation, 'mediate'> = { mediate: mediateQueryOperation };
     mediatorQueryOperation = <MediatorQueryOperation> mediator;
-    source = new QuerySourceRml('mapping.ttl', [ viewDefinition ], false, DF, mediatorQueryOperation);
+    source = new QuerySourceRml('mapping.ttl', [ construct ], false, DF, mediatorQueryOperation);
     context = new ActionContext();
   });
 
@@ -73,15 +74,33 @@ describe('QuerySourceRml', () => {
   });
 
   it('should unfold a pattern over its view definitions', () => {
-    expect(source.unfoldPattern(pattern, context)).toEqual(unfoldPattern(pattern, [ viewDefinition ], DF));
+    expect(source.unfoldPattern(pattern, context)).toEqual(unfoldPattern(pattern, viewDefinitions, DF));
     // The named graph of the view definition is only part of the default graph if that is the union of all graphs
     expect(source.unfoldPattern(defaultGraphPattern, context)).toEqual(AF.createUnion([]));
     expect(source.unfoldPattern(defaultGraphPattern, context.set(KeysQueryOperation.unionDefaultGraph, true)))
-      .toEqual(unfoldPattern(defaultGraphPattern, [ viewDefinition ], DF, { unionDefaultGraph: true }));
+      .toEqual(unfoldPattern(defaultGraphPattern, viewDefinitions, DF, { unionDefaultGraph: true }));
 
-    const bag = new QuerySourceRml('mapping.ttl', [ viewDefinition ], true, DF, mediatorQueryOperation);
+    const bag = new QuerySourceRml('mapping.ttl', [ construct ], true, DF, mediatorQueryOperation);
     expect(bag.unfoldPattern(pattern, context))
-      .toEqual(unfoldPattern(pattern, [ viewDefinition ], DF, { asVirtualBag: true }));
+      .toEqual(unfoldPattern(pattern, viewDefinitions, DF, { asVirtualBag: true }));
+  });
+
+  it('should only unfold a pattern over the view definitions that can have its predicate', () => {
+    const anyPredicate = AF.createConstruct(
+      AF.createPattern(DF.variable('x'), DF.variable('y'), DF.variable('z')),
+      [ AF.createPattern(DF.variable('x'), DF.variable('y'), DF.variable('z'), graph) ],
+    );
+    const otherPredicate = AF.createConstruct(
+      AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('z')),
+      [ AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/other'), DF.variable('z'), graph) ],
+    );
+    const constructs = [ construct, anyPredicate, otherPredicate ];
+    const view = new QuerySourceRml('mapping.ttl', constructs, false, DF, mediatorQueryOperation);
+    const [ named, any, other ] = view.viewDefinitions;
+    expect(view.unfoldPattern(pattern, context)).toEqual(unfoldPattern(pattern, [ named, any ], DF));
+    const variablePredicatePattern = AF.createPattern(DF.variable('s'), DF.variable('p'), DF.variable('o'), graph);
+    expect(view.unfoldPattern(variablePredicatePattern, context))
+      .toEqual(unfoldPattern(variablePredicatePattern, [ named, any, other ], DF));
   });
 
   it('should evaluate the unfolded operation of a pattern', async() => {
@@ -89,7 +108,7 @@ describe('QuerySourceRml', () => {
     await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
     expect(mediateQueryOperation)
-      .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, [ viewDefinition ], DF), context });
+      .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, viewDefinitions, DF), context });
   });
 
   it('should fail the bindings after their metadata if the unfolded operation can not be evaluated', async() => {

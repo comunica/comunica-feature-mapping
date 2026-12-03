@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,19 +27,39 @@ describe('System test: QuerySparqlRml', () => {
 
   /**
    * Evaluate a query, and serialize its solutions so that they can be compared.
-   * @param query The select query, which is evaluated over the union of all graphs if it has a comment that says so.
+   * @param query The select query.
    * @param sources The sources to query.
+   * @param unionDefaultGraph If the default graph is the union of all graphs.
    * @return The sorted solutions, in which blank nodes have no label, as labels differ between sources.
    */
-  async function querySolutions(query: string, ...sources: QuerySourceUnidentified[]): Promise<string[]> {
-    const bindingsStream = await engine.queryBindings(`${prefixes}\n${query}`, {
-      sources,
-      unionDefaultGraph: query.includes('# unionDefaultGraph'),
-    });
+  async function querySolutions(
+    query: string,
+    sources: QuerySourceUnidentified[],
+    unionDefaultGraph = false,
+  ): Promise<string[]> {
+    const bindingsStream = await engine.queryBindings(`${prefixes}\n${query}`, { sources, unionDefaultGraph });
     return (await bindingsStream.toArray()).map(bindings => [ ...bindings ]
       .map(([ variable, term ]) => `${variable.value}=${term.termType === 'BlankNode' ? '_:' : termToString(term)}`)
       .sort()
       .join(' ')).sort();
+  }
+
+  /**
+   * Serve a Turtle document over HTTP while a test runs.
+   * @param turtle The document.
+   * @param test The test, which gets the URL of the document.
+   */
+  async function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
+    const server = createServer((_, response) => {
+      response.setHeader('content-type', 'text/turtle');
+      response.end(turtle);
+    });
+    await new Promise<void>(resolve => server.listen(0, resolve));
+    try {
+      await test(`http://localhost:${(<AddressInfo> server.address()).port}/`);
+    } finally {
+      server.close();
+    }
   }
 
   beforeAll(async() => {
@@ -55,14 +74,16 @@ describe('System test: QuerySparqlRml', () => {
     engine = new QueryEngine();
   });
 
-  it.each([
+  it.each<[string, string, { unionDefaultGraph?: boolean; isEmpty?: boolean }?]>([
     [ 'a single pattern', 'SELECT * WHERE { ?person foaf:name ?name }' ],
     [ 'a pattern of only variables', 'SELECT * WHERE { ?s ?p ?o }' ],
     [ 'a subject', 'SELECT * WHERE { <http://example.org/person/1> ?p ?o }' ],
     [ 'a join over a referencing object map', `
       SELECT ?name ?country WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:country ?country }` ],
-    [ 'a join without solutions', 'SELECT * WHERE { ?subject foaf:name ?name ; ex:country ?country }' ],
-    [ 'a predicate that is not generated', 'SELECT * WHERE { ?s ex:unknown ?o }' ],
+    [ 'a join without solutions', 'SELECT * WHERE { ?subject foaf:name ?name ; ex:country ?country }', {
+      isEmpty: true,
+    }],
+    [ 'a predicate that is not generated', 'SELECT * WHERE { ?s ex:unknown ?o }', { isEmpty: true }],
     [ 'named graphs', 'SELECT * WHERE { GRAPH ?graph { ?person ex:known ?known } }' ],
     [ 'a named graph', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address } FILTER(isBlank(?address)) }` ],
@@ -75,12 +96,13 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
-    [ 'the union of all graphs as default graph', `
-      SELECT * WHERE { ?person ex:address ?address } # unionDefaultGraph` ],
-  ])('should answer %s like over the materialized quads', async(_, query) => {
-    const expected = await querySolutions(query, materialized);
-    expect(expected.length > 0).toBe(!query.includes('ex:unknown') && !query.includes('?subject'));
-    await expect(querySolutions(query, mapping)).resolves.toEqual(expected);
+    [ 'the union of all graphs as default graph', 'SELECT * WHERE { ?person ex:address ?address }', {
+      unionDefaultGraph: true,
+    }],
+  ])('should answer %s like over the materialized quads', async(_, query, { unionDefaultGraph, isEmpty } = {}) => {
+    const expected = await querySolutions(query, [ materialized ], unionDefaultGraph);
+    expect(expected.length === 0).toBe(isEmpty === true);
+    await expect(querySolutions(query, [ mapping ], unionDefaultGraph)).resolves.toEqual(expected);
   });
 
   // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
@@ -94,9 +116,9 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a filter on patterns that do not exist', `
       SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {
-    const expected = await querySolutions(query, materialized);
+    const expected = await querySolutions(query, [ materialized ]);
     expect(expected.length).toBeGreaterThan(0);
-    await expect(querySolutions(query, mapping)).resolves.toEqual(expected);
+    await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
   });
 
   describe('for a mapping with relative IRIs, in which two records generate the same quads', () => {
@@ -106,19 +128,19 @@ describe('System test: QuerySparqlRml', () => {
       ({ type: 'rml', value, ...options });
 
     it('should resolve generated IRIs against the URL of the mapping, and match each quad once', async() => {
-      await expect(querySolutions(query, getSource({}))).resolves.toEqual([
+      await expect(querySolutions(query, [ getSource({}) ])).resolves.toEqual([
         `person=${new URL('person/1', value).href}`,
         `person=${new URL('person/2', value).href}`,
       ]);
     });
 
     it('should resolve generated IRIs against the base IRI of the source', async() => {
-      await expect(querySolutions(query, getSource({ baseIRI: 'http://base.org/' }))).resolves
+      await expect(querySolutions(query, [ getSource({ baseIRI: 'http://base.org/' }) ])).resolves
         .toEqual([ 'person=http://base.org/person/1', 'person=http://base.org/person/2' ]);
     });
 
     it('should match a quad once per record that generates it for a source that is a bag', async() => {
-      await expect(querySolutions(query, getSource({ asVirtualBag: true, baseIRI: 'http://base.org/' }))).resolves
+      await expect(querySolutions(query, [ getSource({ asVirtualBag: true, baseIRI: 'http://base.org/' }) ])).resolves
         .toEqual([ 'person=http://base.org/person/1', 'person=http://base.org/person/1', 'person=http://base.org/person/2' ]);
     });
 
@@ -142,10 +164,10 @@ describe('System test: QuerySparqlRml', () => {
     // TODO: waits for Comunica to tell sources with the same URL and other options apart in its source cache
     // eslint-disable-next-line jest/no-disabled-tests
     it.skip('should tell the sources of one mapping with other options apart', async() => {
-      await expect(querySolutions(query, getSource({ baseIRI: 'http://base.org/' }))).resolves.toHaveLength(2);
-      await expect(querySolutions(query, getSource({ baseIRI: 'http://other.org/' }))).resolves
+      await expect(querySolutions(query, [ getSource({ baseIRI: 'http://base.org/' }) ])).resolves.toHaveLength(2);
+      await expect(querySolutions(query, [ getSource({ baseIRI: 'http://other.org/' }) ])).resolves
         .toEqual([ 'person=http://other.org/person/1', 'person=http://other.org/person/2' ]);
-      await expect(querySolutions(query, getSource({ asVirtualBag: true }))).resolves.toHaveLength(3);
+      await expect(querySolutions(query, [ getSource({ asVirtualBag: true }) ])).resolves.toHaveLength(3);
     });
   });
 
@@ -153,9 +175,9 @@ describe('System test: QuerySparqlRml', () => {
     const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
     const population = new Store([ DF.quad(ex('city/Ghent'), ex('population'), DF.literal('1')) ]);
     const query = `SELECT ?name ?population WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:population ?population }`;
-    const expected = await querySolutions(query, materialized, population);
+    const expected = await querySolutions(query, [ materialized, population ]);
     expect(expected).toHaveLength(1);
-    await expect(querySolutions(query, mapping, population)).resolves.toEqual(expected);
+    await expect(querySolutions(query, [ mapping, population ])).resolves.toEqual(expected);
   });
 
   /**
@@ -190,59 +212,40 @@ describe('System test: QuerySparqlRml', () => {
   });
 
   describe('with a SERVICE clause', () => {
-    const query = 'SELECT * WHERE { SERVICE <SERVICE> { ?s ?p ?o } ?s ?p ?o }';
-    let server: Server;
-    let service: string;
-
-    beforeEach(async() => {
-      // The quads of the service are those of Alice, and one that no mapping generates
-      server = createServer((request, response) => {
-        response.setHeader('content-type', 'text/turtle');
-        response.end(`
-          <http://example.org/person/1> <http://xmlns.com/foaf/0.1/name> "Alice"@en .
-          <http://example.org/person/1> <http://example.org/livesIn> <http://example.org/city/Ghent> .
-          <http://example.org/person/9> <http://xmlns.com/foaf/0.1/name> "Nobody"@en .`);
-      });
-      await new Promise<void>(resolve => server.listen(0, resolve));
-      service = `http://localhost:${(<AddressInfo> server.address()).port}/`;
-    });
-
-    afterEach(() => {
-      server.close();
-    });
+    // The quads of the service are those of Alice, and one that no mapping generates
+    const serviceTurtle = `
+      <http://example.org/person/1> <http://xmlns.com/foaf/0.1/name> "Alice"@en .
+      <http://example.org/person/1> <http://example.org/livesIn> <http://example.org/city/Ghent> .
+      <http://example.org/person/9> <http://xmlns.com/foaf/0.1/name> "Nobody"@en .`;
+    const createQuery = (service: string): string => `SELECT * WHERE { SERVICE <${service}> { ?s ?p ?o } ?s ?p ?o }`;
 
     it('should join the quads of the service with those of the mapping', async() => {
-      const serviceQuery = query.replace('SERVICE>', `${service}>`);
-      const expected = await querySolutions(serviceQuery, materialized);
-      expect(expected).toHaveLength(2);
-      await expect(querySolutions(serviceQuery, mapping)).resolves.toEqual(expected);
+      await withServedTurtle(serviceTurtle, async(service) => {
+        const expected = await querySolutions(createQuery(service), [ materialized ]);
+        expect(expected).toHaveLength(2);
+        await expect(querySolutions(createQuery(service), [ mapping ])).resolves.toEqual(expected);
+      });
     });
 
     it('should not unfold the mapping into the patterns of the service', async() => {
-      // The SERVICE clause becomes its pattern, assigned to the service
-      const operationTypes = await getPlanOperationTypes(query.replace('SERVICE>', `${service}>`), mapping);
-      expect(operationTypes.filter(operationType => operationType === 'pattern')).toHaveLength(1);
-      expect(operationTypes).toContain('mappingsource');
+      await withServedTurtle(serviceTurtle, async(service) => {
+        // The SERVICE clause becomes its pattern, assigned to the service
+        const operationTypes = await getPlanOperationTypes(createQuery(service), mapping);
+        expect(operationTypes.filter(operationType => operationType === 'pattern')).toHaveLength(1);
+        expect(operationTypes).toContain('mappingsource');
+      });
     });
   });
 
   it('should not read local files for a mapping that is no local file', async() => {
-    const server = createServer((request, response) => {
-      response.setHeader('content-type', 'text/turtle');
-      response.end(readFileSync(mappingPath, 'utf8').replaceAll(
-        /rml:source \[ rml:root rml:MappingDirectory ; rml:path "([^"]+)" \]/gu,
-        (_, file: string) => `rml:source "${pathToFileURL(path.join(assets, file)).href}"`,
-      ));
-    });
-
-    await new Promise<void>(resolve => server.listen(0, resolve));
-    try {
-      const { port } = <AddressInfo> server.address();
-      await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', { type: 'rml', value: `http://localhost:${port}/` }))
+    const turtle = readFileSync(mappingPath, 'utf8').replaceAll(
+      /rml:source \[ rml:root rml:MappingDirectory ; rml:path "([^"]+)" \]/gu,
+      (_, file: string) => `rml:source "${pathToFileURL(path.join(assets, file)).href}"`,
+    );
+    await withServedTurtle(turtle, async(url) => {
+      await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', [{ type: 'rml', value: url }]))
         .rejects.toThrow('is not allowed within this scope');
-    } finally {
-      server.close();
-    }
+    });
   });
 
   it('should reject a mapping that can not be read', async() => {

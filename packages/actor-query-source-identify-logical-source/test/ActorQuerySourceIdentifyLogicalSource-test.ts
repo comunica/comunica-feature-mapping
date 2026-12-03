@@ -1,5 +1,4 @@
 import type { MediatorDereference } from '@comunica/bus-dereference';
-import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type {
   IActionResolveMappingSource,
@@ -11,11 +10,11 @@ import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source'
 import type { TestResult } from '@comunica/core';
 import { ActionContext, Bus, failTest, passTest } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
+import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { ArrayIterator } from 'asynciterator';
 import { ActorQuerySourceIdentifyLogicalSource } from '../lib/ActorQuerySourceIdentifyLogicalSource';
 import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
-import '@comunica/utils-jest';
 
 /**
  * A reference formulation without records.
@@ -47,15 +46,12 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
     );
     const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
     const mediatorResolveMappingSource: Pick<MediatorResolveMappingSource, 'mediateActor'> = { mediateActor };
-    const mediatorMergeBindingsContext: Pick<MediatorMergeBindingsContext, 'mediate'> = {
-      mediate: async() => ({ mergeHandlers: {}}),
-    };
     actor = new ActorQuerySourceIdentifyLogicalSource({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorDereference: <MediatorDereference> mediatorDereference,
       mediatorResolveMappingSource: <MediatorResolveMappingSource> mediatorResolveMappingSource,
-      mediatorMergeBindingsContext: <MediatorMergeBindingsContext> mediatorMergeBindingsContext,
+      mediatorMergeBindingsContext: getMockMediatorMergeBindingsContext(),
     });
     context = new ActionContext();
     querySourceUnidentified = {

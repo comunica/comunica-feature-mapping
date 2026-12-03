@@ -1,6 +1,6 @@
 import { ActorQueryParseSparql } from '@comunica/actor-query-parse-sparql';
 import type { IUnfoldPatternOptions } from '@comunica/actor-query-source-identify-rml';
-import { unfoldPattern } from '@comunica/actor-query-source-identify-rml';
+import { createViewDefinitions, unfoldPattern } from '@comunica/actor-query-source-identify-rml';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
@@ -8,7 +8,7 @@ import type * as RDF from '@rdfjs/types';
 import { Parser, Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { termToString } from 'rdf-string';
-import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
+import { matchPatternMappings, QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
 import { QueryEngine } from '../lib/QueryEngine';
 
 const DF = new DataFactory();
@@ -50,29 +50,19 @@ describe('unfoldPattern over the quads of a construct operation', () => {
   }
 
   /**
-   * Parse the first construct operation of a query.
+   * Parse a query, and collect its operations of a type.
    * @param query The query.
-   * @return The construct operation.
+   * @param type The type of the operations to collect.
+   * @return The first operation of that type.
    */
-  async function parseConstruct(query: string): Promise<Algebra.Construct> {
-    const constructs: Algebra.Construct[] = [];
-    algebraUtils.visitOperation(await parse(query), {
-      [Algebra.Types.CONSTRUCT]: { visitor: construct => constructs.push(construct) },
+  async function parseFirst<T extends Algebra.Operation>(query: string, type: string): Promise<T> {
+    const operations: T[] = [];
+    algebraUtils.transformer.visitObject(await parse(query), (value: Partial<T>) => {
+      if (value.type === type) {
+        operations.push(<T> value);
+      }
     });
-    return constructs[0];
-  }
-
-  /**
-   * Parse the first quad pattern of a query.
-   * @param query The query.
-   * @return The quad pattern.
-   */
-  async function parsePattern(query: string): Promise<Algebra.Pattern> {
-    const patterns: Algebra.Pattern[] = [];
-    algebraUtils.visitOperation(await parse(query), {
-      [Algebra.Types.PATTERN]: { visitor: pattern => patterns.push(pattern) },
-    });
-    return patterns[0];
+    return operations[0];
   }
 
   /**
@@ -114,26 +104,6 @@ describe('unfoldPattern over the quads of a construct operation', () => {
   }
 
   /**
-   * Match a term of a pattern with a term of a quad.
-   * @param patternTerm A term of the pattern.
-   * @param term A term of a quad.
-   * @param solution The terms of the pattern variables so far, which this extends.
-   * @return If they match.
-   */
-  function match(patternTerm: RDF.Term, term: RDF.Term, solution: Map<string, RDF.Term>): boolean {
-    if (patternTerm.termType === 'Variable') {
-      const previous = solution.get(patternTerm.value);
-      solution.set(patternTerm.value, term);
-      return !previous || previous.equals(term);
-    }
-    if (patternTerm.termType === 'Quad') {
-      return term.termType === 'Quad' &&
-        TRIPLE_TERM_NAMES.every(position => match(patternTerm[position], term[position], solution));
-    }
-    return patternTerm.equals(term);
-  }
-
-  /**
    * Serialize a solution, so that solutions can be compared.
    * @param solution The terms of the variables.
    * @return The variables and their terms, sorted.
@@ -151,10 +121,10 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     const { data, construct: constructQuery, pattern: patternQuery, headGraphs = [], options = {}} = unfoldingCase;
     const store = new Store(new Parser({ format: 'application/trig*' })
       .parse(`@prefix : <http://ex.org/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . ${data}`));
-    const construct = await parseConstruct(constructQuery);
+    const construct = await parseFirst<Algebra.Construct>(constructQuery, Algebra.Types.CONSTRUCT);
     construct.template = construct.template.map(({ subject, predicate, object }, index) =>
       AF.createPattern(subject, predicate, object, headGraphs[index] ?? DF.defaultGraph()));
-    const pattern = await parsePattern(patternQuery);
+    const pattern = await parseFirst<Algebra.Pattern>(patternQuery, Algebra.Types.PATTERN);
 
     // The quads that the construct operation generates
     const solutions = await (await engine.queryBindings(construct.input, { sources: [ store ]})).toArray();
@@ -176,17 +146,17 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     }
 
     // The solutions of matching the pattern with those quads
-    const matchedPositions = options.unionDefaultGraph && pattern.graph.termType === 'DefaultGraph' ?
-      TRIPLE_TERM_NAMES :
-      QUAD_TERM_NAMES;
+    const isUnionOfGraphs = options.unionDefaultGraph && pattern.graph.termType === 'DefaultGraph';
     const expected = [ ...quads.values() ].flatMap((quad) => {
-      const solution = new Map<string, RDF.Term>();
-      const isMatch = (pattern.graph.termType === 'Variable' ? quad.graph.termType !== 'DefaultGraph' : true) &&
-        matchedPositions.every(position => match(pattern[position], quad[position], solution));
-      return isMatch ? [ serialize(solution) ] : [];
+      // A graph variable does not match the default graph, and the union of all graphs matches any graph
+      const solution = (pattern.graph.termType !== 'Variable' || quad.graph.termType !== 'DefaultGraph') &&
+        matchPatternMappings(quad, isUnionOfGraphs ?
+          AF.createPattern(pattern.subject, pattern.predicate, pattern.object, quad.graph) :
+          pattern, { returnMappings: true });
+      return solution ? [ serialize(Object.entries(solution)) ] : [];
     }).sort();
 
-    const unfolded = unfoldPattern(pattern, [ construct ], DF, options);
+    const unfolded = unfoldPattern(pattern, createViewDefinitions([ construct ], DF), DF, options);
     const actual = (await (await engine.queryBindings(unfolded, { sources: [ store ]})).toArray())
       .map(bindings => serialize([ ...bindings ].map(([ variable, term ]) => [ variable.value, term ])))
       .sort();

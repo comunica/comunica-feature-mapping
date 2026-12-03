@@ -13,7 +13,6 @@ import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysHttp, KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource, QuerySourceUnidentifiedExpanded } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { Parser, Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -21,6 +20,7 @@ import { Readable } from 'readable-stream';
 import { ActorQuerySourceIdentifyRml } from '../lib/ActorQuerySourceIdentifyRml';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from '../lib/QuerySourceUnidentifiedRml';
+import type { IViewDefinition } from '../lib/unfoldPattern';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -59,7 +59,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
    * @return The construct operations of the view, and the logical sources that were identified, by descending URL.
    */
   async function identifyViewDefinitions(options: Partial<IQuerySourceUnidentifiedRml> = {}): Promise<{
-    viewDefinitions: Algebra.Construct[];
+    viewDefinitions: IViewDefinition[];
     logicalSources: QuerySourceUnidentifiedExpanded[];
   }> {
     const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value: 'mapping.ttl', ...options };
@@ -126,8 +126,9 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const { viewDefinitions, logicalSources } = await identifyViewDefinitions();
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
     // Generated IRIs and the paths of sources are resolved against the URL of the mapping
-    expect(viewDefinitions.map(({ template }) => template[0].object.value).sort())
-      .toEqual([ 'http://example.org/b', 'http://example.org/c' ]);
+    // A view definition per quad of a template
+    expect(viewDefinitions.map(({ head }) => head.predicate.value).sort())
+      .toEqual([ 'http://example.org/a', 'http://example.org/a', 'http://example.org/account' ]);
     expect(JSON.stringify(viewDefinitions)).toContain('"value":"http://example.org/mappings/mapping.ttl"');
     expect(logicalSources.map(({ value }) => value))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);

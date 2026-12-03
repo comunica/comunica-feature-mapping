@@ -242,7 +242,7 @@ ex:PersonMap rml:logicalSource ex:Source ; rml:subjectMap ex:SubjectMap ; rml:pr
 ex:Source rml:source "people.csv" .
 ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
 ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
-      // The string that identifies a blank node starts with its scope and the length of that scope
+      // The string that identifies a blank node starts with the length of its scope and the scope
       const translateBlankNodeParts = async(): Promise<string> =>
         toStaticJson(await translate(blankNodeMapping)).replaceAll(/\s+/gu, ' ');
       await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:\\"", "\\"person \\"", "?reference0"');

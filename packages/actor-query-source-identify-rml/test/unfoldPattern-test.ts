@@ -2,7 +2,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
-import { unfoldPattern } from '../lib/unfoldPattern';
+import { createViewDefinitions, unfoldPattern } from '../lib/unfoldPattern';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
@@ -76,13 +76,13 @@ function viewDefinition(head: Algebra.Pattern): Algebra.Construct {
 
 describe('unfoldPattern', () => {
   /**
-   * Unfold a pattern over view definitions.
+   * Unfold a pattern over the view definitions of construct operations.
    * @param pattern The pattern.
-   * @param viewDefinitions The view definitions.
+   * @param constructs The construct operations.
    * @return The unfolded operation.
    */
-  function unfold(pattern: Algebra.Pattern, ...viewDefinitions: Algebra.Construct[]): Algebra.Operation {
-    return unfoldPattern(pattern, viewDefinitions, DF);
+  function unfold(pattern: Algebra.Pattern, ...constructs: Algebra.Construct[]): Algebra.Operation {
+    return unfoldPattern(pattern, createViewDefinitions(constructs, DF), DF);
   }
 
   /**
@@ -141,13 +141,8 @@ describe('unfoldPattern', () => {
       viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))),
     )).toEqual(unfolded([ 'p' ], AF.createExtend(
       AF.createFilter(
-        body('view0', 'view1', 'view2'),
-        and(
-          resource('view0'),
-          bound('view1'),
-          sameTerm(ex('alice'), variable('view0')),
-          sameTerm(DF.literal('Alice'), variable('view1')),
-        ),
+        AF.createFilter(body('view0', 'view1', 'view2'), and(resource('view0'), bound('view1'))),
+        and(sameTerm(ex('alice'), variable('view0')), sameTerm(DF.literal('Alice'), variable('view1'))),
       ),
       variable('p'),
       term(ex('name')),
@@ -169,13 +164,8 @@ describe('unfoldPattern', () => {
     const pattern = AF.createPattern(variable('s'), variable('s'), variable('s'));
     expect(unfold(pattern, viewDefinition(AF.createPattern(variable('x'), ex('p'), variable('y')))))
       .toEqual(unfolded([ 's' ], AF.createFilter(
-        body('s', 'view0', 'view1'),
-        and(
-          resource('s'),
-          bound('view0'),
-          sameTerm(variable('s'), ex('p')),
-          sameTerm(variable('s'), variable('view0')),
-        ),
+        AF.createFilter(body('s', 'view0', 'view1'), and(resource('s'), bound('view0'))),
+        and(sameTerm(variable('s'), ex('p')), sameTerm(variable('s'), variable('view0'))),
       )));
     expect(unfold(pattern, viewDefinition(AF.createPattern(ex('p'), ex('p'), ex('p')))))
       .toEqual(unfolded([ 's' ], AF.createExtend(body('view1', 'view0', 'view2'), variable('s'), term(ex('p')))));
@@ -187,8 +177,8 @@ describe('unfoldPattern', () => {
       AF.createPattern(variable('s'), ex('p'), variable('o')),
       viewDefinition(AF.createPattern(variable('x'), variable('y'), variable('y'))),
     )).toEqual(unfolded([ 's', 'o' ], AF.createFilter(
-      body('s', 'o', 'view0'),
-      and(resource('s'), iri('o'), sameTerm(ex('p'), variable('o'))),
+      AF.createFilter(body('s', 'o', 'view0'), and(resource('s'), iri('o'))),
+      sameTerm(ex('p'), variable('o')),
     )));
   });
 
@@ -218,7 +208,7 @@ describe('unfoldPattern', () => {
       AF.createFilter(body('s', fresh, 'n'), and(resource('s'), bound('n')));
     expect(unfoldPattern(
       AF.createPattern(variable('s'), ex('name'), variable('n')),
-      [ inGraph(variable('y')), inGraph(ex('graph')), inGraph(DF.defaultGraph()) ],
+      createViewDefinitions([ inGraph(variable('y')), inGraph(ex('graph')), inGraph(DF.defaultGraph()) ], DF),
       DF,
       { unionDefaultGraph: true },
     )).toEqual(AF.createProject(AF.createDistinct(AF.createProject(
@@ -237,7 +227,7 @@ describe('unfoldPattern', () => {
     // A named graph is still only that graph
     expect(unfoldPattern(
       AF.createPattern(variable('s'), ex('name'), variable('n'), ex('other')),
-      [ inGraph(ex('graph')) ],
+      createViewDefinitions([ inGraph(ex('graph')) ], DF),
       DF,
       { unionDefaultGraph: true },
     )).toEqual(AF.createUnion([]));
@@ -246,7 +236,7 @@ describe('unfoldPattern', () => {
   it('should keep the solutions that generate the same quad for a view that is a bag', () => {
     expect(unfoldPattern(
       AF.createPattern(variable('s'), ex('name'), variable('n')),
-      [ viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))) ],
+      createViewDefinitions([ viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))) ], DF),
       DF,
       { asVirtualBag: true },
     )).toEqual(AF.createProject(
@@ -260,9 +250,7 @@ describe('unfoldPattern', () => {
       AF.createPattern(variable('s'), ex('name'), DF.quad(variable('a'), ex('q'), variable('a'))),
       viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))),
     )).toEqual(unfolded([ 's', 'a' ], AF.createExtend(
-      AF.createFilter(body('s', 'view0', 'view1'), and(
-        resource('s'),
-        bound('view0'),
+      AF.createFilter(AF.createFilter(body('s', 'view0', 'view1'), and(resource('s'), bound('view0'))), and(
         call('istriple', term(variable('view0'))),
         call('sameterm', term(ex('q')), call('predicate', term(variable('view0')))),
         call('sameterm', call('subject', term(variable('view0'))), call('object', term(variable('view0')))),
@@ -288,8 +276,8 @@ describe('unfoldPattern', () => {
     expect(unfold(groundObjectPattern, construct))
       .toEqual(unfolded([ 's', 'a' ], AF.createExtend(
         AF.createFilter(
-          body('s', 'view0', 'view1'),
-          and(resource('s'), bound('view0'), sameTerm(DF.literal('1'), variable('view0'))),
+          AF.createFilter(body('s', 'view0', 'view1'), and(resource('s'), bound('view0'))),
+          sameTerm(DF.literal('1'), variable('view0')),
         ),
         variable('a'),
         term(variable('s')),

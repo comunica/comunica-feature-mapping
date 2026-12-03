@@ -27,7 +27,8 @@ The rules starting with `read` (in `rmlReadBuilder`) read and check the mapping 
 and the rules starting with `translate` (in `rmlTranslateBuilder`) turn that model into expressions and operations, starting from `translateMapping`.
 Only reading can fail, so a model can be inspected or changed before it is translated.
 Between both steps, `RmlMappingTranslator` identifies the logical sources of the triples maps as query sources,
-which the source operations of the plan are assigned to. It translates the quads of a mapping, for use without this actor.
+which the source operations of the plan are assigned to.
+`RmlMappingTranslator` can also be used on its own, as `@comunica/actor-query-source-identify-rml` does.
 
 > [!note]
 > The rules of `rmlReadBuilder` and `rmlTranslateBuilder` are versioned like [Traqula](https://github.com/comunica/traqula#versioning):

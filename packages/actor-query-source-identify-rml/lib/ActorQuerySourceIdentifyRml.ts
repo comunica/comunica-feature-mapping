@@ -11,18 +11,12 @@ import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoidWithSideData } from '@comunica/core';
-import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
-import { isQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
-
-/**
- * Visits only the operations whose pre-visitor asks to continue.
- */
-const shallowTransformer = algebraUtils.algebraTransformer({ continue: false });
+import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
 
 /**
  * A comunica RML Query Source Identify Actor.
@@ -45,7 +39,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
   public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest, IQuerySourceUnidentifiedRml>> {
     const { querySourceUnidentified } = action;
     if (!isQuerySourceUnidentifiedRml(querySourceUnidentified)) {
-      return failTest(`${this.name} requires a query source of type rml with the URL of a mapping as value.`);
+      return failTest(`${this.name} requires a query source of type ${QUERY_SOURCE_TYPE_RML} with the URL of a mapping as value.`);
     }
     return passTestVoidWithSideData(querySourceUnidentified);
   }
@@ -67,23 +61,13 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     if (!url.startsWith('file:')) {
       context = context.set(KeysDereference.blockFileAccess, true);
     }
-    const operation = await this.mappingTranslator.translate(mappingQuads, context);
-
-    // The quads of the view are those of the construct operations of the mapping, which the translator puts
-    // in a distinct union
-    const viewDefinitions: Algebra.Construct[] = [];
-    const visitInput = { preVisitor: () => ({ continue: true }) };
-    shallowTransformer.visitNode(operation, {
-      [Algebra.Types.DISTINCT]: visitInput,
-      [Algebra.Types.UNION]: visitInput,
-      [Algebra.Types.CONSTRUCT]: { visitor: construct => viewDefinitions.push(construct) },
-    });
+    const constructs = await this.mappingTranslator.translateConstructs(mappingQuads, context);
 
     return {
       querySource: {
         source: new QuerySourceRml(
           value,
-          viewDefinitions,
+          constructs,
           asVirtualBag ?? false,
           action.context.getSafe(KeysInitQuery.dataFactory),
           this.mediatorQueryOperation,

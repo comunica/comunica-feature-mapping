@@ -19,7 +19,7 @@ Patterns are unfolded while optimizing by
 and otherwise when they are evaluated, such as the patterns of recursive property paths.
 Non-recursive paths become patterns before that, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
-Only the logical sources of a mapping that is a local file itself can be local files.
+Logical sources can only read local files if their mapping is a local file itself.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

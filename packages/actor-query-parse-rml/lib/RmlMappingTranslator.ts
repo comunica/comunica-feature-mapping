@@ -11,7 +11,7 @@ import {
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { RmlMappingGraph } from './RmlMappingGraph';
-import type { RmlTriplesMap } from './toAlgebra';
+import type { RmlTranslateContext, RmlTriplesMap } from './toAlgebra';
 import { getLogicalSourceKey, rmlReadBuilder, rmlTranslateBuilder } from './toAlgebra';
 
 /**
@@ -37,12 +37,34 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping into triples maps, and translate these into an algebra operation.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
-   * @return A distinct union of construct operations, over the identified logical sources of the mapping.
+   * @return A distinct union of the construct operations of the mapping.
    */
-  public async translate(
+  public async translate(mappingQuads: RDF.Quad[], context: IActionContext): Promise<Algebra.Distinct> {
+    const { translateContext, triplesMaps } = await this.read(mappingQuads, context);
+    return this.translator.translateMapping(translateContext, triplesMaps);
+  }
+
+  /**
+   * Read the quads of a mapping into triples maps, and translate each of these into construct operations.
+   * @param mappingQuads The quads of the mapping.
+   * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
+   * @return The construct operations, over the identified logical sources of the mapping.
+   */
+  public async translateConstructs(mappingQuads: RDF.Quad[], context: IActionContext): Promise<Algebra.Construct[]> {
+    const { translateContext, triplesMaps } = await this.read(mappingQuads, context);
+    return triplesMaps.flatMap(triplesMap => this.translator.translateTriplesMap(translateContext, triplesMap));
+  }
+
+  /**
+   * Read the quads of a mapping into triples maps, and identify their logical sources.
+   * @param mappingQuads The quads of the mapping.
+   * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
+   * @return The triples maps, and the context to translate them with.
+   */
+  protected async read(
     mappingQuads: RDF.Quad[],
     context: IActionContext,
-  ): Promise<Algebra.Distinct> {
+  ): Promise<{ translateContext: RmlTranslateContext; triplesMaps: RmlTriplesMap[] }> {
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const triplesMaps = this.reader.readMapping({
       mapping: new RmlMappingGraph(mappingQuads, dataFactory),
@@ -50,12 +72,13 @@ export class RmlMappingTranslator {
       baseIRI: context.get(KeysInitQuery.baseIRI),
       mappingDirectory: context.get(KeysQueryParseMapping.mappingDirectory),
     });
-    return this.translator.translateMapping({
+    const translateContext: RmlTranslateContext = {
       dataFactory,
       algebraFactory: new MappingAlgebraFactory(dataFactory),
       logicalSources: await this.identifyLogicalSources(triplesMaps, context),
       blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope) ?? '',
-    }, triplesMaps);
+    };
+    return { translateContext, triplesMaps };
   }
 
   /**

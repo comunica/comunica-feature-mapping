@@ -1,7 +1,6 @@
 import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { IActionDereference, IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
-import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type {
   IActionResolveMappingSource,
   IActorResolveMappingSourceOutput,
@@ -12,13 +11,13 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
+import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
-import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -50,9 +49,6 @@ describe('QuerySourceLogicalSource', () => {
     mediateDereference = jest.fn<Promise<IActorDereferenceOutput>, [IActionDereference]>(async() =>
       ({ data, url: 'http://example.org/data.csv', exists: true, requestTime: 0, status: 200 }));
     const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
-    const mediatorMergeBindingsContext: Pick<MediatorMergeBindingsContext, 'mediate'> = {
-      mediate: async() => ({ mergeHandlers: {}}),
-    };
     referenceFormulationActor = new ActorResolveMappingSourceRecords({ name: 'actor', bus: new Bus({ name: 'bus' }) });
     referenceFormulationActor.output = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([
@@ -66,7 +62,7 @@ describe('QuerySourceLogicalSource', () => {
       'ex:CSV',
       referenceFormulationActor,
       <MediatorDereference> mediatorDereference,
-      <MediatorMergeBindingsContext> mediatorMergeBindingsContext,
+      getMockMediatorMergeBindingsContext(),
     );
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });

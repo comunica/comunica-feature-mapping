@@ -14,36 +14,58 @@ import { wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
-import { unfoldPattern } from './unfoldPattern';
+import type { IViewDefinition } from './unfoldPattern';
+import { createViewDefinitions, unfoldPattern } from './unfoldPattern';
 
 /**
  * A view over the logical sources of an RML mapping, with the quads that the mapping generates.
  */
 export class QuerySourceRml implements IQuerySourceView {
+  /**
+   * The quads that the mapping generates, each with the body that generates it.
+   */
+  public readonly viewDefinitions: IViewDefinition[];
+  /**
+   * The view definitions with a constant predicate, by that predicate, so that a pattern only meets those it can match.
+   */
+  private readonly viewDefinitionsPerPredicate = new Map<string, IViewDefinition[]>();
+  private readonly viewDefinitionsWithVariablePredicate: IViewDefinition[] = [];
   private readonly selectorShape: FragmentSelectorShape;
 
   /**
    * @param referenceValue The URL or path of the mapping.
-   * @param viewDefinitions The construct operations that generate the quads of the mapping.
+   * @param constructs The construct operations that generate the quads of the mapping.
    * @param asVirtualBag If a quad is matched once per record that generates it, instead of once.
    * @param dataFactory The factory to create terms with.
    * @param mediatorQueryOperation The mediator to evaluate the quad patterns that are not unfolded while optimizing.
    */
   public constructor(
     public readonly referenceValue: string,
-    public readonly viewDefinitions: Algebra.Construct[],
+    constructs: Algebra.Construct[],
     private readonly asVirtualBag: boolean,
     private readonly dataFactory: ComunicaDataFactory,
     private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
-    const variables = [ 's', 'p', 'o', 'g' ].map(name => dataFactory.variable(name));
+    this.viewDefinitions = createViewDefinitions(constructs, dataFactory);
+    for (const viewDefinition of this.viewDefinitions) {
+      const { predicate } = viewDefinition.head;
+      if (predicate.termType === 'Variable') {
+        this.viewDefinitionsWithVariablePredicate.push(viewDefinition);
+      } else {
+        const viewDefinitions = this.viewDefinitionsPerPredicate.get(predicate.value) ?? [];
+        viewDefinitions.push(viewDefinition);
+        this.viewDefinitionsPerPredicate.set(predicate.value, viewDefinitions);
+      }
+    }
+
+    const [ subject, predicate, object, graph ] = [ 's', 'p', 'o', 'g' ].map(name => dataFactory.variable(name));
     this.selectorShape = {
       type: 'operation',
       operation: {
         operationType: 'pattern',
-        pattern: new AlgebraFactory(dataFactory).createPattern(variables[0], variables[1], variables[2], variables[3]),
+        pattern: new AlgebraFactory(dataFactory).createPattern(subject, predicate, object, graph),
       },
-      variablesOptional: variables,
+      variablesOptional: [ subject, predicate, object, graph ],
     };
   }
 
@@ -64,7 +86,14 @@ export class QuerySourceRml implements IQuerySourceView {
   }
 
   public unfoldPattern(pattern: Algebra.Pattern, context: IActionContext): Algebra.Operation {
-    return unfoldPattern(pattern, this.viewDefinitions, this.dataFactory, {
+    // A constant predicate is always an IRI in a valid quad
+    const viewDefinitions = pattern.predicate.termType === 'Variable' ?
+      this.viewDefinitions :
+        [
+          ...this.viewDefinitionsPerPredicate.get(pattern.predicate.value) ?? [],
+          ...this.viewDefinitionsWithVariablePredicate,
+        ];
+    return unfoldPattern(pattern, viewDefinitions, this.dataFactory, {
       unionDefaultGraph: context.get(KeysQueryOperation.unionDefaultGraph),
       asVirtualBag: this.asVirtualBag,
     });
