@@ -1,6 +1,7 @@
+import type { IActionQueryOperation, MediatorQueryOperation } from '@comunica/bus-query-operation';
 import { KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { Bindings, IActionContext, IQueryOperationResult, MetadataBindings } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isQuerySourceView } from '@comunica/utils-mapping';
@@ -25,7 +26,7 @@ describe('QuerySourceRml', () => {
   const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'), graph);
   const defaultGraphPattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
   const solution = BF.bindings([[ DF.variable('s'), DF.namedNode('ex:alice') ]]);
-  const metadata = {
+  const metadata: MetadataBindings = {
     state: new MetadataValidationState(),
     cardinality: { type: 'exact', value: 1 },
     variables: [{ variable: DF.variable('s'), canBeUndef: false }],
@@ -33,16 +34,17 @@ describe('QuerySourceRml', () => {
 
   let source: QuerySourceRml;
   let context: IActionContext;
-  let mediatorQueryOperation: any;
+  let mediateQueryOperation: jest.Mock<Promise<IQueryOperationResult>, [IActionQueryOperation]>;
+  let mediatorQueryOperation: MediatorQueryOperation;
 
   beforeEach(() => {
-    mediatorQueryOperation = {
-      mediate: jest.fn(async() => ({
-        type: 'bindings',
-        bindingsStream: new ArrayIterator([ solution ], { autoStart: false }),
-        metadata: async() => metadata,
-      })),
-    };
+    mediateQueryOperation = jest.fn<Promise<IQueryOperationResult>, [IActionQueryOperation]>(async() => ({
+      type: 'bindings',
+      bindingsStream: new ArrayIterator<Bindings>([ solution ], { autoStart: false }),
+      metadata: async() => metadata,
+    }));
+    const mediator: Pick<MediatorQueryOperation, 'mediate'> = { mediate: mediateQueryOperation };
+    mediatorQueryOperation = <MediatorQueryOperation> mediator;
     source = new QuerySourceRml('mapping.ttl', [ viewDefinition ], false, DF, mediatorQueryOperation);
     context = new ActionContext();
   });
@@ -86,12 +88,12 @@ describe('QuerySourceRml', () => {
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
-    expect(mediatorQueryOperation.mediate)
+    expect(mediateQueryOperation)
       .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, [ viewDefinition ], DF), context });
   });
 
   it('should fail the bindings after their metadata if the unfolded operation can not be evaluated', async() => {
-    mediatorQueryOperation.mediate.mockRejectedValue(new Error('no actor evaluates the operation'));
+    mediateQueryOperation.mockRejectedValue(new Error('no actor evaluates the operation'));
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ variables: [{ variable: DF.variable('s'), canBeUndef: true }]});

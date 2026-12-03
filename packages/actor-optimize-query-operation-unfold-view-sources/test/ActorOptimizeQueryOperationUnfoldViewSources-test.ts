@@ -3,10 +3,12 @@ import {
 } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
+import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import {
   ActorOptimizeQueryOperationUnfoldViewSources,
@@ -19,15 +21,21 @@ const AF = new AlgebraFactory(DF);
 describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
   let actor: ActorOptimizeQueryOperationUnfoldViewSources;
   let context: IActionContext;
-  let viewSource: any;
-  let otherSource: any;
+  let unfoldPattern: jest.Mock<Algebra.Operation, [Algebra.Pattern, IActionContext]>;
+  let viewSource: IQuerySourceView;
+  let otherSource: IQuerySource;
 
   beforeEach(() => {
     actor = new ActorOptimizeQueryOperationUnfoldViewSources({ name: 'actor', bus: new Bus({ name: 'bus' }) });
     context = new ActionContext();
     // The view unfolds a pattern into no values for its subject
-    viewSource = { unfoldPattern: jest.fn(pattern => AF.createValues([ pattern.subject ], [])) };
-    otherSource = { queryBindings: jest.fn() };
+    unfoldPattern = jest.fn<Algebra.Operation, [Algebra.Pattern, IActionContext]>(
+      pattern => AF.createValues([ <RDF.Variable> pattern.subject ], []),
+    );
+    const view: Pick<IQuerySourceView, 'unfoldPattern'> = { unfoldPattern };
+    viewSource = <IQuerySourceView> view;
+    const other: Pick<IQuerySource, 'referenceValue'> = { referenceValue: 'other' };
+    otherSource = <IQuerySource> other;
   });
 
   it('should be an ActorOptimizeQueryOperation', () => {
@@ -63,8 +71,8 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
       otherPattern,
       unassignedPattern,
     ]));
-    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(viewPattern, context);
-    expect(viewSource.unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, context);
+    expect(unfoldPattern).toHaveBeenCalledWith(viewPattern, context);
+    expect(unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, context);
     expect(contextOut).toBe(context);
   });
 

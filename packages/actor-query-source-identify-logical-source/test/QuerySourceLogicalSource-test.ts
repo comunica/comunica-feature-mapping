@@ -1,13 +1,22 @@
 import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import type { IActionDereference, IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
+import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
+import type {
+  IActionResolveMappingSource,
+  IActorResolveMappingSourceOutput,
+  MappingReferencedValues,
+} from '@comunica/bus-resolve-mapping-source';
+import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
-import { ActionContext } from '@comunica/core';
+import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
+import { Readable } from 'readable-stream';
 import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
 import '@comunica/utils-jest';
 
@@ -15,29 +24,49 @@ const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
 const BF = new BindingsFactory(DF);
 
+/**
+ * A reference formulation of which the records are given.
+ */
+class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
+  public readonly referenceFormulation = 'ex:CSV';
+  public output: IActorResolveMappingSourceOutput = {
+    referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
+  };
+
+  public async run(): Promise<IActorResolveMappingSourceOutput> {
+    return this.output;
+  }
+}
+
 describe('QuerySourceLogicalSource', () => {
   let source: QuerySourceLogicalSource;
   let context: IActionContext;
-  let mediatorDereference: any;
-  let referenceFormulationActor: any;
+  let data: Readable;
+  let mediateDereference: jest.Mock<Promise<IActorDereferenceOutput>, [IActionDereference]>;
+  let referenceFormulationActor: ActorResolveMappingSourceRecords;
 
   beforeEach(() => {
-    mediatorDereference = { mediate: jest.fn(async() => ({ data: 'data stream', url: 'http://example.org/data.csv' })) };
-    referenceFormulationActor = {
-      runObservable: jest.fn(async() => ({
-        referencedValues: new ArrayIterator([
-          { id: [ DF.literal('1') ], tag: [ DF.literal('a'), DF.literal('b') ]},
-          { id: [ DF.literal('2') ]},
-          { id: [ DF.literal('3') ], tag: []},
-        ], { autoStart: false }),
-      })),
+    data = Readable.from([]);
+    mediateDereference = jest.fn<Promise<IActorDereferenceOutput>, [IActionDereference]>(async() =>
+      ({ data, url: 'http://example.org/data.csv', exists: true, requestTime: 0, status: 200 }));
+    const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
+    const mediatorMergeBindingsContext: Pick<MediatorMergeBindingsContext, 'mediate'> = {
+      mediate: async() => ({ mergeHandlers: {}}),
+    };
+    referenceFormulationActor = new ActorResolveMappingSourceRecords({ name: 'actor', bus: new Bus({ name: 'bus' }) });
+    referenceFormulationActor.output = {
+      referencedValues: new ArrayIterator<MappingReferencedValues>([
+        { id: [ DF.literal('1') ], tag: [ DF.literal('a'), DF.literal('b') ]},
+        { id: [ DF.literal('2') ]},
+        { id: [ DF.literal('3') ], tag: []},
+      ], { autoStart: false }),
     };
     source = new QuerySourceLogicalSource(
       'data.csv',
       'ex:CSV',
       referenceFormulationActor,
-      mediatorDereference,
-      <any> { mediate: () => ({}) },
+      <MediatorDereference> mediatorDereference,
+      <MediatorMergeBindingsContext> mediatorMergeBindingsContext,
     );
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -64,6 +93,7 @@ describe('QuerySourceLogicalSource', () => {
       { variable: DF.variable('sameId'), reference: 'id' },
       { variable: DF.variable('tag'), reference: 'tag' },
     ], 'rows');
+    const run = jest.spyOn(referenceFormulationActor, 'run');
     const bindingsStream = source.queryBindings(operation, context);
 
     await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
@@ -74,15 +104,16 @@ describe('QuerySourceLogicalSource', () => {
         { variable: DF.variable('tag'), canBeUndef: true },
       ],
     });
-    expect(mediatorDereference.mediate).toHaveBeenCalledWith({ url: 'data.csv', context });
-    expect(referenceFormulationActor.runObservable).toHaveBeenCalledWith({
+    expect(mediateDereference).toHaveBeenCalledWith({ url: 'data.csv', context });
+    const action: IActionResolveMappingSource = {
       referenceFormulation: 'ex:CSV',
-      data: 'data stream',
+      data,
       dataSize: undefined,
       iterator: 'rows',
       references: [ 'id', 'tag' ],
       context,
-    }, undefined);
+    };
+    expect(run).toHaveBeenCalledWith(action, undefined);
     await expect(bindingsStream).toEqualBindingsStream([
       BF.bindings([
         [ DF.variable('id'), DF.literal('1') ],
@@ -106,7 +137,7 @@ describe('QuerySourceLogicalSource', () => {
   });
 
   it('should fail the bindings after their metadata if the data can not be read', async() => {
-    mediatorDereference.mediate.mockRejectedValue(new Error('data.csv does not exist'));
+    mediateDereference.mockRejectedValue(new Error('data.csv does not exist'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY }});
@@ -114,10 +145,10 @@ describe('QuerySourceLogicalSource', () => {
   });
 
   it.each([[ 12, 12 ], [ 0, 1 ]])('should estimate %s records as a cardinality of %s', async(records, cardinality) => {
-    referenceFormulationActor.runObservable.mockResolvedValue({
-      referencedValues: new ArrayIterator([], { autoStart: false }),
+    referenceFormulationActor.output = {
+      referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
       estimatedRecordCount: records,
-    });
+    };
     const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});

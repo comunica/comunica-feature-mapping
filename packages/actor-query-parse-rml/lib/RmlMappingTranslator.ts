@@ -36,20 +36,18 @@ export class RmlMappingTranslator {
   /**
    * Read the quads of a mapping into triples maps, and translate these into an algebra operation.
    * @param mappingQuads The quads of the mapping.
-   * @param baseIRI The IRI to resolve generated relative IRIs against, unless a triples map defines its own.
-   * @param context The context, with the mapping directory and blank node scope of KeysQueryParseMapping.
+   * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
    * @return A distinct union of construct operations, over the identified logical sources of the mapping.
    */
   public async translate(
     mappingQuads: RDF.Quad[],
-    baseIRI: string | undefined,
     context: IActionContext,
   ): Promise<Algebra.Distinct> {
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const triplesMaps = this.reader.readMapping({
       mapping: new RmlMappingGraph(mappingQuads, dataFactory),
       dataFactory,
-      baseIRI,
+      baseIRI: context.get(KeysInitQuery.baseIRI),
       mappingDirectory: context.get(KeysQueryParseMapping.mappingDirectory),
     });
     return this.translator.translateMapping({

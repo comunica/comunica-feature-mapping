@@ -31,7 +31,7 @@ export class QuerySourceRml implements IQuerySourceView {
    */
   public constructor(
     public readonly referenceValue: string,
-    private readonly viewDefinitions: Algebra.Construct[],
+    public readonly viewDefinitions: Algebra.Construct[],
     private readonly asVirtualBag: boolean,
     private readonly dataFactory: ComunicaDataFactory,
     private readonly mediatorQueryOperation: MediatorQueryOperation,

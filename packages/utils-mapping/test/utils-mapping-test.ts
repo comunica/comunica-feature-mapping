@@ -1,5 +1,6 @@
 import { ActionContext } from '@comunica/core';
-import type { Bindings, BindingsStream, MetadataBindings } from '@comunica/types';
+import type { Bindings, BindingsStream, IQuerySource, IQuerySourceWrapper, MetadataBindings } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
@@ -16,13 +17,24 @@ import {
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
+import type { IQuerySourceView, MappingSource } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
 
+/**
+ * Create a query source that is only described by its URL.
+ * @param referenceValue The URL of the source.
+ * @return The source.
+ */
+function createQuerySource(referenceValue: string): IQuerySource {
+  const querySource: Pick<IQuerySource, 'referenceValue'> = { referenceValue };
+  return <IQuerySource> querySource;
+}
+
 describe('utils-mapping', () => {
   describe('MappingAlgebraFactory', () => {
-    const logicalSource = { source: <any> 'logical source' };
+    const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
 
     it('should create a mapping source that is assigned to its logical source', () => {
       const references = [{ variable: DF.variable('v'), reference: 'r' }];
@@ -42,26 +54,30 @@ describe('utils-mapping', () => {
       const variable = DF.variable('v');
       const source = RAF.createMappingSource(logicalSource, [{ variable, reference: 'r' }]);
 
-      const copy = <any> algebraUtils.mapOperation(AF.createJoin([ source, source ]), {});
-      expect(copy.input[0]).not.toBe(source);
-      expect(copy.input[0].type).toBe(TypesMapping.MAPPING_SOURCE);
-      expect(copy.input[0].references[0].reference).toBe('r');
-      expect(copy.input[0].references[0].variable.equals(variable)).toBe(true);
-      expect(getOperationSource(copy.input[0])).toBe(logicalSource);
+      const copy = <Algebra.Join> algebraUtils.mapOperation(AF.createJoin([ source, source ]), {});
+      const sourceCopy = <MappingSource> copy.input[0];
+      expect(sourceCopy).not.toBe(source);
+      expect(sourceCopy.type).toBe(TypesMapping.MAPPING_SOURCE);
+      expect(sourceCopy.references[0].reference).toBe('r');
+      expect(sourceCopy.references[0].variable.equals(variable)).toBe(true);
+      expect(getOperationSource(sourceCopy)).toBe(logicalSource);
     });
   });
 
   describe('isQuerySourceView', () => {
     it('should only accept the query sources that unfold patterns', () => {
-      expect(isQuerySourceView(<any> { unfoldPattern: jest.fn() })).toBe(true);
-      expect(isQuerySourceView(<any> { queryBindings: jest.fn() })).toBe(false);
-      expect(isQuerySourceView(<any> { unfoldPattern: true })).toBe(false);
+      const view: Pick<IQuerySourceView, 'unfoldPattern'> = { unfoldPattern: jest.fn() };
+      const notAView: Pick<IQuerySource, 'referenceValue'> & { unfoldPattern: boolean } =
+        { referenceValue: 'data.csv', unfoldPattern: true };
+      expect(isQuerySourceView(<IQuerySourceView> view)).toBe(true);
+      expect(isQuerySourceView(createQuerySource('data.csv'))).toBe(false);
+      expect(isQuerySourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBe(false);
     });
   });
 
   describe('mapOperationVariables', () => {
     it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
-      const logicalSource = { source: <any> 'logical source' };
+      const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
       const AF = new AlgebraFactory(DF);
       const iri = DF.namedNode('ex:iri');
       const operation = AF.createExtend(
@@ -73,7 +89,7 @@ describe('utils-mapping', () => {
         AF.createOperatorExpression('concat', [ DF.variable('a'), iri ].map(term => AF.createTermExpression(term))),
       );
 
-      const copy = <any> mapOperationVariables(operation, variable => DF.variable(`${variable.value}2`));
+      const copy = mapOperationVariables(operation, variable => DF.variable(`${variable.value}2`));
       expect(copy).toMatchObject({
         variable: DF.variable('b2'),
         input: { input: [
@@ -82,10 +98,11 @@ describe('utils-mapping', () => {
         ]},
         expression: { args: [{ term: DF.variable('a2') }, { term: iri }]},
       });
-      expect(copy.expression.args[1].term).toBe(iri);
+      const [ sourceCopy, patternCopy ] = (<Algebra.Join> copy.input).input;
+      expect((<Algebra.TermExpression> (<Algebra.OperatorExpression> copy.expression).args[1]).term).toBe(iri);
       const expectedPattern = AF.createPattern(DF.variable('a2'), iri, DF.quad(DF.variable('c2'), iri, iri));
-      expect(copy.input.input[1].equals(expectedPattern)).toBe(true);
-      expect(getOperationSource(copy.input.input[0])).toBe(logicalSource);
+      expect((<Algebra.Pattern> patternCopy).equals(expectedPattern)).toBe(true);
+      expect(getOperationSource(sourceCopy)).toBe(logicalSource);
       expect(operation.variable).toEqual(DF.variable('b'));
     });
   });

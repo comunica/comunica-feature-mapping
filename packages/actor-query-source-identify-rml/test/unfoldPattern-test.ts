@@ -95,6 +95,21 @@ describe('unfoldPattern', () => {
     )));
   });
 
+  it('should not let a fresh variable capture a variable of the body', () => {
+    // The body has a variable with the name that the first fresh variable gets
+    const construct = AF.createConstruct(
+      AF.createJoin([ body('x', 'y', 'z'), AF.createPattern(variable('x'), ex('more'), variable('view0')) ]),
+      [ AF.createPattern(variable('x'), ex('name'), variable('y')) ],
+    );
+    expect(unfold(AF.createPattern(variable('s'), ex('name'), variable('n')), construct)).toEqual(unfolded(
+      [ 's', 'n' ],
+      AF.createFilter(
+        AF.createJoin([ body('s', 'n', 'view0'), AF.createPattern(variable('s'), ex('more'), variable('view1')) ]),
+        and(bound('s'), bound('n')),
+      ),
+    ));
+  });
+
   it('should be empty if no generated quad can match', () => {
     const empty = AF.createUnion([]);
     const head = AF.createPattern(variable('x'), ex('name'), variable('y'));

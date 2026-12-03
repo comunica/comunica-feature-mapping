@@ -1,4 +1,4 @@
-import type { IQuerySourceUnidentifiedExpanded } from '@comunica/types';
+import type { IQuerySourceUnidentifiedExpanded, QuerySourceUnidentifiedExpanded } from '@comunica/types';
 
 /**
  * The type of the query sources that are RML mappings.
@@ -29,4 +29,15 @@ export interface IQuerySourceUnidentifiedRml extends IQuerySourceUnidentifiedExp
    * This saves removing duplicates, which keeps all solutions of a pattern in memory. It is off by default.
    */
   asVirtualBag?: boolean;
+}
+
+/**
+ * Check if an unidentified query source is an RML mapping.
+ * @param querySource An unidentified query source.
+ * @return If it has the type of mappings, and the URL of a mapping as value.
+ */
+export function isQuerySourceUnidentifiedRml(
+  querySource: QuerySourceUnidentifiedExpanded,
+): querySource is IQuerySourceUnidentifiedRml {
+  return querySource.type === QUERY_SOURCE_TYPE_RML && typeof querySource.value === 'string';
 }

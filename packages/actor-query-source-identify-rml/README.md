@@ -16,9 +16,10 @@ which are its URL by default, and `asVirtualBag`, to match a quad once per recor
 
 Patterns are unfolded while optimizing by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
-and otherwise when they are evaluated, such as the patterns of property paths.
+and otherwise when they are evaluated, such as the patterns of recursive property paths.
+Non-recursive paths become patterns before that, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
-The logical sources of a mapping that is fetched over HTTP can not be local files.
+Only the logical sources of a mapping that is a local file itself can be local files.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

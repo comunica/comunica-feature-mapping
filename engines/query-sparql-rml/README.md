@@ -9,7 +9,7 @@ so that the query and the mapping are optimized and planned as one.
 
 It is [Comunica SPARQL](https://github.com/comunica/comunica/tree/master/engines/query-sparql)
 with one more type of source, which can be combined with all others.
-It can also read local files, but a mapping that is fetched over HTTP can not make it do so.
+It can also read local files, but only a mapping that is a local file itself can make it do so.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica).
 

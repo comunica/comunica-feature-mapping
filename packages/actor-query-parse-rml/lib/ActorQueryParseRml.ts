@@ -2,6 +2,7 @@ import type { IActionQueryParse, IActorQueryParseArgs, IActorQueryParseOutput } 
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
+import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
@@ -46,7 +47,11 @@ export class ActorQueryParseRml extends ActorQueryParse {
       handleMediaType: action.context.get(KeysQueryParseMapping.mappingMediaType) ?? 'text/turtle',
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
-    return { operation: await this.mappingTranslator.translate(mappingQuads, action.baseIRI, action.context) };
+
+    const context = action.baseIRI === undefined ?
+      action.context :
+      action.context.set(KeysInitQuery.baseIRI, action.baseIRI);
+    return { operation: await this.mappingTranslator.translate(mappingQuads, context) };
   }
 }
 

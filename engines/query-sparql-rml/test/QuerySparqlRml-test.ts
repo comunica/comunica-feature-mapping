@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,7 +34,7 @@ describe('System test: QuerySparqlRml', () => {
    */
   async function querySolutions(query: string, ...sources: QuerySourceUnidentified[]): Promise<string[]> {
     const bindingsStream = await engine.queryBindings(`${prefixes}\n${query}`, {
-      sources: <any> sources,
+      sources,
       unionDefaultGraph: query.includes('# unionDefaultGraph'),
     });
     return (await bindingsStream.toArray()).map(bindings => [ ...bindings ]
@@ -126,7 +127,7 @@ describe('System test: QuerySparqlRml', () => {
       const getAccounts = async(blankNodeScope?: string): Promise<string[]> => {
         const bindingsStream = await new QueryEngine().queryBindings(
           `${prefixes} SELECT DISTINCT ?account WHERE { ?person foaf:account ?account }`,
-          { sources: <any> [ getSource({ blankNodeScope }) ]},
+          { sources: [ getSource({ blankNodeScope }) ]},
         );
         return (await bindingsStream.toArray()).map(bindings => bindings.get('account')!.value).sort();
       };
@@ -157,16 +158,72 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, mapping, population)).resolves.toEqual(expected);
   });
 
-  it('should unfold the mapping into the query plan', async() => {
-    const { data } = await engine.explain(
-      `${prefixes} SELECT * WHERE { ?person foaf:name ?name ; ex:livesIn ?city }`,
-      { sources: <any> [ mapping ]},
-      'logical',
-    );
+  /**
+   * Get the types of the operations in the plan of a query.
+   * @param query The query.
+   * @param sources The sources to query.
+   * @return The type of each operation, in the order of the plan.
+   */
+  async function getPlanOperationTypes(query: string, ...sources: QuerySourceUnidentified[]): Promise<string[]> {
+    const { data } = await engine.explain(`${prefixes} ${query}`, { sources }, 'logical');
     const operationTypes = JSON.stringify(data, (key, value) => key === 'metadata' ? undefined : value)
       .match(/"type":"[a-z]+"/gu);
-    expect(operationTypes).toContain('"type":"mappingsource"');
-    expect(operationTypes).not.toContain('"type":"pattern"');
+    return (operationTypes ?? []).map(operationType => operationType.slice('"type":"'.length, -1));
+  }
+
+  it.each([
+    [ 'patterns', 'SELECT * WHERE { ?person foaf:name ?name ; ex:livesIn ?city }' ],
+    [ 'a sequence path', 'SELECT * WHERE { ?person ex:livesIn/ex:country ?country }' ],
+    [ 'an inverse path', 'SELECT * WHERE { ?city ^ex:livesIn ?person }' ],
+    [ 'an alternative path', 'SELECT * WHERE { ?person foaf:name|ex:id ?value }' ],
+  ])('should unfold the mapping into the plan of %s', async(_, query) => {
+    const operationTypes = await getPlanOperationTypes(query, mapping);
+    expect(operationTypes).toContain('mappingsource');
+    expect(operationTypes).not.toContain('pattern');
+    expect(operationTypes).not.toContain('path');
+  });
+
+  it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {
+    const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:livesIn+ ?city }', mapping);
+    expect(operationTypes).toContain('path');
+    expect(operationTypes).not.toContain('mappingsource');
+  });
+
+  describe('with a SERVICE clause', () => {
+    const query = 'SELECT * WHERE { SERVICE <SERVICE> { ?s ?p ?o } ?s ?p ?o }';
+    let server: Server;
+    let service: string;
+
+    beforeEach(async() => {
+      // The quads of the service are those of Alice, and one that no mapping generates
+      server = createServer((request, response) => {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(`
+          <http://example.org/person/1> <http://xmlns.com/foaf/0.1/name> "Alice"@en .
+          <http://example.org/person/1> <http://example.org/livesIn> <http://example.org/city/Ghent> .
+          <http://example.org/person/9> <http://xmlns.com/foaf/0.1/name> "Nobody"@en .`);
+      });
+      await new Promise<void>(resolve => server.listen(0, resolve));
+      service = `http://localhost:${(<AddressInfo> server.address()).port}/`;
+    });
+
+    afterEach(() => {
+      server.close();
+    });
+
+    it('should join the quads of the service with those of the mapping', async() => {
+      const serviceQuery = query.replace('SERVICE>', `${service}>`);
+      const expected = await querySolutions(serviceQuery, materialized);
+      expect(expected).toHaveLength(2);
+      await expect(querySolutions(serviceQuery, mapping)).resolves.toEqual(expected);
+    });
+
+    it('should not unfold the mapping into the patterns of the service', async() => {
+      // The SERVICE clause becomes its pattern, assigned to the service
+      const operationTypes = await getPlanOperationTypes(query.replace('SERVICE>', `${service}>`), mapping);
+      expect(operationTypes.filter(operationType => operationType === 'pattern')).toHaveLength(1);
+      expect(operationTypes).toContain('mappingsource');
+    });
   });
 
   it('should not read local files for a mapping that is no local file', async() => {
@@ -190,7 +247,7 @@ describe('System test: QuerySparqlRml', () => {
 
   it('should reject a mapping that can not be read', async() => {
     await expect(engine.queryBindings('SELECT * WHERE { ?s ?p ?o }', {
-      sources: <any> [{ type: 'rml', value: pathToFileURL(path.join(assets, 'missing.ttl')).href }],
+      sources: [{ type: 'rml', value: pathToFileURL(path.join(assets, 'missing.ttl')).href }],
     })).rejects.toThrow('Could not dereference \'file:///');
   });
 });

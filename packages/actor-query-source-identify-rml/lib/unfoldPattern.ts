@@ -54,7 +54,7 @@ export function unfoldPattern(
     .map(head => unfoldPatternOverHead(pattern, head, input, matchedPositions, createVariable, algebraFactory))
     .filter(match => match !== undefined));
   if (matches.length === 0) {
-    // Comunica representation of FilterFalse / empty operation
+    // The empty union is how Comunica writes an operation without solutions, like FILTER(false)
     return algebraFactory.createUnion([]);
   }
 
@@ -67,9 +67,18 @@ export function unfoldPattern(
 }
 
 /**
- * Rewrite a quad pattern into the solutions of a view definition whose generated quad matches the pattern.
+ * Rewrite a quad pattern into the solutions of a view definition, for which the quad it generates matches the pattern.
+ *
+ * A view definition generates its head once per solution of its body, so the head is unified with the pattern:
+ * - a head variable takes the name of the pattern variable at its position, so that the body binds it directly;
+ * - a pattern variable that meets a constant, or a head variable named after another pattern variable, is a BIND;
+ * - two terms that must be the same, such as those of a repeated variable, are a FILTER(sameTerm);
+ * - every head variable is a FILTER(bound), as no quad is generated for a solution that leaves one unbound.
+ * Every other variable of the body is renamed to a fresh one, so that it can not capture a variable of the pattern.
+ * @example pattern `?s ex:name ?s` over head `?x ex:name ?y`: the body, with `?x` renamed to `?s` and `?y` to
+ *   `?view0`, under `FILTER(bound(?s) && bound(?view0) && sameTerm(?s, ?view0))`.
  * @param pattern The quad pattern to match.
- * @param head The quad pattern that the view definition instantiates per solution of its body.
+ * @param head The quad pattern that the view definition generates per solution of its body.
  * @param body The operation of the view definition.
  * @param matchedPositions The positions in which the terms of the pattern and the generated quad must match.
  * @param createVariable Creates a variable that is no variable of the pattern.
@@ -84,15 +93,13 @@ function unfoldPatternOverHead(
   createVariable: () => RDF.Variable,
   algebraFactory: AlgebraFactory,
 ): Algebra.Operation | undefined {
-  // Todo: wrap createVariable such that it cannot create variables that are in scope of our body.
+  // The new name of each variable of the view definition
+  const bodyVariableNames = new Map<string, RDF.Variable>();
+  // The term that each variable of the pattern is bound to so far, in the renamed body
+  const patternVariableTerms = new Map<string, RDF.Term>();
 
-  // The variable in the unfolded operation of each variable of the view definition
-  const unfoldedVariables = new Map<string, RDF.Variable>();
-  // The term of the unfolded operation that each variable of the pattern is equal to
-  const patternVariableValues = new Map<string, RDF.Term>();
-
-  // A variable of the head takes the name of the pattern variable in its position, if both are still free.
-  // This is a pass of its own, so that the names do not depend on the order of the positions.
+  // 1. Name head variables after pattern variables. This is a pass of its own, so that the names do not depend on
+  //    the order of the positions: `?s ex:p ?o` over head `?x ?y ?y` renames `?y` to `?o`, not to a fresh variable.
   for (const position of matchedPositions) {
     const patternTerm = pattern[position];
     const headTerm = head[position];
@@ -103,58 +110,60 @@ function unfoldPatternOverHead(
       return;
     }
     if (patternTerm.termType === 'Variable' && headTerm.termType === 'Variable' &&
-      !patternVariableValues.has(patternTerm.value) && !unfoldedVariables.has(headTerm.value)) {
-      patternVariableValues.set(patternTerm.value, patternTerm);
-      unfoldedVariables.set(headTerm.value, patternTerm);
+      !patternVariableTerms.has(patternTerm.value) && !bodyVariableNames.has(headTerm.value)) {
+      patternVariableTerms.set(patternTerm.value, patternTerm);
+      bodyVariableNames.set(headTerm.value, patternTerm);
     }
   }
-  // All other variables of the view definition are named apart from the variables of the pattern
-  const unfoldVariable = (variable: RDF.Variable): RDF.Variable => {
-    let unfoldedVariable = unfoldedVariables.get(variable.value);
-    if (!unfoldedVariable) {
-      unfoldedVariable = createVariable();
-      unfoldedVariables.set(variable.value, unfoldedVariable);
+
+  // All variables of the body are renamed at once, so a fresh variable may share the name of a body variable that
+  // is renamed itself: it only has to differ from the variables of the pattern
+  const renameBodyVariable = (variable: RDF.Variable): RDF.Variable => {
+    let name = bodyVariableNames.get(variable.value);
+    if (!name) {
+      name = createVariable();
+      bodyVariableNames.set(variable.value, name);
     }
-    return unfoldedVariable;
+    return name;
   };
 
-  const equalTerms: [RDF.Term, RDF.Term][] = [];
-  const extensions: [RDF.Variable, RDF.Term][] = [];
+  // 2. Bind the pattern variables that are not named in the body, and require the terms that must be the same
+  const sameTerms: [RDF.Term, RDF.Term][] = [];
+  const patternVariableBinds: [RDF.Variable, RDF.Term][] = [];
   for (const position of matchedPositions) {
     const patternTerm = pattern[position];
-    const headTerm = head[position].termType === 'Variable' ? unfoldVariable(head[position]) : head[position];
+    const headTerm = head[position].termType === 'Variable' ? renameBodyVariable(head[position]) : head[position];
 
-    const patternValue = patternTerm.termType === 'Variable' ?
-      patternVariableValues.get(patternTerm.value) :
+    const patternTermSoFar = patternTerm.termType === 'Variable' ?
+      patternVariableTerms.get(patternTerm.value) :
       patternTerm;
-    if (!patternValue) {
-      // The first value of a pattern variable binds it
-      patternVariableValues.set(patternTerm.value, headTerm);
-      extensions.push([ <RDF.Variable> patternTerm, headTerm ]);
-    } else if (patternValue.termType === 'Variable' || headTerm.termType === 'Variable') {
-      if (!patternValue.equals(headTerm)) {
-        equalTerms.push([ patternValue, headTerm ]);
+    if (!patternTermSoFar) {
+      patternVariableTerms.set(patternTerm.value, headTerm);
+      patternVariableBinds.push([ <RDF.Variable> patternTerm, headTerm ]);
+    } else if (patternTermSoFar.termType === 'Variable' || headTerm.termType === 'Variable') {
+      if (!patternTermSoFar.equals(headTerm)) {
+        sameTerms.push([ patternTermSoFar, headTerm ]);
       }
-    } else if (!patternValue.equals(headTerm)) {
-      // A repeated pattern variable can not be two terms
+    } else if (!patternTermSoFar.equals(headTerm)) {
+      // A repeated pattern variable can not be two constants
       return;
     }
   }
 
+  // 3. Keep the solutions that generate a quad, in which the terms that must be the same are
   const createFunctionCall = (operator: string, terms: RDF.Term[]): Algebra.Expression => algebraFactory
     .createOperatorExpression(operator, terms.map(term => algebraFactory.createTermExpression(term)));
-  // A quad is only generated for the solutions that bind all variables of the head
   const conditions = [
-    ...getVariables(head).map(headVariable => createFunctionCall('bound', [ unfoldVariable(headVariable) ])),
-    ...equalTerms.map(terms => createFunctionCall('sameterm', terms)),
+    ...getVariables(head).map(headVariable => createFunctionCall('bound', [ renameBodyVariable(headVariable) ])),
+    ...sameTerms.map(terms => createFunctionCall('sameterm', terms)),
   ];
 
-  let operation = mapOperationVariables(body, unfoldVariable);
+  let operation = mapOperationVariables(body, renameBodyVariable);
   if (conditions.length > 0) {
     operation = algebraFactory.createFilter(operation, conditions
       .reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ])));
   }
-  for (const [ variable, term ] of extensions) {
+  for (const [ variable, term ] of patternVariableBinds) {
     operation = algebraFactory.createExtend(operation, variable, algebraFactory.createTermExpression(term));
   }
   return operation;

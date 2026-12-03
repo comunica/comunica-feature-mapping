@@ -10,20 +10,25 @@ import type {
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { failTest, passTestVoid } from '@comunica/core';
-import { Algebra, defaultNodePreVisitor, algebraUtils } from '@comunica/utils-algebra';
+import { failTest, passTestVoidWithSideData } from '@comunica/core';
+import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
-import { QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
+import { isQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
+
+/**
+ * Visits only the operations whose pre-visitor asks to continue.
+ */
+const shallowTransformer = algebraUtils.algebraTransformer({ continue: false });
 
 /**
  * A comunica RML Query Source Identify Actor.
  * It identifies an RML mapping as a view with the quads that the mapping generates.
  */
-export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
+export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
   public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
   public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
@@ -37,40 +42,42 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
     this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
   }
 
-  public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest>> {
-    const { type, value } = action.querySourceUnidentified;
-    if (type !== QUERY_SOURCE_TYPE_RML || typeof value !== 'string') {
+  public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest, IQuerySourceUnidentifiedRml>> {
+    const { querySourceUnidentified } = action;
+    if (!isQuerySourceUnidentifiedRml(querySourceUnidentified)) {
       return failTest(`${this.name} requires a query source of type rml with the URL of a mapping as value.`);
     }
-    return passTestVoid();
+    return passTestVoidWithSideData(querySourceUnidentified);
   }
 
-  public async run(action: IActionQuerySourceIdentify): Promise<IActorQuerySourceIdentifyOutput> {
-    const { value, baseIRI, blankNodeScope, asVirtualBag, context: sourceContext } =
-      <IQuerySourceUnidentifiedRml> action.querySourceUnidentified;
+  public async run(
+    action: IActionQuerySourceIdentify,
+    { value, baseIRI, blankNodeScope, asVirtualBag, context: sourceContext }: IQuerySourceUnidentifiedRml,
+  ): Promise<IActorQuerySourceIdentifyOutput> {
     // The context of the source can hold what is needed to fetch the mapping, such as credentials
     let context = sourceContext ? action.context.merge(sourceContext) : action.context;
     const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: value, context });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(data);
 
     context = context
+      .set(KeysInitQuery.baseIRI, baseIRI ?? url)
       .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
-    // A mapping that is fetched from elsewhere can not make this engine read local files
-    if (/^https?:/u.test(url)) {
+    // Only a mapping that is a local file itself can make this engine read local files
+    if (!url.startsWith('file:')) {
       context = context.set(KeysDereference.blockFileAccess, true);
     }
-    const operation = await this.mappingTranslator.translate(mappingQuads, baseIRI ?? url, context);
+    const operation = await this.mappingTranslator.translate(mappingQuads, context);
 
-    const go = { preVisitor: () => ({ continue: true }) };
-    // The quads of the view are those of all construct operations of the mapping.
-    // We know they could be contained in a top level collection of distinct/ UNION
+    // The quads of the view are those of the construct operations of the mapping, which the translator puts
+    // in a distinct union
     const viewDefinitions: Algebra.Construct[] = [];
-    algebraUtils.visitOperation(operation, defaultNodePreVisitor(() => ({ continue: false }), {
-      [Algebra.Types.CONSTRUCT]: { ...stop, visitor: construct => viewDefinitions.push(construct) },
-      [Algebra.Types.UNION]: go,
-      [Algebra.Types.DISTINCT]: go,
-    }));
+    const visitInput = { preVisitor: () => ({ continue: true }) };
+    shallowTransformer.visitNode(operation, {
+      [Algebra.Types.DISTINCT]: visitInput,
+      [Algebra.Types.UNION]: visitInput,
+      [Algebra.Types.CONSTRUCT]: { visitor: construct => viewDefinitions.push(construct) },
+    });
 
     return {
       querySource: {
@@ -87,7 +94,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
   }
 }
 
-export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdentifyArgs {
+export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdentifyArgs<IQuerySourceUnidentifiedRml> {
   /**
    * The mediator to fetch and parse the mapping with.
    */
