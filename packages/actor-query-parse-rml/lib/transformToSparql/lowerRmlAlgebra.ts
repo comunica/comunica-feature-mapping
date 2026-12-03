@@ -3,6 +3,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
+  FUNCTION_MAPPING_PREFIX,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
@@ -20,14 +21,6 @@ export interface IRmlLoweringContext {
 }
 
 const rmlAlgebraTransformer = new RmlAlgebraTransformer();
-
-/**
- * The encoding argument of the to-iri function, per extension function that encodes a referenced value.
- */
-const TO_IRI_ENCODINGS: Partial<Record<string, string>> = {
-  [RmlAlgebra.Functions.IRI_SAFE]: 'iri',
-  [RmlAlgebra.Functions.URI_SAFE]: 'uri',
-};
 
 /**
  * Lower the RML algebra of a mapping into a distinct construct of the RDF dataset of Definition 3.
@@ -73,6 +66,8 @@ function createNodeLowering(context: IRmlLoweringContext): (node: RmlAlgebra.Nod
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const toVariable = (attribute: RmlAlgebra.Attribute): RDF.Variable => dataFactory.variable(attribute);
   const xsdString = dataFactory.namedNode(XSD_STRING);
+  // The to-iri function inserts its value as is, as the value of toIRI encodes its referenced values itself
+  const noEncoding = dataFactory.literal('none');
   const createNamed = (name: string, args: Algebra.Expression[]): Algebra.Expression =>
     algebraFactory.createNamedExpression(dataFactory.namedNode(name), args);
   const filterBound = (input: Algebra.Operation, variables: RDF.Variable[]): Algebra.Operation =>
@@ -150,85 +145,37 @@ function createNodeLowering(context: IRmlLoweringContext): (node: RmlAlgebra.Nod
           createTerm(toVariable(attribute)),
       },
       [RmlAlgebra.ExpressionTypes.FUNCTION]: {
-        // The to-iri function encodes the referenced values itself, so toIRI lowers its own arguments
-        preVisitor: (orig: RmlAlgebra.FunctionExpression) =>
-          ({ continue: orig.function !== RmlAlgebra.Functions.TO_IRI }),
         transform: (copy: { args: unknown }, orig: RmlAlgebra.FunctionExpression) => {
           const args = <Algebra.Expression[]> copy.args;
           switch (orig.function) {
             case RmlAlgebra.Functions.CONCAT:
               return createNamed(FUNCTION_MAPPING_TO_LITERAL, [ createTerm(xsdString), ...args ]);
-            case RmlAlgebra.Functions.TO_LITERAL:
-              return createNamed(FUNCTION_MAPPING_TO_LITERAL, [ args[1], args[0] ]);
-            case RmlAlgebra.Functions.TO_LANG_LITERAL:
-              return createNamed(FUNCTION_MAPPING_TO_LANGSTR, [ args[1], args[0] ]);
-            case RmlAlgebra.Functions.TO_BNODE:
-              return createNamed(FUNCTION_INTERNAL_BLANK_NODE, args);
+            case RmlAlgebra.Functions.URI_SAFE:
+              return algebraFactory.createOperatorExpression('encode_for_uri', [
+                algebraFactory.createOperatorExpression('str', [ args[0] ]),
+              ]);
             case RmlAlgebra.Functions.TO_IRI:
-              return lowerToIri(orig, context, lowerNode);
+              return createNamed(FUNCTION_MAPPING_TO_IRI, [ args[1], createTerm(noEncoding), args[0] ]);
             // IRI resolves against the base IRI of the query instead of the given one (#12)
             case RmlAlgebra.Functions.TO_UNSAFE_IRI:
               return algebraFactory.createOperatorExpression('iri', [
                 algebraFactory.createOperatorExpression('str', [ args[0] ]),
               ]);
+            case RmlAlgebra.Functions.TO_BNODE:
+              return createNamed(FUNCTION_INTERNAL_BLANK_NODE, args);
+            case RmlAlgebra.Functions.TO_LITERAL:
+              return createNamed(FUNCTION_MAPPING_TO_LITERAL, [ args[1], args[0] ]);
+            case RmlAlgebra.Functions.TO_LANG_LITERAL:
+              return createNamed(FUNCTION_MAPPING_TO_LANGSTR, [ args[1], args[0] ]);
+            // Any other function, such as iriSafe, is the mapping function of its name
             default:
-              throw new Error(`The RML algebra function ${orig.function} can only be lowered as part of the value of toIRI`);
+              return createNamed(`${FUNCTION_MAPPING_PREFIX}${orig.function}`, args);
           }
         },
       },
     },
   };
 
-  const lowerNode = (node: RmlAlgebra.Node): Algebra.Operation =>
-    <Algebra.Operation> rmlAlgebraTransformer.transformNodeSpecific(node, operationCallbacks, expressionCallbacks);
-  return lowerNode;
-}
-
-/**
- * Lower toIRI(v, base) into the to-iri function, which encodes its parts that are variables.
- * The encoded attributes of v, such as a0 in concat("person/", iriSafe(a0)), become those variables.
- * @param orig The toIRI function expression.
- * @param context The factories of the SPARQL algebra.
- * @param lowerNode The lowering of the other parts of v and of the base.
- * @return The to-iri function expression.
- * @throws Error if v does not encode all its attributes, and only attributes, with one encoding.
- */
-function lowerToIri(
-  orig: RmlAlgebra.FunctionExpression,
-  context: IRmlLoweringContext,
-  lowerNode: (node: RmlAlgebra.Node) => Algebra.Operation,
-): Algebra.Expression {
-  const { dataFactory, algebraFactory } = context;
-  const [ value, base ] = orig.args;
-  const parts = value.subType === RmlAlgebra.ExpressionTypes.FUNCTION &&
-    value.function === RmlAlgebra.Functions.CONCAT ?
-    value.args :
-      [ value ];
-  const isEncoding = (part: RmlAlgebra.Expression): part is RmlAlgebra.FunctionExpression =>
-    part.subType === RmlAlgebra.ExpressionTypes.FUNCTION && part.function in TO_IRI_ENCODINGS;
-  const encodingPart = parts.find(isEncoding);
-  const encoding = encodingPart ? TO_IRI_ENCODINGS[encodingPart.function]! : 'none';
-
-  const createError = (): Error => new Error(
-    'The RML algebra function toIRI can only be lowered if its value encodes all its attributes, ' +
-    'and only attributes, with one encoding',
-  );
-  const loweredParts = parts.map((part) => {
-    if (isEncoding(part)) {
-      const [ encoded ] = part.args;
-      if (TO_IRI_ENCODINGS[part.function] !== encoding || encoded.subType !== RmlAlgebra.ExpressionTypes.ATTRIBUTE) {
-        throw createError();
-      }
-      return algebraFactory.createTermExpression(dataFactory.variable(encoded.attribute));
-    }
-    if (encoding !== 'none' && part.subType === RmlAlgebra.ExpressionTypes.ATTRIBUTE) {
-      throw createError();
-    }
-    return <Algebra.Expression> lowerNode(part);
-  });
-  return algebraFactory.createNamedExpression(dataFactory.namedNode(FUNCTION_MAPPING_TO_IRI), [
-    <Algebra.Expression> lowerNode(base),
-    algebraFactory.createTermExpression(dataFactory.literal(encoding)),
-    ...loweredParts,
-  ]);
+  return node => <Algebra.Operation> rmlAlgebraTransformer
+    .transformNodeSpecific(node, operationCallbacks, expressionCallbacks);
 }

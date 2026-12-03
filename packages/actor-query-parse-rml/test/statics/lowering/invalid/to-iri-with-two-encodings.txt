@@ -1,1 +1,0 @@
-The RML algebra function toIRI can only be lowered if its value encodes all its attributes, and only attributes, with one encoding

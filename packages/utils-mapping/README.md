@@ -8,8 +8,9 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `MappingSource`, `MappingSourceReference`: The interfaces of the mapping source operation.
 * `MappingAlgebraFactory`: A factory for the mapping source operation.
 * `KeysQueryParseMapping`: The context keys of the RML query parser.
-* `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`:
-  The names of the functions that the expressions of a mapping call.
+* `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:
+  The names of the functions that the expressions of a mapping call, of which those of mappings start with `FUNCTION_MAPPING_PREFIX`.
+* `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 
 ## Install
 

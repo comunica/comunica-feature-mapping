@@ -5,3 +5,4 @@ export * from './MappingFunctionArguments';
 export * from './LanguageTag';
 export * from './MappingFunctionNames';
 export * from './TypesMapping';
+export * from './ValueEncoding';

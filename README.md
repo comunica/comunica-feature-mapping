@@ -29,6 +29,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-function-factory-expression-mapping-to-langstr`](./packages/actor-function-factory-expression-mapping-to-langstr): The function that generates language-tagged strings.
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.
 * [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
+* [`@comunica/actor-function-factory-term-mapping-iri-safe`](./packages/actor-function-factory-term-mapping-iri-safe): The function that encodes values for IRIs.
 * [`@comunica/utils-mapping`](./packages/utils-mapping): The RML algebra operation, context keys and function names.
 
 ## Usage

@@ -1,0 +1,128 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "extend",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
+                  "references": [
+                    {
+                      "variable": "?a0",
+                      "reference": "id"
+                    }
+                  ]
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-iri",
+                  "args": [
+                    "\"http://base.org/\"",
+                    "\"none\"",
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/to-literal",
+                      "args": [
+                        "http://www.w3.org/2001/XMLSchema#string",
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/iriSafe",
+                          "args": [
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/to-literal",
+                              "args": [
+                                "http://www.w3.org/2001/XMLSchema#string",
+                                "?a0",
+                                "\"-\"",
+                                {
+                                  "type": "expression",
+                                  "subType": "operator",
+                                  "operator": "encode_for_uri",
+                                  "args": [
+                                    {
+                                      "type": "expression",
+                                      "subType": "operator",
+                                      "operator": "str",
+                                      "args": [
+                                        "?a0"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "?a0"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/reverse",
+              "args": [
+                "?a0"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "variable": "?quadGraph",
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "if",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          },
+          "",
+          "?graph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?quadGraph>>"
+    ]
+  }
+}

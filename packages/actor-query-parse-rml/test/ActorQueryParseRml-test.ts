@@ -242,27 +242,9 @@ describe('ActorQueryParseRml', () => {
   describe('lowering the static RML algebra', () => {
     const lowerContext = { dataFactory: DF, algebraFactory: new MappingAlgebraFactory(DF) };
 
-    it.each(listStatics('lowering/valid', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
+    it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
       const actual = toStaticJson(lowerRmlAlgebra(readStaticOperation(path), lowerContext));
       expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.sparql.json`, actual)));
     });
-
-    it.each(listStatics('lowering/invalid', [ '.rml.json' ]))('should not lower %s', (_, path, expectedPath) => {
-      const operation = readStaticOperation(path);
-      expectStaticError(captureError(() => lowerRmlAlgebra(operation, lowerContext)), expectedPath);
-    });
   });
 });
-
-/**
- * Run a function, and capture the error it throws.
- * @param run The function.
- * @return The error, or undefined if it threw none.
- */
-function captureError(run: () => unknown): unknown {
-  try {
-    run();
-  } catch (error: unknown) {
-    return error;
-  }
-}

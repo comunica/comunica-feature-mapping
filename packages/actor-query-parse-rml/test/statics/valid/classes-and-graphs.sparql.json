@@ -35,9 +35,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/person/\"",
-                        "?a0"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/person/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a0"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
@@ -85,9 +100,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/person/\"",
-                        "?a1"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/person/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a1"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
@@ -135,9 +165,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/person/\"",
-                        "?a2"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/person/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a2"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
@@ -185,9 +230,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/person/\"",
-                        "?a3"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/person/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a3"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
@@ -204,9 +264,24 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
-                  "\"http://example.org/graph/\"",
-                  "?a3"
+                  "\"none\"",
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/to-literal",
+                    "args": [
+                      "http://www.w3.org/2001/XMLSchema#string",
+                      "\"http://example.org/graph/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://mapping/iriSafe",
+                        "args": [
+                          "?a3"
+                        ]
+                      }
+                    ]
+                  }
                 ]
               }
             },

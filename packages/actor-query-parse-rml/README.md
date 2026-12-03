@@ -17,8 +17,11 @@ Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are reso
 A generated graph `rml:defaultGraph` is the default graph.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
-[`@comunica/actor-function-factory-expression-mapping-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-iri) and
-[`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node).
+[`@comunica/actor-function-factory-expression-mapping-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-iri),
+[`@comunica/actor-function-factory-expression-mapping-to-langstr`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-langstr),
+[`@comunica/actor-function-factory-expression-mapping-to-literal`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-literal),
+[`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node) and
+[`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
 A mapping is translated into the RML algebra of the paper, which is then lowered into the SPARQL algebra of Comunica.
 
@@ -58,17 +61,18 @@ Not covered yet, as each needs a change outside this actor:
 * `toIRI` resolves against the base IRI, while the paper and RML-Core prepend it.
 * `toBNode` takes no graph, so a blank node can be shared by two graphs.
 * A blank node map without expression needs a record identity from the source operator (RMLTC0012e).
-* `iriSafe` and `uriSafe` can only be lowered within the value of `toIRI`.
 
 ## The lowering into SPARQL
 
-The lowering is literal: it reads a logical source once per predicate-object map and graph map.
+The lowering is literal and never fails: it reads a logical source once per predicate-object map and graph map.
 Each operator is lowered after its operands, and is faithful on its own:
 
 * **Source** becomes the mapping source operation, which keeps a record without values for a reference, with its variable unbound.
   Both give the same quads, as each reference is used by the expression of a quad attribute or join value, each function gives ϵ (unbound) for ϵ,
   a construct skips a pattern with an unbound variable, and a join requires bound values.
-* **Extend** becomes an extend, and each function the mapping function that computes it; `toUnsafeIRI` becomes `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
+* **Extend** becomes an extend, and each function the SPARQL function that computes it: `uriSafe` becomes `ENCODE_FOR_URI`,
+  `toUnsafeIRI` becomes `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)),
+  and any other function *f*, such as `iriSafe`, the function `<internal://mapping/f>` if the lowering has no special case for it.
 * **Project** and **Union** become a project and a union.
 * **EqJoin** extends the right operand with the value of each right attribute under the variable of its left attribute, and joins on those variables, which both operands must bind.
 * The **RDF dataset** of Definition 3 becomes a distinct construct whose graph is the default graph if the graph attribute is `rml:defaultGraph`.

@@ -1,10 +1,14 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
-import { concatenateMappingArguments, FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
+import {
+  concatenateMappingArguments,
+  encodeForIri,
+  encodeForUri,
+  FUNCTION_MAPPING_TO_IRI,
+} from '@comunica/utils-mapping';
 import { resolve } from 'relative-to-absolute-iri';
 import { IriValidationStrategy, validateIri } from 'validate-iri';
-import { encodeForIri, encodeForUri } from './encodeForIri';
 
 /**
  * The encoders of the referenced values in an IRI, by the name the second argument of the function gives.

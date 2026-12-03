@@ -88,6 +88,7 @@
     "@comunica/actor-function-factory-term-lcase": "^5.5.0",
     "@comunica/actor-function-factory-term-lesser-than": "^5.5.0",
     "@comunica/actor-function-factory-term-lesser-than-equal": "^5.5.0",
+    "@comunica/actor-function-factory-term-mapping-iri-safe": "^0.0.0",
     "@comunica/actor-function-factory-term-md5": "^5.5.0",
     "@comunica/actor-function-factory-term-minutes": "^5.5.0",
     "@comunica/actor-function-factory-term-month": "^5.5.0",

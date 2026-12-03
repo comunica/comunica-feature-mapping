@@ -49,9 +49,24 @@
                             "name": "internal://mapping/to-iri",
                             "args": [
                               "\"http://base.org/\"",
-                              "\"iri\"",
-                              "\"http://example.org/person/\"",
-                              "?a0"
+                              "\"none\"",
+                              {
+                                "type": "expression",
+                                "subType": "named",
+                                "name": "internal://mapping/to-literal",
+                                "args": [
+                                  "http://www.w3.org/2001/XMLSchema#string",
+                                  "\"http://example.org/person/\"",
+                                  {
+                                    "type": "expression",
+                                    "subType": "named",
+                                    "name": "internal://mapping/iriSafe",
+                                    "args": [
+                                      "?a0"
+                                    ]
+                                  }
+                                ]
+                              }
                             ]
                           }
                         },
@@ -184,11 +199,33 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"iri\"",
-                "\"http://example.org/\"",
-                "?a3",
-                "\"/\"",
-                "?a4"
+                "\"none\"",
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-literal",
+                  "args": [
+                    "http://www.w3.org/2001/XMLSchema#string",
+                    "\"http://example.org/\"",
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/iriSafe",
+                      "args": [
+                        "?a3"
+                      ]
+                    },
+                    "\"/\"",
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/iriSafe",
+                      "args": [
+                        "?a4"
+                      ]
+                    }
+                  ]
+                }
               ]
             }
           },

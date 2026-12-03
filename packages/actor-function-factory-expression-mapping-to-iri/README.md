@@ -11,9 +11,8 @@ The encoding is `iri` for `rml:IRI` templates (percent-encodes but keeps non-ASC
 `uri` for `rml:URI` templates (as `ENCODE_FOR_URI`), or `none` for a reference, of which the value is an IRI itself.
 The result is resolved against the base IRI, and the query fails if it is not a valid IRI.
 
-It is the toIRI function of the [RML algebra](https://arxiv.org/abs/2503.10385),
-fused with the concatenation and encoding of the parts of a template, so that a template needs a single function call.
-The package also exports both encoders, `encodeForIri` and `encodeForUri`.
+It is the toIRI function of the [RML algebra](https://arxiv.org/abs/2503.10385), which can be fused with the concatenation and encoding of the parts of a template.
+Both encoders, `encodeForIri` and `encodeForUri`, are in [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

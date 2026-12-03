@@ -30,9 +30,26 @@
                     "function": "iriSafe",
                     "args": [
                       {
-                        "attribute": "a0"
+                        "function": "concat",
+                        "args": [
+                          {
+                            "attribute": "a0"
+                          },
+                          "\"-\"",
+                          {
+                            "function": "uriSafe",
+                            "args": [
+                              {
+                                "attribute": "a0"
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
+                  },
+                  {
+                    "attribute": "a0"
                   }
                 ]
               },
@@ -45,25 +62,11 @@
       },
       "attribute": "object",
       "expression": {
-        "function": "toIRI",
+        "function": "reverse",
         "args": [
           {
-            "function": "concat",
-            "args": [
-              {
-                "function": "iriSafe",
-                "args": [
-                  {
-                    "attribute": "a0"
-                  }
-                ]
-              },
-              {
-                "attribute": "a0"
-              }
-            ]
-          },
-          "\"http://base.org/\""
+            "attribute": "a0"
+          }
         ]
       }
     },

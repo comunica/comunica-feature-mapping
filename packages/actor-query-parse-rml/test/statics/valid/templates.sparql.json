@@ -39,9 +39,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/\"",
-                        "?a0"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a0"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
@@ -111,9 +126,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/\"",
-                        "?a2"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a2"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
@@ -178,9 +208,24 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/\"",
-                        "?a4"
+                        "\"none\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "\"http://example.org/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://mapping/iriSafe",
+                              "args": [
+                                "?a4"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   },
