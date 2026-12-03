@@ -10,7 +10,12 @@ import { fileURLToPath } from 'node:url';
  * @return The size in bytes, or undefined if the URL is not a regular file.
  */
 export async function getLocalFileSize(url: string): Promise<number | undefined> {
-  // Pipes and devices report a size of zero, although they give data
-  const stats = await fileSystem.stat(fileURLToPath(url)).catch(() => {});
-  return stats?.isFile() ? stats.size : undefined;
+  try {
+    const stats = await fileSystem.stat(fileURLToPath(url));
+    // Pipes and devices report a size of zero, although they give data
+    return stats.isFile() ? stats.size : undefined;
+  } catch {
+    // The file is missing, or the URL is no path on this platform, such as a file URL without a drive on Windows
+    return undefined;
+  }
 }
