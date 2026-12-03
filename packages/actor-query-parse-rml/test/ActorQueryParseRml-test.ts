@@ -105,6 +105,7 @@ describe('ActorQueryParseRml', () => {
       mediate: jest.fn(async({ querySourceUnidentified: { value, referenceFormulation }}: any) =>
         ({ querySource: { source: { referenceValue: value, referenceFormulation }}})),
     };
+
     actor = new ActorQueryParseRml({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),

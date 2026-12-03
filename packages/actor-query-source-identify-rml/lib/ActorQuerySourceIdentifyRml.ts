@@ -11,7 +11,7 @@ import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
-import { Algebra, algebraUtils } from '@comunica/utils-algebra';
+import { Algebra, defaultNodePreVisitor, algebraUtils } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
@@ -62,11 +62,16 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify {
     }
     const operation = await this.mappingTranslator.translate(mappingQuads, baseIRI ?? url, context);
 
-    // The quads of the view are those of all construct operations of the mapping
+    const go = { preVisitor: () => ({ continue: true }) };
+    // The quads of the view are those of all construct operations of the mapping.
+    // We know they could be contained in a top level collection of distinct/ UNION
     const viewDefinitions: Algebra.Construct[] = [];
-    algebraUtils.visitOperation(operation, {
-      [Algebra.Types.CONSTRUCT]: { visitor: construct => viewDefinitions.push(construct) },
-    });
+    algebraUtils.visitOperation(operation, defaultNodePreVisitor(() => ({ continue: false }), {
+      [Algebra.Types.CONSTRUCT]: { ...stop, visitor: construct => viewDefinitions.push(construct) },
+      [Algebra.Types.UNION]: go,
+      [Algebra.Types.DISTINCT]: go,
+    }));
+
     return {
       querySource: {
         source: new QuerySourceRml(

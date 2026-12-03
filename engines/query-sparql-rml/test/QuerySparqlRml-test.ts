@@ -43,8 +43,10 @@ describe('System test: QuerySparqlRml', () => {
   }
 
   beforeAll(async() => {
-    const quads = await new RmlEngine()
-      .materialize(readFileSync(mappingPath, 'utf8'), { mappingDirectory: `${pathToFileURL(assets).href}/` });
+    const quads = await new RmlEngine().materialize(
+      readFileSync(mappingPath, 'utf8'),
+      { mappingDirectory: `${pathToFileURL(assets).href}/` },
+    );
     materialized = new Store(await quads.toArray());
   });
 
@@ -149,8 +151,7 @@ describe('System test: QuerySparqlRml', () => {
   it('should join the quads of a mapping with those of other sources', async() => {
     const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
     const population = new Store([ DF.quad(ex('city/Ghent'), ex('population'), DF.literal('1')) ]);
-    const query = `
-      SELECT ?name ?population WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:population ?population }`;
+    const query = `SELECT ?name ?population WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:population ?population }`;
     const expected = await querySolutions(query, materialized, population);
     expect(expected).toHaveLength(1);
     await expect(querySolutions(query, mapping, population)).resolves.toEqual(expected);
@@ -176,6 +177,7 @@ describe('System test: QuerySparqlRml', () => {
         (_, file: string) => `rml:source "${pathToFileURL(path.join(assets, file)).href}"`,
       ));
     });
+
     await new Promise<void>(resolve => server.listen(0, resolve));
     try {
       const { port } = <AddressInfo> server.address();

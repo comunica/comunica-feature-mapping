@@ -24,8 +24,10 @@ function createStore(data) {
 
 module.exports = {
   parse(query, options) {
-    return engine.actorInitQuery.mediatorQueryProcess.bus.actors[0]
-      .parse(query, new ActionContext({ [KeysInitQuery.baseIRI.name]: options.baseIRI }));
+    return engine.actorInitQuery.mediatorQueryProcess.bus.actors[0].parse(
+      query,
+      new ActionContext({ [KeysInitQuery.baseIRI.name]: options.baseIRI }),
+    );
   },
   async query(data, queryString, options) {
     const result = await engine.query(queryString, {
@@ -35,6 +37,7 @@ module.exports = {
       nonLexicalComparison: options.nonLexicalComparison,
       fullTermComparison: options.fullTermComparison,
     });
+
     if (result.resultType === 'boolean') {
       return new RdfTestSuite.QueryResultBoolean(await result.execute());
     }
