@@ -9,7 +9,28 @@ const AF = new AlgebraFactory(DF);
 const variable = (name: string): RDF.Variable => DF.variable(name);
 const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
 const term = (value: RDF.Term): Algebra.Expression => AF.createTermExpression(value);
-const bound = (name: string): Algebra.Expression => AF.createOperatorExpression('bound', [ term(variable(name)) ]);
+
+/**
+ * Create the call of a SPARQL function.
+ * @param operator The name of the function.
+ * @param args The expressions to call it on.
+ * @return The expression.
+ */
+function call(operator: string, ...args: Algebra.Expression[]): Algebra.Expression {
+  return AF.createOperatorExpression(operator, args);
+}
+
+const bound = (name: string): Algebra.Expression => call('bound', term(variable(name)));
+const iri = (name: string): Algebra.Expression => call('isiri', term(variable(name)));
+
+/**
+ * Create the condition that a variable is an IRI or a blank node.
+ * @param name The name of the variable.
+ * @return The expression.
+ */
+function resource(name: string): Algebra.Expression {
+  return call('||', call('isiri', term(variable(name))), call('isblank', term(variable(name))));
+}
 
 /**
  * Create the expression that tests if two terms are the same.
@@ -81,31 +102,23 @@ describe('unfoldPattern', () => {
     expect(unfold(
       AF.createPattern(variable('s'), ex('name'), variable('n')),
       viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))),
-    )).toEqual(unfolded([ 's', 'n' ], AF.createFilter(body('s', 'n', 'view0'), and(bound('s'), bound('n')))));
+    )).toEqual(unfolded([ 's', 'n' ], AF.createFilter(body('s', 'n', 'view0'), and(resource('s'), bound('n')))));
   });
 
-  it('should name the variables of a view definition apart from those of the pattern', () => {
-    expect(unfold(
-      AF.createPattern(variable('view0'), ex('name'), variable('view2')),
-      viewDefinition(AF.createPattern(ex('alice'), ex('name'), variable('y'))),
-    )).toEqual(unfolded([ 'view0', 'view2' ], AF.createExtend(
-      AF.createFilter(body('view1', 'view2', 'view3'), bound('view2')),
-      variable('view0'),
-      term(ex('alice')),
-    )));
-  });
-
-  it('should not let a fresh variable capture a variable of the body', () => {
-    // The body has a variable with the name that the first fresh variable gets
+  it('should not let a fresh variable capture a variable of the pattern or the body', () => {
+    // The body has a variable with the name that the first fresh variable gets, and the pattern one of the second
     const construct = AF.createConstruct(
       AF.createJoin([ body('x', 'y', 'z'), AF.createPattern(variable('x'), ex('more'), variable('view0')) ]),
       [ AF.createPattern(variable('x'), ex('name'), variable('y')) ],
     );
-    expect(unfold(AF.createPattern(variable('s'), ex('name'), variable('n')), construct)).toEqual(unfolded(
-      [ 's', 'n' ],
+    expect(unfold(AF.createPattern(variable('view1'), ex('name'), variable('n')), construct)).toEqual(unfolded(
+      [ 'view1', 'n' ],
       AF.createFilter(
-        AF.createJoin([ body('s', 'n', 'view0'), AF.createPattern(variable('s'), ex('more'), variable('view1')) ]),
-        and(bound('s'), bound('n')),
+        AF.createJoin([
+          body('view1', 'n', 'view0'),
+          AF.createPattern(variable('view1'), ex('more'), variable('view2')),
+        ]),
+        and(resource('view1'), bound('n')),
       ),
     ));
   });
@@ -115,27 +128,26 @@ describe('unfoldPattern', () => {
     const head = AF.createPattern(variable('x'), ex('name'), variable('y'));
     expect(unfold(AF.createPattern(variable('s'), ex('age'), variable('n')), viewDefinition(head))).toEqual(empty);
     expect(unfold(AF.createPattern(variable('s'), ex('name'), variable('n')))).toEqual(empty);
-  });
-
-  it('should select the generated quads with the terms of the pattern', () => {
-    expect(unfold(
-      AF.createPattern(ex('alice'), ex('name'), DF.literal('Alice')),
-      viewDefinition(AF.createPattern(variable('x'), ex('name'), DF.literal('Alice'))),
-    )).toEqual(unfolded([], AF.createFilter(
-      body('view0', 'view1', 'view2'),
-      and(bound('view0'), sameTerm(ex('alice'), variable('view0'))),
-    )));
-  });
-
-  it('should bind the variables of the pattern to the terms of the head', () => {
+    // A head that generates no valid quad matches nothing
     expect(unfold(
       AF.createPattern(variable('s'), variable('p'), variable('o')),
-      viewDefinition(AF.createPattern(ex('alice'), ex('name'), variable('y'))),
-    )).toEqual(unfolded([ 's', 'p', 'o' ], AF.createExtend(
-      AF.createExtend(
-        AF.createFilter(body('view0', 'o', 'view1'), bound('o')),
-        variable('s'),
-        term(ex('alice')),
+      viewDefinition(AF.createPattern(DF.literal('subject'), ex('name'), variable('y'))),
+    )).toEqual(empty);
+  });
+
+  it('should select the generated quads with the terms of the pattern, and bind the others', () => {
+    expect(unfold(
+      AF.createPattern(ex('alice'), variable('p'), DF.literal('Alice')),
+      viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))),
+    )).toEqual(unfolded([ 'p' ], AF.createExtend(
+      AF.createFilter(
+        body('view0', 'view1', 'view2'),
+        and(
+          resource('view0'),
+          bound('view1'),
+          sameTerm(ex('alice'), variable('view0')),
+          sameTerm(DF.literal('Alice'), variable('view1')),
+        ),
       ),
       variable('p'),
       term(ex('name')),
@@ -147,7 +159,7 @@ describe('unfoldPattern', () => {
       AF.createPattern(variable('s'), ex('same'), variable('o')),
       viewDefinition(AF.createPattern(variable('x'), ex('same'), variable('x'))),
     )).toEqual(unfolded([ 's', 'o' ], AF.createExtend(
-      AF.createFilter(body('s', 'view0', 'view1'), bound('s')),
+      AF.createFilter(body('s', 'view0', 'view1'), resource('s')),
       variable('o'),
       term(variable('s')),
     )));
@@ -158,13 +170,15 @@ describe('unfoldPattern', () => {
     expect(unfold(pattern, viewDefinition(AF.createPattern(variable('x'), ex('p'), variable('y')))))
       .toEqual(unfolded([ 's' ], AF.createFilter(
         body('s', 'view0', 'view1'),
-        and(bound('s'), bound('view0'), sameTerm(variable('s'), ex('p')), sameTerm(variable('s'), variable('view0'))),
+        and(
+          resource('s'),
+          bound('view0'),
+          sameTerm(variable('s'), ex('p')),
+          sameTerm(variable('s'), variable('view0')),
+        ),
       )));
     expect(unfold(pattern, viewDefinition(AF.createPattern(ex('p'), ex('p'), ex('p')))))
-      .toEqual(unfolded(
-        [ 's' ],
-        AF.createExtend(body('view1', 'view0', 'view2'), variable('s'), term(ex('p'))),
-      ));
+      .toEqual(unfolded([ 's' ], AF.createExtend(body('view1', 'view0', 'view2'), variable('s'), term(ex('p')))));
     expect(unfold(pattern, viewDefinition(AF.createPattern(ex('p'), ex('p'), ex('q'))))).toEqual(AF.createUnion([]));
   });
 
@@ -174,7 +188,7 @@ describe('unfoldPattern', () => {
       viewDefinition(AF.createPattern(variable('x'), variable('y'), variable('y'))),
     )).toEqual(unfolded([ 's', 'o' ], AF.createFilter(
       body('s', 'o', 'view0'),
-      and(bound('s'), bound('o'), sameTerm(ex('p'), variable('o'))),
+      and(resource('s'), iri('o'), sameTerm(ex('p'), variable('o'))),
     )));
   });
 
@@ -190,29 +204,36 @@ describe('unfoldPattern', () => {
     expect(unfold(pattern(variable('g')), viewDefinition(inGraph(ex('graph'))))).toEqual(unfolded(
       [ 's', 'n', 'g' ],
       AF.createExtend(
-        AF.createFilter(body('s', 'n', 'view0'), and(bound('s'), bound('n'))),
+        AF.createFilter(body('s', 'n', 'view0'), and(resource('s'), bound('n'))),
         variable('g'),
         term(ex('graph')),
       ),
     ));
   });
 
-  it('should match the quads of all graphs with the default graph if that is their union', () => {
-    const pattern = AF.createPattern(variable('s'), ex('name'), variable('n'));
+  it('should match the quads of all graphs with the default graph if that is their union, once per graph', () => {
     const inGraph = (graph: RDF.Term): Algebra.Construct =>
       viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('z'), graph));
+    const match = (fresh: string): Algebra.Operation =>
+      AF.createFilter(body('s', fresh, 'n'), and(resource('s'), bound('n')));
     expect(unfoldPattern(
-      pattern,
+      AF.createPattern(variable('s'), ex('name'), variable('n')),
       [ inGraph(variable('y')), inGraph(ex('graph')), inGraph(DF.defaultGraph()) ],
       DF,
       { unionDefaultGraph: true },
-    )).toEqual(unfolded(
-      [ 's', 'n' ],
-      // A quad is only generated if its graph is bound
-      AF.createFilter(body('s', 'view0', 'n'), and(bound('s'), bound('n'), bound('view0'))),
-      AF.createFilter(body('s', 'view1', 'n'), and(bound('s'), bound('n'))),
-      AF.createFilter(body('s', 'view2', 'n'), and(bound('s'), bound('n'))),
-    ));
+    )).toEqual(AF.createProject(AF.createDistinct(AF.createProject(
+      AF.createUnion([
+        // A quad is only generated if its graph is valid
+        AF.createExtend(
+          AF.createFilter(body('s', 'view1', 'n'), and(resource('s'), bound('n'), resource('view1'))),
+          variable('view0'),
+          term(variable('view1')),
+        ),
+        AF.createExtend(match('view2'), variable('view0'), term(ex('graph'))),
+        match('view3'),
+      ]),
+      [ variable('s'), variable('n'), variable('view0') ],
+    )), [ variable('s'), variable('n') ]));
     // A named graph is still only that graph
     expect(unfoldPattern(
       AF.createPattern(variable('s'), ex('name'), variable('n'), ex('other')),
@@ -229,24 +250,82 @@ describe('unfoldPattern', () => {
       DF,
       { asVirtualBag: true },
     )).toEqual(AF.createProject(
-      AF.createFilter(body('s', 'n', 'view0'), and(bound('s'), bound('n'))),
+      AF.createFilter(body('s', 'n', 'view0'), and(resource('s'), bound('n'))),
       [ variable('s'), variable('n') ],
     ));
   });
 
-  it('should not match triple terms', () => {
-    const tripleTerm = DF.quad(variable('a'), ex('b'), variable('c'));
+  it('should take apart a head variable that may be a triple term', () => {
     expect(unfold(
-      AF.createPattern(variable('s'), ex('name'), tripleTerm),
+      AF.createPattern(variable('s'), ex('name'), DF.quad(variable('a'), ex('q'), variable('a'))),
       viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y'))),
+    )).toEqual(unfolded([ 's', 'a' ], AF.createExtend(
+      AF.createFilter(body('s', 'view0', 'view1'), and(
+        resource('s'),
+        bound('view0'),
+        call('istriple', term(variable('view0'))),
+        call('sameterm', term(ex('q')), call('predicate', term(variable('view0')))),
+        call('sameterm', call('subject', term(variable('view0'))), call('object', term(variable('view0')))),
+      )),
+      variable('a'),
+      call('subject', term(variable('view0'))),
+    )));
+  });
+
+  it('should build a head triple term with variables, and match it part by part', () => {
+    const tripleTerm = DF.quad(variable('x'), ex('q'), variable('y'));
+    const construct = viewDefinition(AF.createPattern(variable('x'), ex('name'), tripleTerm));
+    expect(unfold(AF.createPattern(variable('s'), ex('name'), variable('o')), construct)).toEqual(unfolded(
+      [ 's', 'o' ],
+      AF.createExtend(
+        AF.createFilter(body('s', 'view0', 'view1'), and(resource('s'), bound('view0'))),
+        variable('o'),
+        call('triple', term(variable('s')), term(ex('q')), term(variable('view0'))),
+      ),
+    ));
+    const literalObject = DF.quad(variable('a'), ex('q'), DF.literal('1'));
+    const groundObjectPattern = AF.createPattern(variable('s'), ex('name'), literalObject);
+    expect(unfold(groundObjectPattern, construct))
+      .toEqual(unfolded([ 's', 'a' ], AF.createExtend(
+        AF.createFilter(
+          body('s', 'view0', 'view1'),
+          and(resource('s'), bound('view0'), sameTerm(DF.literal('1'), variable('view0'))),
+        ),
+        variable('a'),
+        term(variable('s')),
+      )));
+    // A triple term only matches a triple term
+    expect(unfold(AF.createPattern(variable('s'), ex('name'), ex('o')), construct)).toEqual(AF.createUnion([]));
+    expect(unfold(
+      AF.createPattern(variable('s'), ex('name'), DF.quad(variable('a'), ex('q'), variable('b'))),
+      viewDefinition(AF.createPattern(variable('x'), ex('name'), ex('o'))),
     )).toEqual(AF.createUnion([]));
+  });
+
+  it('should only generate a triple term as object, of a valid triple', () => {
+    const pattern = AF.createPattern(variable('s'), variable('p'), variable('o'));
+    const empty = AF.createUnion([]);
+    const groundTripleTerm = DF.quad(ex('a'), ex('b'), ex('c'));
+    expect(unfold(pattern, viewDefinition(AF.createPattern(groundTripleTerm, ex('name'), variable('y')))))
+      .toEqual(empty);
+    // RDF 1.2 has no triple terms as subjects
+    const invalidTripleTerm = DF.quad(groundTripleTerm, ex('b'), ex('c'));
+    expect(unfold(pattern, viewDefinition(AF.createPattern(variable('x'), ex('name'), invalidTripleTerm))))
+      .toEqual(empty);
+  });
+
+  it('should reject a head with a blank node', () => {
+    expect(() => unfold(
+      AF.createPattern(variable('s'), variable('p'), variable('o')),
+      viewDefinition(AF.createPattern(variable('x'), ex('name'), DF.quad(DF.blankNode('b'), ex('q'), ex('o')))),
+    )).toThrow('A view definition can not generate blank nodes in its head, only terms of its body.');
   });
 
   it('should unite the matches of all heads of all view definitions', () => {
     const construct = viewDefinition(AF.createPattern(variable('x'), ex('name'), variable('y')));
     construct.template.push(AF.createPattern(variable('y'), ex('nameOf'), variable('x')));
     const match = (subject: string, object: string, other: string): Algebra.Operation =>
-      AF.createFilter(body(subject, object, other), and(bound('s'), bound('o')));
+      AF.createFilter(body(subject, object, other), and(resource('s'), bound('o')));
     expect(unfold(
       AF.createPattern(variable('s'), variable('p'), variable('o')),
       construct,
