@@ -11,7 +11,7 @@ import type {
   IActorOutputRdfParseHandle,
   MediatorRdfParseHandle,
 } from '@comunica/bus-rdf-parse';
-import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
+import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
@@ -248,16 +248,6 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:\\"", "\\"person \\"", "?reference0"');
       context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
       await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scope\\"", "\\"person \\"", "?reference0"');
-    });
-
-    it('should keep logical sources from reading local files if the mapping may not', async() => {
-      context = context.set(KeysDereference.blockFileAccess, true);
-      await translate(mapping);
-      expect(mediateQuerySourceIdentify).toHaveBeenCalledWith(expect.objectContaining({
-        querySourceUnidentified: expect.objectContaining({
-          context: new ActionContext({ [KeysDereference.blockFileAccess.name]: true }),
-        }),
-      }));
     });
   });
 

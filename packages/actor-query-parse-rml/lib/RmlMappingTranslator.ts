@@ -1,6 +1,5 @@
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
-import { ActionContext } from '@comunica/core';
+import { KeysInitQuery } from '@comunica/context-entries';
 import type { ComunicaDataFactory, IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
@@ -48,10 +47,15 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping into triples maps, and translate each of these into construct operations.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
+   * @param logicalSourceContext The context to read the logical sources with, such as the credentials of the mapping.
    * @return The construct operations, over the identified logical sources of the mapping.
    */
-  public async translateConstructs(mappingQuads: RDF.Quad[], context: IActionContext): Promise<Algebra.Construct[]> {
-    const { translateContext, triplesMaps } = await this.read(mappingQuads, context);
+  public async translateConstructs(
+    mappingQuads: RDF.Quad[],
+    context: IActionContext,
+    logicalSourceContext?: IActionContext,
+  ): Promise<Algebra.Construct[]> {
+    const { translateContext, triplesMaps } = await this.read(mappingQuads, context, logicalSourceContext);
     return triplesMaps.flatMap(triplesMap => this.translator.translateTriplesMap(translateContext, triplesMap));
   }
 
@@ -59,11 +63,13 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping into triples maps, and identify their logical sources.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
+   * @param logicalSourceContext The context to read the logical sources with, if they need one.
    * @return The triples maps, and the context to translate them with.
    */
   protected async read(
     mappingQuads: RDF.Quad[],
     context: IActionContext,
+    logicalSourceContext?: IActionContext,
   ): Promise<{ translateContext: RmlTranslateContext; triplesMaps: RmlTriplesMap[] }> {
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const triplesMaps = this.reader.readMapping({
@@ -75,7 +81,7 @@ export class RmlMappingTranslator {
     const translateContext: RmlTranslateContext = {
       dataFactory,
       algebraFactory: new MappingAlgebraFactory(dataFactory),
-      logicalSources: await this.identifyLogicalSources(triplesMaps, context),
+      logicalSources: await this.identifyLogicalSources(triplesMaps, context, logicalSourceContext),
       blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope) ?? '',
     };
     return { translateContext, triplesMaps };
@@ -85,23 +91,21 @@ export class RmlMappingTranslator {
    * Identify the logical sources of triples maps, once for all logical sources that read the same data.
    * @param triplesMaps The triples maps of a mapping.
    * @param context The context to identify the sources with.
+   * @param logicalSourceContext The context to read the sources with, if they need one.
    * @return The identified sources, by the key that {@link getLogicalSourceKey} gives.
    */
   protected async identifyLogicalSources(
     triplesMaps: RmlTriplesMap[],
     context: IActionContext,
+    logicalSourceContext?: IActionContext,
   ): Promise<Map<string, IQuerySourceWrapper>> {
-    // A mapping that may not read local files, such as a remote one, can not make its logical sources do so
-    const sourceContext = context.get(KeysDereference.blockFileAccess) ?
-      new ActionContext().set(KeysDereference.blockFileAccess, true) :
-      undefined;
     const querySourcesUnidentified = new Map<string, IQuerySourceUnidentifiedLogicalSource>();
     for (const { logicalSource } of triplesMaps) {
       querySourcesUnidentified.set(getLogicalSourceKey(logicalSource), {
         type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
         value: logicalSource.sourceUrl,
         referenceFormulation: logicalSource.referenceFormulation,
-        context: sourceContext,
+        context: logicalSourceContext,
       });
     }
     return new Map(await Promise.all([ ...querySourcesUnidentified ]

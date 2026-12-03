@@ -10,7 +10,7 @@ import type {
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { failTest, passTestVoidWithSideData } from '@comunica/core';
+import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
@@ -57,11 +57,12 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       .set(KeysInitQuery.baseIRI, baseIRI ?? url)
       .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
-    // Only a mapping that is a local file itself can make this engine read local files
-    if (!url.startsWith('file:')) {
-      context = context.set(KeysDereference.blockFileAccess, true);
-    }
-    const constructs = await this.mappingTranslator.translateConstructs(mappingQuads, context);
+    // The logical sources are read with the context of the mapping, such as its credentials.
+    // Only a mapping that is a local file itself can make this engine read local files.
+    const logicalSourceContext = url.startsWith('file:') ?
+      sourceContext :
+        (sourceContext ?? new ActionContext()).set(KeysDereference.blockFileAccess, true);
+    const constructs = await this.mappingTranslator.translateConstructs(mappingQuads, context, logicalSourceContext);
 
     return {
       querySource: {

@@ -158,6 +158,15 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const { logicalSources } = await identifyViewDefinitions({ context: sourceContext });
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context: context.merge(sourceContext) });
     expect(logicalSources[0].value).toBe('http://example.org/mappings/people.csv');
+    // The logical sources are read with the context of the mapping too
+    expect(logicalSources[0].context).toEqual(sourceContext.set(KeysDereference.blockFileAccess, true));
+  });
+
+  it('should read the logical sources of a mapping that is a local file with the context of its source', async() => {
+    mediateDereferenceRdf.mockResolvedValue(createMappingOutput('file:///mappings/mapping.ttl'));
+    const sourceContext = new ActionContext({ [KeysHttp.auth.name]: 'user:password' });
+    const { logicalSources } = await identifyViewDefinitions({ context: sourceContext });
+    expect(logicalSources[0].context).toBe(sourceContext);
   });
 
   it('should resolve generated IRIs against the base IRI of the source', async() => {
