@@ -2,8 +2,9 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
-import type { IUnfoldPatternOptions } from '../lib/unfoldPattern';
-import { createViewDefinitions, unfoldPattern } from '../lib/unfoldPattern';
+import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
+import { unfoldPattern } from '../lib/unfold/unfoldPattern';
+import { createViewDefinitions } from '../lib/unfold/ViewDefinition';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
