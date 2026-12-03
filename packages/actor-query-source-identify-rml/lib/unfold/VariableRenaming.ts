@@ -16,10 +16,10 @@ export function createVariableSupply(
 ): () => RDF.Variable {
   let variableCount = 0;
   return () => {
-    let variable: RDF.Variable;
-    do {
-      variable = dataFactory.variable(`view${variableCount++}`);
-    } while (patternVariables.some(patternVariable => patternVariable.equals(variable)));
+    let variable: RDF.Variable = dataFactory.variable(`view${variableCount++}`);
+    while (patternVariables.some(patternVariable => patternVariable.equals(variable))) {
+      variable: RDF.Variable = dataFactory.variable(`view${variableCount++}`);
+    }
     return variable;
   };
 }
@@ -33,11 +33,11 @@ export function createVariableSupply(
  */
 export class VariableRenaming {
   /**
-   * The new name of each variable of the view definition so far.
+   * view def var to new value. The new name of each variable of the view definition so far.
    */
   private readonly names = new Map<string, RDF.Variable>();
   /**
-   * The pattern variables that a head variable is named after, by their name.
+   * A set: of pattern vars that have been used in variable renaming.
    */
   private readonly namesakes = new Map<string, RDF.Variable>();
 
@@ -62,6 +62,7 @@ export class VariableRenaming {
    */
   public nameAfterPattern(patternTerm: RDF.Term, headTerm: RDF.Term): void {
     if (patternTerm.termType === 'Variable' && headTerm.termType === 'Variable') {
+      // two vars, pattern has not been used yet, and head has not gotten a target
       if (!this.namesakes.has(patternTerm.value) && !this.names.has(headTerm.value)) {
         this.namesakes.set(patternTerm.value, patternTerm);
         this.names.set(headTerm.value, patternTerm);

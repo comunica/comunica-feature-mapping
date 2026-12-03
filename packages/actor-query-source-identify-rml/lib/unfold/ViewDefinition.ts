@@ -31,6 +31,7 @@ export function createViewDefinitions(
 ): IViewDefinition[] {
   const algebraFactory = new MappingAlgebraFactory(dataFactory);
   const viewDefinitions: IViewDefinition[] = [];
+
   for (const { template, input } of constructs) {
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {

@@ -64,7 +64,8 @@ export function unfoldPattern(
   // The variables of the view definitions are named apart from those of the pattern, which is their whole scope
   const createVariable = createVariableSupply(dataFactory, patternVariables);
   const isUnionOfGraphs = options.unionDefaultGraph === true && pattern.graph.termType === 'DefaultGraph';
-  // Over the union of all graphs, a triple in two graphs is two quads: the graph is kept until duplicates are removed
+  // Over the union of all graphs, a same triple in two graphs is two quads, and thus:
+  // the graph is kept until duplicates are removed. unless you don't care on cardinality, then we don't bother
   const graphVariable = isUnionOfGraphs && !options.asVirtualBag ? createVariable() : undefined;
   const viewDefinitionOptions = { isUnionOfGraphs, graphVariable, createVariable, algebraFactory };
 

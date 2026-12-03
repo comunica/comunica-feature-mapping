@@ -47,6 +47,7 @@ export function createValidityConditions(
 ): Algebra.Expression[] | undefined {
   // The terms that each variable must be, by its most restrictive position
   const admittedPerVariable = new Map<string, Admitted>();
+
   const areConstantsAdmitted = everyTermsNested(pattern, (term, positions) => {
     // A triple term is only an object
     if (positions.slice(0, -1).some(position => position !== 'object')) {
@@ -60,6 +61,7 @@ export function createValidityConditions(
     // An IRI is admitted everywhere, and the default graph only occurs as graph
     return term.termType !== 'Literal' || admitted === Admitted.TERM;
   });
+
   if (!areConstantsAdmitted) {
     return undefined;
   }
