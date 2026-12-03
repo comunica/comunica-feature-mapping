@@ -33,17 +33,48 @@
                   "args": [
                     "\"http://base.org/\"",
                     "\"none\"",
+                    "\"http://example.org/\"",
                     {
                       "type": "expression",
                       "subType": "named",
-                      "name": "internal://mapping/to-literal",
+                      "name": "internal://mapping/iri-safe",
                       "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"http://example.org/\"",
                         {
                           "type": "expression",
                           "subType": "named",
-                          "name": "internal://mapping/iriSafe",
+                          "name": "internal://mapping/to-literal",
+                          "args": [
+                            "http://www.w3.org/2001/XMLSchema#string",
+                            "?a0",
+                            "\"-\"",
+                            {
+                              "type": "expression",
+                              "subType": "operator",
+                              "operator": "encode_for_uri",
+                              "args": [
+                                {
+                                  "type": "expression",
+                                  "subType": "operator",
+                                  "operator": "str",
+                                  "args": [
+                                    "?a0"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "encode_for_uri",
+                      "args": [
+                        {
+                          "type": "expression",
+                          "subType": "operator",
+                          "operator": "str",
                           "args": [
                             {
                               "type": "expression",
@@ -51,30 +82,14 @@
                               "name": "internal://mapping/to-literal",
                               "args": [
                                 "http://www.w3.org/2001/XMLSchema#string",
-                                "?a0",
-                                "\"-\"",
-                                {
-                                  "type": "expression",
-                                  "subType": "operator",
-                                  "operator": "encode_for_uri",
-                                  "args": [
-                                    {
-                                      "type": "expression",
-                                      "subType": "operator",
-                                      "operator": "str",
-                                      "args": [
-                                        "?a0"
-                                      ]
-                                    }
-                                  ]
-                                }
+                                "?a0"
                               ]
                             }
                           ]
-                        },
-                        "?a0"
+                        }
                       ]
-                    }
+                    },
+                    "?a0"
                   ]
                 }
               },
@@ -85,7 +100,7 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/reverse",
+              "name": "internal://rml-algebra/reverse",
               "args": [
                 "?a0"
               ]

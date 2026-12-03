@@ -1,16 +1,9 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
-import {
-  FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_MAPPING_PREFIX,
-  FUNCTION_MAPPING_TO_IRI,
-  FUNCTION_MAPPING_TO_LANGSTR,
-  FUNCTION_MAPPING_TO_LITERAL,
-} from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { RmlAlgebra, RmlAlgebraTransformer } from '../rmlAlgebra';
-import { RmlVocabulary, XSD_STRING } from '../RmlVocabulary';
+import { RmlVocabulary } from '../RmlVocabulary';
 
 /**
  * The factories to create the SPARQL algebra with.
@@ -19,6 +12,12 @@ export interface IRmlLoweringContext {
   dataFactory: ComunicaDataFactory;
   algebraFactory: MappingAlgebraFactory;
 }
+
+/**
+ * The prefix of the IRI of the SPARQL function of each function of the RML algebra, such as
+ * <internal://rml-algebra/concat>, which {@link optimizeExpressions} rewrites into functions that engines implement.
+ */
+export const RML_ALGEBRA_FUNCTION_PREFIX = 'internal://rml-algebra/';
 
 const rmlAlgebraTransformer = new RmlAlgebraTransformer();
 
@@ -65,9 +64,6 @@ function createNodeLowering(context: IRmlLoweringContext): (node: RmlAlgebra.Nod
   const { dataFactory, algebraFactory } = context;
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const toVariable = (attribute: RmlAlgebra.Attribute): RDF.Variable => dataFactory.variable(attribute);
-  const xsdString = dataFactory.namedNode(XSD_STRING);
-  // The to-iri function inserts its value as is, as the value of toIRI encodes its referenced values itself
-  const noEncoding = dataFactory.literal('none');
   const createNamed = (name: string, args: Algebra.Expression[]): Algebra.Expression =>
     algebraFactory.createNamedExpression(dataFactory.namedNode(name), args);
   const filterBound = (input: Algebra.Operation, variables: RDF.Variable[]): Algebra.Operation =>
@@ -145,33 +141,8 @@ function createNodeLowering(context: IRmlLoweringContext): (node: RmlAlgebra.Nod
           createTerm(toVariable(attribute)),
       },
       [RmlAlgebra.ExpressionTypes.FUNCTION]: {
-        transform: (copy: { args: unknown }, orig: RmlAlgebra.FunctionExpression) => {
-          const args = <Algebra.Expression[]> copy.args;
-          switch (orig.function) {
-            case RmlAlgebra.Functions.CONCAT:
-              return createNamed(FUNCTION_MAPPING_TO_LITERAL, [ createTerm(xsdString), ...args ]);
-            case RmlAlgebra.Functions.URI_SAFE:
-              return algebraFactory.createOperatorExpression('encode_for_uri', [
-                algebraFactory.createOperatorExpression('str', [ args[0] ]),
-              ]);
-            case RmlAlgebra.Functions.TO_IRI:
-              return createNamed(FUNCTION_MAPPING_TO_IRI, [ args[1], createTerm(noEncoding), args[0] ]);
-            // IRI resolves against the base IRI of the query instead of the given one (#12)
-            case RmlAlgebra.Functions.TO_UNSAFE_IRI:
-              return algebraFactory.createOperatorExpression('iri', [
-                algebraFactory.createOperatorExpression('str', [ args[0] ]),
-              ]);
-            case RmlAlgebra.Functions.TO_BNODE:
-              return createNamed(FUNCTION_INTERNAL_BLANK_NODE, args);
-            case RmlAlgebra.Functions.TO_LITERAL:
-              return createNamed(FUNCTION_MAPPING_TO_LITERAL, [ args[1], args[0] ]);
-            case RmlAlgebra.Functions.TO_LANG_LITERAL:
-              return createNamed(FUNCTION_MAPPING_TO_LANGSTR, [ args[1], args[0] ]);
-            // Any other function, such as iriSafe, is the mapping function of its name
-            default:
-              return createNamed(`${FUNCTION_MAPPING_PREFIX}${orig.function}`, args);
-          }
-        },
+        transform: (copy: { args: unknown }, orig: RmlAlgebra.FunctionExpression) =>
+          createNamed(`${RML_ALGEBRA_FUNCTION_PREFIX}${orig.function}`, <Algebra.Expression[]> copy.args),
       },
     },
   };

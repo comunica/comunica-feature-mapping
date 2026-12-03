@@ -1,6 +1,5 @@
 /**
- * The prefix of the names of the functions of mappings, followed by the name of an RML algebra function without one of
- * its own.
+ * The prefix of the names of the dedicated functions of mappings.
  */
 export const FUNCTION_MAPPING_PREFIX = 'internal://mapping/';
 /**
@@ -23,6 +22,6 @@ export const FUNCTION_MAPPING_TO_LITERAL = `${FUNCTION_MAPPING_PREFIX}to-literal
 export const FUNCTION_MAPPING_TO_LANGSTR = `${FUNCTION_MAPPING_PREFIX}to-langstr`;
 /**
  * The name of the function that percent-encodes the string value of its argument outside the iunreserved characters of
- * an IRI, the iriSafe function of the RML algebra.
+ * an IRI.
  */
-export const FUNCTION_MAPPING_IRI_SAFE = `${FUNCTION_MAPPING_PREFIX}iriSafe`;
+export const FUNCTION_MAPPING_IRI_SAFE = `${FUNCTION_MAPPING_PREFIX}iri-safe`;

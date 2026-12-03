@@ -13,7 +13,7 @@ describe('ActorFunctionFactoryTermMappingIriSafe', () => {
   });
 
   it('should be registered under the iriSafe function name', () => {
-    expect(termFunction.operator).toBe('internal://mapping/iriSafe');
+    expect(termFunction.operator).toBe('internal://mapping/iri-safe');
   });
 
   it('should percent-encode the string value of its argument, keeping non-ASCII characters', () => {

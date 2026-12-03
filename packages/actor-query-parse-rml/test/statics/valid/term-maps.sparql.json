@@ -100,15 +100,7 @@
                   "args": [
                     "\"http://base.org/\"",
                     "\"none\"",
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"http://example.org/static\""
-                      ]
-                    }
+                    "\"http://example.org/static\""
                   ]
                 }
               },
@@ -169,31 +161,9 @@
                   "name": "internal://mapping/to-iri",
                   "args": [
                     "\"http://base.org/\"",
-                    "\"none\"",
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"http://example.org/\"",
-                        {
-                          "type": "expression",
-                          "subType": "operator",
-                          "operator": "encode_for_uri",
-                          "args": [
-                            {
-                              "type": "expression",
-                              "subType": "operator",
-                              "operator": "str",
-                              "args": [
-                                "?a3"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
+                    "\"uri\"",
+                    "\"http://example.org/\"",
+                    "?a3"
                   ]
                 }
               },
@@ -405,24 +375,9 @@
                       "name": "internal://mapping/to-iri",
                       "args": [
                         "\"http://base.org/\"",
-                        "\"none\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://mapping/to-literal",
-                          "args": [
-                            "http://www.w3.org/2001/XMLSchema#string",
-                            "\"http://example.org/\"",
-                            {
-                              "type": "expression",
-                              "subType": "named",
-                              "name": "internal://mapping/iriSafe",
-                              "args": [
-                                "?a10"
-                              ]
-                            }
-                          ]
-                        }
+                        "\"iri\"",
+                        "\"http://example.org/\"",
+                        "?a10"
                       ]
                     },
                     "?a9"
@@ -714,15 +669,7 @@
                   "name": "internal://mapping/to-langstr",
                   "args": [
                     "\"en\"",
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "?a20"
-                      ]
-                    }
+                    "?a20"
                   ]
                 }
               },
@@ -787,17 +734,9 @@
                   "name": "internal://mapping/to-literal",
                   "args": [
                     "http://www.w3.org/2001/XMLSchema#string",
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "?a22",
-                        "\" \"",
-                        "?a23"
-                      ]
-                    }
+                    "?a22",
+                    "\" \"",
+                    "?a23"
                   ]
                 }
               },

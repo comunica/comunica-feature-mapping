@@ -28,7 +28,7 @@ A mapping is translated into the RML algebra of the paper, which is then lowered
 The code has a directory per step:
 [`lib/readRdf`](./lib/readRdf) reads and checks the mapping graph into a typed model of triples maps,
 [`lib/toRmlAlgebra`](./lib/toRmlAlgebra) translates that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra),
-and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`, a `TransformerSubTyped` of `@traqula/core`.
+and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`, a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
 
 The first two steps are built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
 their rules call each other by name through an `IndirBuilder` of `@traqula/core`,
@@ -64,20 +64,23 @@ Not covered yet, as each needs a change outside this actor:
 
 ## The lowering into SPARQL
 
-The lowering is literal and never fails: it reads a logical source once per predicate-object map and graph map.
+The lowering is literal and never fails: it reads a logical source once per predicate-object map and graph map, and calls a function per function of the RML algebra.
 Each operator is lowered after its operands, and is faithful on its own:
 
 * **Source** becomes the mapping source operation, which keeps a record without values for a reference, with its variable unbound.
   Both give the same quads, as each reference is used by the expression of a quad attribute or join value, each function gives ϵ (unbound) for ϵ,
   a construct skips a pattern with an unbound variable, and a join requires bound values.
-* **Extend** becomes an extend, and each function the SPARQL function that computes it: `uriSafe` becomes `ENCODE_FOR_URI`,
-  `toUnsafeIRI` becomes `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)),
-  and any other function *f*, such as `iriSafe`, the function `<internal://mapping/f>` if the lowering has no special case for it.
+* **Extend** becomes an extend, and each function *f* the SPARQL function `<internal://rml-algebra/f>`, with the same arguments.
 * **Project** and **Union** become a project and a union.
 * **EqJoin** extends the right operand with the value of each right attribute under the variable of its left attribute, and joins on those variables, which both operands must bind.
 * The **RDF dataset** of Definition 3 becomes a distinct construct whose graph is the default graph if the graph attribute is `rml:defaultGraph`.
 
 As each lowered operation gives the relation of its operator up to duplicates, the distinct on top gives the quads of the mapping.
+
+`optimizeExpressions` then rewrites the functions of the RML algebra into SPARQL functions and the dedicated functions of mappings (`<internal://mapping/…>` and `<internal://blank>`), which hold by the definitions of those functions:
+`concat` becomes `to-literal` with datatype `xsd:string`, `iriSafe` `iri-safe`, `uriSafe` `ENCODE_FOR_URI`, `toBNode` `internal://blank`, `toLiteral` `to-literal`, `toLangLiteral` `to-langstr`,
+`toIRI` `to-iri`, which encodes the attributes of an encoded template itself, and `toUnsafeIRI` `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
+Another function keeps its IRI, so an engine needs a function with that IRI.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

@@ -10,7 +10,7 @@ import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
 import type { RmlAlgebra } from './rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toRmlAlgebra';
-import { lowerRmlAlgebra } from './transformToSparql';
+import { lowerRmlAlgebra, optimizeExpressions } from './transformToSparql';
 
 /**
  * A comunica RML Query Parse Actor.
@@ -40,7 +40,8 @@ export class ActorQueryParseRml extends ActorQueryParse {
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const lowerContext = { dataFactory, algebraFactory: new MappingAlgebraFactory(dataFactory) };
-    return { operation: lowerRmlAlgebra(await this.translateToRmlAlgebra(action), lowerContext) };
+    const operation = lowerRmlAlgebra(await this.translateToRmlAlgebra(action), lowerContext);
+    return { operation: optimizeExpressions(operation, lowerContext) };
   }
 
   /**

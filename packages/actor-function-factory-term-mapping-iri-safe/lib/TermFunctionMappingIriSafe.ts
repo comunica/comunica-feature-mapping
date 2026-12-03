@@ -5,7 +5,7 @@ import { encodeForIri, FUNCTION_MAPPING_IRI_SAFE } from '@comunica/utils-mapping
 
 /**
  * A function that percent-encodes the string value of its argument outside the iunreserved characters of an IRI.
- * It is the iriSafe function of the RML algebra, which an rml:IRI template applies to its referenced values.
+ * It computes the iriSafe function of the RML algebra, which an rml:IRI template applies to its referenced values.
  */
 export class TermFunctionMappingIriSafe extends TermFunctionBase {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_IRI_SAFE;

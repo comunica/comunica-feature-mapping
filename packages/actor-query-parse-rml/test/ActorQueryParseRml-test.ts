@@ -14,10 +14,11 @@ import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
-import { lowerRmlAlgebra } from '../lib/transformToSparql';
+import { lowerRmlAlgebra, optimizeExpressions } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
+const lowerContext = { dataFactory: DF, algebraFactory: new MappingAlgebraFactory(DF) };
 
 /**
  * The directory of the static tests: mappings with the algebra or error that they translate into.
@@ -64,6 +65,16 @@ function readStaticOperation(path: string): RmlAlgebra.Operation {
     }
     return key === 'expression' ? toExpression(value) : value;
   });
+}
+
+/**
+ * Check that a value is the JSON of the expected result of a static test.
+ * @param value The value, such as an algebra operation.
+ * @param expectedPath The path of the expected result.
+ */
+function expectStaticJson(value: unknown, expectedPath: string): void {
+  const actual = toStaticJson(value);
+  expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(expectedPath, actual)));
 }
 
 /**
@@ -225,13 +236,16 @@ describe('ActorQueryParseRml', () => {
     });
 
     it.each(listStatics('valid', mappingExtensions))('should translate %s', async(_, path, expectedPath) => {
-      const actual = toStaticJson(await actor.translateToRmlAlgebra(createStaticAction(path)));
-      expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.rml.json`, actual)));
+      expectStaticJson(await actor.translateToRmlAlgebra(createStaticAction(path)), `${expectedPath}.rml.json`);
     });
 
-    it.each(listStatics('valid', mappingExtensions))('should lower %s into SPARQL', async(_, path, expectedPath) => {
-      const actual = toStaticJson((await actor.run(createStaticAction(path))).operation);
-      expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.sparql.json`, actual)));
+    it.each(listStatics('valid', mappingExtensions))('should lower %s', async(_, path, expectedPath) => {
+      const lowered = lowerRmlAlgebra(await actor.translateToRmlAlgebra(createStaticAction(path)), lowerContext);
+      expectStaticJson(lowered, `${expectedPath}.lowered.json`);
+    });
+
+    it.each(listStatics('valid', mappingExtensions))('should optimize %s', async(_, path, expectedPath) => {
+      expectStaticJson((await actor.run(createStaticAction(path))).operation, `${expectedPath}.sparql.json`);
     });
 
     it.each(listStatics('invalid', mappingExtensions))('should reject %s', async(_, path, expectedPath) => {
@@ -240,11 +254,13 @@ describe('ActorQueryParseRml', () => {
   });
 
   describe('lowering the static RML algebra', () => {
-    const lowerContext = { dataFactory: DF, algebraFactory: new MappingAlgebraFactory(DF) };
-
     it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
-      const actual = toStaticJson(lowerRmlAlgebra(readStaticOperation(path), lowerContext));
-      expect(JSON.parse(actual)).toEqual(JSON.parse(readExpectedResult(`${expectedPath}.sparql.json`, actual)));
+      expectStaticJson(lowerRmlAlgebra(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
+    });
+
+    it.each(listStatics('lowering', [ '.rml.json' ]))('should optimize %s', (_, path, expectedPath) => {
+      const lowered = lowerRmlAlgebra(readStaticOperation(path), lowerContext);
+      expectStaticJson(optimizeExpressions(lowered, lowerContext), `${expectedPath}.sparql.json`);
     });
   });
 });

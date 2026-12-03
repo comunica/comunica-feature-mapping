@@ -49,6 +49,19 @@
                     ]
                   },
                   {
+                    "function": "uriSafe",
+                    "args": [
+                      {
+                        "function": "concat",
+                        "args": [
+                          {
+                            "attribute": "a0"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
                     "attribute": "a0"
                   }
                 ]

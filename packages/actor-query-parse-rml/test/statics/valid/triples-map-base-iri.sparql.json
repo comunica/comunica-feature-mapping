@@ -32,24 +32,9 @@
                   "name": "internal://mapping/to-iri",
                   "args": [
                     "\"http://triples-map.org/\"",
-                    "\"none\"",
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"person/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://mapping/iriSafe",
-                          "args": [
-                            "?a0"
-                          ]
-                        }
-                      ]
-                    }
+                    "\"iri\"",
+                    "\"person/\"",
+                    "?a0"
                   ]
                 }
               },

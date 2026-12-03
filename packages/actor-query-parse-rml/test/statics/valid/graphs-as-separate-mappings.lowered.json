@@ -1,0 +1,162 @@
+{
+  "type": "distinct",
+  "input": {
+    "type": "construct",
+    "input": {
+      "type": "extend",
+      "input": {
+        "type": "union",
+        "input": [
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "mappingsource",
+                      "sourceUrl": "people.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": [
+                        {
+                          "variable": "?a0",
+                          "reference": "id"
+                        }
+                      ]
+                    },
+                    "variable": "?subject",
+                    "expression": {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/toIRI",
+                      "args": [
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/concat",
+                          "args": [
+                            "\"http://example.org/person/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://rml-algebra/iriSafe",
+                              "args": [
+                                "?a0"
+                              ]
+                            }
+                          ]
+                        },
+                        "\"http://base.org/\""
+                      ]
+                    }
+                  },
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
+                },
+                "variable": "?object",
+                "expression": "http://example.org/b"
+              },
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          },
+          {
+            "type": "project",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "mappingsource",
+                      "sourceUrl": "cities.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV",
+                      "references": [
+                        {
+                          "variable": "?a1",
+                          "reference": "name"
+                        }
+                      ]
+                    },
+                    "variable": "?subject",
+                    "expression": {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/toIRI",
+                      "args": [
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/concat",
+                          "args": [
+                            "\"http://example.org/city/\"",
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://rml-algebra/iriSafe",
+                              "args": [
+                                "?a1"
+                              ]
+                            }
+                          ]
+                        },
+                        "\"http://base.org/\""
+                      ]
+                    }
+                  },
+                  "variable": "?predicate",
+                  "expression": "http://example.org/a"
+                },
+                "variable": "?object",
+                "expression": "http://example.org/b"
+              },
+              "variable": "?graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "variables": [
+              "?subject",
+              "?predicate",
+              "?object",
+              "?graph"
+            ]
+          }
+        ]
+      },
+      "variable": "?quadGraph",
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "if",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          },
+          "",
+          "?graph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?quadGraph>>"
+    ]
+  }
+}
