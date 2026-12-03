@@ -114,7 +114,8 @@ describe('ActorQueryParseRml', () => {
    * @return The operation of the mapping.
    */
   async function translate(mapping: string, baseIRI?: string): Promise<unknown> {
-    return (await actor.run({ query: mapping, baseIRI, context })).operation;
+    const mappingContext = baseIRI === undefined ? context : context.set(KeysInitQuery.baseIRI, baseIRI);
+    return (await actor.run({ query: mapping, context: mappingContext })).operation;
   }
 
   beforeEach(() => {

@@ -36,22 +36,18 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
-    // Parse the document of the mapping into quads
+    // Parse the document of the mapping into quads, with the base IRI of the context as Comunica sets it
     const { handle } = await this.mediatorRdfParse.mediate({
       context: action.context,
       handle: {
         data: Readable.from([ action.query ]),
-        metadata: { baseIRI: action.baseIRI },
+        metadata: { baseIRI: action.context.get(KeysInitQuery.baseIRI) },
         context: action.context,
       },
       handleMediaType: action.context.get(KeysQueryParseMapping.mappingMediaType) ?? 'text/turtle',
     });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(handle.data);
-
-    const context = action.baseIRI === undefined ?
-      action.context :
-      action.context.set(KeysInitQuery.baseIRI, action.baseIRI);
-    return { operation: await this.mappingTranslator.translate(mappingQuads, context) };
+    return { operation: await this.mappingTranslator.translate(mappingQuads, action.context) };
   }
 }
 

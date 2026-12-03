@@ -50,7 +50,6 @@ export class RmlEngineBase {
     const { operation } = await this.actorInitRml.mediatorQueryParse.mediate({
       query: mapping,
       queryFormat: { language: 'rml', version: '1.0' },
-      baseIRI: options.baseIRI,
       context,
     });
     return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate({ operation, context })).quadStream;

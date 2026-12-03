@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Fconfig-query-sparql-rml.svg)](https://www.npmjs.com/package/@comunica/config-query-sparql-rml)
 
 Default configuration files for [Comunica SPARQL RML](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/query-sparql-rml).
-They add RML mappings as query sources to the configuration of Comunica SPARQL 5.5: `config-default-v5-4-1.json` of
+They add RML mappings as query sources to the default configuration of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql),
 with the mapping actors of [`@comunica/config-materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/config-materialize-rml).
 
