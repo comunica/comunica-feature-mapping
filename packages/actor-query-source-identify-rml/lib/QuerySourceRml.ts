@@ -12,8 +12,9 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { QuerySourceBindingsOnly, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
-import type { IViewDefinition } from './unfoldPattern';
-import { createViewDefinitions, unfoldPattern } from './unfoldPattern';
+import { unfoldPattern } from './unfold/unfoldPattern';
+import type { IViewDefinition } from './unfold/ViewDefinition';
+import { createViewDefinitions } from './unfold/ViewDefinition';
 
 /**
  * A view over the logical sources of an RML mapping, with the quads that the mapping generates.

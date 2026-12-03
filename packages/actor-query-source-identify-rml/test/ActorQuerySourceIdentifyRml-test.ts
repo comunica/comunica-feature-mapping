@@ -20,7 +20,7 @@ import { Readable } from 'readable-stream';
 import { ActorQuerySourceIdentifyRml } from '../lib/ActorQuerySourceIdentifyRml';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from '../lib/QuerySourceUnidentifiedRml';
-import type { IViewDefinition } from '../lib/unfoldPattern';
+import type { IViewDefinition } from '../lib/unfold/ViewDefinition';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();

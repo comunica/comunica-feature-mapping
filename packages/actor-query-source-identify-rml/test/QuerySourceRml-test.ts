@@ -9,7 +9,8 @@ import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-me
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
-import { createViewDefinitions, unfoldPattern } from '../lib/unfoldPattern';
+import { unfoldPattern } from '../lib/unfold/unfoldPattern';
+import { createViewDefinitions } from '../lib/unfold/ViewDefinition';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
