@@ -111,8 +111,8 @@ export function unfoldPattern(
   // Over the union of all graphs, a triple in two graphs is two quads: the graph is kept until duplicates are removed
   const graphVariable = isUnionOfGraphs && !options.asVirtualBag ? createVariable() : undefined;
   const matches = viewDefinitions
-    .map(({ head, body }) => new HeadUnification(pattern, head, isUnionOfGraphs, createVariable, algebraFactory)
-      .unfold(body, graphVariable))
+    .map(viewDefinition => new HeadUnification(pattern, viewDefinition, isUnionOfGraphs, createVariable, algebraFactory)
+      .unfold(graphVariable))
     .filter(match => match !== undefined);
   if (matches.length === 0) {
     // The empty union is how Comunica writes an operation without solutions, like FILTER(false)
@@ -231,14 +231,14 @@ class HeadUnification {
 
   /**
    * @param pattern The quad pattern to match.
-   * @param head The quad pattern that the view definition generates per solution of its body.
+   * @param viewDefinition The quad pattern that the view definition generates, and the body that it does so for.
    * @param isUnionOfGraphs If the pattern matches the quads of all graphs, so its graph is not matched.
    * @param createVariable Creates a variable that is no variable of the pattern.
    * @param algebraFactory The factory to create operations with.
    */
   public constructor(
     private readonly pattern: Algebra.Pattern,
-    private readonly head: Algebra.Pattern,
+    private readonly viewDefinition: IViewDefinition,
     private readonly isUnionOfGraphs: boolean,
     private readonly createVariable: () => RDF.Variable,
     private readonly algebraFactory: MappingAlgebraFactory,
@@ -246,33 +246,33 @@ class HeadUnification {
 
   /**
    * Rewrite the pattern into the solutions of the body, for which the quad that the head generates matches it.
-   * @param body The operation of the view definition.
    * @param graphVariable The variable to bind the graph of the generated quad to, if it must be kept.
    * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
    */
-  public unfold(body: Algebra.Operation, graphVariable?: RDF.Variable): Algebra.Operation | undefined {
+  public unfold(graphVariable?: RDF.Variable): Algebra.Operation | undefined {
     const matchedPositions = this.isUnionOfGraphs ? TRIPLE_TERM_NAMES : QUAD_TERM_NAMES;
+    const { head: viewHead, body } = this.viewDefinition;
+    // The default graph only matches itself
+    if (!this.isUnionOfGraphs &&
+      (this.pattern.graph.termType === 'DefaultGraph') !== (viewHead.graph.termType === 'DefaultGraph')) {
+      return;
+    }
 
     // 1. Name head variables after pattern variables. This is a pass of its own, so that the names do not depend on
     //    the order of the positions: `?s ex:p ?o` over head `?x ?y ?y` renames `?y` to `?o`, not to a fresh variable.
     for (const position of matchedPositions) {
-      this.nameAfterPattern(this.pattern[position], this.head[position]);
+      this.nameAfterPattern(this.pattern[position], viewHead[position]);
     }
     // All variables of the head and body are renamed at once, so a fresh variable may share the name of a body
     // variable that is renamed itself: it only has to differ from the variables of the pattern.
     // The head is renamed in the order of its positions, so that the fresh names do not depend on how it is stored.
-    for (const variable of getVariables(this.head)) {
-      this.renameBodyVariable(variable);
-    }
     const head = mapTermsNested<RDF.BaseQuad>(
-      this.head,
+      viewHead,
       term => term.termType === 'Variable' ? this.renameBodyVariable(term) : term,
     );
 
-    // 2. Require the generated quad to match the pattern, where the default graph only matches itself
-    const isGraphMatched = this.isUnionOfGraphs ||
-      (this.pattern.graph.termType === 'DefaultGraph') === (head.graph.termType === 'DefaultGraph');
-    if (!isGraphMatched || !matchedPositions.every(position => this.unify(this.pattern[position], head[position]))) {
+    // 2. Require the generated quad to match the pattern
+    if (!matchedPositions.every(position => this.unify(this.pattern[position], head[position]))) {
       return;
     }
 

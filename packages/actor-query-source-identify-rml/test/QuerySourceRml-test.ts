@@ -20,8 +20,8 @@ describe('QuerySourceRml', () => {
   const name = DF.namedNode('http://example.org/name');
   const graph = DF.namedNode('http://example.org/graph');
   const construct = AF.createConstruct(
-    AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('view0')),
-    [ AF.createPattern(DF.variable('x'), name, DF.variable('view0'), graph) ],
+    AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('y')),
+    [ AF.createPattern(DF.variable('x'), name, DF.variable('y'), graph) ],
   );
   const viewDefinitions = createViewDefinitions([ construct ], DF);
   const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'), graph);
@@ -88,6 +88,11 @@ describe('QuerySourceRml', () => {
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
     expect(mediateQueryOperation)
       .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, viewDefinitions, DF), context });
+  });
+
+  it('should reject other operations than quad patterns', () => {
+    expect(() => source.queryBindings(AF.createNop(), context))
+      .toThrow('QuerySourceRml(mapping.ttl) only supports quad patterns, as its selector shape says');
   });
 
   it('should fail the bindings after their metadata if the unfolded operation can not be evaluated', async() => {

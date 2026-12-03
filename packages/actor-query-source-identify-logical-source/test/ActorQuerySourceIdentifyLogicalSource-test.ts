@@ -68,7 +68,7 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
 
   it('should test on logical sources, and pass them on', async() => {
     const result = await actor.test({ querySourceUnidentified, context });
-    expect(result.isPassed()).toBe(true);
+    expect(result).toPassTestVoid();
     expect(result.getSideData()).toBe(querySourceUnidentified);
   });
 

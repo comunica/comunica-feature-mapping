@@ -20,7 +20,6 @@ import { Readable } from 'readable-stream';
 import { ActorQuerySourceIdentifyRml } from '../lib/ActorQuerySourceIdentifyRml';
 import { QuerySourceRml } from '../lib/QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from '../lib/QuerySourceUnidentifiedRml';
-import type { IViewDefinition } from '../lib/unfoldPattern';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -54,28 +53,27 @@ describe('ActorQuerySourceIdentifyRml', () => {
   }
 
   /**
-   * Identify a mapping, and get what its view is defined by.
+   * Identify a mapping, and get its view.
    * @param options The options of the source of the mapping.
-   * @return The construct operations of the view, and the logical sources that were identified, by descending URL.
+   * @return The view, its serialization, and the logical sources that were identified, by descending URL.
    */
-  async function identifyViewDefinitions(options: Partial<IQuerySourceUnidentifiedRml> = {}): Promise<{
-    viewDefinitions: IViewDefinition[];
+  async function identifyView(options: Partial<IQuerySourceUnidentifiedRml> = {}): Promise<{
+    view: QuerySourceRml;
+    serializedView: string;
     logicalSources: QuerySourceUnidentifiedExpanded[];
   }> {
     const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value: 'mapping.ttl', ...options };
     const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
-    expect(querySource.source).toBeInstanceOf(QuerySourceRml);
-    expect(querySource.source).toMatchObject({
-      referenceValue: 'mapping.ttl',
-      asVirtualBag: options.asVirtualBag ?? false,
-      dataFactory: DF,
-      mediatorQueryOperation,
-    });
+    const view = querySource.source;
+    if (!(view instanceof QuerySourceRml)) {
+      throw new TypeError(`Expected a view, but got ${view.toString()}`);
+    }
+    expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
     expect(querySource.context).toBe(options.context);
     const logicalSources = mediateQuerySourceIdentify.mock.calls
       .map(([ action ]) => action.querySourceUnidentified)
       .sort((left, right) => String(right.value).localeCompare(String(left.value)));
-    return { viewDefinitions: (<QuerySourceRml> querySource.source).viewDefinitions, logicalSources };
+    return { view, serializedView: JSON.stringify(view.viewDefinitions), logicalSources };
   }
 
   beforeEach(() => {
@@ -110,7 +108,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
   it('should test on RML mappings, and pass them on', async() => {
     const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value: 'mapping.ttl' };
     const result = await actor.test({ querySourceUnidentified, context });
-    expect(result.isPassed()).toBe(true);
+    expect(result).toPassTestVoid();
     expect(result.getSideData()).toBe(querySourceUnidentified);
   });
 
@@ -122,69 +120,63 @@ describe('ActorQuerySourceIdentifyRml', () => {
       .resolves.toFailTest(message);
   });
 
-  it('should identify a mapping as the view that its construct operations define', async() => {
-    const { viewDefinitions, logicalSources } = await identifyViewDefinitions();
+  it('should identify a mapping as the set of quads that its construct operations define', async() => {
+    const { view, serializedView, logicalSources } = await identifyView();
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
-    // Generated IRIs and the paths of sources are resolved against the URL of the mapping
+    expect(view).toMatchObject({ asVirtualBag: false });
     // A view definition per quad of a template
-    expect(viewDefinitions.map(({ head }) => head.predicate.value).sort())
+    expect(view.viewDefinitions.map(({ head }) => head.predicate.value).sort())
       .toEqual([ 'http://example.org/a', 'http://example.org/a', 'http://example.org/account' ]);
-    expect(JSON.stringify(viewDefinitions)).toContain('"value":"http://example.org/mappings/mapping.ttl"');
+    // Generated IRIs and the paths of sources are resolved against the URL of the mapping
+    expect(serializedView).toContain('"value":"http://example.org/mappings/mapping.ttl"');
     expect(logicalSources.map(({ value }) => value))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
   });
 
+  it('should identify a mapping as a bag if the source says so', async() => {
+    const { view } = await identifyView({ asVirtualBag: true });
+    expect(view).toMatchObject({ asVirtualBag: true });
+  });
+
+  const credentials = new ActionContext({ [KeysHttp.auth.name]: 'user:password' });
+  const blockFileAccess = new ActionContext({ [KeysDereference.blockFileAccess.name]: true });
   it.each([
-    'http://example.org/mappings/mapping.ttl',
-    'ftp://example.org/mappings/mapping.ttl',
-  ])('should keep the logical sources of a mapping at %s from reading local files', async(url) => {
+    [ 'http://example.org/mappings/mapping.ttl', undefined, blockFileAccess ],
+    [ 'ftp://example.org/mappings/mapping.ttl', undefined, blockFileAccess ],
+    [ 'file:///mappings/mapping.ttl', undefined, undefined ],
+    [ 'http://example.org/mappings/mapping.ttl', credentials, credentials.merge(blockFileAccess) ],
+    [ 'file:///mappings/mapping.ttl', credentials, credentials ],
+  ])('should read the logical sources of a mapping at %s with the context of its source', async(
+    url,
+    sourceContext,
+    logicalSourceContext,
+  ) => {
+    // Only a mapping that is a local file itself can make its logical sources read local files
     mediateDereferenceRdf.mockResolvedValue(createMappingOutput(url));
-    const { logicalSources } = await identifyViewDefinitions();
-    expect(logicalSources[0].context).toEqual(new ActionContext({ [KeysDereference.blockFileAccess.name]: true }));
+    const { logicalSources } = await identifyView({ context: sourceContext });
+    expect(logicalSources[0].value).toBe(new URL('people.csv', url).href);
+    expect(logicalSources[0].context).toEqual(logicalSourceContext);
   });
 
-  it('should let the logical sources of a mapping that is a local file read local files', async() => {
-    mediateDereferenceRdf.mockResolvedValue(createMappingOutput('file:///mappings/mapping.ttl'));
-    const { logicalSources } = await identifyViewDefinitions();
-    expect(logicalSources[0].value).toBe('file:///mappings/people.csv');
-    expect(logicalSources[0].context).toBeUndefined();
-  });
-
-  it('should fetch a mapping with the context of its source', async() => {
-    const sourceContext = new ActionContext({
-      [KeysHttp.auth.name]: 'user:password',
-      [KeysQueryParseMapping.mappingDirectory.name]: 'http://example.org/ignored/',
-    });
-    const { logicalSources } = await identifyViewDefinitions({ context: sourceContext });
+  it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {
+    const sourceContext = credentials.set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/ignored/');
+    const { logicalSources } = await identifyView({ context: sourceContext });
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context: context.merge(sourceContext) });
     expect(logicalSources[0].value).toBe('http://example.org/mappings/people.csv');
-    // The logical sources are read with the context of the mapping too
-    expect(logicalSources[0].context).toEqual(sourceContext.set(KeysDereference.blockFileAccess, true));
-  });
-
-  it('should read the logical sources of a mapping that is a local file with the context of its source', async() => {
-    mediateDereferenceRdf.mockResolvedValue(createMappingOutput('file:///mappings/mapping.ttl'));
-    const sourceContext = new ActionContext({ [KeysHttp.auth.name]: 'user:password' });
-    const { logicalSources } = await identifyViewDefinitions({ context: sourceContext });
-    expect(logicalSources[0].context).toBe(sourceContext);
   });
 
   it('should resolve generated IRIs against the base IRI of the source', async() => {
-    const { viewDefinitions } = await identifyViewDefinitions({ baseIRI: 'http://base.org/' });
-    expect(JSON.stringify(viewDefinitions)).toContain('"value":"http://base.org/"');
-    expect(JSON.stringify(viewDefinitions)).not.toContain('"value":"http://example.org/mappings/mapping.ttl"');
+    const { serializedView } = await identifyView({ baseIRI: 'http://base.org/' });
+    expect(serializedView).toContain('"value":"http://base.org/"');
+    expect(serializedView).not.toContain('"value":"http://example.org/mappings/mapping.ttl"');
   });
 
   it('should scope generated blank nodes by the URL of the mapping, or by the scope of the source', async() => {
-    const { viewDefinitions } = await identifyViewDefinitions();
-    expect(JSON.stringify(viewDefinitions)).toContain('"39:http://example.org/mappings/mapping.ttl"');
+    const { serializedView } = await identifyView();
+    expect(serializedView).toContain('"39:http://example.org/mappings/mapping.ttl"');
 
-    const { viewDefinitions: scopedViewDefinitions } = await identifyViewDefinitions({ blankNodeScope: 'scope' });
-    expect(JSON.stringify(scopedViewDefinitions)).toContain('"5:scope"');
-    expect(JSON.stringify(scopedViewDefinitions)).not.toContain('"39:http://example.org/mappings/mapping.ttl"');
-  });
-
-  it('should identify a mapping as a bag if the source says so', async() => {
-    await expect(identifyViewDefinitions({ asVirtualBag: true })).resolves.toBeTruthy();
+    const { serializedView: scopedView } = await identifyView({ blankNodeScope: 'scope' });
+    expect(scopedView).toContain('"5:scope"');
+    expect(scopedView).not.toContain('"39:http://example.org/mappings/mapping.ttl"');
   });
 });

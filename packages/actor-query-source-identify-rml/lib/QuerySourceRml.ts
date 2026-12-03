@@ -7,8 +7,7 @@ import type {
   FragmentSelectorShape,
   IActionContext,
 } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory } from '@comunica/utils-algebra';
+import { Algebra, AlgebraFactory, isKnownOperation } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { QuerySourceBindingsOnly, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
@@ -76,8 +75,10 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
     });
   }
 
-  public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
-    const pattern = <Algebra.Pattern> operation;
+  public queryBindings(pattern: Algebra.Operation, context: IActionContext): BindingsStream {
+    if (!isKnownOperation(pattern, Algebra.Types.PATTERN)) {
+      throw new Error(`${this.toString()} only supports quad patterns, as its selector shape says`);
+    }
     const output = this.mediatorQueryOperation.mediate({
       operation: this.unfoldPattern(pattern, context),
       context,

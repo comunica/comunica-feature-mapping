@@ -24,14 +24,12 @@ import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySour
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
   public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
-  public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
   private readonly mappingTranslator: RmlMappingTranslator;
 
   public constructor(args: IActorQuerySourceIdentifyRmlArgs) {
     super(args);
     this.mediatorDereferenceRdf = args.mediatorDereferenceRdf;
-    this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
     this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
   }
