@@ -1,4 +1,5 @@
 import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ActorQueryOperation } from '@comunica/bus-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
@@ -159,6 +160,8 @@ describe('ActorQueryOperationMappingSource', () => {
     });
 
     it('should give no size for a missing file or another URL', async() => {
+      await expect(ActorQueryOperationMappingSource.getDataSize(pathToFileURL(join(__dirname, 'missing.csv')).href))
+        .resolves.toBeUndefined();
       await expect(ActorQueryOperationMappingSource.getDataSize('file:///missing/data.csv')).resolves.toBeUndefined();
       await expect(ActorQueryOperationMappingSource.getDataSize('http://example.org/data.csv', new Headers()))
         .resolves.toBeUndefined();
