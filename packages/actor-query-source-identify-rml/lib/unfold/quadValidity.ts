@@ -48,17 +48,24 @@ export function createValidityConditions(
   // The terms that each variable must be, by its most restrictive position
   const admittedPerVariable = new Map<string, Admitted>();
 
-  const areConstantsAdmitted = everyTermsNested(pattern, (term, positions) => {
+  // The path to a term is the positions of the triple terms that hold it, and then its own position
+  const areConstantsAdmitted = everyTermsNested(pattern, (term, path) => {
+    const tripleTermPositions = path.slice(0, -1);
+    const position = path[tripleTermPositions.length];
     // A triple term is only an object
-    if (positions.slice(0, -1).some(position => position !== 'object')) {
+    if (!tripleTermPositions.every(tripleTermPosition => tripleTermPosition === 'object')) {
       return false;
     }
-    const admitted = ADMITTED_PER_POSITION[positions.at(-1)!];
+
+    const admitted = ADMITTED_PER_POSITION[position];
     if (term.termType === 'Variable') {
-      admittedPerVariable.set(term.value, Math.max(admitted, admittedPerVariable.get(term.value) ?? admitted));
+      const admittedSoFar = admittedPerVariable.get(term.value);
+      if (admittedSoFar === undefined || admitted > admittedSoFar) {
+        admittedPerVariable.set(term.value, admitted);
+      }
       return true;
     }
-    // An IRI is admitted everywhere, and the default graph only occurs as graph
+    // Only a literal is not admitted everywhere: an IRI is, and the default graph only occurs as graph
     return term.termType !== 'Literal' || admitted === Admitted.TERM;
   });
 

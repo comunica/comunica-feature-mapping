@@ -30,11 +30,6 @@ export interface IQuerySourceUnidentifiedRml extends IQuerySourceUnidentifiedExp
    * Mappings with the same scope generate the same blank node for the same value.
    */
   blankNodeScope?: string;
-  /**
-   * If a quad is matched once per record that generates it, instead of once.
-   * This saves removing duplicates, which keeps all solutions of a pattern in memory. It is off by default.
-   */
-  asVirtualBag?: boolean;
 }
 
 /**

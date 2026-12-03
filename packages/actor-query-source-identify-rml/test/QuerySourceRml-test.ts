@@ -47,7 +47,7 @@ describe('QuerySourceRml', () => {
     }));
     const mediator: Pick<MediatorQueryOperation, 'mediate'> = { mediate: mediateQueryOperation };
     mediatorQueryOperation = <MediatorQueryOperation> mediator;
-    source = new QuerySourceRml('mapping.ttl', [ construct ], false, DF, mediatorQueryOperation);
+    source = new QuerySourceRml('mapping.ttl', [ construct ], DF, mediatorQueryOperation);
     context = new ActionContext();
   });
 
@@ -77,10 +77,6 @@ describe('QuerySourceRml', () => {
     expect(source.unfoldPattern(defaultGraphPattern, context)).toEqual(AF.createUnion([]));
     expect(source.unfoldPattern(defaultGraphPattern, context.set(KeysQueryOperation.unionDefaultGraph, true)))
       .toEqual(unfoldPattern(defaultGraphPattern, viewDefinitions, DF, { unionDefaultGraph: true }));
-
-    const bag = new QuerySourceRml('mapping.ttl', [ construct ], true, DF, mediatorQueryOperation);
-    expect(bag.unfoldPattern(pattern, context))
-      .toEqual(unfoldPattern(pattern, viewDefinitions, DF, { asVirtualBag: true }));
   });
 
   it('should evaluate the unfolded operation of a pattern', async() => {

@@ -28,14 +28,12 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
   /**
    * @param referenceValue The URL or path of the mapping.
    * @param constructs The construct operations that generate the quads of the mapping.
-   * @param asVirtualBag If a quad is matched once per record that generates it, instead of once.
    * @param dataFactory The factory to create terms with.
    * @param mediatorQueryOperation The mediator to evaluate the quad patterns that are not unfolded while optimizing.
    */
   public constructor(
     public readonly referenceValue: string,
     constructs: Algebra.Construct[],
-    private readonly asVirtualBag: boolean,
     private readonly dataFactory: ComunicaDataFactory,
     private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
@@ -72,7 +70,6 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
   public unfoldPattern(pattern: Algebra.Pattern, context: IActionContext): Algebra.Operation {
     return unfoldPattern(pattern, this.viewDefinitions, this.dataFactory, {
       unionDefaultGraph: context.get(KeysQueryOperation.unionDefaultGraph),
-      asVirtualBag: this.asVirtualBag,
     });
   }
 

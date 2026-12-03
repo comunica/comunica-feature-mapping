@@ -12,7 +12,7 @@ The mapping is fetched as any RDF document, with the context of the source, and 
 [`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml).
 The directory of its URL is its mapping directory.
 `IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI` and `blankNodeScope`,
-which are its URL by default, and `asVirtualBag`, to match a quad once per record that generates it, without removing duplicates.
+which are its URL by default.
 
 Patterns are unfolded while optimizing by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),

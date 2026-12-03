@@ -123,7 +123,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
   it('should identify a mapping as the set of quads that its construct operations define', async() => {
     const { view, serializedView, logicalSources } = await identifyView();
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
-    expect(view).toMatchObject({ asVirtualBag: false });
     // A view definition per quad of a template
     expect(view.viewDefinitions.map(({ head }) => head.predicate.value).sort())
       .toEqual([ 'http://example.org/a', 'http://example.org/a', 'http://example.org/account' ]);
@@ -131,11 +130,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(serializedView).toContain('"value":"http://example.org/mappings/mapping.ttl"');
     expect(logicalSources.map(({ value }) => value))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
-  });
-
-  it('should identify a mapping as a bag if the source says so', async() => {
-    const { view } = await identifyView({ asVirtualBag: true });
-    expect(view).toMatchObject({ asVirtualBag: true });
   });
 
   const credentials = new ActionContext({ [KeysHttp.auth.name]: 'user:password' });

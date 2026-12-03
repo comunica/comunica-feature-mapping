@@ -36,16 +36,14 @@ const bindingsStream = await new QueryEngine().queryBindings(`
 bindingsStream.on('data', bindings => console.log(bindings.toString()));
 ```
 
-A mapping source has three optional entries:
+A mapping source has two optional entries:
 
 * `baseIRI`: The IRI to resolve generated relative IRIs against, which is the URL of the mapping by default.
 * `blankNodeScope`: The scope of the generated blank nodes, which is the URL of the mapping by default.
   Mappings with the same scope generate the same blank node for the same value.
-* `asVirtualBag`: If `true`, a quad is matched once per record that generates it, instead of once.
-  This saves removing duplicates, which keeps all solutions of a pattern in memory.
 
 ```typescript
-{ type: 'rml', value: 'https://example.org/mapping.ttl', baseIRI: 'http://example.org/', asVirtualBag: true }
+{ type: 'rml', value: 'https://example.org/mapping.ttl', baseIRI: 'http://example.org/' }
 ```
 
 Source paths with `rml:root rml:MappingDirectory` are resolved against the directory of the URL of the mapping.

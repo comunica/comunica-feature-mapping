@@ -1,5 +1,6 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
+import { algebraUtils } from '@comunica/utils-algebra';
 import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
@@ -19,11 +20,18 @@ export interface IViewDefinition {
 }
 
 /**
+ * The functions that give another term on every call, such as a fresh blank node.
+ */
+const FRESH_TERM_FUNCTIONS = new Set([ 'bnode', 'rand', 'uuid', 'struuid' ]);
+
+/**
  * Split construct operations into a view definition per quad of their templates, which only keeps valid quads.
+ * A view definition must generate the same quads every time it is unfolded, so that the patterns over it join.
  * @param constructs The construct operations that define a view.
  * @param dataFactory The factory to create terms with.
  * @return The view definitions.
- * @throws Error if a template has a blank node, which a construct operation generates anew per solution.
+ * @throws Error if a template has a blank node, or a body calls a function that gives a fresh term,
+ *   as these are generated anew every time.
  */
 export function createViewDefinitions(
   constructs: Algebra.Construct[],
@@ -33,6 +41,10 @@ export function createViewDefinitions(
   const viewDefinitions: IViewDefinition[] = [];
 
   for (const { template, input } of constructs) {
+    if (callsFreshTermFunction(input)) {
+      throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
+        'as every call gives another term.');
+    }
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
@@ -45,4 +57,23 @@ export function createViewDefinitions(
     }
   }
   return viewDefinitions;
+}
+
+/**
+ * Check if an operation calls a function that gives another term on every call.
+ * @param operation An operation.
+ * @return If one of its expressions calls such a function.
+ */
+function callsFreshTermFunction(operation: Algebra.Operation): boolean {
+  let isCalled = false;
+  algebraUtils.visitOperationSub(operation, {}, {
+    expression: {
+      operator: {
+        visitor: ({ operator }) => {
+          isCalled ||= FRESH_TERM_FUNCTIONS.has(operator);
+        },
+      },
+    },
+  });
+  return isCalled;
 }

@@ -243,17 +243,6 @@ describe('unfoldPattern', () => {
     )).toEqual(EMPTY);
   });
 
-  it('should keep the solutions that generate the same quad for a view that is a bag', () => {
-    expect(unfold(
-      AF.createPattern(variable('s'), ex('name'), variable('n')),
-      [ constructOf(AF.createPattern(variable('x'), ex('name'), variable('y'))) ],
-      { asVirtualBag: true },
-    )).toEqual(AF.createProject(
-      NAME_MATCH,
-      [ variable('s'), variable('n') ],
-    ));
-  });
-
   it('should take apart a head variable that may be a triple term', () => {
     expect(unfold(
       AF.createPattern(variable('s'), ex('name'), DF.quad(variable('a'), ex('q'), variable('a'))),
@@ -315,6 +304,15 @@ describe('unfoldPattern', () => {
       AF.createPattern(variable('s'), variable('p'), variable('o')),
       [ constructOf(AF.createPattern(variable('x'), ex('name'), DF.quad(DF.blankNode('b'), ex('q'), ex('o')))) ],
     )).toThrow('A view definition can not generate blank nodes in its head, only terms of its body.');
+  });
+
+  it.each([ 'bnode', 'rand', 'uuid', 'struuid' ])('should reject a body that calls %s', (operator) => {
+    // Every call gives another term, so the quads of a view definition would differ for every unfolded pattern
+    const freshTerm = AF.createExtend(body('x', 'y', 'z'), variable('w'), call(operator));
+    expect(() => unfold(
+      AF.createPattern(variable('s'), ex('name'), variable('o')),
+      [ AF.createConstruct(freshTerm, [ AF.createPattern(variable('x'), ex('name'), variable('w')) ]) ],
+    )).toThrow('A view definition can not call BNODE, RAND, UUID or STRUUID in its body');
   });
 
   it('should unite the matches of all heads of all view definitions', () => {

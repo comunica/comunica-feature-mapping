@@ -17,10 +17,6 @@ export interface IUnfoldPatternOptions {
    * If a pattern over the default graph matches the quads of all graphs.
    */
   unionDefaultGraph?: boolean;
-  /**
-   * If a quad is matched once per solution of a view definition that generates it, instead of once.
-   */
-  asVirtualBag?: boolean;
 }
 
 /**
@@ -28,13 +24,10 @@ export interface IUnfoldPatternOptions {
  */
 interface IUnfoldViewDefinitionOptions {
   /**
-   * If the pattern matches the quads of all graphs, so its graph is not matched.
+   * The variable to bind the graph of the generated quad to, if the pattern matches the quads of all graphs.
+   * Its graph is then not matched, but kept until duplicates are removed, as a triple in two graphs is two quads.
    */
-  isUnionOfGraphs: boolean;
-  /**
-   * The variable to bind the graph of the generated quad to, if it must be kept.
-   */
-  graphVariable?: RDF.Variable;
+  unionGraphVariable?: RDF.Variable;
   /**
    * Creates a variable that is no variable of the pattern.
    */
@@ -63,11 +56,10 @@ export function unfoldPattern(
   const patternVariables = getVariables(pattern);
   // The variables of the view definitions are named apart from those of the pattern, which is their whole scope
   const createVariable = createVariableSupply(dataFactory, patternVariables);
-  const isUnionOfGraphs = options.unionDefaultGraph === true && pattern.graph.termType === 'DefaultGraph';
-  // Over the union of all graphs, a same triple in two graphs is two quads, and thus:
-  // the graph is kept until duplicates are removed. unless you don't care on cardinality, then we don't bother
-  const graphVariable = isUnionOfGraphs && !options.asVirtualBag ? createVariable() : undefined;
-  const viewDefinitionOptions = { isUnionOfGraphs, graphVariable, createVariable, algebraFactory };
+  const unionGraphVariable = options.unionDefaultGraph === true && pattern.graph.termType === 'DefaultGraph' ?
+    createVariable() :
+    undefined;
+  const viewDefinitionOptions = { unionGraphVariable, createVariable, algebraFactory };
 
   const matches = viewDefinitions
     .map(viewDefinition => unfoldViewDefinition(pattern, viewDefinition, viewDefinitionOptions))
@@ -78,15 +70,12 @@ export function unfoldPattern(
   }
   const solutions = matches.length === 1 ? matches[0] : algebraFactory.createUnion(matches);
 
-  if (options.asVirtualBag) {
-    return algebraFactory.createProject(solutions, patternVariables);
-  }
   // The quads of a view are a set, while its definitions generate the same quad for every solution that gives it
-  if (!graphVariable) {
+  if (!unionGraphVariable) {
     return algebraFactory.createDistinct(algebraFactory.createProject(solutions, patternVariables));
   }
   return algebraFactory.createProject(
-    algebraFactory.createDistinct(algebraFactory.createProject(solutions, [ ...patternVariables, graphVariable ])),
+    algebraFactory.createDistinct(algebraFactory.createProject(solutions, [ ...patternVariables, unionGraphVariable ])),
     patternVariables,
   );
 }
@@ -107,7 +96,8 @@ function unfoldViewDefinition(
   { head, body }: IViewDefinition,
   options: IUnfoldViewDefinitionOptions,
 ): Algebra.Operation | undefined {
-  const { isUnionOfGraphs, graphVariable, createVariable, algebraFactory } = options;
+  const { unionGraphVariable, createVariable, algebraFactory } = options;
+  const isUnionOfGraphs = unionGraphVariable !== undefined;
   // The default graph only matches itself
   if (!isUnionOfGraphs && (pattern.graph.termType === 'DefaultGraph') !== (head.graph.termType === 'DefaultGraph')) {
     return;
@@ -133,8 +123,9 @@ function unfoldViewDefinition(
   for (const [ variable, value ] of unification.binds) {
     operation = algebraFactory.createExtend(operation, variable, value);
   }
-  if (graphVariable && renamedHead.graph.termType !== 'DefaultGraph') {
-    operation = algebraFactory.createExtend(operation, graphVariable, toExpression(algebraFactory, renamedHead.graph));
+  if (unionGraphVariable && renamedHead.graph.termType !== 'DefaultGraph') {
+    operation = algebraFactory
+      .createExtend(operation, unionGraphVariable, toExpression(algebraFactory, renamedHead.graph));
   }
   return operation;
 }

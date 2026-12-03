@@ -44,7 +44,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
 
   public async run(
     action: IActionQuerySourceIdentify,
-    { value, baseIRI, blankNodeScope, asVirtualBag, context: sourceContext }: IQuerySourceUnidentifiedRml,
+    { value, baseIRI, blankNodeScope, context: sourceContext }: IQuerySourceUnidentifiedRml,
   ): Promise<IActorQuerySourceIdentifyOutput> {
     // The context of the source can hold what is needed to fetch the mapping, such as credentials
     let context = sourceContext ? action.context.merge(sourceContext) : action.context;
@@ -67,7 +67,6 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         source: new QuerySourceRml(
           value,
           constructs,
-          asVirtualBag ?? false,
           action.context.getSafe(KeysInitQuery.dataFactory),
           this.mediatorQueryOperation,
         ),

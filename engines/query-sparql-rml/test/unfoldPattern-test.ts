@@ -147,7 +147,6 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     // The quads that the construct operation generates
     const solutions = await (await engine.queryBindings(construct.input, { sources: [ store ]})).toArray();
     const quads = new Map<string, RDF.BaseQuad>();
-    let quadCount = 0;
     for (const solution of solutions) {
       for (const head of construct.template) {
         const terms = QUAD_TERM_NAMES.flatMap((position) => {
@@ -157,7 +156,7 @@ describe('unfoldPattern over the quads of a construct operation', () => {
         if (terms.length === QUAD_TERM_NAMES.length) {
           const [ subject, predicate, object, graph ] = terms;
           const quad = BQF.quad(subject, predicate, object, graph);
-          quads.set(options.asVirtualBag ? String(quadCount++) : termToString(quad), quad);
+          quads.set(termToString(quad), quad);
         }
       }
     }
@@ -227,7 +226,8 @@ describe('unfoldPattern over the quads of a construct operation', () => {
       construct: 'CONSTRUCT { ?x ?y :o } WHERE { ?x :data ?y }',
     }],
     [ 'a blank node predicate', {
-      construct: 'CONSTRUCT { ?x ?b :o } WHERE { ?x :data ?y BIND(BNODE() AS ?b) }',
+      data: `${DATA} :c :data _:b .`,
+      construct: 'CONSTRUCT { ?x ?y :o } WHERE { ?x :data ?y }',
     }],
     [ 'a literal graph', {
       construct: 'CONSTRUCT { ?x :p :o } WHERE { ?x :data ?y }',
@@ -296,13 +296,8 @@ describe('unfoldPattern over the quads of a construct operation', () => {
     [ 'a body with an aggregate', {
       construct: 'CONSTRUCT { ?x :p ?c } WHERE { { SELECT ?x (COUNT(?o) AS ?c) { ?x :other ?o } GROUP BY ?x } }',
     }],
-    // Bags
-    [ 'a bag', {
-      data: `${DATA} :a :data2 1 .`,
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data|:data2 ?y }',
-      options: { asVirtualBag: true },
-    }],
-    [ 'a set', {
+    // Sets
+    [ 'a quad that several solutions generate', {
       data: `${DATA} :a :data2 1 .`,
       construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data|:data2 ?y }',
     }],
@@ -314,5 +309,10 @@ describe('unfoldPattern over the quads of a construct operation', () => {
   it('should reject a head with a blank node, which a construct operation generates anew per solution', async() => {
     await expect(evaluate({ construct: 'CONSTRUCT { _:b :p ?y } WHERE { ?x :data ?y }' }))
       .rejects.toThrow('A view definition can not generate blank nodes in its head, only terms of its body.');
+  });
+
+  it('should reject a body that generates fresh blank nodes, which differ for every unfolded pattern', async() => {
+    await expect(evaluate({ construct: 'CONSTRUCT { ?x :p ?b } WHERE { ?x :data ?y BIND(BNODE() AS ?b) }' }))
+      .rejects.toThrow('A view definition can not call BNODE, RAND, UUID or STRUUID in its body');
   });
 });

@@ -139,11 +139,6 @@ describe('System test: QuerySparqlRml', () => {
         .toEqual([ 'person=http://base.org/person/1', 'person=http://base.org/person/2' ]);
     });
 
-    it('should match a quad once per record that generates it for a source that is a bag', async() => {
-      await expect(querySolutions(query, [ getSource({ asVirtualBag: true, baseIRI: 'http://base.org/' }) ])).resolves
-        .toEqual([ 'person=http://base.org/person/1', 'person=http://base.org/person/1', 'person=http://base.org/person/2' ]);
-    });
-
     it('should generate the same blank nodes for the same scope only', async() => {
       // Every scope has an engine of its own, see the skipped test below
       const getAccounts = async(blankNodeScope?: string): Promise<string[]> => {
@@ -167,7 +162,6 @@ describe('System test: QuerySparqlRml', () => {
       await expect(querySolutions(query, [ getSource({ baseIRI: 'http://base.org/' }) ])).resolves.toHaveLength(2);
       await expect(querySolutions(query, [ getSource({ baseIRI: 'http://other.org/' }) ])).resolves
         .toEqual([ 'person=http://other.org/person/1', 'person=http://other.org/person/2' ]);
-      await expect(querySolutions(query, [ getSource({ asVirtualBag: true }) ])).resolves.toHaveLength(3);
     });
   });
 
