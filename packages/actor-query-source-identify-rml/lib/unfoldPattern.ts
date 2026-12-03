@@ -54,6 +54,7 @@ export function unfoldPattern(
     .map(head => unfoldPatternOverHead(pattern, head, input, matchedPositions, createVariable, algebraFactory))
     .filter(match => match !== undefined));
   if (matches.length === 0) {
+    // Comunica representation of FilterFalse / empty operation
     return algebraFactory.createUnion([]);
   }
 
@@ -83,6 +84,8 @@ function unfoldPatternOverHead(
   createVariable: () => RDF.Variable,
   algebraFactory: AlgebraFactory,
 ): Algebra.Operation | undefined {
+  // Todo: wrap createVariable such that it cannot create variables that are in scope of our body.
+
   // The variable in the unfolded operation of each variable of the view definition
   const unfoldedVariables = new Map<string, RDF.Variable>();
   // The term of the unfolded operation that each variable of the pattern is equal to
