@@ -4,7 +4,8 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
-import { getOperationSource } from '@comunica/utils-query-operation';
+import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
+import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
@@ -89,7 +90,15 @@ describe('utils-mapping', () => {
         AF.createOperatorExpression('concat', [ DF.variable('a'), iri ].map(term => AF.createTermExpression(term))),
       );
 
-      const copy = mapOperationVariables(operation, variable => DF.variable(`${variable.value}2`));
+      // Metadata is not traversed, so a variable in it keeps its name
+      const metadataSource: Pick<IQuerySource, 'referenceValue'> & { variable: RDF.Variable } =
+        { referenceValue: 'metadata', variable: DF.variable('a') };
+      const source = <IQuerySource> <Pick<IQuerySource, 'referenceValue'>> metadataSource;
+      const copy = mapOperationVariables(
+        assignOperationSource(operation, { source }),
+        variable => DF.variable(`${variable.value}2`),
+      );
+      expect(getOperationSource(copy)?.source).toEqual(metadataSource);
       expect(copy).toMatchObject({
         variable: DF.variable('b2'),
         input: { input: [
