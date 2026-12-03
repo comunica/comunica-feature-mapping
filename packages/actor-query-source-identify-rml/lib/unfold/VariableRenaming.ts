@@ -28,16 +28,18 @@ export function createVariableSupply(
  * The new names of the variables of a view definition, which bring them in the scope of a quad pattern.
  * A head variable can be named after the pattern variable at its position, so that the body binds that one itself.
  * Every other variable gets a fresh name, which is none of the pattern.
+ * No two variables get the same name, so the renamed body means the same: merging two variables would change what
+ * OPTIONAL, UNION, MINUS, VALUES, BIND and subqueries give, so other equalities are left to `FILTER(sameTerm)`.
  * @example pattern `?s ex:name ?n` over head `?x ex:name ?y`, of a body that also binds `?z`:
  *   `?x` is `?s`, `?y` is `?n`, and `?z` is `?view0`.
  */
 export class VariableRenaming {
   /**
-   * View def var to new value. The new name of each variable of the view definition so far.
+   * The new name of each variable of the view definition so far, by its old name.
    */
   private readonly names = new Map<string, RDF.Variable>();
   /**
-   * A set: of pattern vars that have been used in variable renaming.
+   * The pattern variables that a head variable is named after so far, by their name: each names at most one.
    */
   private readonly namesakes = new Map<string, RDF.Variable>();
 
@@ -62,7 +64,7 @@ export class VariableRenaming {
    */
   public nameAfterPattern(patternTerm: RDF.Term, headTerm: RDF.Term): void {
     if (patternTerm.termType === 'Variable' && headTerm.termType === 'Variable') {
-      // Two vars, pattern has not been used yet, and head has not gotten a target
+      // Neither the pattern variable nor the head variable is named yet
       if (!this.namesakes.has(patternTerm.value) && !this.names.has(headTerm.value)) {
         this.namesakes.set(patternTerm.value, patternTerm);
         this.names.set(headTerm.value, patternTerm);

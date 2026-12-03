@@ -257,6 +257,16 @@ describe('unfoldPattern over the quads of a construct operation', () => {
       construct: 'CONSTRUCT { ?x ?y ?x } WHERE { ?x :data ?y }',
       pattern: '?s ?s ?o',
     }],
+    // A repeated pattern variable is no merge of the head variables it meets, which changes the meaning of a body
+    [ 'a repeated pattern variable over a head variable of an OPTIONAL', {
+      data: ':a :data 1 . :b :data 2 . :a :other :a .',
+      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?z OPTIONAL { ?x :other ?y } }',
+      pattern: '?s :p ?s',
+    }],
+    [ 'a repeated pattern variable over the variables of VALUES', {
+      construct: 'CONSTRUCT { ?x :p ?y } WHERE { VALUES (?x ?y) { (:a :b) (:c :c) (:a UNDEF) } }',
+      pattern: '?s :p ?s',
+    }],
     [ 'a pattern variable that meets a constant and a variable', {
       data: `${DATA} :c :data :c .`,
       construct: 'CONSTRUCT { :c :p ?y } WHERE { ?x :data ?y }',
