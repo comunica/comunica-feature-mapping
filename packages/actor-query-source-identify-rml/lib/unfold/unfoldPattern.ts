@@ -24,6 +24,28 @@ export interface IUnfoldPatternOptions {
 }
 
 /**
+ * What the unfoldings of one quad pattern over each of the view definitions share.
+ */
+interface IUnfoldViewDefinitionOptions {
+  /**
+   * If the pattern matches the quads of all graphs, so its graph is not matched.
+   */
+  isUnionOfGraphs: boolean;
+  /**
+   * The variable to bind the graph of the generated quad to, if it must be kept.
+   */
+  graphVariable?: RDF.Variable;
+  /**
+   * Creates a variable that is no variable of the pattern.
+   */
+  createVariable: () => RDF.Variable;
+  /**
+   * The factory to create operations with.
+   */
+  algebraFactory: MappingAlgebraFactory;
+}
+
+/**
  * Rewrite a quad pattern over a view into an operation over the sources that the view is defined on.
  * @param pattern The quad pattern to match with the quads of the view.
  * @param viewDefinitions The view definitions that may generate a matching quad.
@@ -44,10 +66,10 @@ export function unfoldPattern(
   const isUnionOfGraphs = options.unionDefaultGraph === true && pattern.graph.termType === 'DefaultGraph';
   // Over the union of all graphs, a triple in two graphs is two quads: the graph is kept until duplicates are removed
   const graphVariable = isUnionOfGraphs && !options.asVirtualBag ? createVariable() : undefined;
+  const viewDefinitionOptions = { isUnionOfGraphs, graphVariable, createVariable, algebraFactory };
 
   const matches = viewDefinitions
-    .map(viewDefinition =>
-      unfoldViewDefinition(pattern, viewDefinition, isUnionOfGraphs, graphVariable, createVariable, algebraFactory))
+    .map(viewDefinition => unfoldViewDefinition(pattern, viewDefinition, viewDefinitionOptions))
     .filter(match => match !== undefined);
   if (matches.length === 0) {
     // The empty union is how Comunica writes an operation without solutions, like FILTER(false)
@@ -76,20 +98,15 @@ export function unfoldPattern(
  * @param viewDefinition The view definition.
  * @param viewDefinition.head The quad pattern that the view definition generates per solution of its body.
  * @param viewDefinition.body The operation of the view definition.
- * @param isUnionOfGraphs If the pattern matches the quads of all graphs, so its graph is not matched.
- * @param graphVariable The variable to bind the graph of the generated quad to, if it must be kept.
- * @param createVariable Creates a variable that is no variable of the pattern.
- * @param algebraFactory The factory to create operations with.
+ * @param options What the pattern is unfolded with over each of the view definitions.
  * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
  */
 function unfoldViewDefinition(
   pattern: Algebra.Pattern,
   { head, body }: IViewDefinition,
-  isUnionOfGraphs: boolean,
-  graphVariable: RDF.Variable | undefined,
-  createVariable: () => RDF.Variable,
-  algebraFactory: MappingAlgebraFactory,
+  options: IUnfoldViewDefinitionOptions,
 ): Algebra.Operation | undefined {
+  const { isUnionOfGraphs, graphVariable, createVariable, algebraFactory } = options;
   // The default graph only matches itself
   if (!isUnionOfGraphs && (pattern.graph.termType === 'DefaultGraph') !== (head.graph.termType === 'DefaultGraph')) {
     return;
