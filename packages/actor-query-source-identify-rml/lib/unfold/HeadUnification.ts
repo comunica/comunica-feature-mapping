@@ -31,7 +31,6 @@ export class HeadUnification {
    */
   public constructor(bodyVariables: RDF.Variable[], private readonly algebraFactory: AlgebraFactory) {
     for (const variable of bodyVariables) {
-      // We register that value of our pattern vars that come straight from the body; they are themselves.
       this.patternVariableValues.set(variable.value, variable);
     }
   }
@@ -44,11 +43,10 @@ export class HeadUnification {
    */
   public unify(patternTerm: RDF.Term, value: BodyValue): boolean {
     if (patternTerm.termType === 'Variable') {
-      // We will need to assign the pattern variable to something coming from the body.
       return this.unifyVariable(patternTerm, value);
     }
     if (patternTerm.termType === 'Quad' && hasVariables(patternTerm)) {
-      // A non-static quad -> each position should be unified, the value should be 'opened'
+      // Only a triple term with variables is taken apart: one without is a constant, like any other term
       return this.unifyTripleTerm(patternTerm, value);
     }
     return this.requireSame(patternTerm, value);
@@ -63,7 +61,7 @@ export class HeadUnification {
   private unifyVariable(variable: RDF.Variable, value: BodyValue): boolean {
     const previousValue = this.patternVariableValues.get(variable.value);
     if (previousValue) {
-      // Pattern has been asserted, and whatever the head is, it should equal this.
+      // The variable has a value already, from the body or an earlier position
       return this.requireSame(previousValue, value);
     }
     this.patternVariableValues.set(variable.value, value);
@@ -78,11 +76,10 @@ export class HeadUnification {
    * @return False if the value is no triple term, or has a part that can not be the same in any solution.
    */
   private unifyTripleTerm(tripleTerm: RDF.BaseQuad, value: BodyValue): boolean {
-    if (isTerm(value) && value.termType === 'Quad') {
-      return TRIPLE_TERM_NAMES.every(position => this.unify(tripleTerm[position], value[position]));
-    }
     if (isTerm(value) && value.termType !== 'Variable') {
-      return false;
+      // Of the constants, only a triple term can be the same
+      return value.termType === 'Quad' &&
+        TRIPLE_TERM_NAMES.every(position => this.unify(tripleTerm[position], value[position]));
     }
     // A value that may be a triple term is taken apart in the body
     this.conditions.push(createCall(this.algebraFactory, 'istriple', [ value ]));

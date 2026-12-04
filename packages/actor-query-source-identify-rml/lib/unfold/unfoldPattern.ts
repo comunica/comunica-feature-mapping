@@ -115,7 +115,6 @@ function unfoldViewDefinition(
   // 2. Require the generated quad to match the pattern
   const unification = new HeadUnification(renaming.patternVariables, algebraFactory);
   if (!matchedPositions.every(position => unification.unify(pattern[position], renamedHead[position]))) {
-    // If any of them raise a contradiction, we contradict
     return;
   }
 

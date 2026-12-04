@@ -65,20 +65,14 @@ function areConstantsAdmitted(quad: RDF.BaseQuad, admittedPerVariable: Map<strin
     const term = quad[position];
     const admitted = ADMITTED_PER_POSITION[position];
     switch (term.termType) {
-      case 'Variable': {
-        const admittedSoFar = admittedPerVariable.get(term.value);
-        // Admitted is more restrictive than admittedSoFar
-        if (admittedSoFar === undefined || admitted > admittedSoFar) {
-          admittedPerVariable.set(term.value, admitted);
-        }
+      case 'Variable':
+        // A variable must be what its most restrictive position admits
+        admittedPerVariable.set(term.value, Math.max(admitted, admittedPerVariable.get(term.value) ?? admitted));
         return true;
-      }
-      // Like a literal, a triple term is only admitted as object
       case 'Literal':
-        // Can contradict
         return admitted === Admitted.TERM;
       case 'Quad':
-        // Should be allowed in position (can contradict)
+        // Like a literal, a triple term is only admitted as object
         return admitted === Admitted.TERM && areConstantsAdmitted(term, admittedPerVariable);
       default:
         // An IRI is admitted everywhere, and the default graph only occurs as graph
