@@ -68,7 +68,6 @@ function callsFreshTermFunction(operation: Algebra.Operation): boolean {
   let isCalled = false;
   algebraUtils.visitOperationSub(operation, {}, {
     expression: { operator: { preVisitor: ({ operator }) => {
-      // Stop at the first call
       isCalled = FRESH_TERM_FUNCTIONS.has(operator);
       return { shortcut: isCalled };
     } }},
