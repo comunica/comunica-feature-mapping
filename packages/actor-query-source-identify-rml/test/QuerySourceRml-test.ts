@@ -18,12 +18,9 @@ const AF = new AlgebraFactory(DF);
 const BF = new BindingsFactory(DF);
 
 describe('QuerySourceRml', () => {
-  const name = DF.namedNode('http://example.org/name');
-  const graph = DF.namedNode('http://example.org/graph');
-  const construct = AF.createConstruct(
-    AF.createPattern(DF.variable('x'), DF.namedNode('http://example.org/data'), DF.variable('y')),
-    [ AF.createPattern(DF.variable('x'), name, DF.variable('y'), graph) ],
-  );
+  const [name, graph, data] = ['name', 'graph', 'data'].map(x => DF.namedNode(`http://example.org/${x}`))
+  const [ varX, varY, varS ] = ['x', 'y', 's'].map(x => DF.variable(x))
+  const construct = AF.createConstruct(AF.createPattern(varX, data, varY), [ AF.createPattern(varX, name, varY, graph) ]);
   const viewDefinitions = createViewDefinitions([ construct ], DF);
   const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'), graph);
   const defaultGraphPattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
