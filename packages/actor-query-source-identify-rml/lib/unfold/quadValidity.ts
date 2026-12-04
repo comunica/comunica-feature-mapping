@@ -70,6 +70,7 @@ function areConstantsAdmitted(quad: RDF.BaseQuad, admittedPerVariable: Map<strin
         admittedPerVariable.set(term.value, Math.max(admitted, admittedPerVariable.get(term.value) ?? admitted));
         return true;
       case 'Literal':
+        // Can contradict
         return admitted === Admitted.TERM;
       case 'Quad':
         // Like a literal, a triple term is only admitted as object
