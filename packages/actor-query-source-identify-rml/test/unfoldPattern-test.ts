@@ -26,31 +26,10 @@ function call(operator: string, ...args: Algebra.Expression[]): Algebra.Expressi
 
 const bound = (name: string): Algebra.Expression => call('bound', term(variable(name)));
 const iri = (name: string): Algebra.Expression => call('isiri', term(variable(name)));
-
-/**
- * Create the condition that a variable is an IRI or a blank node.
- * @param name The name of the variable.
- * @return The expression.
- */
-function resource(name: string): Algebra.Expression {
-  return call('||', iri(name), call('isblank', term(variable(name))));
-}
-
-/**
- * Create the expression that tests if two terms are the same.
- * @param left A term.
- * @param right Another term.
- * @return The expression.
- */
+const resource = (name: string): Algebra.Expression => call('||', iri(name), call('isblank', term(variable(name))));
 function sameTerm(left: RDF.Term, right: RDF.Term): Algebra.Expression {
   return call('sameterm', term(left), term(right));
 }
-
-/**
- * Create the conjunction of expressions.
- * @param conditions The expressions, at least one.
- * @return The expression that holds if all of them do.
- */
 function and(...conditions: Algebra.Expression[]): Algebra.Expression {
   return conditions.reduce((left, right) => AF.createOperatorExpression('&&', [ left, right ]));
 }
@@ -91,13 +70,11 @@ describe('unfoldPattern', () => {
    * @param options How the quads of the view are matched.
    * @return The unfolded operation.
    */
-  function unfold(
-    pattern: Algebra.Pattern,
-    constructs: Algebra.Construct[],
-    options?: IUnfoldPatternOptions,
-  ): Algebra.Operation {
+  function unfold(pattern: Algebra.Pattern, constructs: Algebra.Construct[], options?: IUnfoldPatternOptions):
+    Algebra.Operation {
     return unfoldPattern(pattern, createViewDefinitions(constructs, DF), DF, options);
   }
+  const [ varS, varN ] = ['s', 'n'].map(x => DF.variable(x))
 
   /**
    * Create the operation that a pattern unfolds into.
