@@ -18,17 +18,21 @@ const AF = new AlgebraFactory(DF);
 const BF = new BindingsFactory(DF);
 
 describe('QuerySourceRml', () => {
-  const [name, graph, data] = ['name', 'graph', 'data'].map(x => DF.namedNode(`http://example.org/${x}`))
-  const [ varX, varY, varS ] = ['x', 'y', 's'].map(x => DF.variable(x))
-  const construct = AF.createConstruct(AF.createPattern(varX, data, varY), [ AF.createPattern(varX, name, varY, graph) ]);
+  const [ name, graph, data ] = [ 'name', 'graph', 'data' ]
+    .map(localName => DF.namedNode(`http://example.org/${localName}`));
+  const [ varX, varY, varS ] = [ 'x', 'y', 's' ].map(variableName => DF.variable(variableName));
+  const construct = AF.createConstruct(
+    AF.createPattern(varX, data, varY),
+    [ AF.createPattern(varX, name, varY, graph) ],
+  );
   const viewDefinitions = createViewDefinitions([ construct ], DF);
-  const pattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'), graph);
-  const defaultGraphPattern = AF.createPattern(DF.variable('s'), name, DF.literal('Alice'));
-  const solution = BF.bindings([[ DF.variable('s'), DF.namedNode('ex:alice') ]]);
+  const pattern = AF.createPattern(varS, name, DF.literal('Alice'), graph);
+  const defaultGraphPattern = AF.createPattern(varS, name, DF.literal('Alice'));
+  const solution = BF.bindings([[ varS, DF.namedNode('ex:alice') ]]);
   const metadata: MetadataBindings = {
     state: new MetadataValidationState(),
     cardinality: { type: 'exact', value: 1 },
-    variables: [{ variable: DF.variable('s'), canBeUndef: false }],
+    variables: [{ variable: varS, canBeUndef: false }],
   };
 
   let source: QuerySourceRml;
@@ -93,7 +97,7 @@ describe('QuerySourceRml', () => {
     mediateQueryOperation.mockRejectedValue(new Error('no actor evaluates the operation'));
     const bindingsStream = source.queryBindings(pattern, context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
-      .toMatchObject({ variables: [{ variable: DF.variable('s'), canBeUndef: true }]});
+      .toMatchObject({ variables: [{ variable: varS, canBeUndef: true }]});
     await expect(bindingsStream.toArray()).rejects.toThrow('no actor evaluates the operation');
   });
 });

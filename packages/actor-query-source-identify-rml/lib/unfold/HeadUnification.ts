@@ -48,7 +48,7 @@ export class HeadUnification {
       return this.unifyVariable(patternTerm, value);
     }
     if (patternTerm.termType === 'Quad' && hasVariables(patternTerm)) {
-      // A non-static quad -> eah position should be unified, the value should be 'opened'
+      // A non-static quad -> each position should be unified, the value should be 'opened'
       return this.unifyTripleTerm(patternTerm, value);
     }
     return this.requireSame(patternTerm, value);

@@ -67,7 +67,7 @@ function areConstantsAdmitted(quad: RDF.BaseQuad, admittedPerVariable: Map<strin
     switch (term.termType) {
       case 'Variable': {
         const admittedSoFar = admittedPerVariable.get(term.value);
-        // Admitted is ore restrictive then admittedSofar
+        // Admitted is more restrictive than admittedSoFar
         if (admittedSoFar === undefined || admitted > admittedSoFar) {
           admittedPerVariable.set(term.value, admitted);
         }
