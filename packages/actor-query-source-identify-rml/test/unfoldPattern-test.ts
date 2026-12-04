@@ -148,17 +148,16 @@ describe('unfoldPattern', () => {
     });
 
     it('should name a head variable after a pattern variable in any of its positions', () => {
-      expect(unfold(quad('?s', 'p', '?o'), [ constructOf(quad('?x', '?y', '?y')) ])).toEqual(unfolded(
-        [ '?s', '?o' ],
-        filter(filter(body('?s', '?o', '?view0'), resource('?s'), iri('?o')), sameTerm('p', '?o')),
-      ));
+      expect(unfold(quad('?s', 'p', '?o'), [ constructOf(quad('?x', '?y', '?y')) ]))
+        .toEqual(unfolded(
+          [ '?s', '?o' ],
+          filter(filter(body('?s', '?o', '?view0'), resource('?s'), iri('?o')), sameTerm('p', '?o')),
+        ));
     });
 
     it('should bind a pattern variable to another one if the head generates the same term for both', () => {
-      expect(unfold(quad('?s', 'same', '?o'), [ constructOf(quad('?x', 'same', '?x')) ])).toEqual(unfolded(
-        [ '?s', '?o' ],
-        bind(filter(body('?s', '?view0', '?view1'), resource('?s')), '?o', '?s'),
-      ));
+      expect(unfold(quad('?s', 'same', '?o'), [ constructOf(quad('?x', 'same', '?x')) ]))
+        .toEqual(unfolded([ '?s', '?o' ], bind(filter(body('?s', '?view0', '?view1'), resource('?s')), '?o', '?s')));
     });
 
     it('should select the generated quads with the same term for a repeated pattern variable', () => {
@@ -176,14 +175,12 @@ describe('unfoldPattern', () => {
   describe('matching constants', () => {
     it('should select the generated quads with the terms of the pattern, and bind the others', () => {
       const alice = DF.literal('Alice');
-      expect(unfold(quad('alice', '?p', alice), [ constructOf(quad('?x', 'name', '?y')) ])).toEqual(unfolded(
-        [ '?p' ],
-        bind(
+      expect(unfold(quad('alice', '?p', alice), [ constructOf(quad('?x', 'name', '?y')) ]))
+        .toEqual(unfolded([ '?p' ], bind(
           filter(nameBody('?view0', '?view1', '?view2'), sameTerm('alice', '?view0'), sameTerm(alice, '?view1')),
           '?p',
           'name',
-        ),
-      ));
+        )));
     });
 
     it('should be empty if no generated quad can match', () => {
