@@ -12,8 +12,17 @@ jobs:
 
   lint:
     name: Lint and tooling checks
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
     steps:
+      - name: Ensure line endings are consistent
+        run: git config --global core.autocrlf input
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Use Node.js ${{ env.NODE_VERSION_LOWEST }}
@@ -35,12 +44,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+          - windows-latest
         node-version:
           - 22.x
           - 24.x
           - 26.x
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
+      - name: Ensure line endings are consistent
+        run: git config --global core.autocrlf input
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Use Node.js ${{ matrix.node-version }}
@@ -58,12 +73,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+          - windows-latest
         node-version:
           - 22.x
           - 24.x
           - 26.x
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
+      - name: Ensure line endings are consistent
+        run: git config --global core.autocrlf input
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Use Node.js ${{ matrix.node-version }}

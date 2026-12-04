@@ -1,4 +1,5 @@
 import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IActionDereference, IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
 import type {
@@ -161,6 +162,8 @@ describe('QuerySourceLogicalSource', () => {
     });
 
     it('should give no size for a missing file or another URL', async() => {
+      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(join(__dirname, 'missing.csv')).href))
+        .resolves.toBeUndefined();
       await expect(QuerySourceLogicalSource.getDataSize('file:///missing/data.csv')).resolves.toBeUndefined();
       await expect(QuerySourceLogicalSource.getDataSize('http://example.org/data.csv', new Headers()))
         .resolves.toBeUndefined();
