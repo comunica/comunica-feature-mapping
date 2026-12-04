@@ -7,8 +7,10 @@ import type {
 } from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { MediatorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
+import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoidWithSideData } from '@comunica/core';
+import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { isQuerySourceUnidentifiedLogicalSource, QUERY_SOURCE_TYPE_LOGICAL_SOURCE } from '@comunica/utils-mapping';
 import { Readable } from 'readable-stream';
@@ -53,6 +55,11 @@ export class ActorQuerySourceIdentifyLogicalSource
       references: [],
       context: action.context,
     })).getOrThrow();
+    const bindingsFactory = await BindingsFactory.create(
+      this.mediatorMergeBindingsContext,
+      action.context,
+      action.context.getSafe(KeysInitQuery.dataFactory),
+    );
 
     return {
       querySource: {
@@ -61,7 +68,7 @@ export class ActorQuerySourceIdentifyLogicalSource
           referenceFormulation,
           referenceFormulationActor,
           this.mediatorDereference,
-          this.mediatorMergeBindingsContext,
+          bindingsFactory,
         ),
         context,
       },

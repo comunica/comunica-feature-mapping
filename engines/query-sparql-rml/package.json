@@ -225,6 +225,7 @@
     "@comunica/actor-query-operation-update-drop": "^5.5.0",
     "@comunica/actor-query-operation-update-load": "^5.5.0",
     "@comunica/actor-query-operation-values": "^5.5.0",
+    "@comunica/actor-query-operation-view-pattern": "^0.0.0",
     "@comunica/actor-query-parse-graphql": "^5.5.0",
     "@comunica/actor-query-parse-rml": "^0.0.0",
     "@comunica/actor-query-parse-sparql": "^5.5.0",

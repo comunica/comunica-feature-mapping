@@ -26,7 +26,7 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
   }
 
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
-    const { data, dataSize, references } = action;
+    const { data, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
 
     // Check the references against the header row, and select the columns to parse
@@ -48,9 +48,12 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
     return {
       referencedValues: rows
         .map(row => ActorResolveMappingSourceCsv.getReferencedValues(row, references, dataFactory)),
-      // A rough estimate is enough to order the sources of a join by size
-      estimatedRecordCount: dataSize === undefined ? undefined : Math.ceil(dataSize / this.estimatedBytesPerRecord),
     };
+  }
+
+  public override estimateRecordCount(dataSize: number): number {
+    // A rough estimate is enough to order the sources of a join by size
+    return Math.ceil(dataSize / this.estimatedBytesPerRecord);
   }
 
   /**

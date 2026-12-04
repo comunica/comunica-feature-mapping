@@ -66,7 +66,7 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
           done();
         },
       });
-    return { referencedValues, estimatedRecordCount: records.length };
+    return { referencedValues };
   }
 
   /**

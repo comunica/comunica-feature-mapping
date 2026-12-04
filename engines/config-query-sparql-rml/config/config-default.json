@@ -9,6 +9,7 @@
     "ccqs:config/dereference/actors-file.json",
     "ccmr:config/config-mapping.json",
     "ccqsr:config/optimize-query-operation/actors.json",
+    "ccqsr:config/query-operation/actors.json",
     "ccqsr:config/query-source-identify/actors.json"
   ]
 }

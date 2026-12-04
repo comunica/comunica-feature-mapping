@@ -1,5 +1,3 @@
-import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
-import { getVariables } from '@comunica/bus-query-source-identify';
 import { KeysQueryOperation } from '@comunica/context-entries';
 import type {
   BindingsStream,
@@ -7,16 +5,17 @@ import type {
   FragmentSelectorShape,
   IActionContext,
 } from '@comunica/types';
-import { Algebra, AlgebraFactory, isKnownOperation } from '@comunica/utils-algebra';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { QuerySourceBindingsOnly, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
-import { getSafeBindings } from '@comunica/utils-query-operation';
+import { QuerySourceBindingsOnly } from '@comunica/utils-mapping';
 import { unfoldPattern } from './unfold/unfoldPattern';
 import type { IViewDefinition } from './unfold/ViewDefinition';
 import { createViewDefinitions } from './unfold/ViewDefinition';
 
 /**
  * A view over the logical sources of an RML mapping, with the quads that the mapping generates.
+ * It evaluates nothing itself: its quad patterns are unfolded into operations over the logical sources.
  */
 export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySourceView {
   /**
@@ -29,13 +28,11 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
    * @param referenceValue The URL or path of the mapping.
    * @param constructs The construct operations that generate the quads of the mapping.
    * @param dataFactory The factory to create terms with.
-   * @param mediatorQueryOperation The mediator to evaluate the quad patterns that are not unfolded while optimizing.
    */
   public constructor(
     public readonly referenceValue: string,
     constructs: Algebra.Construct[],
     private readonly dataFactory: ComunicaDataFactory,
-    private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
     super();
     this.viewDefinitions = createViewDefinitions(constructs, dataFactory);
@@ -73,18 +70,13 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
     });
   }
 
-  public queryBindings(pattern: Algebra.Operation, context: IActionContext): BindingsStream {
-    if (!isKnownOperation(pattern, Algebra.Types.PATTERN)) {
-      throw new Error(`${this.toString()} only supports quad patterns, as its selector shape says`);
-    }
-    const output = this.mediatorQueryOperation.mediate({
-      operation: this.unfoldPattern(pattern, context),
-      context,
-    }).then(async(result) => {
-      const { bindingsStream, metadata } = getSafeBindings(result);
-      return { bindingsStream, metadata: await metadata() };
-    });
-    return wrapPromisedBindingsStream(output, getVariables(pattern));
+  /**
+   * Reject every operation, as the patterns over a view are unfolded before they reach it.
+   * @throws Error always, as an engine that asks for this lacks the actors that unfold the patterns of views.
+   */
+  public queryBindings(): BindingsStream {
+    throw new Error(`${this.toString()} is a view: its quad patterns must be unfolded, by the actors ` +
+      `that optimize and evaluate the patterns of views`);
   }
 
   public toString(): string {

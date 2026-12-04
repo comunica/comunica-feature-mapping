@@ -1,4 +1,4 @@
-import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
+import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediator, TestResult } from '@comunica/core';
 import { Actor, failTest, passTestVoid } from '@comunica/core';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
@@ -38,6 +38,16 @@ export abstract class ActorResolveMappingSource<TS = undefined>
     }
     return <TestResult<IActorTest, TS>> passTestVoid();
   }
+
+  /**
+   * Estimate the number of records in data of a size, without reading the data.
+   * A logical source asks for it before it fetches its data, to tell how many bindings to expect.
+   * @param _dataSize The size of the raw data in bytes.
+   * @return The estimate, or undefined if the size says too little about the records, which is the default.
+   */
+  public estimateRecordCount(_dataSize: number): number | undefined {
+    return undefined;
+  }
 }
 
 /**
@@ -63,10 +73,6 @@ export interface IActionResolveMappingSource extends IAction {
    */
   data: NodeJS.ReadableStream;
   /**
-   * The size of the raw data in bytes, if it is known.
-   */
-  dataSize?: number;
-  /**
    * The expression selecting the records of the data, if the reference formulation needs one.
    * @example `$.people[*]` for JSONPath, and none for CSV, where every row is a record.
    */
@@ -83,10 +89,6 @@ export interface IActorResolveMappingSourceOutput extends IActorOutput {
    * A stream with the referenced values of each record, in the order of the data.
    */
   referencedValues: AsyncIterator<MappingReferencedValues>;
-  /**
-   * An estimate of the number of records, if the actor can make one without reading all data.
-   */
-  estimatedRecordCount?: number;
 }
 
 export type IActorResolveMappingSourceArgs<TS = undefined> = IActorArgs<
@@ -96,7 +98,12 @@ IActorResolveMappingSourceOutput,
 TS
 >;
 
-export type MediatorResolveMappingSource = Mediate<
+/**
+ * A mediator over the actors of reference formulations, which gives the actor itself to estimate record counts with.
+ */
+export type MediatorResolveMappingSource = Mediator<
+ActorResolveMappingSource,
 IActionResolveMappingSource,
+IActorTest,
 IActorResolveMappingSourceOutput
 >;

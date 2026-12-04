@@ -7,12 +7,15 @@ import type {
   MediatorResolveMappingSource,
 } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
+import { KeysInitQuery } from '@comunica/context-entries';
 import type { TestResult } from '@comunica/core';
 import { ActionContext, Bus, failTest, passTest } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
+import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { ArrayIterator } from 'asynciterator';
+import { DataFactory } from 'rdf-data-factory';
 import { ActorQuerySourceIdentifyLogicalSource } from '../lib/ActorQuerySourceIdentifyLogicalSource';
 import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
 
@@ -53,7 +56,7 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
       mediatorResolveMappingSource: <MediatorResolveMappingSource> mediatorResolveMappingSource,
       mediatorMergeBindingsContext: getMockMediatorMergeBindingsContext(),
     });
-    context = new ActionContext();
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: new DataFactory() });
     querySourceUnidentified = {
       type: 'logicalSource',
       value: 'data.csv',
@@ -88,6 +91,7 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
       referenceValue: 'data.csv',
       referenceFormulation: 'ex:CSV',
       referenceFormulationActor,
+      bindingsFactory: expect.any(BindingsFactory),
     });
     expect(querySource.context).toBe(querySourceUnidentified.context);
     expect(mediateActor).toHaveBeenCalledWith(expect.objectContaining({

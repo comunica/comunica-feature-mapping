@@ -1,6 +1,3 @@
-import {
-  QuerySourceSkolemized,
-} from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import type {
   IActionOptimizeQueryOperation,
   IActorOptimizeQueryOperationArgs,
@@ -10,10 +7,8 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import { KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { IQuerySource } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
-import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { isQuerySourceView } from '@comunica/utils-mapping';
+import { getQuerySourceView } from '@comunica/utils-mapping';
 import { getOperationSource } from '@comunica/utils-query-operation';
 
 /**
@@ -33,27 +28,16 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
     const querySources = action.context.get(KeysQueryOperation.querySources) ?? [];
-    if (!querySources.some(({ source }) => getView(source))) {
+    if (!querySources.some(({ source }) => getQuerySourceView(source))) {
       return { operation: action.operation, context: action.context };
     }
     const operation = algebraUtils.mapOperation(action.operation, {
       [Algebra.Types.PATTERN]: {
         preVisitor: () => ({ continue: false }),
-        transform: pattern => getView(getOperationSource(pattern)?.source)?.unfoldPattern(pattern, action.context) ??
-          pattern,
+        transform: pattern => getQuerySourceView(getOperationSource(pattern)?.source)
+          ?.unfoldPattern(pattern, action.context) ?? pattern,
       },
     });
     return { operation, context: action.context };
   }
-}
-
-/**
- * Get the view that a query source is.
- * @param source A query source, or undefined.
- * @return The view, or undefined if the source is none.
- */
-function getView(source: IQuerySource | undefined): IQuerySourceView | undefined {
-  // All sources are wrapped to skolemize their blank nodes, also those that have none to skolemize
-  const innerSource = source instanceof QuerySourceSkolemized ? source.innerSource : source;
-  return innerSource && isQuerySourceView(innerSource) ? innerSource : undefined;
 }

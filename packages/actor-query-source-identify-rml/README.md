@@ -14,12 +14,14 @@ The directory of its URL is its mapping directory.
 `IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI` and `blankNodeScope`,
 which are its URL by default.
 
-Patterns are unfolded while optimizing by
+The view evaluates nothing itself. Patterns are unfolded while optimizing by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
-and otherwise when they are evaluated, such as the patterns of recursive property paths.
+and those that only exist while a query is evaluated, such as the patterns of recursive property paths, by
+[`@comunica/actor-query-operation-view-pattern`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-view-pattern).
 Non-recursive paths become patterns before that, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
-Logical sources can only read local files if their mapping is a local file itself.
+A mapping that is a local file is trusted: its logical sources are read with the context of its source, such as credentials, and can be local files.
+The logical sources of any other mapping can not be local files, and only those of the origin of the mapping are read with that context.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
@@ -49,7 +51,6 @@ After installing, this package can be added to your engine's configuration as fo
       "@type": "ActorQuerySourceIdentifyRml",
       "mediatorDereferenceRdf": { "@id": "urn:comunica:default:dereference-rdf/mediators#main" },
       "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
-      "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
       "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
   ]
@@ -60,5 +61,4 @@ After installing, this package can be added to your engine's configuration as fo
 
 * `mediatorDereferenceRdf`: A mediator over the [Dereference RDF bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference-rdf).
 * `mediatorQuerySourceIdentify`: A mediator over the [Query Source Identify bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify).
-* `mediatorQueryOperation`: A mediator over the [Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation).
 * `beforeActors`: The hypermedia actor accepts any URL, so this actor must come before it.

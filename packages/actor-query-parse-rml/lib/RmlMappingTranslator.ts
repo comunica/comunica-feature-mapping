@@ -14,6 +14,11 @@ import type { RmlTranslateContext, RmlTriplesMap } from './toAlgebra';
 import { getLogicalSourceKey, rmlReadBuilder, rmlTranslateBuilder } from './toAlgebra';
 
 /**
+ * Gives the context to read a logical source with, if it needs one, by the URL or path of its data.
+ */
+export type LogicalSourceContextGetter = (sourceUrl: string) => IActionContext | undefined;
+
+/**
  * Translates the quads of an RML mapping into an operation that constructs the quads the mapping generates.
  */
 export class RmlMappingTranslator {
@@ -47,15 +52,15 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping into triples maps, and translate each of these into construct operations.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
-   * @param logicalSourceContext The context to read the logical sources with, such as the credentials of the mapping.
+   * @param getLogicalSourceContext Gives the context to read a logical source with, such as credentials.
    * @return The construct operations, over the identified logical sources of the mapping.
    */
   public async translateConstructs(
     mappingQuads: RDF.Quad[],
     context: IActionContext,
-    logicalSourceContext?: IActionContext,
+    getLogicalSourceContext?: LogicalSourceContextGetter,
   ): Promise<Algebra.Construct[]> {
-    const { translateContext, triplesMaps } = await this.read(mappingQuads, context, logicalSourceContext);
+    const { translateContext, triplesMaps } = await this.read(mappingQuads, context, getLogicalSourceContext);
     return triplesMaps.flatMap(triplesMap => this.translator.translateTriplesMap(translateContext, triplesMap));
   }
 
@@ -63,13 +68,13 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping into triples maps, and identify their logical sources.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI of the mapping, and the entries of KeysQueryParseMapping.
-   * @param logicalSourceContext The context to read the logical sources with, if they need one.
+   * @param getLogicalSourceContext Gives the context to read a logical source with, if it needs one.
    * @return The triples maps, and the context to translate them with.
    */
   private async read(
     mappingQuads: RDF.Quad[],
     context: IActionContext,
-    logicalSourceContext?: IActionContext,
+    getLogicalSourceContext?: LogicalSourceContextGetter,
   ): Promise<{ translateContext: RmlTranslateContext; triplesMaps: RmlTriplesMap[] }> {
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const triplesMaps = this.reader.readMapping({
@@ -81,7 +86,7 @@ export class RmlMappingTranslator {
     const translateContext: RmlTranslateContext = {
       dataFactory,
       algebraFactory: new MappingAlgebraFactory(dataFactory),
-      logicalSources: await this.identifyLogicalSources(triplesMaps, context, logicalSourceContext),
+      logicalSources: await this.identifyLogicalSources(triplesMaps, context, getLogicalSourceContext),
       blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope) ?? '',
     };
     return { translateContext, triplesMaps };
@@ -91,13 +96,13 @@ export class RmlMappingTranslator {
    * Identify the logical sources of triples maps, once for all logical sources that read the same data.
    * @param triplesMaps The triples maps of a mapping.
    * @param context The context to identify the sources with.
-   * @param logicalSourceContext The context to read the sources with, if they need one.
+   * @param getLogicalSourceContext Gives the context to read a source with, if it needs one.
    * @return The identified sources, by the key that {@link getLogicalSourceKey} gives.
    */
   private async identifyLogicalSources(
     triplesMaps: RmlTriplesMap[],
     context: IActionContext,
-    logicalSourceContext?: IActionContext,
+    getLogicalSourceContext?: LogicalSourceContextGetter,
   ): Promise<Map<string, IQuerySourceWrapper>> {
     const querySourcesUnidentified = new Map<string, IQuerySourceUnidentifiedLogicalSource>();
     for (const { logicalSource } of triplesMaps) {
@@ -105,7 +110,7 @@ export class RmlMappingTranslator {
         type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
         value: logicalSource.sourceUrl,
         referenceFormulation: logicalSource.referenceFormulation,
-        context: logicalSourceContext,
+        context: getLogicalSourceContext?.(logicalSource.sourceUrl),
       });
     }
     return new Map(await Promise.all([ ...querySourcesUnidentified ]

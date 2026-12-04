@@ -10,6 +10,11 @@ which binds the referenced values of each record to variables.
 It handles the query sources of type `logicalSource`, with a `referenceFormulation`,
 see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
+The data of a source is only fetched when its bindings are read, and again for every operation that reads it.
+The number of bindings is estimated before that, from the size of the data:
+the source asks for it once, without the data itself (`HEAD` over HTTP), when Comunica first asks for its selector shape.
+Without a size, or for a reference formulation that can not estimate from it, the number is unknown.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 

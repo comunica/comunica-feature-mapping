@@ -24,6 +24,11 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     expect(actor).toBeInstanceOf(ActorResolveMappingSource);
   });
 
+  it('should not estimate the number of records from the size of the data', () => {
+    // The iterator selects the records within a document, so the size of the document says too little
+    expect(actor.estimateRecordCount(1_000)).toBeUndefined();
+  });
+
   describe('test', () => {
     it('should pass on the JSONPath reference formulation', async() => {
       await expect(actor.test({ referenceFormulation, data: Readable.from([ '' ]), references: [], context }))
@@ -42,7 +47,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
 
   describe('run', () => {
     it('should give the referenced values of each record with their natural datatype', async() => {
-      const { referencedValues, estimatedRecordCount } = await actor.run({
+      const { referencedValues } = await actor.run({
         referenceFormulation,
         data: Readable.from([ '{ "people": [', `
           { "name": "Alice", "age": 30, "height": 1.75, "member": true, "tags": [ "a", "b" ], "city": null },
@@ -52,7 +57,6 @@ describe('ActorResolveMappingSourceJsonPath', () => {
         references: [ '$.name', '$.age', '$.height', '$.member', '$.tags[*]', '$.city' ],
         context,
       });
-      expect(estimatedRecordCount).toBe(2);
       await expect(referencedValues.toArray()).resolves.toEqual([
         {
           '$.name': [ DF.literal('Alice') ],

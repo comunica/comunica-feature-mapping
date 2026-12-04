@@ -3,7 +3,6 @@ import type {
   IActorDereferenceRdfOutput,
   MediatorDereferenceRdf,
 } from '@comunica/bus-dereference-rdf';
-import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type {
   IActionQuerySourceIdentify,
   IActorQuerySourceIdentifyOutput,
@@ -41,7 +40,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
   let context: IActionContext;
   let mediateDereferenceRdf: jest.Mock<Promise<IActorDereferenceRdfOutput>, [IActionDereferenceRdf]>;
   let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
-  let mediatorQueryOperation: Pick<MediatorQueryOperation, 'mediate'>;
 
   /**
    * Create the output of fetching and parsing the test mapping.
@@ -68,7 +66,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
     if (!(view instanceof QuerySourceRml)) {
       throw new TypeError(`Expected a view, but got ${view.toString()}`);
     }
-    expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
+    expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF });
     expect(querySource.context).toBe(options.context);
 
     const logicalSources = mediateQuerySourceIdentify.mock.calls
@@ -92,14 +90,12 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const mediatorDereferenceRdf: Pick<MediatorDereferenceRdf, 'mediate'> = { mediate: mediateDereferenceRdf };
     const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
       { mediate: mediateQuerySourceIdentify };
-    mediatorQueryOperation = { mediate: jest.fn() };
 
     actor = new ActorQuerySourceIdentifyRml({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorDereferenceRdf: <MediatorDereferenceRdf> mediatorDereferenceRdf,
       mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> mediatorQuerySourceIdentify,
-      mediatorQueryOperation: <MediatorQueryOperation> mediatorQueryOperation,
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -155,6 +151,27 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const { logicalSources } = await identifyView({ context: sourceContext });
     expect(logicalSources[0].value).toBe(new URL('people.csv', url).href);
     expect(logicalSources[0].context).toEqual(logicalSourceContext);
+  });
+
+  it('should only read the logical sources of the origin of a remote mapping with the context of its source', () => {
+    const remoteMapping = 'https://example.org/mappings/mapping.ttl';
+    const getContext = (sourceUrl: string, mappingUrl = remoteMapping): IActionContext | undefined =>
+      ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, mappingUrl, credentials);
+    expect(getContext('https://example.org/data/people.csv')).toEqual(credentials.merge(blockFileAccess));
+    // A mapping can not make this engine send the credentials of its source elsewhere
+    for (const sourceUrl of [
+      'https://other.org/people.csv',
+      'http://example.org/people.csv',
+      'https://example.org:8443/people.csv',
+      'file:///data/people.csv',
+      'people.csv',
+    ]) {
+      expect(getContext(sourceUrl)).toEqual(blockFileAccess);
+    }
+    // URLs without a host have no origin to share
+    expect(getContext('urn:data:people', 'urn:mappings:mapping')).toEqual(blockFileAccess);
+    // A mapping that is a local file is trusted
+    expect(getContext('https://other.org/people.csv', 'file:///mappings/mapping.ttl')).toBe(credentials);
   });
 
   it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {

@@ -1,3 +1,4 @@
+import { QuerySourceSkolemized } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 
@@ -21,4 +22,15 @@ export interface IQuerySourceView extends IQuerySource {
  */
 export function isQuerySourceView(querySource: IQuerySource): querySource is IQuerySourceView {
   return 'unfoldPattern' in querySource && typeof querySource.unfoldPattern === 'function';
+}
+
+/**
+ * Get the view that a query source is.
+ * @param querySource A query source as an operation is assigned to it, or undefined.
+ * @return The view, or undefined if the source is none.
+ */
+export function getQuerySourceView(querySource: IQuerySource | undefined): IQuerySourceView | undefined {
+  // All sources are wrapped to skolemize their blank nodes, also those that have none to skolemize
+  const innerSource = querySource instanceof QuerySourceSkolemized ? querySource.innerSource : querySource;
+  return innerSource && isQuerySourceView(innerSource) ? innerSource : undefined;
 }

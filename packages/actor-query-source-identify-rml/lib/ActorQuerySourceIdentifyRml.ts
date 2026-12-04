@@ -1,6 +1,5 @@
 import { RmlMappingTranslator } from '@comunica/actor-query-parse-rml';
 import type { MediatorDereferenceRdf } from '@comunica/bus-dereference-rdf';
-import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type {
   IActionQuerySourceIdentify,
   IActorQuerySourceIdentifyArgs,
@@ -11,6 +10,7 @@ import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
+import type { IActionContext } from '@comunica/types';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
@@ -24,13 +24,11 @@ import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySour
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
   public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
-  public readonly mediatorQueryOperation: MediatorQueryOperation;
   private readonly mappingTranslator: RmlMappingTranslator;
 
   public constructor(args: IActorQuerySourceIdentifyRmlArgs) {
     super(args);
     this.mediatorDereferenceRdf = args.mediatorDereferenceRdf;
-    this.mediatorQueryOperation = args.mediatorQueryOperation;
     this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
   }
 
@@ -55,12 +53,11 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       .set(KeysInitQuery.baseIRI, baseIRI ?? url)
       .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
-    // The logical sources are read with the context of the mapping, such as its credentials.
-    // Only a mapping that is a local file itself can make this engine read local files.
-    const logicalSourceContext = url.startsWith('file:') ?
-      sourceContext :
-        (sourceContext ?? new ActionContext()).set(KeysDereference.blockFileAccess, true);
-    const constructs = await this.mappingTranslator.translateConstructs(mappingQuads, context, logicalSourceContext);
+    const constructs = await this.mappingTranslator.translateConstructs(
+      mappingQuads,
+      context,
+      sourceUrl => ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, url, sourceContext),
+    );
 
     return {
       querySource: {
@@ -68,11 +65,36 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
           value,
           constructs,
           action.context.getSafe(KeysInitQuery.dataFactory),
-          this.mediatorQueryOperation,
         ),
         context: sourceContext,
       },
     };
+  }
+
+  /**
+   * Get the context to read a logical source of a mapping with.
+   * A mapping that is a local file is trusted like the user who names it: its logical sources are read with the
+   * context of its source, such as credentials, and can be local files too.
+   * Any other mapping can only make this engine send that context to the origin that the mapping itself was fetched
+   * from, and can not make it read local files.
+   * @param sourceUrl The URL or path of the data of the logical source.
+   * @param mappingUrl The URL that the mapping was fetched from.
+   * @param sourceContext The context of the source of the mapping, if any.
+   * @return The context of the logical source, if it needs one.
+   */
+  public static getLogicalSourceContext(
+    sourceUrl: string,
+    mappingUrl: string,
+    sourceContext: IActionContext | undefined,
+  ): IActionContext | undefined {
+    if (mappingUrl.startsWith('file:')) {
+      return sourceContext;
+    }
+    // URLs without a host have the origin null, which is the same as no other
+    const { origin } = new URL(mappingUrl);
+    const isSameOrigin = origin !== 'null' && URL.canParse(sourceUrl) && new URL(sourceUrl).origin === origin;
+    return (sourceContext && isSameOrigin ? sourceContext : new ActionContext())
+      .set(KeysDereference.blockFileAccess, true);
   }
 }
 
@@ -85,8 +107,4 @@ export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdent
    * The mediator to identify the logical sources of the mapping with.
    */
   mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
-  /**
-   * The mediator to evaluate the quad patterns that are not unfolded while optimizing with.
-   */
-  mediatorQueryOperation: MediatorQueryOperation;
 }

@@ -9,10 +9,9 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `MappingAlgebraFactory`: A factory for the mapping source operation, and for filters on several conditions.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a mapping source operation is assigned to.
-* `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
+* `IQuerySourceView`, `isQuerySourceView`, `getQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renaming the variables of operations.
-* `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`:
   The names of the functions that the expressions of a mapping call.

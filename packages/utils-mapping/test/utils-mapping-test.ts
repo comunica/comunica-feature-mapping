@@ -1,3 +1,4 @@
+import { QuerySourceSkolemized } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActionContext } from '@comunica/core';
 import type {
   Bindings,
@@ -5,12 +6,9 @@ import type {
   FragmentSelectorShape,
   IQuerySource,
   IQuerySourceWrapper,
-  MetadataBindings,
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils, AlgebraFactory } from '@comunica/utils-algebra';
-import { BindingsFactory } from '@comunica/utils-bindings-factory';
-import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
@@ -18,13 +16,13 @@ import { DataFactory } from 'rdf-data-factory';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_TO_IRI,
+  getQuerySourceView,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
   TypesMapping,
-  wrapPromisedBindingsStream,
 } from '../lib';
 import type { IQuerySourceView, MappingSource } from '../lib';
 
@@ -126,6 +124,18 @@ describe('utils-mapping', () => {
     });
   });
 
+  describe('getQuerySourceView', () => {
+    it('should give the view that a query source is, also if its blank nodes are skolemized', () => {
+      const view: Pick<IQuerySourceView, 'unfoldPattern'> = { unfoldPattern: jest.fn() };
+      const viewSource = <IQuerySourceView> view;
+      expect(getQuerySourceView(viewSource)).toBe(viewSource);
+      expect(getQuerySourceView(new QuerySourceSkolemized(viewSource, '0'))).toBe(viewSource);
+      expect(getQuerySourceView(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getQuerySourceView(new QuerySourceSkolemized(createQuerySource('data.csv'), '0'))).toBeUndefined();
+      expect(getQuerySourceView(undefined)).toBeUndefined();
+    });
+  });
+
   describe('mapOperationVariables', () => {
     it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
       const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
@@ -163,41 +173,6 @@ describe('utils-mapping', () => {
       expect((<Algebra.Pattern> patternCopy).equals(expectedPattern)).toBe(true);
       expect(getOperationSource(sourceCopy)).toBe(logicalSource);
       expect(operation.variable).toEqual(DF.variable('b'));
-    });
-  });
-
-  describe('wrapPromisedBindingsStream', () => {
-    const variables = [ DF.variable('v') ];
-    const metadata: MetadataBindings = {
-      state: new MetadataValidationState(),
-      cardinality: { type: 'exact', value: 1 },
-      variables: [{ variable: variables[0], canBeUndef: false }],
-    };
-    const bindings = new BindingsFactory(DF).bindings([[ variables[0], DF.literal('value') ]]);
-    const createPreparedBindingsStream = (): BindingsStream =>
-      new ArrayIterator<Bindings>([ bindings ], { autoStart: false });
-
-    it('should give the bindings and metadata once they are prepared', async() => {
-      const output = Promise.resolve({ bindingsStream: createPreparedBindingsStream(), metadata });
-      const bindingsStream = wrapPromisedBindingsStream(output, variables);
-      await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
-      await expect(bindingsStream.toArray()).resolves.toEqual([ bindings ]);
-    });
-
-    it('should fail when it is read, after giving metadata, if the bindings can not be prepared', async() => {
-      const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
-      await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
-        cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
-        variables: [{ variable: variables[0], canBeUndef: true }],
-      });
-      await expect(bindingsStream.toArray()).rejects.toThrow('no data');
-    });
-
-    it('should close the bindings that are prepared after it is closed', async() => {
-      const prepared = createPreparedBindingsStream();
-      wrapPromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables).destroy();
-      await new Promise(setImmediate);
-      expect(prepared.done).toBe(true);
     });
   });
 
