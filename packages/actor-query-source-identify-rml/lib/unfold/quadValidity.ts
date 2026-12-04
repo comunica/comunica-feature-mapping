@@ -67,6 +67,7 @@ function areConstantsAdmitted(quad: RDF.BaseQuad, admittedPerVariable: Map<strin
     switch (term.termType) {
       case 'Variable': {
         const admittedSoFar = admittedPerVariable.get(term.value);
+        // Admitted is ore restrictive then admittedSofar
         if (admittedSoFar === undefined || admitted > admittedSoFar) {
           admittedPerVariable.set(term.value, admitted);
         }
@@ -74,11 +75,13 @@ function areConstantsAdmitted(quad: RDF.BaseQuad, admittedPerVariable: Map<strin
       }
       // Like a literal, a triple term is only admitted as object
       case 'Literal':
+        // Can contradict
         return admitted === Admitted.TERM;
       case 'Quad':
+        // Should be allowed in position (can contradict)
         return admitted === Admitted.TERM && areConstantsAdmitted(term, admittedPerVariable);
-      // An IRI is admitted everywhere, and the default graph only occurs as graph
       default:
+        // An IRI is admitted everywhere, and the default graph only occurs as graph
         return true;
     }
   });

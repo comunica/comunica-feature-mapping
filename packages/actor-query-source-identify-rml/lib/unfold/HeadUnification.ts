@@ -31,6 +31,7 @@ export class HeadUnification {
    */
   public constructor(bodyVariables: RDF.Variable[], private readonly algebraFactory: AlgebraFactory) {
     for (const variable of bodyVariables) {
+      // We register that value of our pattern vars that come straight from the body; they are themselves.
       this.patternVariableValues.set(variable.value, variable);
     }
   }
@@ -43,9 +44,11 @@ export class HeadUnification {
    */
   public unify(patternTerm: RDF.Term, value: BodyValue): boolean {
     if (patternTerm.termType === 'Variable') {
+      // We will need to assign the pattern variable to something coming from the body.
       return this.unifyVariable(patternTerm, value);
     }
     if (patternTerm.termType === 'Quad' && hasVariables(patternTerm)) {
+      // A non-static quad -> eah position should be unified, the value should be 'opened'
       return this.unifyTripleTerm(patternTerm, value);
     }
     return this.requireSame(patternTerm, value);
@@ -60,6 +63,7 @@ export class HeadUnification {
   private unifyVariable(variable: RDF.Variable, value: BodyValue): boolean {
     const previousValue = this.patternVariableValues.get(variable.value);
     if (previousValue) {
+      // Pattern has been asserted, and whatever the head is, it should equal this.
       return this.requireSame(previousValue, value);
     }
     this.patternVariableValues.set(variable.value, value);
