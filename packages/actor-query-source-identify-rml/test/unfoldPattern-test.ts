@@ -17,10 +17,9 @@ const EMPTY = AF.createUnion([]);
  * A term, or its shorthand: `?x` is the variable x, and any other string is the example IRI with that local name.
  */
 type TermLike = RDF.Term | string;
+type Value = TermLike | Algebra.Expression;
 
-function toVariable(shorthand: string): RDF.Variable {
-  return DF.variable(shorthand.slice(1));
-}
+const toVariable = (shorthand: string): RDF.Variable => DF.variable(shorthand.slice(1));
 
 function toTerm(value: TermLike): RDF.Term {
   if (typeof value !== 'string') {
@@ -29,7 +28,7 @@ function toTerm(value: TermLike): RDF.Term {
   return value.startsWith('?') ? toVariable(value) : DF.namedNode(`http://example.org/${value}`);
 }
 
-function toExpression(value: TermLike | Algebra.Expression): Algebra.Expression {
+function toExpression(value: Value): Algebra.Expression {
   return typeof value === 'string' || 'termType' in value ? AF.createTermExpression(toTerm(value)) : value;
 }
 
@@ -42,17 +41,14 @@ function tripleTerm(subject: TermLike, predicate: TermLike, object: TermLike): R
   return TRIPLE_TERM_FACTORY.quad(toTerm(subject), toTerm(predicate), toTerm(object));
 }
 
-function call(operator: string, ...args: (TermLike | Algebra.Expression)[]): Algebra.Expression {
+function call(operator: string, ...args: Value[]): Algebra.Expression {
   return AF.createOperatorExpression(operator, args.map(toExpression));
 }
 
 const bound = (variable: string): Algebra.Expression => call('bound', variable);
 const iri = (variable: string): Algebra.Expression => call('isiri', variable);
 const resource = (variable: string): Algebra.Expression => call('||', iri(variable), call('isblank', variable));
-
-function sameTerm(left: TermLike | Algebra.Expression, right: TermLike | Algebra.Expression): Algebra.Expression {
-  return call('sameterm', left, right);
-}
+const sameTerm = (left: Value, right: Value): Algebra.Expression => call('sameterm', left, right);
 
 /**
  * Create a filter that only keeps the solutions for which all conditions hold.
@@ -64,7 +60,7 @@ function filter(input: Algebra.Operation, ...conditions: Algebra.Expression[]): 
   return AF.createFilter(input, conditions.reduce((left, right) => call('&&', left, right)));
 }
 
-function bind(input: Algebra.Operation, variable: string, value: TermLike | Algebra.Expression): Algebra.Operation {
+function bind(input: Algebra.Operation, variable: string, value: Value): Algebra.Operation {
   return AF.createExtend(input, toVariable(variable), toExpression(value));
 }
 
@@ -79,14 +75,9 @@ function body(subject: string, object: string, other: string): Algebra.Operation
   return AF.createJoin([ quad(subject, 'data', object), quad(subject, 'other', other) ]);
 }
 
-/**
- * Create a construct operation that generates quads per solution of a body over the variables x, y and z.
- * @param heads The quads to generate.
- * @return The construct operation.
- */
-function constructOf(...heads: Algebra.Pattern[]): Algebra.Construct {
-  return AF.createConstruct(body('?x', '?y', '?z'), heads);
-}
+// The body of the view definitions, of which the heads only use x and y
+const BODY = body('?x', '?y', '?z');
+const constructOf = (...heads: Algebra.Pattern[]): Algebra.Construct => AF.createConstruct(BODY, heads);
 
 /**
  * Create the renamed body of the view definition with head `?x ex:name ?y`, which only keeps valid quads.
@@ -137,7 +128,7 @@ describe('unfoldPattern', () => {
     it('should not let a fresh variable capture a variable of the pattern or the body', () => {
       // The body has a variable with the name that the first fresh variable gets, and the pattern one of the second
       const construct = AF.createConstruct(
-        AF.createJoin([ body('?x', '?y', '?z'), quad('?x', 'more', '?view0') ]),
+        AF.createJoin([ BODY, quad('?x', 'more', '?view0') ]),
         [ quad('?x', 'name', '?y') ],
       );
       expect(unfold(quad('?view1', 'name', '?n'), [ construct ])).toEqual(unfolded([ '?view1', '?n' ], filter(
@@ -295,7 +286,7 @@ describe('unfoldPattern', () => {
 
     it.each([ 'bnode', 'rand', 'uuid', 'struuid' ])('should reject a body that calls %s', (operator) => {
       // Every call gives another term, so the quads of a view definition would differ for every unfolded pattern
-      const construct = AF.createConstruct(bind(body('?x', '?y', '?z'), '?w', call(operator)), [
+      const construct = AF.createConstruct(bind(BODY, '?w', call(operator)), [
         quad('?x', 'name', '?w'),
       ]);
       expect(() => unfold(quad('?s', 'name', '?o'), [ construct ]))
