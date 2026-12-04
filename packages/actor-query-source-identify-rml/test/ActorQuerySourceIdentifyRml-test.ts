@@ -157,6 +157,27 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(logicalSources[0].context).toEqual(logicalSourceContext);
   });
 
+  it('should only read the logical sources of the origin of a remote mapping with the context of its source', () => {
+    const remoteMapping = 'https://example.org/mappings/mapping.ttl';
+    const getContext = (sourceUrl: string, mappingUrl = remoteMapping): IActionContext | undefined =>
+      ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, mappingUrl, credentials);
+    expect(getContext('https://example.org/data/people.csv')).toEqual(credentials.merge(blockFileAccess));
+    // A mapping can not make this engine send the credentials of its source elsewhere
+    for (const sourceUrl of [
+      'https://other.org/people.csv',
+      'http://example.org/people.csv',
+      'https://example.org:8443/people.csv',
+      'file:///data/people.csv',
+      'people.csv',
+    ]) {
+      expect(getContext(sourceUrl)).toEqual(blockFileAccess);
+    }
+    // URLs without a host have no origin to share
+    expect(getContext('urn:data:people', 'urn:mappings:mapping')).toEqual(blockFileAccess);
+    // A mapping that is a local file is trusted
+    expect(getContext('https://other.org/people.csv', 'file:///mappings/mapping.ttl')).toBe(credentials);
+  });
+
   it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {
     const sourceContext = credentials.set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/ignored/');
     const { logicalSources } = await identifyView({ context: sourceContext });
