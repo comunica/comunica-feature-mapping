@@ -70,9 +70,11 @@ describe('ActorQuerySourceIdentifyRml', () => {
     }
     expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
     expect(querySource.context).toBe(options.context);
+
     const logicalSources = mediateQuerySourceIdentify.mock.calls
       .map(([ action ]) => action.querySourceUnidentified)
       .sort((left, right) => String(right.value).localeCompare(String(left.value)));
+
     return { view, serializedView: JSON.stringify(view.viewDefinitions), logicalSources };
   }
 
@@ -91,6 +93,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
       { mediate: mediateQuerySourceIdentify };
     mediatorQueryOperation = { mediate: jest.fn() };
+
     actor = new ActorQuerySourceIdentifyRml({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
@@ -123,9 +126,11 @@ describe('ActorQuerySourceIdentifyRml', () => {
   it('should identify a mapping as the set of quads that its construct operations define', async() => {
     const { view, serializedView, logicalSources } = await identifyView();
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
+
     // A view definition per quad of a template
     expect(view.viewDefinitions.map(({ head }) => head.predicate.value).sort())
       .toEqual([ 'http://example.org/a', 'http://example.org/a', 'http://example.org/account' ]);
+
     // Generated IRIs and the paths of sources are resolved against the URL of the mapping
     expect(serializedView).toContain('"value":"http://example.org/mappings/mapping.ttl"');
     expect(logicalSources.map(({ value }) => value))
