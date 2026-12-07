@@ -38,7 +38,12 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
 
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    // Read the whole document, which also closes the data
+    // Invalid queries are rejected before the document is read
+    const iteratorEvaluator = ActorResolveMappingSourceJsonPath.createEvaluator(action.iterator ?? '$', 'iterator');
+    const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
+      [ reference, ActorResolveMappingSourceJsonPath.createEvaluator(reference, 'reference') ]);
+
+    // Read and parse the whole document, and select its records with the iterator
     // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
     const decoder = new TextDecoder();
     let document = '';
@@ -46,11 +51,6 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
       document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
     }
     document += decoder.decode();
-
-    // Invalid queries are rejected before the document is parsed
-    const iteratorEvaluator = ActorResolveMappingSourceJsonPath.createEvaluator(action.iterator ?? '$', 'iterator');
-    const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
-      [ reference, ActorResolveMappingSourceJsonPath.createEvaluator(reference, 'reference') ]);
     // String chunks bypass the decoder, so a BOM is removed here too
     const records = iteratorEvaluator(JSON.parse(document.replace(/^\uFEFF/u, '')));
 

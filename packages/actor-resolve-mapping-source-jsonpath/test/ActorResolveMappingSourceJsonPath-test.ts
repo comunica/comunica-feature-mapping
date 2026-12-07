@@ -123,7 +123,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       await expect(referencedValues.toArray()).resolves.toEqual([{ '$.tags[?@ != "a"]': [ DF.literal('b') ]}]);
     });
 
-    it('should reject an invalid iterator before parsing the data', async() => {
+    it('should reject an invalid iterator before reading the data', async() => {
       await expect(actor.run({
         referenceFormulation,
         data: Readable.from([ '{' ]),
