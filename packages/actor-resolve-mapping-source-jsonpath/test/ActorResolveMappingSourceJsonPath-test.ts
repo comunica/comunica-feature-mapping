@@ -2,8 +2,7 @@ import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source'
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { query } from 'jsonpath-rfc9535';
-import parse from 'jsonpath-rfc9535/parser';
+import { query } from 'jsonpathly';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceJsonPath } from '../lib/ActorResolveMappingSourceJsonPath';
@@ -134,9 +133,10 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       })).rejects.toThrow('Invalid JSONPath iterator "$.students[*]]"');
     });
 
-    it('should reject a reference that does not start with $', async() => {
-      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
-        .rejects.toThrow('Invalid JSONPath reference "name"');
+    it.each([ 'name', '$[?lenght(@.name) > 2]' ])('should reject the invalid reference %s', async(reference) => {
+      const data = Readable.from([ '{}' ]);
+      await expect(actor.run({ referenceFormulation, data, references: [ reference ], context }))
+        .rejects.toThrow(`Invalid JSONPath reference "${reference}"`);
     });
 
     it('should write large integers without exponent', () => {
@@ -167,7 +167,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     it.each(jsonPaths)('should select the same values as the library for %s', (jsonPath) => {
       const evaluator = ActorResolveMappingSourceJsonPath.createEvaluator(jsonPath, 'reference');
       for (const json of [ record, [ record ], 'Alice', 1, null ]) {
-        expect(evaluator(json)).toEqual(query(json, jsonPath));
+        expect(evaluator(json)).toEqual(query(json, jsonPath, { returnArray: true }));
       }
     });
 
@@ -185,8 +185,9 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       [ '$..a', undefined ],
       [ `$['a','b']`, undefined ],
       [ '$[0]', undefined ],
+      [ '$.*', undefined ],
     ])('should give the member names of %s', (jsonPath, memberNames) => {
-      expect(ActorResolveMappingSourceJsonPath.getMemberNames(parse(jsonPath))).toEqual(memberNames);
+      expect(ActorResolveMappingSourceJsonPath.getMemberNames(jsonPath)).toEqual(memberNames);
     });
   });
 });

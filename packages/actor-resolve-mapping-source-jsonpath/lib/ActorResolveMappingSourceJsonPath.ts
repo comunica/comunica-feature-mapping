@@ -13,10 +13,7 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
-import type { JsonValue } from 'jsonpath-rfc9535';
-import { query } from 'jsonpath-rfc9535';
-import type { JsonPathQuery } from 'jsonpath-rfc9535/parser';
-import parse from 'jsonpath-rfc9535/parser';
+import { parse, query } from 'jsonpathly';
 
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
@@ -85,12 +82,12 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
   public static createEvaluator(jsonPath: string, role: 'iterator' | 'reference'): JsonPathEvaluator {
     let memberNames: string[] | undefined;
     try {
-      memberNames = ActorResolveMappingSourceJsonPath.getMemberNames(parse(jsonPath));
+      memberNames = ActorResolveMappingSourceJsonPath.getMemberNames(jsonPath);
     } catch (error: unknown) {
       throw new Error(`Invalid JSONPath ${role} "${jsonPath}": ${(<Error> error).message}`, { cause: error });
     }
     if (!memberNames) {
-      return json => query(<JsonValue> json, jsonPath);
+      return json => <unknown[]> query(json, jsonPath, { returnArray: true });
     }
     return (json) => {
       let value = json;
@@ -106,17 +103,19 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
 
   /**
    * Get the member names that a JSONPath query selects one after another, such as `a` and `b` for `$.a['b']`.
-   * @param jsonPathQuery The parsed JSONPath query.
+   * @param jsonPath The JSONPath query.
    * @return The member names, or undefined if the query has another segment or selector.
+   * @throws JSONPathSyntaxError for an invalid query.
    */
-  public static getMemberNames(jsonPathQuery: JsonPathQuery): string[] | undefined {
+  public static getMemberNames(jsonPath: string): string[] | undefined {
     const memberNames: string[] = [];
-    for (const { type, node } of jsonPathQuery.segments) {
-      const selector = node.type === 'BracketedSelection' && node.selectors.length === 1 ? node.selectors[0] : node;
-      if (type !== 'ChildSegment' || (selector.type !== 'MemberNameShorthand' && selector.type !== 'NameSelector')) {
+    for (let subscript = parse(jsonPath)?.next; subscript; subscript = subscript.next) {
+      const { type, value } = subscript.value;
+      if ((type !== 'dot' && type !== 'bracketMember') ||
+        (value.type !== 'identifier' && value.type !== 'stringLiteral')) {
         return undefined;
       }
-      memberNames.push(selector.value);
+      memberNames.push(value.value);
     }
     return memberNames;
   }

@@ -49,7 +49,7 @@ module.exports = config([
   },
   {
     rules: {
-      'no-restricted-imports': noDeepImports('jsonpath-rfc9535/parser'),
+      'no-restricted-imports': noDeepImports(),
 
       // Default
       'unicorn/consistent-destructuring': 'off',
