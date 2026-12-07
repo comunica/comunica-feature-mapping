@@ -31,11 +31,13 @@ extended with the `SOURCE` operation of [`@comunica/utils-mapping`](https://gith
 The code has a directory per step:
 [`lib/readRdf`](./lib/readRdf) reads and checks the mapping graph into a typed model of triples maps,
 [`lib/toRmlAlgebra`](./lib/toRmlAlgebra) translates that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra),
-and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`, a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
+and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`,
+a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
 `RmlMappingTranslator` runs these steps, and identifies the logical sources of the source operators as query sources between translating and lowering,
 which the `SOURCE` operations of the plan are assigned to.
 It gives either the distinct union of all constructs of a mapping (`translate`), as this actor does,
-or the constructs themselves (`translateConstructs`), as [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) does.
+or the constructs themselves (`translateConstructs`),
+as [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) does.
 
 The first two steps are built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
 their rules call each other by name through an `IndirBuilder` of `@traqula/core`,
