@@ -25,6 +25,7 @@ import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { getRmlSchema, hoistConstantQuadAttributes, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
+import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
 import type { IRmlLoweringContext } from '../lib/transformToSparql';
 import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
@@ -178,7 +179,12 @@ describe('ActorQueryParseRml', () => {
    * @return The RML algebra of the mapping.
    */
   async function translateToRmlAlgebra(action: IActionQueryParse): Promise<RmlAlgebra.Union> {
-    return actor.mappingTranslator.translateToRmlAlgebra(await actor.parseMapping(action), action.context);
+    return rmlToAlgebraBuilder.build().readAndTranslateMapping(createRmlAlgebraContext({
+      mappingQuads: await actor.parseMapping(action),
+      dataFactory: DF,
+      baseIRI: action.context.get(KeysInitQuery.baseIRI),
+      mappingDirectory: action.context.get(KeysQueryParseMapping.mappingDirectory),
+    }));
   }
 
   beforeEach(() => {

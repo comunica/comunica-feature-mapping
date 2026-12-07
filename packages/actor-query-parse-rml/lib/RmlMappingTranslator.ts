@@ -35,21 +35,6 @@ export class RmlMappingTranslator {
   public constructor(private readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify) {}
 
   /**
-   * Read the quads of a mapping, and translate them into the RML algebra.
-   * @param mappingQuads The quads of the mapping.
-   * @param context The context, with the base IRI and the entries of KeysQueryParseMapping.
-   * @return The union of a relation per normalized triples map.
-   */
-  public translateToRmlAlgebra(mappingQuads: RDF.Quad[], context: IActionContext): RmlAlgebra.Union {
-    return this.translator.readAndTranslateMapping(createRmlAlgebraContext({
-      mappingQuads,
-      dataFactory: context.getSafe(KeysInitQuery.dataFactory),
-      baseIRI: context.get(KeysInitQuery.baseIRI),
-      mappingDirectory: context.get(KeysQueryParseMapping.mappingDirectory),
-    }));
-  }
-
-  /**
    * Translate the quads of a mapping into constructs that together give the quads of the mapping.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI and the entries of KeysQueryParseMapping.
@@ -65,6 +50,21 @@ export class RmlMappingTranslator {
     const loweringContext = await this.createLoweringContext(rmlAlgebra, context, getLogicalSourceContext);
     return lowerRmlDataset(rmlAlgebra, loweringContext)
       .map(construct => optimizeExpressions(construct, loweringContext));
+  }
+
+  /**
+   * Read the quads of a mapping, and translate them into the RML algebra.
+   * @param mappingQuads The quads of the mapping.
+   * @param context The context, with the base IRI and the entries of KeysQueryParseMapping.
+   * @return The union of a relation per normalized triples map.
+   */
+  private translateToRmlAlgebra(mappingQuads: RDF.Quad[], context: IActionContext): RmlAlgebra.Union {
+    return this.translator.readAndTranslateMapping(createRmlAlgebraContext({
+      mappingQuads,
+      dataFactory: context.getSafe(KeysInitQuery.dataFactory),
+      baseIRI: context.get(KeysInitQuery.baseIRI),
+      mappingDirectory: context.get(KeysQueryParseMapping.mappingDirectory),
+    }));
   }
 
   /**

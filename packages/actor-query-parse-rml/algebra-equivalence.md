@@ -175,14 +175,22 @@ Every function that it rewrites is strict: each gives ϵ unless its arguments ar
 Any other function keeps its IRI, and an engine has to implement it as the functional form of section 3.
 Each rewrite is an equality between functions for literal arguments, errors included, which are the only arguments of a translated mapping: values of `SOURCE`, fixed text, and results of other functions;
 except that `toUnsafeIRI` becomes `IRI(STR(·))`, which resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
-The rewrites are:
+The lowering gives each function f of the RML algebra the IRI `<internal://rml-algebra/f>` (section 3), and `optimizeExpressions` then rewrites it:
 
-* `concat` becomes `to-literal(xsd:string, …)`, and nested ones are flattened, because concatenation is associative;
-* `iriSafe` becomes `iri-safe`, and `uriSafe` becomes `ENCODE_FOR_URI(STR(·))`;
-* `toLiteral` becomes `to-literal`, and `toLangLiteral` becomes `to-langstr`;
-* `toIRI` becomes `to-iri`, which also encodes the references of a template when exactly those parts are encoded, all with one encoding;
-* `toUnsafeIRI` becomes `IRI(STR(·))`;
-* `toBNode` and `toRecordBNode` become `<internal://blank>`, the blank node function that view unfolding also uses, of a string that identifies the blank node, as below.
+| RML algebra | Lowered | Rewritten |
+|---|---|---|
+| concat(v₁, …, vₙ) | `<internal://rml-algebra/concat>(v₁, …, vₙ)` | `<internal://mapping/to-literal>(xsd:string, v₁, …, vₙ)`, with nested ones flattened, as concatenation is associative |
+| iriSafe(v) | `<internal://rml-algebra/iriSafe>(v)` | `<internal://mapping/iri-safe>(v)` |
+| uriSafe(v) | `<internal://rml-algebra/uriSafe>(v)` | `ENCODE_FOR_URI(STR(v))` |
+| toLiteral(v, dt) | `<internal://rml-algebra/toLiteral>(v, dt)` | `<internal://mapping/to-literal>(dt, v)` |
+| toLangLiteral(v, l) | `<internal://rml-algebra/toLangLiteral>(v, l)` | `<internal://mapping/to-langstr>(l, v)` |
+| toIRI(v, b) | `<internal://rml-algebra/toIRI>(v, b)` | `<internal://mapping/to-iri>(b, e, v)`, which also encodes the references of a template with encoding e when exactly those parts are encoded, all with one encoding |
+| toUnsafeIRI(v, b) | `<internal://rml-algebra/toUnsafeIRI>(v, b)` | `IRI(STR(v))` |
+| toBNode(v) | `<internal://rml-algebra/toBNode>(v)` | `<internal://blank>(<internal://mapping/to-literal>(xsd:string, "\|σ\|:σv", v))` |
+| toRecordBNode(m, p) | `<internal://rml-algebra/toRecordBNode>(m, p)` | `<internal://blank>(<internal://mapping/to-literal>(xsd:string, "\|σ\|:σr", p, " ", m))` |
+
+A value v that is itself a concatenation is passed as its parts.
+`<internal://blank>` is the blank node function that view unfolding also uses.
 
 **Blank nodes.** Algorithm 1 takes an injective function S2B from strings to blank nodes as input, and `toBNode` applies it.
 Here, toBNode(x) = `<internal://blank>`("|σ|:σ" ∘ "v" ∘ x), where σ is the `blankNodeScope` context entry.
