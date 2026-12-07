@@ -225,6 +225,12 @@ describe('utils-mapping', () => {
       expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
       expect(encodeForIri('a b c')).toBe('a%20b%20c');
     });
+
+    it('should percent-encode the characters outside ucschar, such as noncharacters and tags', () => {
+      expect(encodeForIri('a\u{1F600}\u{2A6D6}\u{E1000}')).toBe('a\u{1F600}\u{2A6D6}\u{E1000}');
+      expect(encodeForIri('\u{1FFFE}')).toBe('%F0%9F%BF%BE');
+      expect(encodeForIri('\u{E0001}')).toBe('%F3%A0%80%81');
+    });
   });
 
   describe('encodeForUri', () => {

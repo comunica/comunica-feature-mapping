@@ -1,8 +1,21 @@
 /**
+ * The ranges of ucschar of RFC 3987: each plane up to its noncharacters, except the tags and variation selectors.
+ */
+const UCSCHAR_RANGES = [
+  '\\u{A0}-\\u{D7FF}',
+  '\\u{F900}-\\u{FDCF}',
+  '\\u{FDF0}-\\u{FFEF}',
+  ...Array.from({ length: 13 }, (_, index) => {
+    const plane = (index + 1).toString(16);
+    return `\\u{${plane}0000}-\\u{${plane}FFFD}`;
+  }),
+  '\\u{E1000}-\\u{EFFFD}',
+];
+
+/**
  * The characters that are not unreserved in an IRI (iunreserved of RFC 3987).
  */
-const IRI_RESERVED_CHARACTER =
-  /[^\w\-.~\u{A0}-\u{D7FF}\u{F900}-\u{FDCF}\u{FDF0}-\u{FFEF}\u{10000}-\u{EFFFD}]/gu;
+const IRI_RESERVED_CHARACTER = new RegExp(`[^\\w\\-.~${UCSCHAR_RANGES.join('')}]`, 'gu');
 
 const TEXT_ENCODER = new TextEncoder();
 const ENCODED_CHARACTERS = new Map<string, string>();

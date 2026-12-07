@@ -67,8 +67,10 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
     }
     // An ENCODE_FOR_URI in a lowering is the rewrite of uriSafe, of which the argument is a STR
     if (isKnownSubType(part, AlgebraTypes.ExpressionTypes.OPERATOR) && part.operator === 'encode_for_uri') {
-      const [ value ] = (<Algebra.OperatorExpression> part.args[0]).args;
-      return isVariableExpression(value) ? { encoding: 'uri', variable: value } : undefined;
+      const [ stringValue ] = part.args;
+      const isStringOfVariable = isKnownSubType(stringValue, AlgebraTypes.ExpressionTypes.OPERATOR) &&
+        stringValue.operator === 'str' && isVariableExpression(stringValue.args[0]);
+      return isStringOfVariable ? { encoding: 'uri', variable: stringValue.args[0] } : undefined;
     }
   };
 

@@ -19,10 +19,16 @@ export function hoistConstantQuadAttributes(operation: RmlAlgebra.Operation): {
     current: RmlAlgebra.Operation,
     readAbove: ReadonlySet<RmlAlgebra.Attribute>,
     keptAbove: ReadonlySet<RmlAlgebra.Attribute>,
+    isTop = false,
   ): RmlAlgebra.Operation => {
     switch (current.type) {
       case RmlAlgebra.Types.PROJECT: {
         const kept = new Set(current.attributes.filter(attribute => keptAbove.has(attribute)));
+        // Only the top project can be dropped once it keeps no attributes: below another operator, it also hides the
+        // other attributes of its input, so it keeps one attribute that is not hoisted
+        if (!isTop && kept.size === current.attributes.length) {
+          kept.delete(current.attributes[0]);
+        }
         const input = hoist(current.input, readAbove, kept);
         const attributes = current.attributes.filter(attribute => !(attribute in constants));
         // A construct without variables only needs the relation to have a tuple, which the input then has
@@ -52,5 +58,5 @@ export function hoistConstantQuadAttributes(operation: RmlAlgebra.Operation): {
     }
   };
 
-  return { operation: hoist(operation, new Set(), new Set(RmlAlgebra.QUAD_ATTRIBUTE_LIST)), constants };
+  return { operation: hoist(operation, new Set(), new Set(RmlAlgebra.QUAD_ATTRIBUTE_LIST), true), constants };
 }

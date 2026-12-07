@@ -439,6 +439,22 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
         expect(lowerRmlOperation(emptySource, lowerContext)).toMatchObject({ references: []});
       });
 
+      it('should keep a project below the top that hides an attribute of its input', () => {
+        const constant = factory.createTermExpression(DF.namedNode('http://example.org/subject'));
+        const hiding = factory.createProject(factory.createExtend(source, 'subject', constant), [ 'subject' ]);
+        let relation: RmlAlgebra.Operation = factory.createEqJoin(hiding, factory.createSource(logicalSource, {
+          a: 'name',
+        }), []);
+        for (const attribute of RmlAlgebra.QUAD_ATTRIBUTE_LIST.slice(1)) {
+          relation = factory.createExtend(relation, attribute, constant);
+        }
+        const [ construct ] = lowerRmlDataset(
+          factory.createProject(relation, [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ]),
+          lowerContext,
+        );
+        expect(construct.template[0].subject).toEqual(DF.variable('subject'));
+      });
+
       it('should reject the dataset of a relation without the quad attributes', () => {
         expect(() => lowerRmlDataset(source, lowerContext))
           .toThrow('The relation of an RDF dataset lacks the attributes subject, predicate, object, graph');
