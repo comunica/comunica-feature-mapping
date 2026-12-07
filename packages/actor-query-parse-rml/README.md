@@ -31,7 +31,7 @@ extended with the `SOURCE` operation of [`@comunica/utils-mapping`](https://gith
 The code has a directory per step:
 [`lib/readRdf`](./lib/readRdf) reads and checks the mapping graph into a typed model of triples maps,
 [`lib/toRmlAlgebra`](./lib/toRmlAlgebra) translates that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra),
-and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`,
+and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with `rmlAlgebraTransformer`,
 a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
 `RmlMappingTranslator` runs these steps: it gives the constructs of a mapping (`translateConstructs`), which together give its quads,
 with `SOURCE` operations that name their logical source.
@@ -79,7 +79,7 @@ Not covered yet, as each needs a change outside this actor:
 
 ## The lowering into SPARQL
 
-`lowerRmlAlgebra` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
+`lowerRmlDataset` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
 The RDF dataset becomes two constructs per relation of the top union, one for the default graph and one for the other graphs.
 `optimizeExpressions` then rewrites each function *f*, lowered as `<internal://rml-algebra/f>`, into the SPARQL and mapping functions that engines implement.
 [`algebra-equivalence.md`](./algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.

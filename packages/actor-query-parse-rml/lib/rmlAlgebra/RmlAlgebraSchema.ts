@@ -53,7 +53,7 @@ export function getRmlSchema(operation: RmlAlgebra.Operation): Set<RmlAlgebra.At
     case RmlAlgebra.Types.UNION: {
       const [ schema, ...others ] = operation.input.map(getRmlSchema);
       if (!schema) {
-        return new Set(Object.values(RmlAlgebra.QUAD_ATTRIBUTES));
+        return new Set(RmlAlgebra.QUAD_ATTRIBUTE_LIST);
       }
       for (const other of others) {
         if (other.size !== schema.size || [ ...other ].some(attribute => !schema.has(attribute))) {

@@ -27,7 +27,7 @@ import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { identifyMappingSources } from '../lib/identifyMappingSources';
 import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
-import type { IRmlLoweringContext } from '../lib/transformToSparql';
+import type { IRmlOptimizeContext } from '../lib/transformToSparql';
 import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
 
@@ -46,7 +46,7 @@ function describeQuerySource(value: string, referenceFormulation: string): IQuer
 /**
  * The context to lower the static RML algebra with.
  */
-const lowerContext: IRmlLoweringContext = {
+const lowerContext: IRmlOptimizeContext = {
   dataFactory: DF,
   algebraFactory: new MappingAlgebraFactory(DF),
   blankNodeScope: '',

@@ -9,7 +9,6 @@
     "ExpressionFunctionBase",
     "TermFunctionBase",
     "RmlMappingGraph",
-    "RmlAlgebraTransformer",
     "IQuerySource",
     "IQuerySourceView",
     "QuerySourceBindingsOnly"

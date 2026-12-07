@@ -1,3 +1,4 @@
+import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlVocabulary } from '../RmlVocabulary';
@@ -36,7 +37,8 @@ export type RmlExpressionMapRef = { reference: string };
  */
 export type RmlExpressionMapTemplate = { template: RmlTemplatePart[] };
 /**
- * A blank node map without expression, which generates a fresh blank node per record, by the identity of the map.
+ * A blank node map without expression, which generates a fresh blank node per record, by the identity of the map and
+ * of the triples map that evaluates it.
  */
 export type RmlRecordBlankNodeMap = { recordBlankNodeOf: string };
 
@@ -58,11 +60,11 @@ export type RmlTermMap = RmlPlainTermMap | RmlLiteralTermMap;
 /**
  * A term map without a literal map, such as the map of the subjects, or of the datatypes of an object map.
  */
-export type RmlPlainTermMap = RmlExpressionMapConst | RmlRecordTermMap & { literalMap?: never };
+export type RmlPlainTermMap = RmlExpressionMapConst | RmlRecordBlankNodeMap | RmlRecordTermMap & { literalMap?: never };
 /**
- * A term map generating a term per record, with the term type of those terms.
+ * A term map generating a term per record from its values, with the term type of those terms.
  */
-type RmlRecordTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate | RmlRecordBlankNodeMap) & {
+type RmlRecordTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
   termType: RmlTermType;
   /**
    * The IRI that relative IRIs are resolved against.
@@ -88,11 +90,6 @@ export type RmlLiteralMap = {
 };
 
 /**
- * A logical source, as the source operator of the RML algebra reads it.
- */
-export type RmlLogicalSourceDefinition = RmlAlgebra.LogicalSource;
-
-/**
  * A subject map, with the classes and graph maps that apply to all quads of its triples map.
  */
 export type RmlSubjectMap = {
@@ -114,7 +111,7 @@ export type RmlJoinCondition = {
  * join condition.
  */
 export type RmlReferencingObjectMap = {
-  parentLogicalSource: RmlLogicalSourceDefinition;
+  parentLogicalSource: MappingLogicalSource;
   parentSubjectMap: RmlPlainTermMap;
   joinConditions: RmlJoinCondition[];
 };
@@ -137,7 +134,7 @@ export type RmlQuadMap = {
  * A triples map, read from the mapping graph.
  */
 export type RmlTriplesMap = {
-  logicalSource: RmlLogicalSourceDefinition;
+  logicalSource: MappingLogicalSource;
   /**
    * The map generating the subjects. Its classes and graph maps are part of the quad maps.
    */

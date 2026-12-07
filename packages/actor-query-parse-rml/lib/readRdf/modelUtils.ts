@@ -1,3 +1,5 @@
+import type { MappingLogicalSource } from '@comunica/utils-mapping';
+import { getLogicalSourceKey } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
 import { RmlVocabulary } from '../RmlVocabulary';
@@ -5,7 +7,6 @@ import type {
   RmlConstant,
   RmlRecordBlankNodeMap,
   RmlTermMap,
-  RmlLogicalSourceDefinition,
   RmlReferencingObjectMap,
   RmlExpressionMap,
   RmlExpressionMapConst,
@@ -104,19 +105,6 @@ export function isRecordBlankNodeMap<T extends RmlMap>(map: T): map is Extract<T
 }
 
 /**
- * Make the fresh blank nodes of a blank node map without expression those of a triples map, so that triples maps that
- * share the map do not share its blank nodes.
- * @param map An object map, or another term map.
- * @param triplesMap The triples map that evaluates it.
- * @return The map, with the triples map in the identity of a blank node map without expression.
- */
-export function scopeToTriplesMap<T extends RmlObjectMap>(map: T, triplesMap: RDF.Term): T {
-  return 'recordBlankNodeOf' in map ?
-      { ...map, recordBlankNodeOf: `${termToString(triplesMap)} ${map.recordBlankNodeOf}` } :
-    map;
-}
-
-/**
  * Check if a map generates the value of a reference.
  * @param map An expression map, or a term map.
  * @return If the map has a reference.
@@ -135,21 +123,12 @@ export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is Rm
 }
 
 /**
- * Get the key of the data that a logical source reads, which logical sources with other iterators share.
- * @param logicalSource A logical source.
- * @return A key of the reference formulation and the URL of the data.
- */
-export function getLogicalSourceKey(logicalSource: RmlLogicalSourceDefinition): string {
-  return `${logicalSource.referenceFormulation} ${logicalSource.sourceUrl}`;
-}
-
-/**
  * Check if two logical sources read the same records.
  * @param left A logical source.
  * @param right Another logical source.
  * @return If they have the same source, reference formulation and iterator.
  */
-export function isSameLogicalSource(left: RmlLogicalSourceDefinition, right: RmlLogicalSourceDefinition): boolean {
+export function isSameLogicalSource(left: MappingLogicalSource, right: MappingLogicalSource): boolean {
   return getLogicalSourceKey(left) === getLogicalSourceKey(right) && left.iterator === right.iterator;
 }
 

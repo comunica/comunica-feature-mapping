@@ -1,6 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import type { TypesMapping } from './TypesMapping';
+import { TypesMapping } from './TypesMapping';
 
 /**
  * A reference of a mapping source, and the variable its values are bound to.
@@ -55,3 +55,21 @@ export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLog
   recordVariable?: RDF.Variable;
 }
 export type MappingSource = Algebra.Opened<MappingSourceUnopened>;
+
+/**
+ * Check if an object within an operation is a SOURCE operation.
+ * @param object An object within an operation.
+ * @return If it has the type of SOURCE operations.
+ */
+export function isMappingSource(object: object): object is MappingSource {
+  return 'type' in object && object.type === TypesMapping.MAPPING_SOURCE;
+}
+
+/**
+ * Get the key of the data that a logical source reads, which logical sources with other iterators share.
+ * @param logicalSource A logical source.
+ * @return A key of the reference formulation and the URL of the data.
+ */
+export function getLogicalSourceKey(logicalSource: MappingLogicalSource): string {
+  return `${logicalSource.referenceFormulation} ${logicalSource.sourceUrl}`;
+}

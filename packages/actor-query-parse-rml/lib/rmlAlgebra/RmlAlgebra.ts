@@ -1,3 +1,4 @@
+import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 
 // The RML algebra of Min Oo and Hartig (https://arxiv.org/abs/2503.10385), with the changes for RML-Core that the
@@ -97,29 +98,11 @@ export const QUAD_ATTRIBUTE_LIST: readonly Attribute[] = Object.values(QUAD_ATTR
 export type Term = RDF.NamedNode | RDF.BlankNode | RDF.Literal;
 
 /**
- * A data source and the iterator that selects its records.
- */
-export interface LogicalSource {
-  /**
-   * The URL or path of the data.
-   */
-  sourceUrl: string;
-  /**
-   * The IRI of the language of the iterator and the references.
-   */
-  referenceFormulation: string;
-  /**
-   * The iterator, if the reference formulation needs one.
-   */
-  iterator?: string;
-}
-
-/**
  * Source^(s,q,ℙ) (Definition 6): a tuple per record and combination of the values of its references.
  */
 export interface Source {
   type: Types.SOURCE;
-  logicalSource: LogicalSource;
+  logicalSource: MappingLogicalSource;
   /**
    * The function ℙ from attributes to references.
    */
@@ -195,6 +178,6 @@ export interface AttributeExpression {
 export interface FunctionExpression {
   type: Types.EXPRESSION;
   subType: ExpressionTypes.FUNCTION;
-  function: string | Functions;
+  function: Functions;
   args: Expression[];
 }

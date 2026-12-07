@@ -21,6 +21,8 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  getLogicalSourceKey,
+  isMappingSource,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
@@ -95,6 +97,27 @@ describe('utils-mapping', () => {
       expect(RAF.createConjunctiveFilter(input, [ first ])).toEqual(AF.createFilter(input, first));
       expect(RAF.createConjunctiveFilter(input, [ first, second ]))
         .toEqual(AF.createFilter(input, AF.createOperatorExpression('&&', [ first, second ])));
+    });
+  });
+
+  describe('isMappingSource', () => {
+    it('should only accept SOURCE operations', () => {
+      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+      expect(isMappingSource(RAF.createMappingSource(logicalSource, []))).toBe(true);
+      expect(isMappingSource(RAF.createNop())).toBe(false);
+      expect(isMappingSource(DF.variable('v'))).toBe(false);
+    });
+  });
+
+  describe('getLogicalSourceKey', () => {
+    it('should give logical sources of the same data the same key, whatever their iterator', () => {
+      const logicalSource = { sourceUrl: 'data.json', referenceFormulation: 'ex:JSONPath' };
+      expect(getLogicalSourceKey({ ...logicalSource, iterator: '$.a[*]' }))
+        .toBe(getLogicalSourceKey({ ...logicalSource, iterator: '$.b[*]' }));
+      expect(getLogicalSourceKey(logicalSource))
+        .not.toBe(getLogicalSourceKey({ ...logicalSource, referenceFormulation: 'ex:CSV' }));
+      expect(getLogicalSourceKey(logicalSource))
+        .not.toBe(getLogicalSourceKey({ ...logicalSource, sourceUrl: 'other.json' }));
     });
   });
 

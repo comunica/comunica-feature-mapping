@@ -9,15 +9,11 @@ import { RmlVocabulary } from '../RmlVocabulary';
 // The algebra-equivalence.md of this package argues why each step is faithful.
 
 /**
- * The factories of the SPARQL algebra, and the blank node scope of a mapping.
+ * The factories of the SPARQL algebra.
  */
 export interface IRmlLoweringContext {
   dataFactory: ComunicaDataFactory;
   algebraFactory: MappingAlgebraFactory;
-  /**
-   * The scope within which toBNode gives the same blank node for the same value.
-   */
-  blankNodeScope: string;
 }
 
 /**
@@ -33,7 +29,7 @@ export function getRmlAlgebraFunctionIri(rmlFunction: string): string {
  * Lower the RDF dataset of Definition 3 into constructs per relation of a union, with a template of the quad
  * attributes; the engine or the unfolding of views prunes the quads that are not valid RDF.
  * @param operation The relation, with the quad attributes.
- * @param context The factories and blank node scope of the lowering.
+ * @param context The factories of the SPARQL algebra.
  * @return The constructs, which together give the quads of the dataset.
  * @throws Error if an operator is not defined on its operands, or the relation lacks a quad attribute.
  */
@@ -43,13 +39,28 @@ export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLo
   if (missing.length > 0) {
     throw new Error(`The relation of an RDF dataset lacks the attributes ${missing.join(', ')}`);
   }
-  // Definition 3 takes each tuple on its own, so the dataset of a union is the union of the datasets
-  if (operation.type === RmlAlgebra.Types.UNION) {
-    return operation.input.flatMap(input => lowerRmlDataset(input, context));
-  }
+  return getUnionInputs(operation).flatMap(relation => lowerValidRmlDataset(relation, context));
+}
 
+/**
+ * Get the relations of nested unions, as Definition 3 takes each tuple on its own, so the dataset of a union is the
+ * union of their datasets.
+ * @param operation The relation.
+ * @return The inputs of the unions in it, or else the relation itself.
+ */
+function getUnionInputs(operation: RmlAlgebra.Operation): RmlAlgebra.Operation[] {
+  return operation.type === RmlAlgebra.Types.UNION ? operation.input.flatMap(getUnionInputs) : [ operation ];
+}
+
+/**
+ * Lower the RDF dataset of a relation that {@link getRmlSchema} accepts, with the quad attributes.
+ * @param operation The relation, which is not a union.
+ * @param context The factories of the SPARQL algebra.
+ * @return A construct per kind of graph.
+ */
+function lowerValidRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {
   const { dataFactory, algebraFactory } = context;
-  const lowered = lowerRmlOperation(operation, context);
+  const lowered = lowerValidRmlOperation(operation, context);
   const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(dataFactory.variable);
   const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.Expression[]): Algebra.Construct =>
     algebraFactory.createConstruct(
@@ -73,12 +84,22 @@ export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLo
 /**
  * Lower an operator of the RML algebra into SPARQL algebra with a variable per attribute, unbound where it is ϵ.
  * @param operation The operator.
- * @param context The factories and blank node scope of the lowering.
+ * @param context The factories of the SPARQL algebra.
  * @return The SPARQL algebra that gives the relation of the operator.
  * @throws Error if an operator is not defined on its operands.
  */
 export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
   getRmlSchema(operation);
+  return lowerValidRmlOperation(operation, context);
+}
+
+/**
+ * Lower an operator that {@link getRmlSchema} accepts.
+ * @param operation The operator.
+ * @param context The factories of the SPARQL algebra.
+ * @return The SPARQL algebra that gives the relation of the operator.
+ */
+function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
   const { dataFactory, algebraFactory } = context;
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const toVariable = (attribute: RmlAlgebra.Attribute): RDF.Variable => dataFactory.variable(attribute);

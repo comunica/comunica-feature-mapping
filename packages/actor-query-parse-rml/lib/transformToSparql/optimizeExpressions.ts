@@ -15,6 +15,16 @@ import type { IRmlLoweringContext } from './lowerRmlAlgebra';
 import { getRmlAlgebraFunctionIri } from './lowerRmlAlgebra';
 
 /**
+ * The factories of the SPARQL algebra, and the blank node scope of a mapping.
+ */
+export interface IRmlOptimizeContext extends IRmlLoweringContext {
+  /**
+   * The scope within which toBNode gives the same blank node for the same value.
+   */
+  blankNodeScope: string;
+}
+
+/**
  * A rewrite of the SPARQL function of an RML algebra function, which takes its optimized arguments.
  */
 type ExpressionRewrite = (args: Algebra.Expression[]) => Algebra.Expression;
@@ -22,10 +32,10 @@ type ExpressionRewrite = (args: Algebra.Expression[]) => Algebra.Expression;
 /**
  * Rewrite the SPARQL functions of RML algebra functions into the SPARQL and mapping functions that engines implement.
  * @param operation The lowered RML algebra.
- * @param context The factories and blank node scope of the lowering.
+ * @param context The factories of the SPARQL algebra, and the blank node scope.
  * @return The operation with the rewritten expressions, and other functions as they are.
  */
-export function optimizeExpressions<T extends Algebra.Operation>(operation: T, context: IRmlLoweringContext): T {
+export function optimizeExpressions<T extends Algebra.Operation>(operation: T, context: IRmlOptimizeContext): T {
   const rewrites = createExpressionRewrites(context);
   return <T> algebraUtils.mapOperationSub(operation, {}, {
     [AlgebraTypes.Types.EXPRESSION]: {
@@ -38,10 +48,10 @@ export function optimizeExpressions<T extends Algebra.Operation>(operation: T, c
 
 /**
  * Create the rewrite of the SPARQL function of each RML algebra function.
- * @param context The factories of the SPARQL algebra.
+ * @param context The factories of the SPARQL algebra, and the blank node scope.
  * @return The rewrites, by IRI of the SPARQL function of the RML algebra function.
  */
-function createExpressionRewrites(context: IRmlLoweringContext): Record<string, ExpressionRewrite> {
+function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, ExpressionRewrite> {
   const { dataFactory, algebraFactory, blankNodeScope } = context;
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const createNamed = (name: string, args: Algebra.Expression[]): Algebra.Expression =>

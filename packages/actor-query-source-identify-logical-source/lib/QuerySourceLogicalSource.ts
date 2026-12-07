@@ -61,12 +61,10 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
-    const { iterator, references, recordVariable } = <MappingSource> operation;
+    const mappingSource = <MappingSource> operation;
+    const variables = QuerySourceLogicalSource.getVariables(mappingSource);
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
-    return wrapPromisedBindingsStream(
-      this.readBindings(references, iterator, recordVariable, context),
-      QuerySourceLogicalSource.getVariables(references, recordVariable),
-    );
+    return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
 
   public toString(): string {
@@ -75,18 +73,17 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
 
   /**
    * Fetch the data, and bind the referenced values that the actor of the reference formulation selects in its records.
-   * @param references The references to evaluate on each record, and the variables to bind their values to.
-   * @param iterator The expression selecting the records, if the reference formulation needs one.
-   * @param recordVariable The variable to bind the position of each record to, if any.
+   * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
+   * @param variables The variables that the operation binds.
    * @param context The query context.
    * @return The bindings, which bind every variable, as a record without a value for a reference gives none.
    */
   protected async readBindings(
-    references: MappingSourceReference[],
-    iterator: string | undefined,
-    recordVariable: RDF.Variable | undefined,
+    mappingSource: MappingSource,
+    variables: RDF.Variable[],
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
+    const { iterator, references, recordVariable } = mappingSource;
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
@@ -129,8 +126,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
           type: 'estimate',
           value: Math.max(1, records.estimatedRecordCount ?? Number.POSITIVE_INFINITY),
         },
-        variables: QuerySourceLogicalSource.getVariables(references, recordVariable)
-          .map(variable => ({ variable, canBeUndef: false })),
+        variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },
     };
   }
@@ -152,12 +148,12 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Get the variables that the SOURCE operation binds.
-   * @param references The references and the variables to bind their values to.
-   * @param recordVariable The variable to bind the position of each record to, if any.
-   * @return The variables of the references, and the record variable.
+   * Get the variables that a SOURCE operation binds.
+   * @param mappingSource The SOURCE operation.
+   * @return The variables of its references, and its record variable.
    */
-  public static getVariables(references: MappingSourceReference[], recordVariable?: RDF.Variable): RDF.Variable[] {
+  public static getVariables(mappingSource: MappingSource): RDF.Variable[] {
+    const { references, recordVariable } = mappingSource;
     return [ ...references.map(({ variable }) => variable), ...recordVariable ? [ recordVariable ] : [] ];
   }
 
@@ -180,8 +176,8 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     // The entries of each bindings object are collected first, as adding to a bindings object copies it
     let entryLists: [RDF.Variable, RDF.Term][][] = [[ ...recordEntries ]];
     for (const { variable, reference } of references) {
-      const values = recordValues[reference] ?? [];
-      if (values.length === 0) {
+      const values = recordValues[reference];
+      if (!values?.length) {
         return [];
       }
 

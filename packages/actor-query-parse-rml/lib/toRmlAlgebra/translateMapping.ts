@@ -65,7 +65,7 @@ RmlTranslateIndir<'translateNormalizedTriplesMap', RmlAlgebra.Project, [RmlNorma
 
     // Lines 23 to 27, where every triples map has a graph map, rml:defaultGraph if the mapping gives none
     operation = algebraFactory.createExtend(operation, graph, SUBRULE(translateTermMap, graphMap, attributes));
-    return algebraFactory.createProject(operation, [ subject, predicate, object, graph ]);
+    return algebraFactory.createProject(operation, [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ]);
   },
 };
 

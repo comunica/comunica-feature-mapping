@@ -1,5 +1,6 @@
 import { IndirBuilder } from '@traqula/core';
 import {
+  readBaseIri,
   readConstantTermMap,
   readExpressionMap,
   readObjectTermMap,
@@ -8,7 +9,6 @@ import {
 } from './readTermMaps';
 import {
   readActiveGraph,
-  readBaseIri,
   readJoinExpressionMap,
   readLogicalSource,
   readMapping,
@@ -27,13 +27,13 @@ export const rmlReadBuilder = IndirBuilder
     readActiveGraph,
     readTriplesMap,
     readLogicalSource,
-    readBaseIri,
     readSubjectMap,
     readObjectMaps,
     readJoinExpressionMap,
   ])
   .addMany(
     // Rules of readTermMaps.ts
+    readBaseIri,
     readTermMaps,
     readTermMap,
     readObjectTermMap,

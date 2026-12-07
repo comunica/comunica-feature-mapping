@@ -81,10 +81,7 @@ Each part of the definition has a counterpart in the plan and in Comunica:
 Two `SOURCE` operations can share a query source but have different iterators. Each operation is evaluated on its own.
 The record variable extends Definition 6 with an attribute for the position of each record, which a blank node map without expression needs (section 5).
 Definition 4 makes eval a function to a sequence, so the k-th record is well-defined.
-The actors of a reference formulation keep to that: they give every record of the same data and iterator in the same order, also one without values
-(see [the order of records](../bus-resolve-mapping-source/README.md#the-order-of-records)).
-If one breaks that, or the data changes between reads, only the blank nodes of maps without expression go wrong,
-as each normalized triples map reads the data on its own: one record can get several such blank nodes, or different records one.
+[The order of records](../bus-resolve-mapping-source/README.md#the-order-of-records) describes how the actors of a reference formulation keep to that, and which blank nodes go wrong if one does not.
 
 ## 3. The other operators
 

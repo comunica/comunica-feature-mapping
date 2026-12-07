@@ -2,10 +2,9 @@ import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-ide
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import { algebraUtils } from '@comunica/utils-algebra';
 import type { Algebra } from '@comunica/utils-algebra';
-import type { IQuerySourceUnidentifiedLogicalSource, MappingSource } from '@comunica/utils-mapping';
-import { QUERY_SOURCE_TYPE_LOGICAL_SOURCE, TypesMapping } from '@comunica/utils-mapping';
+import type { IQuerySourceUnidentifiedLogicalSource, MappingLogicalSource } from '@comunica/utils-mapping';
+import { getLogicalSourceKey, isMappingSource, QUERY_SOURCE_TYPE_LOGICAL_SOURCE } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
-import { getLogicalSourceKey } from './readRdf';
 
 /**
  * Gives the context to read a logical source with, if it needs one, by the URL or path of its data.
@@ -27,22 +26,24 @@ export async function identifyMappingSources(
   context: IActionContext,
   getLogicalSourceContext?: LogicalSourceContextGetter,
 ): Promise<Algebra.Construct[]> {
-  const querySourcesUnidentified = new Map<string, IQuerySourceUnidentifiedLogicalSource>();
+  const logicalSources = new Map<string, MappingLogicalSource>();
   for (const construct of constructs) {
     algebraUtils.transformer.visitObject(construct, (object) => {
       if (isMappingSource(object)) {
-        querySourcesUnidentified.set(getLogicalSourceKey(object), {
-          type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
-          value: object.sourceUrl,
-          referenceFormulation: object.referenceFormulation,
-          context: getLogicalSourceContext?.(object.sourceUrl),
-        });
+        logicalSources.set(getLogicalSourceKey(object), object);
       }
     }, original => ({ continue: !isTerm(original) }));
   }
-  const querySources = new Map(await Promise.all([ ...querySourcesUnidentified ]
-    .map(async([ key, querySourceUnidentified ]): Promise<[string, IQuerySourceWrapper]> =>
-      [ key, (await mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context })).querySource ])));
+  const querySources = new Map(await Promise.all([ ...logicalSources ]
+    .map(async([ key, { sourceUrl, referenceFormulation }]): Promise<[string, IQuerySourceWrapper]> => {
+      const querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource = {
+        type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
+        value: sourceUrl,
+        referenceFormulation,
+        context: getLogicalSourceContext?.(sourceUrl),
+      };
+      return [ key, (await mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context })).querySource ];
+    })));
   return constructs.map(construct => <Algebra.Construct> algebraUtils.transformer.transformObject(
     construct,
     copy => isMappingSource(copy) ? assignOperationSource(copy, querySources.get(getLogicalSourceKey(copy))!) : copy,
@@ -58,13 +59,4 @@ export async function identifyMappingSources(
  */
 function isTerm(object: object): boolean {
   return 'termType' in object;
-}
-
-/**
- * Check if an object within an operation is a SOURCE operation.
- * @param object The object.
- * @return If it has the type of SOURCE operations.
- */
-function isMappingSource(object: object): object is MappingSource {
-  return 'type' in object && object.type === TypesMapping.MAPPING_SOURCE;
 }
