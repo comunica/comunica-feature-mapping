@@ -29,7 +29,8 @@ Two differences between them need care.
   Comunica does track them: the metadata of each operation lists its variables, and its extend rejects a variable in that list.
   The lowering keeps the schema on the side of the RML algebra.
   It rejects an operator that is not defined on the schemas of its operands (`getRmlSchema`),
-  such as an extend of an attribute that its input has, so it never has to interpret a case that the paper leaves undefined.
+  such as an extend of an attribute that its input has.
+  It only accepts more than the paper where section 7 lists it: a source operator without references, and a union of any number of relations.
 
 Each attribute *a* is lowered into the variable `?a` of the same name, and ϵ into "unbound":
 
@@ -53,14 +54,15 @@ It is defined in [`@comunica/utils-mapping`](../utils-mapping/lib/Algebra.ts) as
 > **Definition.** Let *s* = (type, D) be a data source with type (D<sup>ds</sup>, D<sup>c1</sup>, D<sup>c2</sup>, L, L′, eval, eval′, cast) (Definitions 4 and 5),
 > *q* ∈ L an iterator, and q′<sub>1</sub>, …, q′<sub>n</sub> ∈ L′ references. Then
 >
-> ⟦SOURCE<sub>s,q</sub>(?a<sub>1</sub> ← q′<sub>1</sub>, …, ?a<sub>n</sub> ← q′<sub>n</sub>)⟧ = ⦃ {?a<sub>1</sub> ↦ cast(v<sub>1</sub>), …, ?a<sub>n</sub> ↦ cast(v<sub>n</sub>)} | d in eval(D, q), (v<sub>1</sub>, …, v<sub>n</sub>) ∈ eval′(D, d, q′<sub>1</sub>) × … × eval′(D, d, q′<sub>n</sub>) ⦄
+> ⟦SOURCE<sub>s,q</sub>(?a<sub>1</sub> ← q′<sub>1</sub>, …, ?a<sub>n</sub> ← q′<sub>n</sub>)⟧ = ⦃ {?a<sub>1</sub> ↦ cast(v<sub>1</sub>), …, ?a<sub>n</sub> ↦ cast(v<sub>n</sub>)} | d in eval(D, q), (v<sub>1</sub>, …, v<sub>n</sub>) ∈ V<sub>1</sub> × … × V<sub>n</sub> ⦄,
+> where V<sub>i</sub> = eval′(D, d, q′<sub>i</sub>) ∩ dom(cast).
 >
-> With a record variable ?r, each solution also binds ?r to the position of d in eval(D, q), as an `xsd:integer` from 0.
+> With a record variable ?r, each solution of the k-th record d<sub>k</sub> of eval(D, q) also binds ?r to k, as an `xsd:integer` from 0.
 
 **Relation to the source operator.** With ℙ = {a<sub>i</sub> ↦ q′<sub>i</sub>},
 this is Source<sup>(s,q,ℙ)</sup> of Definition 6 under the encoding of section 1.
 Definition 6 also creates one tuple per record *d* and per element of the product X<sub>d</sub> of the values of its references.
-Neither one ever produces ϵ, so every variable is bound, and the in-scope variables are ?a<sub>1</sub>, …, ?a<sub>n</sub>.
+Neither one ever produces ϵ, so every variable is bound, and the in-scope variables are ?a<sub>1</sub>, …, ?a<sub>n</sub>, and ?r if it is there.
 A record without a value for some reference has an empty product, so it gives neither a tuple nor a solution.
 The source operator is the RML counterpart of a triple pattern: a leaf that matches data and binds variables.
 `SOURCE` is the same kind of leaf, so the rest of the plan is ordinary SPARQL.
@@ -75,7 +77,7 @@ Each part of the definition has a counterpart in the plan and in Comunica:
 | ℙ : A → L′ | `references`, as pairs of variable and reference | the Cartesian product of `getRecordBindings` |
 
 `cast` gives each value its natural datatype: `xsd:string` for CSV, and `xsd:string`, `xsd:integer`, `xsd:double` or `xsd:boolean` for JSON.
-A JSON `null` is not a value, since `cast` is a partial function (Definition 4).
+`cast` is a partial function (Definition 4), and a value outside its domain, such as a JSON `null` or an empty CSV cell, is dropped; a JSON object or array stops the run.
 Two `SOURCE` operations can share a query source but have different iterators. Each operation is evaluated on its own.
 The record variable extends Definition 6 with an attribute for the position of each record, which a blank node map without expression needs (section 5).
 A record has the same position in every read, as a reference formulation gives every record in order, also one without values.
@@ -94,7 +96,6 @@ By induction on φ:
   It evaluates each argument, takes an expression error as ϵ, applies f, and gives an expression error where f gives ϵ.
   It then gives eval(φ, t), or an error exactly when that is ϵ, whatever f does with ϵ.
   The SPARQL algebra itself does not require strictness: §18 only uses expr(μ), a term or an error.
-  §17.6 also lets an implementation give a value where the specification gives an error.
   Comunica supports such functions: an expression function gets its arguments unevaluated, as the mapping functions of this repository do.
   Section 5 replaces these functional forms with strict functions, which is only correct for a strict f.
 
@@ -117,11 +118,11 @@ The merged solution is μ<sub>t1 ∪ t2</sub>, as `?a1` has the same value on bo
 
 One case differs from Definition 12: two ϵ values match in the paper, but not here, as the `bound` filters drop them.
 A translated mapping never has ϵ in a join attribute, so this never shows:
-each join attribute is the `concat` of a constant or of references, which `SOURCE` always binds, and `concat` of bound values is never ϵ.
+each join attribute is a constant literal, or the `concat` of references, which `SOURCE` always binds, and `concat` of bound values is never ϵ.
 
 > **Note for optimizer authors.** The lowered join only equals EqJoin because of the `bound` filters on both operands.
 > Keep each of them below the join, on its own operand: pulling one above the join, merging the two, or dropping one is only correct with a proof that the operand always binds the variable.
-> Metadata that a variable cannot be unbound is no such proof: Comunica's extend reported it for every variable before [comunica/comunica#2066](https://github.com/comunica/comunica/pull/2066).
+> Metadata that a variable cannot be unbound is no such proof: Comunica's extend reports it for every variable until [comunica/comunica#2066](https://github.com/comunica/comunica/pull/2066) is released.
 > The join variables and the extend that copies the right attribute look unused from above, but they are the join condition:
 > do not project them away below the join, pull the extends above it, or rename them on one side only.
 > Reordering and flattening joins is safe as long as every operand keeps its filters and extends.
@@ -145,11 +146,12 @@ A caller combines their quads, such as the parse actor with a distinct union, wh
 2. **The template.** The construct of ω<sub>i</sub> has the template `?subject ?predicate ?object ?graph` and instantiates it for each solution of L(ω<sub>i</sub>).
    It leaves out a quad with an unbound variable, which is a tuple with ϵ in that position.
    It may give a quad that is not valid RDF, such as one with a literal subject or graph, which is a tuple outside I<sub>valid</sub>.
-   Those are pruned where the quads are used:
-   by the engine for the result of the plan, as the result of a SPARQL `CONSTRUCT` has no invalid triples (§16.2),
+   Those are to be pruned where the quads are used:
+   by the engine for the result of the plan, as the result of a SPARQL `CONSTRUCT` has no invalid triples (§16.2), which Comunica does not do yet,
    and by the unfolding of views (`quadValidity` in [`@comunica/actor-query-source-identify-rml`](../actor-query-source-identify-rml)).
    What remains are exactly the quads of I<sub>valid</sub>.
-   No translated mapping gives invalid quads, as reading only admits the term types that RML-Core allows in each position.
+   No translated mapping gives a literal or blank node where RML-Core forbids one, as reading only admits the term types it allows in each position.
+   An IRI is only checked as section 7 says.
 3. **The default graph.** No SPARQL expression yields the default graph, so a variable graph gives two constructs.
    One has `FILTER(sameTerm(?graph, rml:defaultGraph))` and puts its triples in the default graph.
    The other has `FILTER(!sameTerm(?graph, rml:defaultGraph))` and puts them in the graph `?graph`.
@@ -157,7 +159,9 @@ A caller combines their quads, such as the parse actor with a distinct union, wh
    The price is that such a relation is evaluated twice.
 
 **Constants in the template.** Before lowering, an extend operator that gives a quad attribute a constant IRI or literal moves to the top of ω<sub>i</sub>, so that the constant goes into the template, which unfolding views needs.
-That is a rewrite of the RML algebra itself, which Propositions 1, 5 and 6 of the paper allow.
+That is a rewrite of the RML algebra itself, which Propositions 1, 5 and 6 of the paper allow;
+Proposition 5 also holds for this EqJoin, as the moved attribute is never a join attribute.
+A top project that keeps nothing more is dropped, as the construct then only needs the relation to have a tuple.
 
 ## 5. The rewrites of the functions
 
@@ -165,7 +169,7 @@ That is a rewrite of the RML algebra itself, which Propositions 1, 5 and 6 of th
 Those functions are strict, so a rewrite is only correct for a strict f, one with f(…, ϵ, …) = ϵ.
 Every function that it rewrites is strict: each gives ϵ unless its arguments are terms of the right kind, like those of Appendix B.
 Any other function keeps its IRI, and an engine has to implement it as the functional form of section 3.
-Each rewrite is an equality between functions that holds for all arguments, errors included,
+Each rewrite is an equality between functions for literal arguments, errors included, which are the only arguments of a translated mapping: values of `SOURCE`, fixed text, and results of other functions;
 except that `toUnsafeIRI` becomes `IRI(STR(·))`, which resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
 The rewrites are:
 
@@ -181,7 +185,7 @@ Here, toBNode(x) = `<internal://blank>`("|σ|:σ" ∘ "v" ∘ x), where σ is th
 A blank node map without expression has no value, so `toRecordBNode`(m, p) = `<internal://blank>`("|σ|:σ" ∘ "r" ∘ p ∘ " " ∘ m) uses the position p of the record and the identity m of the term map.
 Both are injective, and never give the same blank node:
 
-* `<internal://blank>` encodes every character other than `[a-z0-9]` as `_hex_`, which can be decoded.
+* `<internal://blank>` keeps letters and digits and encodes every other character, `_` included, as `_hex_`, so it can be decoded.
 * The prefix "|σ|:σ" can be read back from the label: first the length |σ|, then σ itself.
 * The tag after it tells the blank nodes of values (v) and of records (r) apart.
 * A position has only digits, so the first space after it ends it.
@@ -191,7 +195,7 @@ So two scopes never share a blank node, which keeps apart the blank nodes of two
 ## 6. Errors that stop the mapping
 
 The paper and RML-Core disagree on what an invalid value does.
-Take a subject template `http://ex.org/{name}` and a record whose name contains a space, so the generated IRI is invalid.
+Take a subject map with `rml:reference "url"` and a record whose url contains a space, so the generated IRI is invalid.
 
 * In the paper, `toIRI` gives ϵ there. That tuple gives no quad, and the mapping goes on to generate all other quads.
 * RML-Core calls this a **data error**, and expects the whole mapping to fail.
@@ -204,7 +208,7 @@ What remains of the claim is this:
 
 > **A run that succeeds gives exactly the dataset of section 4.**
 
-If no function application hits a data error, the functions give the same values as in the paper, so the plan gives the dataset of section 4.
+If no function application hits a data error, the functions give the values of the RML algebra as this implementation defines them, so the plan gives the dataset of section 4.
 If one does, the run fails, where the paper would only leave out the quads of that tuple. That is the difference that RML-Core asks for.
 
 An engine need not evaluate every application, such as the other side of a join with an empty side.
@@ -219,11 +223,13 @@ A data error there goes unnoticed, which changes no output, as such a tuple give
 
   The result is the set of normalized triples maps that Algorithm 1 iterates over.
   A copied triples map shares its logical source and subject map with the original, and a referencing object map holds the logical source and subject map of its parent.
-  Those are all that Algorithm 1 reads of a parent, so it gives the same relations as on the normalized graph.
+  Apart from the narrower source operators that the README lists, it gives the same relations as on the normalized graph.
+  (In the paper's normalized graph, Query 5 even removes both from a parent with predicate-object maps.)
 * **Translation** (step 1). [The README](./README.md#the-rml-algebra) lists the other changes for RML-Core, and what is not covered yet.
 * **Algebra:**
   * A source operator can bind the position of each record, which `toRecordBNode` uses for a blank node map without expression (sections 2 and 5).
   * The functions accept literals of any datatype.
+  * `toIRI` resolves against the base IRI instead of prepending it, and checks IRIs pragmatically, while `toUnsafeIRI` does not check them (README).
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
 * **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).

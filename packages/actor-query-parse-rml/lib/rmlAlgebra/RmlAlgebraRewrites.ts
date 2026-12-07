@@ -30,7 +30,8 @@ export function hoistConstantQuadAttributes(operation: RmlAlgebra.Operation): {
           kept.delete(current.attributes[0]);
         }
         const input = hoist(current.input, readAbove, kept);
-        const attributes = current.attributes.filter(attribute => !(attribute in constants));
+        // Only an attribute that the project keeps can be hoisted from below it
+        const attributes = current.attributes.filter(attribute => !(kept.has(attribute) && attribute in constants));
         // A construct without variables only needs the relation to have a tuple, which the input then has
         return attributes.length > 0 ? { ...current, input, attributes } : input;
       }

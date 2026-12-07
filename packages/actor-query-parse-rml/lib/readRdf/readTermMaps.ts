@@ -85,6 +85,10 @@ export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term
     const isWithoutExpression = !mapping.findProperty(termMap, EXPRESSION_PROPERTIES);
     if (isWithoutExpression &&
       mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value === RmlVocabulary.BlankNode) {
+      // Its blank nodes are fresh per record of a single use, so other uses would share them
+      if (mapping.countQuads(undefined, undefined, termMap, mapping.activeGraph) > 1) {
+        throw new Error(`The RML blank node map without expression ${describeMappingTerm(termMap)} has more than one use`);
+      }
       const termType = readTermType(mapping, termMap, position, false);
       return { recordBlankNodeOf: termToString(termMap), termType, baseIRI };
     }

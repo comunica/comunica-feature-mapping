@@ -1,0 +1,8 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap ex:FreshSubjectMap .
+ex:PetMap rml:logicalSource [ rml:source "pets.csv" ] ;
+  rml:subjectMap ex:FreshSubjectMap .
+ex:FreshSubjectMap rml:termType rml:BlankNode .
