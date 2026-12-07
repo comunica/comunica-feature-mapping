@@ -5,7 +5,7 @@ which define RDF quads over non-RDF data, such as CSV and JSON files.
 It materializes those quads, or answers SPARQL queries over them without materializing them.
 A mapping is translated into a plan following the [RML algebra](https://arxiv.org/abs/2503.10385),
 which is evaluated by the same actors that evaluate SPARQL queries.
-[`algebra-equivalence.md`](./algebra-equivalence.md) argues why that plan is faithful to the RML algebra.
+[`algebra-equivalence.md`](./packages/actor-query-parse-rml/algebra-equivalence.md) argues why that plan is faithful to the RML algebra.
 
 This repository depends on the published [`@comunica/*` packages](https://github.com/comunica/comunica),
 and requires no changes to them.

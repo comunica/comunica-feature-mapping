@@ -18,7 +18,8 @@ export interface MappingSourceReference {
 }
 
 /**
- * The SOURCE operation, the source operator of the RML algebra with a variable per attribute (algebra-equivalence.md).
+ * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
+ * algebra-equivalence.md of @comunica/actor-query-parse-rml.
  * It gives a solution per record of its logical source and combination of referenced values, so none for a record
  * without a value for a reference.
  */

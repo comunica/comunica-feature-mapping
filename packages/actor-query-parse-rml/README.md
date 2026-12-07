@@ -26,7 +26,7 @@ The generated plan uses the functions of
 
 A mapping is translated into the RML algebra of the paper, which is then lowered into the SPARQL algebra of Comunica,
 extended with the `SOURCE` operation of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
-[`algebra-equivalence.md`](../../algebra-equivalence.md) argues why that lowering is faithful.
+[`algebra-equivalence.md`](./algebra-equivalence.md) argues why that lowering is faithful.
 
 The code has a directory per step:
 [`lib/readRdf`](./lib/readRdf) reads and checks the mapping graph into a typed model of triples maps,
@@ -78,7 +78,7 @@ Not covered yet, as each needs a change outside this actor:
 `lowerRmlAlgebra` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
 The RDF dataset becomes a construct per relation of the top union, with constant quad attributes in its template, and their distinct union gives each quad once.
 `optimizeExpressions` then rewrites each function *f*, lowered as `<internal://rml-algebra/f>`, into the SPARQL and mapping functions that engines implement.
-[`algebra-equivalence.md`](../../algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.
+[`algebra-equivalence.md`](./algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

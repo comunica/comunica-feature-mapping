@@ -1,11 +1,11 @@
 # Why the SPARQL plan of a mapping is faithful to the RML algebra
 
-[`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml) turns an RML mapping into a plan in two steps:
+[`@comunica/actor-query-parse-rml`](./README.md) turns an RML mapping into a plan in two steps:
 
 1. **RML → RML algebra.** It follows the normalization and Algorithms 1 to 3 of
    [An Algebraic Foundation for Knowledge Graph Construction](https://arxiv.org/abs/2503.10385) (Min Oo and Hartig).
    It normalizes while reading and translating instead of rewriting the mapping graph (section 7).
-   Its changes for RML-Core are listed in [its README](./packages/actor-query-parse-rml/README.md#the-rml-algebra).
+   Its changes for RML-Core are listed in [its README](./README.md#the-rml-algebra).
 2. **RML algebra → SPARQL algebra.** The SPARQL algebra of Comunica, extended with one operation, `SOURCE`.
 
 This document argues that step 2 preserves meaning:
@@ -48,7 +48,7 @@ The lemma is proven by induction on ω, one operator at a time (sections 2 and 3
 ## 2. The `SOURCE` operation
 
 SPARQL has no operator that reads non-RDF data, so the plan adds one.
-It is defined in [`@comunica/utils-mapping`](./packages/utils-mapping/lib/Algebra.ts) as follows.
+It is defined in [`@comunica/utils-mapping`](../utils-mapping/lib/Algebra.ts) as follows.
 
 > **Definition.** Let *s* = (type, D) be a data source with type (D<sup>ds</sup>, D<sup>c1</sup>, D<sup>c2</sup>, L, L′, eval, eval′, cast) (Definitions 4 and 5),
 > *q* ∈ L an iterator, and q′<sub>1</sub>, …, q′<sub>n</sub> ∈ L′ references. Then
@@ -67,8 +67,8 @@ Each part of the definition has a counterpart in the plan and in Comunica:
 
 | Paper | `SOURCE` operation | Comunica |
 |---|---|---|
-| data source *s* = (type, D) | the query source assigned to the operation | a [`QuerySourceLogicalSource`](./packages/actor-query-source-identify-logical-source), identified once per reference formulation and source, and assigned with `assignOperationSource` |
-| eval, eval′, cast of the type | its reference formulation | the actors on [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source), such as CSV and JSONPath |
+| data source *s* = (type, D) | the query source assigned to the operation | a [`QuerySourceLogicalSource`](../actor-query-source-identify-logical-source), identified once per reference formulation and source, and assigned with `assignOperationSource` |
+| eval, eval′, cast of the type | its reference formulation | the actors on [`@comunica/bus-resolve-mapping-source`](../bus-resolve-mapping-source), such as CSV and JSONPath |
 | query *q* ∈ L | `iterator` | records selected by the iterator |
 | ℙ : A → L′ | `references`, as pairs of variable and reference | the Cartesian product of `getRecordBindings` |
 
@@ -130,15 +130,16 @@ The plan of a mapping is `DISTINCT(UNION(construct₁, …, constructₖ))`, bui
    It may give a quad that is not valid RDF, such as one with a literal subject or graph, which is a tuple outside I<sub>valid</sub>.
    Those are pruned where the quads are used:
    by the engine for the result of the plan, as the result of a SPARQL `CONSTRUCT` has no invalid triples (§16.2),
-   and by the unfolding of views (`quadValidity` in [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml)).
+   and by the unfolding of views (`quadValidity` in [`@comunica/actor-query-source-identify-rml`](../actor-query-source-identify-rml)).
    What remains are exactly the quads of I<sub>valid</sub>.
+   No translated mapping gives invalid quads, as reading only admits the term types that RML-Core allows in each position.
 3. **The default graph.** No SPARQL expression yields the default graph, so a variable graph gives two constructs.
    One has `FILTER(sameTerm(?graph, rml:defaultGraph))` and puts its triples in the default graph.
    The other has `FILTER(!sameTerm(?graph, rml:defaultGraph))` and puts them in the graph `?graph`.
    These are the triples of G<sub>dflt</sub> and of the graphs G<sub>n</sub>.
    The price is that such a relation is evaluated twice.
 
-**Constants in the template.** Unfolding a mapping as views ([`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml)) needs constant terms in the template.
+**Constants in the template.** Unfolding a mapping as views ([`@comunica/actor-query-source-identify-rml`](../actor-query-source-identify-rml)) needs constant terms in the template.
 So ω<sub>i</sub> is first rewritten into Extend<sup>a1</sup><sub>c1</sub>(… Extend<sup>am</sup><sub>cm</sub>(ω′<sub>i</sub>)).
 Here each a<sub>j</sub> is a quad attribute and each c<sub>j</sub> is a constant IRI or literal.
 Such an extend operator moves to the top over the operators above it. Since attrs(c) = ∅, each step is a proposition of the paper:
@@ -219,16 +220,14 @@ Whether a run with a data error fails can therefore depend on how Comunica evalu
   The result is the set of normalized triples maps that Algorithm 1 iterates over.
   A copied triples map shares its logical source and subject map with the original, and a referencing object map holds the logical source and subject map of its parent.
   Those are all that Algorithm 1 reads of a parent, so it gives the same relations as on the normalized graph.
-* **Translation** (step 1). [The README](./packages/actor-query-parse-rml/README.md#the-rml-algebra) lists the other changes for RML-Core, and what is not covered yet.
+* **Translation** (step 1). [The README](./README.md#the-rml-algebra) lists the other changes for RML-Core, and what is not covered yet.
 * **Algebra:**
   * The functions accept literals of any datatype.
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
-* **Pruning invalid quads.** Comunica 5.5.1 does not yet prune the quads that are not valid RDF from the result of a plan (section 4), which a skipped engine test records.
-  No translated mapping gives such quads, as reading only admits the term types that RML-Core allows in each position.
 * **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 
-The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 74 of 76 pass, and RMLTC0002g and RMLTC0012e are skipped (`yarn run spec` in [`engines/materialize-rml`](./engines/materialize-rml)).
+The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 74 of 76 pass, and RMLTC0002g and RMLTC0012e are skipped (`yarn run spec` in [`engines/materialize-rml`](../../engines/materialize-rml)).
 
 ## Numbering in the thesis
 

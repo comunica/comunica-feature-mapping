@@ -145,7 +145,8 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
    * @param recordValues The referenced values of the record.
    * @param references The references and the variables to bind their values to.
    * @param bindingsFactory The factory to create bindings with.
-   * @return One bindings object per combination of values, so none if a reference has no values.
+   * @return One bindings object per combination of values, so none if a reference has no values, as the product X_d
+   *   of Definition 6 is then empty (section 2 of the algebra-equivalence.md of @comunica/actor-query-parse-rml).
    */
   public static getRecordBindings(
     recordValues: MappingReferencedValues,

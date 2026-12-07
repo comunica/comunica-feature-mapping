@@ -6,7 +6,7 @@ import { getRmlSchema, hoistConstantQuadAttributes, RmlAlgebra, rmlAlgebraTransf
 import { RmlVocabulary } from '../RmlVocabulary';
 
 // Lowering the RML algebra into the SPARQL algebra of Comunica, extended with the SOURCE operation.
-// The file algebra-equivalence.md at the root of the repository argues why each step is faithful.
+// The algebra-equivalence.md of this package argues why each step is faithful.
 
 /**
  * The factories of the SPARQL algebra, and the query sources and blank node scope of a mapping.
