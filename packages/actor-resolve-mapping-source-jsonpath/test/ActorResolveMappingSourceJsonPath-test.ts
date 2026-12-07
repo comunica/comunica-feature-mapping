@@ -94,10 +94,10 @@ describe('ActorResolveMappingSourceJsonPath', () => {
         referenceFormulation,
         data: Readable.from([ bytes.subarray(0, splitInsideCharacter), bytes.subarray(splitInsideCharacter) ]),
         iterator: '$[*]',
-        references: [ 'name' ],
+        references: [ '$.name' ],
         context,
       });
-      await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
+      await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
     });
 
     it('should skip a byte order mark in string chunks', async() => {
@@ -105,10 +105,37 @@ describe('ActorResolveMappingSourceJsonPath', () => {
         referenceFormulation,
         data: Readable.from([ '\uFEFF[{ "name": "Zoë" }]' ]),
         iterator: '$[*]',
-        references: [ 'name' ],
+        references: [ '$.name' ],
         context,
       });
-      await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
+      await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
+    });
+
+    it('should reject an invalid iterator before reading the data', async() => {
+      const data = Readable.from([ '{}' ]);
+      await expect(actor.run({ referenceFormulation, data, iterator: '$.students[*]]', references: [], context }))
+        .rejects.toThrow('Invalid JSONPath iterator "$.students[*]]"');
+      expect(data.readableEnded).toBe(false);
+    });
+
+    it('should keep integers that do not fit a number', async() => {
+      const { referencedValues } = await actor.run({
+        referenceFormulation,
+        data: Readable.from([ '[{ "id": 12345678901234567890, "negative": -12345678901234567890, "small": 1 }]' ]),
+        iterator: '$[*]',
+        references: [ '$.id', '$.negative', '$.small' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{
+        '$.id': [ DF.literal('12345678901234567890', DF.namedNode(`${XSD}integer`)) ],
+        '$.negative': [ DF.literal('-12345678901234567890', DF.namedNode(`${XSD}integer`)) ],
+        '$.small': [ DF.literal('1', DF.namedNode(`${XSD}integer`)) ],
+      }]);
+    });
+
+    it('should reject an invalid reference', async() => {
+      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
+        .rejects.toThrow('Invalid JSONPath reference "name"');
     });
 
     it('should write large integers without exponent', () => {
@@ -122,45 +149,16 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
   });
 
-  describe('createEvaluator', () => {
-    const record = {
-      name: 'Alice',
-      'first-name': 'A',
-      tags: [ 'a', 'b' ],
-      city: null,
-      address: { street: 'Main' },
-    };
-    const paths = [
-      'name',
-      '$.name',
-      'tags',
-      '$.tags',
-      'city',
-      'missing',
-      '$.missing',
-      '$.first-name',
-      '$.tags[*]',
-      '$.address.street',
-      `$['name']`,
-    ];
-
-    it.each(paths)('should select the same values as the library for the path %s', (path) => {
-      const evaluator = ActorResolveMappingSourceJsonPath.createEvaluator(path);
-      for (const json of [ record, [ record ], 'Alice', 1, null ]) {
-        expect(evaluator(json)).toEqual(ActorResolveMappingSourceJsonPath.evaluate(path, json));
-      }
-    });
-
-    it('should not select members that an object inherits', () => {
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('toString')(record)).toEqual([]);
-    });
-
-    it('should read a member name from an object without the library', () => {
-      const evaluate = jest.spyOn(ActorResolveMappingSourceJsonPath, 'evaluate');
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('$.name')(record)).toEqual([ 'Alice' ]);
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('name')(record)).toEqual([ 'Alice' ]);
-      expect(evaluate).not.toHaveBeenCalled();
-      evaluate.mockRestore();
+  describe('parseJson', () => {
+    it.each([
+      [ '0.3333333333333333', 0.333_333_333_333_333_3 ],
+      [ '1e-1234567890123456', 0 ],
+      [ '1234567890123456.5', 1_234_567_890_123_456.5 ],
+      [ '9007199254740991', 9_007_199_254_740_991 ],
+      [ '9007199254740993', 9_007_199_254_740_993n ],
+      [ '["1234567890123456789"]', [ '1234567890123456789' ]],
+    ])('should parse %s', (document, json) => {
+      expect(ActorResolveMappingSourceJsonPath.parseJson(document)).toEqual(json);
     });
   });
 });
