@@ -82,6 +82,16 @@ export const QUAD_ATTRIBUTES = <const> {
 };
 
 /**
+ * The quad attributes in the order subject, predicate, object and graph.
+ */
+export const QUAD_ATTRIBUTE_LIST: readonly Attribute[] = Object.values(QUAD_ATTRIBUTES);
+
+/**
+ * An RDF term that an extend expression can give, as a constant.
+ */
+export type Term = RDF.NamedNode | RDF.BlankNode | RDF.Literal;
+
+/**
  * A data source and the iterator that selects its records.
  */
 export interface LogicalSource {
@@ -158,7 +168,7 @@ export type Expression = TermExpression | AttributeExpression | FunctionExpressi
 export interface TermExpression {
   type: Types.EXPRESSION;
   subType: ExpressionTypes.TERM;
-  term: RDF.NamedNode | RDF.BlankNode | RDF.Literal;
+  term: Term;
 }
 
 /**

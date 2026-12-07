@@ -2,6 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
+  RmlConstant,
   RmlLogicalSourceDefinition,
   RmlReferencingObjectMap,
   RmlExpressionMap,
@@ -52,7 +53,7 @@ export function isAllowedTermType(position: RmlTermPosition, termType: string): 
  * @param constant The constant.
  * @return The IRI term types for a named node, or else the term type of the constant.
  */
-export function getConstantTermTypes(constant: RDF.NamedNode | RDF.BlankNode | RDF.Literal): readonly RmlTermType[] {
+export function getConstantTermTypes(constant: RmlConstant): readonly RmlTermType[] {
   if (constant.termType === 'NamedNode') {
     return RML_IRI_TERM_TYPES;
   }
@@ -73,7 +74,7 @@ export function isTemplateText(part: RmlTemplatePart): part is Extract<RmlTempla
  * @param term A term of the mapping.
  * @return If the term is a named node, blank node or literal.
  */
-export function isMappingConstant(term: RDF.Term): term is RDF.NamedNode | RDF.BlankNode | RDF.Literal {
+export function isMappingConstant(term: RDF.Term): term is RmlConstant {
   return term.termType === 'NamedNode' || term.termType === 'BlankNode' || term.termType === 'Literal';
 }
 

@@ -18,12 +18,9 @@ export interface MappingSourceReference {
 }
 
 /**
- * The SOURCE operation: a non-standard operator to represent the source operator of the RML algebra
- * (https://arxiv.org/abs/2503.10385), with a variable per attribute.
- * It returns one solution per combination of referenced values, for each record the iterator selects
- * in the logical source that the operation is assigned to, see {@link MappingAlgebraFactory.createMappingSource}.
- * A record without a value for one of the references therefore gives no solution, and every variable is bound.
- * See algebra-equivalence.md at the root of the repository.
+ * The SOURCE operation, the source operator of the RML algebra with a variable per attribute (algebra-equivalence.md).
+ * It gives a solution per record of its logical source and combination of referenced values, so none for a record
+ * without a value for a reference.
  */
 export interface MappingSourceUnopened extends Algebra.BaseOperation {
   type: TypesMapping.MAPPING_SOURCE;

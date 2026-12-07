@@ -4,7 +4,7 @@ import { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlTranslateIndir } from './core';
 import { translateJoinValue, translateTermMap } from './translateExpressions';
 import type { RmlSourceAttributes } from './translateSources';
-import { translateFreshAttribute, translateSource } from './translateSources';
+import { createFreshAttribute, translateSource } from './translateSources';
 
 // Translating the triples maps of a mapping into the RML algebra, following Algorithm 1 of
 // https://arxiv.org/abs/2503.10385.
@@ -97,8 +97,8 @@ export const translateReferencingObjectMap: RmlTranslateIndir<
     let parentOperation: RmlAlgebra.Operation = parent.operation;
     const conditions: [ RmlAlgebra.Attribute, RmlAlgebra.Attribute ][] = [];
     for (const { child: childMap, parent: parentMap } of joinConditions) {
-      const childAttribute = SUBRULE(translateFreshAttribute);
-      const parentAttribute = SUBRULE(translateFreshAttribute);
+      const childAttribute = SUBRULE(createFreshAttribute);
+      const parentAttribute = SUBRULE(createFreshAttribute);
       childOperation = algebraFactory
         .createExtend(childOperation, childAttribute, SUBRULE(translateJoinValue, childMap, attributes));
       parentOperation = algebraFactory

@@ -69,33 +69,16 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
 
 Not covered yet, as each needs a change outside this actor:
 * `toIRI` resolves against the base IRI, while the paper and RML-Core prepend it.
+* `toUnsafeIRI` resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
 * `toBNode` takes no graph, so a blank node can be shared by two graphs.
 * A blank node map without expression needs a record identity from the source operator (RMLTC0012e).
 
 ## The lowering into SPARQL
 
-The lowering is literal: it reads a logical source once per normalized triples map, and calls a function per function of the RML algebra.
-It rejects an operator that is not defined on the attributes of its operands (`getRmlSchema`), such as an extend of an attribute that its input has.
-Each operator is lowered after its operands, and is faithful on its own:
-
-* **Source** becomes the `SOURCE` operation, which gives a solution per record and combination of the values of its references, as the source operator does.
-* **Extend** becomes an extend, and each function *f* the SPARQL function `<internal://rml-algebra/f>`, with the same arguments.
-  That function is a functional form, like `COALESCE`: it takes an argument that errors as ϵ, and errors where *f* gives ϵ.
-* **Project** and **Union** become a project and a union.
-* **EqJoin** extends the right operand with the value of each right attribute under the variable of its left attribute, and joins on those variables, which both operands must bind.
-* The **RDF dataset** of Definition 3 becomes a construct per relation of the top union, with a quad pattern of the four quad attributes.
-  An extend operator of a constant IRI or literal for a quad attribute moves into the pattern, which unfolding views needs.
-  A construct may give quads that are not valid RDF, which the engine and the unfolding of views prune, as Definition 3 leaves out their tuples.
-  A constant graph `rml:defaultGraph` becomes the default graph; any other graph attribute gets a construct per kind of graph, as no SPARQL expression gives the default graph.
-
-The distinct on top of the union of the constructs gives each quad of the mapping once.
-
-`optimizeExpressions` then rewrites the functions of the RML algebra into SPARQL functions and the dedicated functions of mappings (`<internal://mapping/…>` and `<internal://blank>`), which hold by the definitions of those functions:
-`concat` becomes `to-literal` with datatype `xsd:string`, `iriSafe` `iri-safe`, `uriSafe` `ENCODE_FOR_URI`, `toLiteral` `to-literal`, `toLangLiteral` `to-langstr`,
-`toBNode` `internal://blank` of the value prefixed with the scope of the `KeysQueryParseMapping.blankNodeScope` context entry,
-`toIRI` `to-iri`, which encodes the attributes of an encoded template itself, and `toUnsafeIRI` `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
-These rewrites into strict functions hold because each of these functions gives ϵ if an argument is ϵ.
-Another function keeps its IRI, so an engine needs a functional form with that IRI.
+`lowerRmlAlgebra` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
+The RDF dataset becomes a construct per relation of the top union, with constant quad attributes in its template, and their distinct union gives each quad once.
+`optimizeExpressions` then rewrites each function *f*, lowered as `<internal://rml-algebra/f>`, into the SPARQL and mapping functions that engines implement.
+[`algebra-equivalence.md`](../../algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

@@ -17,3 +17,8 @@ export class RmlAlgebraTransformer extends TransformerSubTyped<RmlAlgebra.Node> 
     }));
   }
 }
+
+/**
+ * The transformer of the RML algebra, which keeps no state between transformations.
+ */
+export const rmlAlgebraTransformer = new RmlAlgebraTransformer();

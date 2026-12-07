@@ -43,3 +43,17 @@ export function encodeForUri(value: string): string {
   return encodeURIComponent(value.replaceAll(/[\uD800-\uDFFF]/gu, '�'))
     .replaceAll(/[!'()*]/gu, encodeCharacter);
 }
+
+/**
+ * The encoders of referenced values in an IRI, by the name of the encoding that the to-iri function takes.
+ */
+export const IRI_VALUE_ENCODERS = {
+  iri: encodeForIri,
+  uri: encodeForUri,
+  none: undefined,
+};
+
+/**
+ * The name of an encoding of referenced values in an IRI.
+ */
+export type IriValueEncoding = keyof typeof IRI_VALUE_ENCODERS;

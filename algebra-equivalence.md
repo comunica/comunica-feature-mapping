@@ -163,12 +163,14 @@ Every function that it rewrites is strict: each gives ϵ unless its arguments ar
 Any other function keeps its IRI, and an engine has to implement it as the functional form of section 3.
 Each rewrite is an equality between functions that holds for all arguments, errors included,
 except that `toUnsafeIRI` becomes `IRI(STR(·))`, which resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
-Some examples:
+The rewrites are:
 
-* `concat` becomes `to-literal(xsd:string, …)`, and nested ones are flattened, because concatenation is associative.
-* `toIRI` becomes `to-iri`, which takes over the encoding of a template's references when exactly those parts are encoded, all with one encoding.
-
-The [README](./packages/actor-query-parse-rml/README.md#the-lowering-into-sparql) lists all rewrites.
+* `concat` becomes `to-literal(xsd:string, …)`, and nested ones are flattened, because concatenation is associative;
+* `iriSafe` becomes `iri-safe`, and `uriSafe` becomes `ENCODE_FOR_URI(STR(·))`;
+* `toLiteral` becomes `to-literal`, and `toLangLiteral` becomes `to-langstr`;
+* `toIRI` becomes `to-iri`, which takes over the encoding of a template's references when exactly those parts are encoded, all with one encoding;
+* `toUnsafeIRI` becomes `IRI(STR(·))`;
+* `toBNode` becomes `<internal://blank>` of the value prefixed with its scope, as below.
 
 **Blank nodes.** Algorithm 1 takes an injective function S2B from strings to blank nodes as input, and `toBNode` applies it.
 Here, S2B<sub>σ</sub>(x) = `<internal://blank>`("|σ|:σ" ∘ x), where σ is the `blankNodeScope` context entry.
@@ -217,12 +219,7 @@ Whether a run with a data error fails can therefore depend on how Comunica evalu
   The result is the set of normalized triples maps that Algorithm 1 iterates over.
   A copied triples map shares its logical source and subject map with the original, and a referencing object map holds the logical source and subject map of its parent.
   Those are all that Algorithm 1 reads of a parent, so it gives the same relations as on the normalized graph.
-* **Translation** (step 1). These deviations are in [the README](./packages/actor-query-parse-rml/README.md#the-rml-algebra):
-  * A source operator reads only the references it needs.
-  * Literals from references keep their natural datatype.
-  * There are extra extension functions for encoded templates, datatype and language maps, and `rml:UnsafeIRI`.
-  * Joins compare string values.
-  * Union is n-ary.
+* **Translation** (step 1). [The README](./packages/actor-query-parse-rml/README.md#the-rml-algebra) lists the other changes for RML-Core, and what is not covered yet.
 * **Algebra:**
   * The functions accept literals of any datatype.
   * Data errors abort the run (section 6).
@@ -230,10 +227,6 @@ Whether a run with a data error fails can therefore depend on how Comunica evalu
 * **Pruning invalid quads.** Comunica 5.5.1 does not yet prune the quads that are not valid RDF from the result of a plan (section 4), which a skipped engine test records.
   No translated mapping gives such quads, as reading only admits the term types that RML-Core allows in each position.
 * **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
-* **Not covered yet:**
-  * `toIRI` resolves against the base, where the paper prepends it, and `toUnsafeIRI` ignores `rml:baseIRI` (section 5).
-  * `toBNode` takes no graph.
-  * A blank node map without an expression (RMLTC0012e) is not supported.
 
 The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 74 of 76 pass, and RMLTC0002g and RMLTC0012e are skipped (`yarn run spec` in [`engines/materialize-rml`](./engines/materialize-rml)).
 

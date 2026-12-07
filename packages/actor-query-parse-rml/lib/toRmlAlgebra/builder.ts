@@ -9,7 +9,7 @@ import {
   translateNormalizedTriplesMap,
   translateReferencingObjectMap,
 } from './translateMapping';
-import { extractQueries, translateFreshAttribute, translateSource } from './translateSources';
+import { extractQueries, createFreshAttribute, translateSource } from './translateSources';
 
 /**
  * The rules that translate the triples maps of the model into the RML algebra, starting from {@link translateMapping}.
@@ -26,7 +26,7 @@ export const rmlTranslateBuilder = IndirBuilder
     // Rules of translateSources.ts
     translateSource,
     extractQueries,
-    translateFreshAttribute,
+    createFreshAttribute,
   )
   .addMany(
     // Rules of translateExpressions.ts

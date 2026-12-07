@@ -1,4 +1,3 @@
-import type * as RDF from '@rdfjs/types';
 import type * as RmlAlgebra from './RmlAlgebra';
 import { ExpressionTypes, Types } from './RmlAlgebra';
 
@@ -73,7 +72,7 @@ export class RmlAlgebraFactory {
    * @param term The term.
    * @return The term expression.
    */
-  public createTermExpression(term: RDF.NamedNode | RDF.BlankNode | RDF.Literal): RmlAlgebra.TermExpression {
+  public createTermExpression(term: RmlAlgebra.Term): RmlAlgebra.TermExpression {
     return { type: Types.EXPRESSION, subType: ExpressionTypes.TERM, term };
   }
 

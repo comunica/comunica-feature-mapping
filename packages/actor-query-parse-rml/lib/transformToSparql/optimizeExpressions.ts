@@ -1,5 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
-import { Algebra as AlgebraTypes, isKnownSubType, transformer } from '@comunica/utils-algebra';
+import { Algebra as AlgebraTypes, algebraUtils, isKnownSubType } from '@comunica/utils-algebra';
+import type { IriValueEncoding } from '@comunica/utils-mapping';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
@@ -11,7 +12,7 @@ import type * as RDF from '@rdfjs/types';
 import { RmlAlgebra } from '../rmlAlgebra';
 import { XSD_STRING } from '../RmlVocabulary';
 import type { IRmlLoweringContext } from './lowerRmlAlgebra';
-import { RML_ALGEBRA_FUNCTION_PREFIX } from './lowerRmlAlgebra';
+import { getRmlAlgebraFunctionIri } from './lowerRmlAlgebra';
 
 /**
  * A rewrite of the SPARQL function of an RML algebra function, which takes its optimized arguments.
@@ -19,15 +20,14 @@ import { RML_ALGEBRA_FUNCTION_PREFIX } from './lowerRmlAlgebra';
 type ExpressionRewrite = (args: Algebra.Expression[]) => Algebra.Expression;
 
 /**
- * Rewrite the SPARQL functions of the RML algebra functions into SPARQL functions and dedicated extension functions.
- * Each rewrite holds by the definition of the functions it gives, and leaves the functions without one as they are.
+ * Rewrite the SPARQL functions of RML algebra functions into the SPARQL and mapping functions that engines implement.
  * @param operation The lowered RML algebra.
- * @param context The factories of the SPARQL algebra.
- * @return The operation with the rewritten expressions.
+ * @param context The factories and blank node scope of the lowering.
+ * @return The operation with the rewritten expressions, and other functions as they are.
  */
-export function optimizeExpressions(operation: Algebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
+export function optimizeExpressions<T extends Algebra.Operation>(operation: T, context: IRmlLoweringContext): T {
   const rewrites = createExpressionRewrites(context);
-  return transformer.transformNodeSpecific<'unsafe', Algebra.Operation>(operation, {}, {
+  return <T> algebraUtils.mapOperationSub(operation, {}, {
     [AlgebraTypes.Types.EXPRESSION]: {
       [AlgebraTypes.ExpressionTypes.NAMED]: {
         transform: copy => rewrites[copy.name.value]?.(copy.args) ?? copy,
@@ -60,14 +60,15 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
         [ expression ]);
 
   // The variable that a part encodes for an IRI, with the encoding of the to-iri function
-  const getEncodedVariable = (part: Algebra.Expression): [string, Algebra.Expression] | undefined => {
+  const getEncodedVariable = (part: Algebra.Expression):
+  { encoding: IriValueEncoding; variable: Algebra.Expression } | undefined => {
     if (isKnownSubType(part, AlgebraTypes.ExpressionTypes.NAMED) && part.name.value === FUNCTION_MAPPING_IRI_SAFE) {
-      return isVariableExpression(part.args[0]) ? [ 'iri', part.args[0] ] : undefined;
+      return isVariableExpression(part.args[0]) ? { encoding: 'iri', variable: part.args[0] } : undefined;
     }
     // An ENCODE_FOR_URI in a lowering is the rewrite of uriSafe, of which the argument is a STR
     if (isKnownSubType(part, AlgebraTypes.ExpressionTypes.OPERATOR) && part.operator === 'encode_for_uri') {
       const [ value ] = (<Algebra.OperatorExpression> part.args[0]).args;
-      return isVariableExpression(value) ? [ 'uri', value ] : undefined;
+      return isVariableExpression(value) ? { encoding: 'uri', variable: value } : undefined;
     }
   };
 
@@ -75,18 +76,12 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
   const rewriteToIri: ExpressionRewrite = ([ value, base ]) => {
     const parts = getStringParts(value);
     const encodedVariables = parts.map(getEncodedVariable);
-    const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded[0] ] : []));
+    const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded.encoding ] : []));
     const isEncodable = encodings.size === 1 &&
       parts.every((part, index) => encodedVariables[index] ?? !isVariableExpression(part));
-    if (!isEncodable) {
-      return createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal('none')), ...parts ]);
-    }
-    const [ encoding ] = encodings;
-    return createNamed(FUNCTION_MAPPING_TO_IRI, [
-      base,
-      createTerm(dataFactory.literal(encoding)),
-      ...parts.map((part, index) => encodedVariables[index]?.[1] ?? part),
-    ]);
+    const encoding: IriValueEncoding = isEncodable ? [ ...encodings ][0] : 'none';
+    const encodedParts = isEncodable ? parts.map((part, index) => encodedVariables[index]?.variable ?? part) : parts;
+    return createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal(encoding)), ...encodedParts ]);
   };
 
   const rewrites: Record<RmlAlgebra.Functions, ExpressionRewrite> = {
@@ -113,7 +108,7 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
       createNamed(FUNCTION_MAPPING_TO_LANGSTR, [ language, ...getStringParts(value) ]),
   };
   return Object.fromEntries(Object.entries(rewrites)
-    .map(([ name, rewrite ]) => [ `${RML_ALGEBRA_FUNCTION_PREFIX}${name}`, rewrite ]));
+    .map(([ name, rewrite ]) => [ getRmlAlgebraFunctionIri(name), rewrite ]));
 }
 
 /**

@@ -1,23 +1,14 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
+import type { IriValueEncoding } from '@comunica/utils-mapping';
 import {
   concatenateMappingArguments,
-  encodeForIri,
-  encodeForUri,
+  IRI_VALUE_ENCODERS,
   FUNCTION_MAPPING_TO_IRI,
 } from '@comunica/utils-mapping';
 import { resolve } from 'relative-to-absolute-iri';
 import { IriValidationStrategy, validateIri } from 'validate-iri';
-
-/**
- * The encoders of the referenced values in an IRI, by the name the second argument of the function gives.
- */
-const ENCODERS: Record<string, ((value: string) => string) | undefined> = {
-  iri: encodeForIri,
-  uri: encodeForUri,
-  none: undefined,
-};
 
 /**
  * A function that generates an IRI from the parts of its value, and fails the query if the result is not a valid IRI.
@@ -38,7 +29,7 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
       arity: Number.POSITIVE_INFINITY,
       operator: ExpressionFunctionMappingToIri.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
-        const encode = ENCODERS[(<TermExpression> args[1]).str()];
+        const encode = IRI_VALUE_ENCODERS[<IriValueEncoding> (<TermExpression> args[1]).str()];
         const value = await concatenateMappingArguments(args, 2, mapping, exprEval, encode);
         return new NamedNode(ExpressionFunctionMappingToIri.toIri(value, (<TermExpression> args[0]).str()));
       },

@@ -37,10 +37,8 @@ const DF = new DataFactory();
  * @param referenceFormulation The IRI of its reference formulation.
  * @return The query source.
  */
-function describeQuerySource(value: unknown, referenceFormulation: string): IQuerySourceWrapper {
-  const source: Pick<IQuerySource, 'referenceValue'> & { referenceFormulation: string } =
-    { referenceValue: <string> value, referenceFormulation };
-  return { source: <IQuerySource> <unknown> source };
+function describeQuerySource(value: string, referenceFormulation: string): IQuerySourceWrapper {
+  return { source: <IQuerySource> <unknown> { referenceValue: value, referenceFormulation }};
 }
 
 /**
@@ -73,9 +71,12 @@ const STATICS_MAPPING_MEDIA_TYPES: Record<string, string> = { '.ttl': 'text/turt
 function listStatics(directory: string, extensions: string[]): [name: string, path: string, expectedPath: string][] {
   return readdirSync(join(STATICS_DIRECTORY, directory)).flatMap((file) => {
     const extension = extensions.find(candidate => file.endsWith(candidate));
-    const name = file.slice(0, file.length - (extension?.length ?? 0));
+    if (!extension) {
+      return [];
+    }
+    const name = file.slice(0, -extension.length);
     const path = join(STATICS_DIRECTORY, directory);
-    return extension ? [[ name, join(path, file), join(path, name) ]] : [];
+    return [[ name, join(path, file), join(path, name) ]];
   });
 }
 
@@ -87,7 +88,7 @@ function listStatics(directory: string, extensions: string[]): [name: string, pa
 function readStaticOperation(path: string): RmlAlgebra.Operation {
   const factory = new RmlAlgebraFactory();
   const toExpression = (value: any): RmlAlgebra.Expression => typeof value === 'string' ?
-    factory.createTermExpression(<RmlAlgebra.TermExpression['term']> stringToTerm(value, DF)) :
+    factory.createTermExpression(<RmlAlgebra.Term> stringToTerm(value, DF)) :
     value;
   return JSON.parse(readFileSync(path, 'utf8'), (key, value) => {
     if (value?.function) {
@@ -171,6 +172,15 @@ describe('ActorQueryParseRml', () => {
     return { query: mapping, context: baseIRI === undefined ? context : context.set(KeysInitQuery.baseIRI, baseIRI) };
   }
 
+  /**
+   * Parse the mapping of an action, and translate it into the RML algebra.
+   * @param action The action with the mapping.
+   * @return The RML algebra of the mapping.
+   */
+  async function translateToRmlAlgebra(action: IActionQueryParse): Promise<RmlAlgebra.Union> {
+    return actor.mappingTranslator.translateToRmlAlgebra(await actor.parseMapping(action), action.context);
+  }
+
   beforeEach(() => {
     mediateRdfParse = jest.fn<Promise<IActorOutputRdfParseHandle>, [IActionRdfParseHandle]>(async(action) => {
       const turtle = (await arrayifyStream(action.handle.data)).join('');
@@ -249,7 +259,7 @@ describe('ActorQueryParseRml', () => {
      * @return The source URL of the source operator.
      */
     async function translateSourceUrl(): Promise<string> {
-      let operation: RmlAlgebra.Operation = await actor.translateToRmlAlgebra(createAction(mapping));
+      let operation: RmlAlgebra.Operation = await translateToRmlAlgebra(createAction(mapping));
       while (operation.type !== RmlAlgebra.Types.SOURCE) {
         operation = Array.isArray(operation.input) ? operation.input[0] : operation.input;
       }
@@ -342,16 +352,14 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       context = context.set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
     });
 
-    it.each(listStatics('valid', mappingExtensions))('should translate %s', async(_, path, expectedPath) => {
-      expectStaticJson(await actor.translateToRmlAlgebra(createStaticAction(path)), `${expectedPath}.rml.json`);
-    });
-
-    it.each(listStatics('valid', mappingExtensions))('should lower %s', async(_, path, expectedPath) => {
-      const lowered = lowerRmlMapping(await actor.translateToRmlAlgebra(createStaticAction(path)), lowerContext);
-      expectStaticJson(lowered, `${expectedPath}.lowered.json`);
-    });
-
-    it.each(listStatics('valid', mappingExtensions))('should optimize %s', async(_, path, expectedPath) => {
+    it.each(listStatics('valid', mappingExtensions))('should translate, lower and optimize %s', async(
+      _,
+      path,
+      expectedPath,
+    ) => {
+      const rmlAlgebra = await translateToRmlAlgebra(createStaticAction(path));
+      expectStaticJson(rmlAlgebra, `${expectedPath}.rml.json`);
+      expectStaticJson(lowerRmlMapping(rmlAlgebra, lowerContext), `${expectedPath}.lowered.json`);
       expectStaticJson((await actor.run(createStaticAction(path))).operation, `${expectedPath}.sparql.json`);
     });
 
@@ -361,20 +369,18 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
   });
 
   describe('lowering the static RML algebra', () => {
-    it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
-      expectStaticJson(lowerRmlMapping(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
-    });
-
-    it.each(listStatics('lowering', [ '.rml.json' ]))('should optimize %s', (_, path, expectedPath) => {
+    it.each(listStatics('lowering', [ '.rml.json' ]))('should lower and optimize %s', (_, path, expectedPath) => {
       const lowered = lowerRmlMapping(readStaticOperation(path), lowerContext);
+      expectStaticJson(lowered, `${expectedPath}.lowered.json`);
       expectStaticJson(optimizeExpressions(lowered, lowerContext), `${expectedPath}.sparql.json`);
     });
 
     it('should lower a union into the constructs of its relations', () => {
       const relation = readStaticOperation(join(STATICS_DIRECTORY, 'lowering', 'functions-in-any-position.rml.json'));
       const factory = new RmlAlgebraFactory();
+      const constructs = lowerRmlDataset(relation, lowerContext);
       expect(lowerRmlDataset(factory.createUnion([ relation, relation ]), lowerContext))
-        .toEqual([ ...lowerRmlDataset(relation, lowerContext), ...lowerRmlDataset(relation, lowerContext) ]);
+        .toEqual([ ...constructs, ...constructs ]);
       expect(lowerRmlDataset(factory.createUnion([]), lowerContext)).toEqual([]);
     });
 

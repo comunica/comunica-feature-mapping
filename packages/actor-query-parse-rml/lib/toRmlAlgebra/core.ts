@@ -27,8 +27,7 @@ export type RmlAlgebraContext = RmlReadContext & RmlTranslateContext;
  * The options to create the context of a translation with.
  */
 export type RmlAlgebraContextConfig =
-  Pick<RmlAlgebraContext, 'dataFactory' | 'baseIRI' | 'mappingDirectory'> &
-  Partial<Pick<RmlAlgebraContext, 'algebraFactory'>> & {
+  Pick<RmlAlgebraContext, 'dataFactory' | 'baseIRI' | 'mappingDirectory'> & {
     /**
      * The quads of the RML mapping to translate.
      */
@@ -37,14 +36,14 @@ export type RmlAlgebraContextConfig =
 
 /**
  * Create the context of the translation of a mapping.
- * @param config The quads of the mapping, the factories, and the IRIs to resolve relative IRIs and paths against.
+ * @param config The quads of the mapping, the data factory, and the IRIs to resolve relative IRIs and paths against.
  * @return The context that the rules of the translation share.
  */
 export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlgebraContext {
-  const { mappingQuads, algebraFactory, ...context } = config;
+  const { mappingQuads, ...context } = config;
   return {
     ...context,
-    algebraFactory: algebraFactory ?? new RmlAlgebraFactory(),
+    algebraFactory: new RmlAlgebraFactory(),
     mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
     attributeCount: 0,
   };

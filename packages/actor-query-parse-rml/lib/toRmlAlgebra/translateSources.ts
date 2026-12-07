@@ -22,8 +22,8 @@ export interface RmlTranslatedSource {
  * Create an attribute that the translation has not used before.
  * @return The fresh attribute, `a0`, `a1`, and so on.
  */
-export const translateFreshAttribute: RmlTranslateIndir<'translateFreshAttribute', RmlAlgebra.Attribute, []> = {
-  name: 'translateFreshAttribute',
+export const createFreshAttribute: RmlTranslateIndir<'createFreshAttribute', RmlAlgebra.Attribute, []> = {
+  name: 'createFreshAttribute',
   fun: () => context => `a${context.attributeCount++}`,
 };
 
@@ -42,10 +42,7 @@ export const translateSource: RmlTranslateIndir<
   name: 'translateSource',
   fun: ({ SUBRULE }) => ({ algebraFactory }, logicalSource, termMaps, joinMaps) => {
     const attributes = SUBRULE(extractQueries, termMaps, joinMaps);
-    const queries: Record<RmlAlgebra.Attribute, string> = {};
-    for (const [ reference, attribute ] of attributes) {
-      queries[attribute] = reference;
-    }
+    const queries = Object.fromEntries([ ...attributes ].map(([ reference, attribute ]) => [ attribute, reference ]));
     return { operation: algebraFactory.createSource(logicalSource, queries), attributes };
   },
 };
@@ -70,7 +67,7 @@ RmlTranslateIndir<'extractQueries', RmlSourceAttributes, [RmlTermMap[], RmlExpre
     for (const map of maps) {
       for (const reference of getReferences(map)) {
         if (!attributes.has(reference)) {
-          attributes.set(reference, SUBRULE(translateFreshAttribute));
+          attributes.set(reference, SUBRULE(createFreshAttribute));
         }
       }
     }

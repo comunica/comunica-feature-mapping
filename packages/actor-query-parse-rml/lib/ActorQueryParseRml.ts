@@ -9,7 +9,6 @@ import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import type { RmlAlgebra } from './rmlAlgebra';
 import { RmlMappingTranslator } from './RmlMappingTranslator';
 
 /**
@@ -41,16 +40,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   /**
-   * Parse the RML mapping of an action, and translate it into the RML algebra.
-   * @param action The action with the mapping.
-   * @return The RML algebra of the mapping.
-   */
-  public async translateToRmlAlgebra(action: IActionQueryParse): Promise<RmlAlgebra.Union> {
-    return this.mappingTranslator.translateToRmlAlgebra(await this.parseMapping(action), action.context);
-  }
-
-  /**
-   * Parse the document of the mapping of an action into quads, with the base IRI of the context as Comunica sets it.
+   * Parse the mapping of an action into quads, with the base IRI of its context.
    * @param action The action with the mapping.
    * @return The quads of the mapping.
    */

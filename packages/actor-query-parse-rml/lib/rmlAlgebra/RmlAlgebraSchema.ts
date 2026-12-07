@@ -1,10 +1,8 @@
 import * as RmlAlgebra from './RmlAlgebra';
 
 /**
- * Get the schema of a relation: the attributes of its tuples, including those that are ϵ.
- * It checks that each operator is defined on the schemas of its operands (Definitions 10 to 13),
- * as the paper leaves an operator undefined otherwise.
- * A source operator without references has no attributes, and gives an empty tuple per record.
+ * Get the attributes of a relation, and check that each operator is defined on those of its operands (Definitions 10
+ * to 13); a source operator without references has none.
  * @param operation The relation.
  * @return The attributes of the relation.
  * @throws Error if an operator is not defined on its operands.
@@ -59,5 +57,21 @@ export function getRmlSchema(operation: RmlAlgebra.Operation): Set<RmlAlgebra.At
       }
       return schema;
     }
+  }
+}
+
+/**
+ * Get the attributes that an extend expression reads, attrs(φ) of the paper.
+ * @param expression The extend expression.
+ * @return The attributes, possibly repeated.
+ */
+export function getExpressionAttributes(expression: RmlAlgebra.Expression): RmlAlgebra.Attribute[] {
+  switch (expression.subType) {
+    case RmlAlgebra.ExpressionTypes.TERM:
+      return [];
+    case RmlAlgebra.ExpressionTypes.ATTRIBUTE:
+      return [ expression.attribute ];
+    case RmlAlgebra.ExpressionTypes.FUNCTION:
+      return expression.args.flatMap(getExpressionAttributes);
   }
 }

@@ -29,7 +29,7 @@ export type RmlExpressionMapConst = { constant: RmlConstant };
  * A term that a mapping can generate as is: not a variable or a triple term.
  * The default graph is the IRI rml:defaultGraph, as in the RML algebra.
  */
-export type RmlConstant = RDF.NamedNode | RDF.BlankNode | RDF.Literal;
+export type RmlConstant = RmlAlgebra.Term;
 export type RmlExpressionMapRef = { reference: string };
 /**
  * A template, parsed into its fixed text and its references.
@@ -145,10 +145,6 @@ export type RmlTriplesMap = {
  * A triples map in the normal form of the RML algebra: with a single predicate map, a single object map and a single
  * graph map, and only referencing object maps with join conditions.
  */
-export type RmlNormalizedTriplesMap = {
-  logicalSource: RmlLogicalSourceDefinition;
-  subjectMap: RmlPlainTermMap;
-  predicateMap: RmlPlainTermMap;
-  objectMap: RmlObjectMap;
+export type RmlNormalizedTriplesMap = Omit<RmlTriplesMap, 'quadMaps'> & Omit<RmlQuadMap, 'graphMaps'> & {
   graphMap: RmlPlainTermMap;
 };

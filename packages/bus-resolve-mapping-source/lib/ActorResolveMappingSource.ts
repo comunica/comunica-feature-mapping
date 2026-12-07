@@ -44,8 +44,6 @@ export abstract class ActorResolveMappingSource<TS = undefined>
  * The values of a single record: for each reference, the values it selects in the record,
  * as literals with the natural datatype of the data.
  * A reference without a value, such as an empty CSV cell or a JSON null, has no entry; an empty array means the same.
- * The logical source operation creates one bindings object per combination of the values of its references,
- * as the source operator of the RML algebra does, so none for a record without a value for one of its references.
  * The records themselves are streamed, see IActorResolveMappingSourceOutput.referencedValues.
  * @example `{ name: [ "Alice" ], '$.tags[*]': [ "a", "b" ] }`
  */
