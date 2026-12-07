@@ -156,16 +156,11 @@ A caller combines their quads, such as the parse actor with a distinct union, wh
    What remains are exactly the quads of I<sub>valid</sub>.
    No translated mapping gives a literal or blank node where RML-Core forbids one, as reading only admits the term types it allows in each position.
    An IRI is only checked as section 7 says.
-3. **The default graph.** No SPARQL expression yields the default graph, so a variable graph gives two constructs.
+3. **The default graph.** No SPARQL expression yields the default graph, so each relation gives two constructs.
    One has `FILTER(sameTerm(?graph, rml:defaultGraph))` and puts its triples in the default graph.
    The other has `FILTER(!sameTerm(?graph, rml:defaultGraph))` and puts them in the graph `?graph`.
    These are the triples of G<sub>dflt</sub> and of the graphs G<sub>n</sub>.
-   The price is that such a relation is evaluated twice.
-
-**Constants in the template.** Before lowering, an extend operator that gives a quad attribute a constant IRI or literal moves to the top of ω<sub>i</sub>, so that the constant goes into the template, which unfolding views needs.
-That is a rewrite of the RML algebra itself, which Propositions 1, 5 and 6 of the paper allow;
-Proposition 5 also holds for this EqJoin, as the moved attribute is never a join attribute.
-A top project that keeps nothing more is dropped, as the construct then only needs the relation to have a tuple.
+   The price is that each relation is evaluated twice.
 
 ## 5. The rewrites of the functions
 
@@ -244,7 +239,7 @@ A data error there goes unnoticed, which changes no output, as such a tuple give
   * `toIRI` resolves against the base IRI instead of prepending it, and checks IRIs pragmatically, while `toUnsafeIRI` does not check them (README).
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
-* **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
+* **Lowering** (step 2): none. Its costs, such as each relation being evaluated twice (section 4), and templates without constants for views to match on, are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 
 The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 75 of 76 pass, and RMLTC0002g is skipped (`yarn run spec` in [`engines/materialize-rml`](../../engines/materialize-rml)).
 

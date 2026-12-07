@@ -2,185 +2,424 @@
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
-          "type": "join",
-          "input": [
-            {
-              "type": "filter",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "extend",
-                  "input": {
-                    "type": "extend",
-                    "input": {
-                      "type": "mappingsource",
-                      "references": [
-                        {
-                          "variable": "?a0",
-                          "reference": "id"
-                        },
-                        {
-                          "variable": "?a1",
-                          "reference": "city"
-                        }
-                      ],
-                      "metadata": {
-                        "scopedSource": {
-                          "source": {
-                            "referenceValue": "people.csv",
-                            "referenceFormulation": "http://w3id.org/rml/CSV"
-                          }
-                        }
-                      }
-                    },
-                    "variable": "?subject",
-                    "expression": {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-iri",
-                      "args": [
-                        "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/person/\"",
-                        "?a0"
-                      ]
-                    }
-                  },
-                  "variable": "?a3",
-                  "expression": "\"1\""
-                },
-                "variable": "?a5",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-literal",
-                  "args": [
-                    "http://www.w3.org/2001/XMLSchema#string",
-                    "?a1"
-                  ]
-                }
-              },
-              "expression": {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "&&",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "bound",
-                    "args": [
-                      "?a3"
-                    ]
-                  },
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "bound",
-                    "args": [
-                      "?a5"
-                    ]
-                  }
-                ]
-              }
-            },
-            {
-              "type": "filter",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "extend",
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "join",
+              "input": [
+                {
+                  "type": "filter",
                   "input": {
                     "type": "extend",
                     "input": {
                       "type": "extend",
                       "input": {
-                        "type": "mappingsource",
-                        "references": [
-                          {
-                            "variable": "?a2",
-                            "reference": "id"
-                          }
-                        ],
-                        "metadata": {
-                          "scopedSource": {
-                            "source": {
-                              "referenceValue": "cities.csv",
-                              "referenceFormulation": "http://w3id.org/rml/CSV"
+                        "type": "extend",
+                        "input": {
+                          "type": "extend",
+                          "input": {
+                            "type": "mappingsource",
+                            "references": [
+                              {
+                                "variable": "?a0",
+                                "reference": "id"
+                              },
+                              {
+                                "variable": "?a1",
+                                "reference": "city"
+                              }
+                            ],
+                            "metadata": {
+                              "scopedSource": {
+                                "source": {
+                                  "referenceValue": "people.csv",
+                                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                                }
+                              }
                             }
+                          },
+                          "variable": "?subject",
+                          "expression": {
+                            "type": "expression",
+                            "subType": "named",
+                            "name": "internal://mapping/to-iri",
+                            "args": [
+                              "\"http://base.org/\"",
+                              "\"iri\"",
+                              "\"http://example.org/person/\"",
+                              "?a0"
+                            ]
                           }
-                        }
+                        },
+                        "variable": "?predicate",
+                        "expression": "http://example.org/livesIn"
                       },
-                      "variable": "?a4",
-                      "expression": {
+                      "variable": "?a3",
+                      "expression": "\"1\""
+                    },
+                    "variable": "?a5",
+                    "expression": {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/to-literal",
+                      "args": [
+                        "http://www.w3.org/2001/XMLSchema#string",
+                        "?a1"
+                      ]
+                    }
+                  },
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "&&",
+                    "args": [
+                      {
                         "type": "expression",
-                        "subType": "named",
-                        "name": "internal://mapping/to-literal",
+                        "subType": "operator",
+                        "operator": "bound",
                         "args": [
-                          "http://www.w3.org/2001/XMLSchema#string",
-                          "?a2"
+                          "?a3"
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a5"
                         ]
                       }
-                    },
-                    "variable": "?a6",
-                    "expression": "\"http://example.org/Ghent\""
-                  },
-                  "variable": "?a3",
-                  "expression": "?a4"
-                },
-                "variable": "?a5",
-                "expression": "?a6"
-              },
-              "expression": {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "&&",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "bound",
-                    "args": [
-                      "?a3"
-                    ]
-                  },
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "bound",
-                    "args": [
-                      "?a5"
                     ]
                   }
-                ]
-              }
+                },
+                {
+                  "type": "filter",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "extend",
+                      "input": {
+                        "type": "extend",
+                        "input": {
+                          "type": "extend",
+                          "input": {
+                            "type": "mappingsource",
+                            "references": [
+                              {
+                                "variable": "?a2",
+                                "reference": "id"
+                              }
+                            ],
+                            "metadata": {
+                              "scopedSource": {
+                                "source": {
+                                  "referenceValue": "cities.csv",
+                                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                                }
+                              }
+                            }
+                          },
+                          "variable": "?a4",
+                          "expression": {
+                            "type": "expression",
+                            "subType": "named",
+                            "name": "internal://mapping/to-literal",
+                            "args": [
+                              "http://www.w3.org/2001/XMLSchema#string",
+                              "?a2"
+                            ]
+                          }
+                        },
+                        "variable": "?a6",
+                        "expression": "\"http://example.org/Ghent\""
+                      },
+                      "variable": "?a3",
+                      "expression": "?a4"
+                    },
+                    "variable": "?a5",
+                    "expression": "?a6"
+                  },
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "&&",
+                    "args": [
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a3"
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a5"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"iri\"",
+                "\"http://example.org/city/\"",
+                "?a2"
+              ]
             }
-          ]
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
         },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-iri",
-          "args": [
-            "\"http://base.org/\"",
-            "\"iri\"",
-            "\"http://example.org/city/\"",
-            "?a2"
-          ]
-        }
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?subject",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
     },
     "template": [
-      "<<?subject http://example.org/livesIn ?object>>"
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "join",
+              "input": [
+                {
+                  "type": "filter",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "extend",
+                      "input": {
+                        "type": "extend",
+                        "input": {
+                          "type": "extend",
+                          "input": {
+                            "type": "mappingsource",
+                            "references": [
+                              {
+                                "variable": "?a0",
+                                "reference": "id"
+                              },
+                              {
+                                "variable": "?a1",
+                                "reference": "city"
+                              }
+                            ],
+                            "metadata": {
+                              "scopedSource": {
+                                "source": {
+                                  "referenceValue": "people.csv",
+                                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                                }
+                              }
+                            }
+                          },
+                          "variable": "?subject",
+                          "expression": {
+                            "type": "expression",
+                            "subType": "named",
+                            "name": "internal://mapping/to-iri",
+                            "args": [
+                              "\"http://base.org/\"",
+                              "\"iri\"",
+                              "\"http://example.org/person/\"",
+                              "?a0"
+                            ]
+                          }
+                        },
+                        "variable": "?predicate",
+                        "expression": "http://example.org/livesIn"
+                      },
+                      "variable": "?a3",
+                      "expression": "\"1\""
+                    },
+                    "variable": "?a5",
+                    "expression": {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/to-literal",
+                      "args": [
+                        "http://www.w3.org/2001/XMLSchema#string",
+                        "?a1"
+                      ]
+                    }
+                  },
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "&&",
+                    "args": [
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a3"
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a5"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "filter",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "extend",
+                      "input": {
+                        "type": "extend",
+                        "input": {
+                          "type": "extend",
+                          "input": {
+                            "type": "mappingsource",
+                            "references": [
+                              {
+                                "variable": "?a2",
+                                "reference": "id"
+                              }
+                            ],
+                            "metadata": {
+                              "scopedSource": {
+                                "source": {
+                                  "referenceValue": "cities.csv",
+                                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                                }
+                              }
+                            }
+                          },
+                          "variable": "?a4",
+                          "expression": {
+                            "type": "expression",
+                            "subType": "named",
+                            "name": "internal://mapping/to-literal",
+                            "args": [
+                              "http://www.w3.org/2001/XMLSchema#string",
+                              "?a2"
+                            ]
+                          }
+                        },
+                        "variable": "?a6",
+                        "expression": "\"http://example.org/Ghent\""
+                      },
+                      "variable": "?a3",
+                      "expression": "?a4"
+                    },
+                    "variable": "?a5",
+                    "expression": "?a6"
+                  },
+                  "expression": {
+                    "type": "expression",
+                    "subType": "operator",
+                    "operator": "&&",
+                    "args": [
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a3"
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "subType": "operator",
+                        "operator": "bound",
+                        "args": [
+                          "?a5"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"iri\"",
+                "\"http://example.org/city/\"",
+                "?a2"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
     ]
   }
 ]

@@ -24,7 +24,7 @@ import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
-import { getRmlSchema, hoistConstantQuadAttributes, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
+import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
 import type { IRmlLoweringContext } from '../lib/transformToSparql';
 import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
@@ -327,12 +327,13 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
         context,
         sourceUrl => context.set(KeysQueryParseMapping.mappingDirectory, sourceUrl),
       );
-      expect(constructs).toHaveLength(1);
-      expect(constructs[0].template).toEqual([ new MappingAlgebraFactory(DF).createPattern(
-        DF.namedNode('http://example.org/person'),
-        DF.namedNode('http://example.org/a'),
-        DF.namedNode('http://example.org/b'),
-      ) ]);
+      // A construct for the default graph, and one for the other graphs
+      const algebraFactory = new MappingAlgebraFactory(DF);
+      const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(DF.variable);
+      expect(constructs.map(construct => construct.template)).toEqual([
+        [ algebraFactory.createPattern(subject, predicate, object) ],
+        [ algebraFactory.createPattern(subject, predicate, object, graph) ],
+      ]);
       expect(mediateQuerySourceIdentify).toHaveBeenCalledWith(expect.objectContaining({
         querySourceUnidentified: expect.objectContaining({
           context: context.set(KeysQueryParseMapping.mappingDirectory, 'people.csv'),
@@ -468,42 +469,6 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
         const emptySource = factory.createSource(logicalSource, {});
         expect(getRmlSchema(emptySource)).toEqual(new Set());
         expect(lowerRmlOperation(emptySource, lowerContext)).toMatchObject({ references: []});
-      });
-
-      it('should keep an attribute in a project below an extend that gives a constant to the same attribute', () => {
-        const constant = factory.createTermExpression(DF.namedNode('http://example.org/subject'));
-        const subjectValue = factory.createFunctionExpression(
-          RmlAlgebra.Functions.CONCAT,
-          [ factory.createAttributeExpression('subject') ],
-        );
-        const inner = factory.createProject(factory.createExtend(source, 'subject', constant), [ 'subject', 'a' ]);
-        const hiding = factory.createProject(factory.createExtend(inner, 'z', subjectValue), [ 'a', 'z' ]);
-        const object = factory.createAttributeExpression('z');
-        let relation: RmlAlgebra.Operation = factory.createExtend(hiding, 'object', object);
-        for (const attribute of [ 'subject', 'predicate', 'graph' ]) {
-          relation = factory.createExtend(relation, attribute, constant);
-        }
-        const { constants, operation } = hoistConstantQuadAttributes(
-          factory.createProject(relation, [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ]),
-        );
-        expect(constants).toEqual({ subject: constant.term, predicate: constant.term, graph: constant.term });
-        expect(JSON.stringify(operation)).toContain('"attributes":["subject","a"]');
-      });
-
-      it('should keep a project below the top that hides an attribute of its input', () => {
-        const constant = factory.createTermExpression(DF.namedNode('http://example.org/subject'));
-        const hiding = factory.createProject(factory.createExtend(source, 'subject', constant), [ 'subject' ]);
-        let relation: RmlAlgebra.Operation = factory.createEqJoin(hiding, factory.createSource(logicalSource, {
-          a: 'name',
-        }), []);
-        for (const attribute of RmlAlgebra.QUAD_ATTRIBUTE_LIST.slice(1)) {
-          relation = factory.createExtend(relation, attribute, constant);
-        }
-        const [ construct ] = lowerRmlDataset(
-          factory.createProject(relation, [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ]),
-          lowerContext,
-        );
-        expect(construct.template[0].subject).toEqual(DF.variable('subject'));
       });
 
       it('should reject the dataset of a relation without the quad attributes', () => {

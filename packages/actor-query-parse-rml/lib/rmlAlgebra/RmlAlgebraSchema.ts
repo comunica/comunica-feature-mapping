@@ -64,19 +64,3 @@ export function getRmlSchema(operation: RmlAlgebra.Operation): Set<RmlAlgebra.At
     }
   }
 }
-
-/**
- * Get the attributes that an extend expression reads, attrs(φ) of the paper.
- * @param expression The extend expression.
- * @return The attributes, possibly repeated.
- */
-export function getExpressionAttributes(expression: RmlAlgebra.Expression): RmlAlgebra.Attribute[] {
-  switch (expression.subType) {
-    case RmlAlgebra.ExpressionTypes.TERM:
-      return [];
-    case RmlAlgebra.ExpressionTypes.ATTRIBUTE:
-      return [ expression.attribute ];
-    case RmlAlgebra.ExpressionTypes.FUNCTION:
-      return expression.args.flatMap(getExpressionAttributes);
-  }
-}

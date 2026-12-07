@@ -2,285 +2,2204 @@
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
-        "input": {
-          "type": "mappingsource",
-          "references": [
-            {
-              "variable": "?a0",
-              "reference": "property"
-            }
-          ],
-          "metadata": {
-            "scopedSource": {
-              "source": {
-                "referenceValue": "people.csv",
-                "referenceFormulation": "http://w3id.org/rml/CSV"
-              }
-            }
-          }
-        },
-        "variable": "?predicate",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-iri",
-          "args": [
-            "\"http://base.org/\"",
-            "\"none\"",
-            "?a0"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate http://example.org/shortcut>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a1",
-                "reference": "property"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a1"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-iri",
-          "args": [
-            "\"http://base.org/\"",
-            "\"none\"",
-            "\"http://example.org/static\""
-          ]
-        }
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a2",
-                "reference": "property"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a0",
+                      "reference": "property"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
               },
-              {
-                "variable": "?a3",
-                "reference": "id"
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a0"
+                ]
               }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
+            },
+            "variable": "?object",
+            "expression": "http://example.org/shortcut"
           },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a2"
-            ]
-          }
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
         },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-iri",
-          "args": [
-            "\"http://base.org/\"",
-            "\"uri\"",
-            "\"http://example.org/\"",
-            "?a3"
-          ]
-        }
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
     },
     "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
+      "<<?subject ?predicate ?object>>"
     ]
   },
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a4",
-                "reference": "property"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a0",
+                      "reference": "property"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
               },
-              {
-                "variable": "?a5",
-                "reference": "homepage"
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a0"
+                ]
               }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
+            },
+            "variable": "?object",
+            "expression": "http://example.org/shortcut"
           },
-          "variable": "?predicate",
-          "expression": {
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
             "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
+            "subType": "operator",
+            "operator": "sameterm",
             "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a4"
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
             ]
           }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "operator",
-          "operator": "iri",
-          "args": [
-            {
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a1",
+                      "reference": "property"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a1"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
               "type": "expression",
-              "subType": "operator",
-              "operator": "str",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
               "args": [
-                "?a5"
+                "\"http://base.org/\"",
+                "\"none\"",
+                "\"http://example.org/static\""
               ]
             }
-          ]
-        }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
     },
     "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
+      "<<?subject ?predicate ?object>>"
     ]
   },
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a6",
-                "reference": "property"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a1",
+                      "reference": "property"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
               },
-              {
-                "variable": "?a7",
-                "reference": "homepage"
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a1"
+                ]
               }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"none\"",
+                "\"http://example.org/static\""
+              ]
             }
           },
-          "variable": "?predicate",
-          "expression": {
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
             "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
+            "subType": "operator",
+            "operator": "sameterm",
             "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a6"
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
             ]
           }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a2",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a3",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a2"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"uri\"",
+                "\"http://example.org/\"",
+                "?a3"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
         },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "operator",
-          "operator": "iri",
-          "args": [
-            {
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a2",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a3",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a2"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"uri\"",
+                "\"http://example.org/\"",
+                "?a3"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a4",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a5",
+                      "reference": "homepage"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a4"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
               "type": "expression",
               "subType": "operator",
-              "operator": "str",
+              "operator": "iri",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "str",
+                  "args": [
+                    "?a5"
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a4",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a5",
+                      "reference": "homepage"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a4"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "operator",
+              "operator": "iri",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "str",
+                  "args": [
+                    "?a5"
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a6",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a7",
+                      "reference": "homepage"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a6"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "operator",
+              "operator": "iri",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "str",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/to-literal",
+                      "args": [
+                        "http://www.w3.org/2001/XMLSchema#string",
+                        "?a7"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a6",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a7",
+                      "reference": "homepage"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a6"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "operator",
+              "operator": "iri",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "str",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/to-literal",
+                      "args": [
+                        "http://www.w3.org/2001/XMLSchema#string",
+                        "?a7"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a8",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a9",
+                      "reference": "age"
+                    },
+                    {
+                      "variable": "?a10",
+                      "reference": "type"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a8"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-iri",
+                  "args": [
+                    "\"http://base.org/\"",
+                    "\"iri\"",
+                    "\"http://example.org/\"",
+                    "?a10"
+                  ]
+                },
+                "?a9"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a8",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a9",
+                      "reference": "age"
+                    },
+                    {
+                      "variable": "?a10",
+                      "reference": "type"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a8"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-iri",
+                  "args": [
+                    "\"http://base.org/\"",
+                    "\"iri\"",
+                    "\"http://example.org/\"",
+                    "?a10"
+                  ]
+                },
+                "?a9"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a11",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a12",
+                      "reference": "name"
+                    },
+                    {
+                      "variable": "?a13",
+                      "reference": "language"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a11"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-langstr",
+              "args": [
+                "?a13",
+                "?a12"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a11",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a12",
+                      "reference": "name"
+                    },
+                    {
+                      "variable": "?a13",
+                      "reference": "language"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a11"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-langstr",
+              "args": [
+                "?a13",
+                "?a12"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a14",
+                      "reference": "property"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a14"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": "\"constant\""
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a14",
+                      "reference": "property"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a14"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": "\"constant\""
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a15",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a16",
+                      "reference": "age"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a15"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": "?a16"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a15",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a16",
+                      "reference": "age"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a15"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": "?a16"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a17",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a18",
+                      "reference": "age"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a17"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                "http://www.w3.org/2001/XMLSchema#integer",
+                "?a18"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a17",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a18",
+                      "reference": "age"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a17"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                "http://www.w3.org/2001/XMLSchema#integer",
+                "?a18"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a19",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a20",
+                      "reference": "name"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a19"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-langstr",
+              "args": [
+                "\"en\"",
+                "?a20"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a19",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a20",
+                      "reference": "name"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a19"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-langstr",
+              "args": [
+                "\"en\"",
+                "?a20"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a21",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a22",
+                      "reference": "id"
+                    },
+                    {
+                      "variable": "?a23",
+                      "reference": "name"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a21"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                "http://www.w3.org/2001/XMLSchema#string",
+                "?a22",
+                "\" \"",
+                "?a23"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a21",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a22",
+                      "reference": "id"
+                    },
+                    {
+                      "variable": "?a23",
+                      "reference": "name"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a21"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                "http://www.w3.org/2001/XMLSchema#string",
+                "?a22",
+                "\" \"",
+                "?a23"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a24",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a25",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a24"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://blank",
               "args": [
                 {
                   "type": "expression",
@@ -288,585 +2207,330 @@
                   "name": "internal://mapping/to-literal",
                   "args": [
                     "http://www.w3.org/2001/XMLSchema#string",
-                    "?a7"
+                    "\"0:v\"",
+                    "\"address \"",
+                    "?a25"
                   ]
                 }
               ]
             }
-          ]
-        }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
     },
     "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
+      "<<?subject ?predicate ?object>>"
     ]
   },
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a8",
-                "reference": "property"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a24",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a25",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
               },
-              {
-                "variable": "?a9",
-                "reference": "age"
-              },
-              {
-                "variable": "?a10",
-                "reference": "type"
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a24"
+                ]
               }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a8"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-literal",
-          "args": [
-            {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-iri",
-              "args": [
-                "\"http://base.org/\"",
-                "\"iri\"",
-                "\"http://example.org/\"",
-                "?a10"
-              ]
             },
-            "?a9"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a11",
-                "reference": "property"
-              },
-              {
-                "variable": "?a12",
-                "reference": "name"
-              },
-              {
-                "variable": "?a13",
-                "reference": "language"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a11"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-langstr",
-          "args": [
-            "?a13",
-            "?a12"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "mappingsource",
-          "references": [
-            {
-              "variable": "?a14",
-              "reference": "property"
-            }
-          ],
-          "metadata": {
-            "scopedSource": {
-              "source": {
-                "referenceValue": "people.csv",
-                "referenceFormulation": "http://w3id.org/rml/CSV"
-              }
-            }
-          }
-        },
-        "variable": "?predicate",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-iri",
-          "args": [
-            "\"http://base.org/\"",
-            "\"none\"",
-            "?a14"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate \"constant\">>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a15",
-                "reference": "property"
-              },
-              {
-                "variable": "?a16",
-                "reference": "age"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a15"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": "?a16"
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a17",
-                "reference": "property"
-              },
-              {
-                "variable": "?a18",
-                "reference": "age"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a17"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-literal",
-          "args": [
-            "http://www.w3.org/2001/XMLSchema#integer",
-            "?a18"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a19",
-                "reference": "property"
-              },
-              {
-                "variable": "?a20",
-                "reference": "name"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a19"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-langstr",
-          "args": [
-            "\"en\"",
-            "?a20"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a21",
-                "reference": "property"
-              },
-              {
-                "variable": "?a22",
-                "reference": "id"
-              },
-              {
-                "variable": "?a23",
-                "reference": "name"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a21"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://mapping/to-literal",
-          "args": [
-            "http://www.w3.org/2001/XMLSchema#string",
-            "?a22",
-            "\" \"",
-            "?a23"
-          ]
-        }
-      },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
-    },
-    "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a24",
-                "reference": "property"
-              },
-              {
-                "variable": "?a25",
-                "reference": "id"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a24"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://blank",
-          "args": [
-            {
+            "variable": "?object",
+            "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-literal",
+              "name": "internal://blank",
               "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "\"0:v\"",
-                "\"address \"",
-                "?a25"
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-literal",
+                  "args": [
+                    "http://www.w3.org/2001/XMLSchema#string",
+                    "\"0:v\"",
+                    "\"address \"",
+                    "?a25"
+                  ]
+                }
               ]
             }
-          ]
-        }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
     },
     "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
+      "<<?subject ?predicate ?object ?graph>>"
     ]
   },
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a26",
-                "reference": "property"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a26",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a27",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
               },
-              {
-                "variable": "?a27",
-                "reference": "id"
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a26"
+                ]
               }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                }
-              }
-            }
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://mapping/to-iri",
-            "args": [
-              "\"http://base.org/\"",
-              "\"none\"",
-              "?a26"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": {
-          "type": "expression",
-          "subType": "named",
-          "name": "internal://blank",
-          "args": [
-            {
+            },
+            "variable": "?object",
+            "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-literal",
+              "name": "internal://blank",
               "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "\"0:v\"",
-                "?a27"
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-literal",
+                  "args": [
+                    "http://www.w3.org/2001/XMLSchema#string",
+                    "\"0:v\"",
+                    "?a27"
+                  ]
+                }
               ]
             }
-          ]
-        }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?predicate",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
     },
     "template": [
-      "<<http://example.org/subject ?predicate ?object>>"
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a26",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a27",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a26"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://blank",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-literal",
+                  "args": [
+                    "http://www.w3.org/2001/XMLSchema#string",
+                    "\"0:v\"",
+                    "?a27"
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
     ]
   }
 ]

@@ -12,51 +12,56 @@
             "input": {
               "type": "extend",
               "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a0",
-                    "reference": "id"
-                  },
-                  {
-                    "variable": "?a1",
-                    "reference": "graph"
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a0",
+                      "reference": "id"
+                    },
+                    {
+                      "variable": "?a1",
+                      "reference": "graph"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
                     }
                   }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a0"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
                 }
               },
-              "variable": "?subject",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://rml-algebra/concat",
-                    "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a0"
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
             },
             "variable": "?object",
             "expression": "?a0"
@@ -81,6 +86,7 @@
         },
         "variables": [
           "?subject",
+          "?predicate",
           "?object",
           "?graph"
         ]
@@ -94,363 +100,6 @@
           "http://w3id.org/rml/defaultGraph"
         ]
       }
-    },
-    "template": [
-      "<<?subject http://example.org/p ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "filter",
-      "input": {
-        "type": "project",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a0",
-                    "reference": "id"
-                  },
-                  {
-                    "variable": "?a1",
-                    "reference": "graph"
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
-                }
-              },
-              "variable": "?subject",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://rml-algebra/concat",
-                    "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a0"
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
-            },
-            "variable": "?object",
-            "expression": "?a0"
-          },
-          "variable": "?graph",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://rml-algebra/toIRI",
-            "args": [
-              {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/concat",
-                "args": [
-                  "?a1"
-                ]
-              },
-              "\"http://w3id.org/rml/\""
-            ]
-          }
-        },
-        "variables": [
-          "?subject",
-          "?object",
-          "?graph"
-        ]
-      },
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "!",
-        "args": [
-          {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "sameterm",
-            "args": [
-              "?graph",
-              "http://w3id.org/rml/defaultGraph"
-            ]
-          }
-        ]
-      }
-    },
-    "template": [
-      "<<?subject http://example.org/p ?object ?graph>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "filter",
-      "input": {
-        "type": "project",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a2",
-                    "reference": "id"
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
-                }
-              },
-              "variable": "?subject",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://rml-algebra/concat",
-                    "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a2"
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
-            },
-            "variable": "?object",
-            "expression": "?a2"
-          },
-          "variable": "?graph",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://rml-algebra/toBNode",
-            "args": [
-              {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/concat",
-                "args": [
-                  "?a2"
-                ]
-              }
-            ]
-          }
-        },
-        "variables": [
-          "?subject",
-          "?object",
-          "?graph"
-        ]
-      },
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "sameterm",
-        "args": [
-          "?graph",
-          "http://w3id.org/rml/defaultGraph"
-        ]
-      }
-    },
-    "template": [
-      "<<?subject http://example.org/p ?object>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "filter",
-      "input": {
-        "type": "project",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a2",
-                    "reference": "id"
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
-                }
-              },
-              "variable": "?subject",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://rml-algebra/concat",
-                    "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a2"
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
-            },
-            "variable": "?object",
-            "expression": "?a2"
-          },
-          "variable": "?graph",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://rml-algebra/toBNode",
-            "args": [
-              {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://rml-algebra/concat",
-                "args": [
-                  "?a2"
-                ]
-              }
-            ]
-          }
-        },
-        "variables": [
-          "?subject",
-          "?object",
-          "?graph"
-        ]
-      },
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "!",
-        "args": [
-          {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "sameterm",
-            "args": [
-              "?graph",
-              "http://w3id.org/rml/defaultGraph"
-            ]
-          }
-        ]
-      }
-    },
-    "template": [
-      "<<?subject http://example.org/p ?object ?graph>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "project",
-      "input": {
-        "type": "extend",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "mappingsource",
-              "references": [
-                {
-                  "variable": "?a3",
-                  "reference": "id"
-                }
-              ],
-              "metadata": {
-                "scopedSource": {
-                  "source": {
-                    "referenceValue": "people.csv",
-                    "referenceFormulation": "http://w3id.org/rml/CSV"
-                  }
-                }
-              }
-            },
-            "variable": "?subject",
-            "expression": "?a3"
-          },
-          "variable": "?predicate",
-          "expression": {
-            "type": "expression",
-            "subType": "named",
-            "name": "internal://rml-algebra/reverse",
-            "args": [
-              "?a3"
-            ]
-          }
-        },
-        "variable": "?object",
-        "expression": "?a3"
-      },
-      "variables": [
-        "?subject",
-        "?predicate",
-        "?object"
-      ]
     },
     "template": [
       "<<?subject ?predicate ?object>>"
@@ -459,29 +108,71 @@
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a4",
-                "reference": "id"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a0",
+                      "reference": "id"
+                    },
+                    {
+                      "variable": "?a1",
+                      "reference": "graph"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a0"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
                 }
-              }
-            }
+              },
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
+            },
+            "variable": "?object",
+            "expression": "?a0"
           },
-          "variable": "?subject",
+          "variable": "?graph",
           "expression": {
             "type": "expression",
             "subType": "named",
@@ -492,94 +183,759 @@
                 "subType": "named",
                 "name": "internal://rml-algebra/concat",
                 "args": [
-                  "\"http://example.org/\"",
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://rml-algebra/iriSafe",
-                    "args": [
-                      "?a4"
-                    ]
-                  }
+                  "?a1"
                 ]
               },
-              "\"http://base.org/\""
+              "\"http://w3id.org/rml/\""
             ]
           }
         },
-        "variable": "?object",
-        "expression": "?a4"
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?subject",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
     },
     "template": [
-      "<<?subject \"p\" ?object>>"
+      "<<?subject ?predicate ?object ?graph>>"
     ]
   },
   {
     "type": "construct",
     "input": {
-      "type": "project",
+      "type": "filter",
       "input": {
-        "type": "extend",
+        "type": "project",
         "input": {
           "type": "extend",
           "input": {
-            "type": "mappingsource",
-            "references": [
-              {
-                "variable": "?a5",
-                "reference": "id"
-              }
-            ],
-            "metadata": {
-              "scopedSource": {
-                "source": {
-                  "referenceValue": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a2",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a2"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
                 }
-              }
-            }
+              },
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
+            },
+            "variable": "?object",
+            "expression": "?a2"
           },
-          "variable": "?subject",
+          "variable": "?graph",
           "expression": {
             "type": "expression",
             "subType": "named",
-            "name": "internal://rml-algebra/toIRI",
+            "name": "internal://rml-algebra/toBNode",
             "args": [
               {
                 "type": "expression",
                 "subType": "named",
                 "name": "internal://rml-algebra/concat",
                 "args": [
-                  "\"http://example.org/\"",
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://rml-algebra/iriSafe",
-                    "args": [
-                      "?a5"
-                    ]
-                  }
+                  "?a2"
                 ]
-              },
-              "\"http://base.org/\""
+              }
             ]
           }
         },
-        "variable": "?object",
-        "expression": "?a5"
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
       },
-      "variables": [
-        "?subject",
-        "?object"
-      ]
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
     },
     "template": [
-      "<<?subject http://example.org/p ?object \"g\">>"
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a2",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a2"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
+                }
+              },
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
+            },
+            "variable": "?object",
+            "expression": "?a2"
+          },
+          "variable": "?graph",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toBNode",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/concat",
+                "args": [
+                  "?a2"
+                ]
+              }
+            ]
+          }
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a3",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "?a3"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/reverse",
+                "args": [
+                  "?a3"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": "?a3"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a3",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": "?a3"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/reverse",
+                "args": [
+                  "?a3"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": "?a3"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a4",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a4"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
+                }
+              },
+              "variable": "?predicate",
+              "expression": "\"p\""
+            },
+            "variable": "?object",
+            "expression": "?a4"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a4",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a4"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
+                }
+              },
+              "variable": "?predicate",
+              "expression": "\"p\""
+            },
+            "variable": "?object",
+            "expression": "?a4"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a5",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a5"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
+                }
+              },
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
+            },
+            "variable": "?object",
+            "expression": "?a5"
+          },
+          "variable": "?graph",
+          "expression": "\"g\""
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "references": [
+                    {
+                      "variable": "?a5",
+                      "reference": "id"
+                    }
+                  ],
+                  "metadata": {
+                    "scopedSource": {
+                      "source": {
+                        "referenceValue": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      }
+                    }
+                  }
+                },
+                "variable": "?subject",
+                "expression": {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://rml-algebra/toIRI",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://rml-algebra/concat",
+                      "args": [
+                        "\"http://example.org/\"",
+                        {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/iriSafe",
+                          "args": [
+                            "?a5"
+                          ]
+                        }
+                      ]
+                    },
+                    "\"http://base.org/\""
+                  ]
+                }
+              },
+              "variable": "?predicate",
+              "expression": "http://example.org/p"
+            },
+            "variable": "?object",
+            "expression": "?a5"
+          },
+          "variable": "?graph",
+          "expression": "\"g\""
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
     ]
   }
 ]

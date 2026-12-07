@@ -127,9 +127,16 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const { view, serializedView, logicalSources } = await identifyView();
     expect(mediateDereferenceRdf).toHaveBeenCalledWith({ url: 'mapping.ttl', context });
 
-    // A view definition per quad of a template
-    expect(view.viewDefinitions.map(({ head }) => head.predicate.value).sort())
-      .toEqual([ 'http://example.org/a', 'http://example.org/a', 'http://example.org/account' ]);
+    // A view definition per quad of a template: one for the default graph and one for the other graphs, per
+    // normalized triples map
+    expect(view.viewDefinitions.map(({ head }) => head.graph.termType)).toEqual([
+      'DefaultGraph',
+      'Variable',
+      'DefaultGraph',
+      'Variable',
+      'DefaultGraph',
+      'Variable',
+    ]);
 
     // Generated IRIs and the paths of sources are resolved against the URL of the mapping
     expect(serializedView).toContain('"value":"http://example.org/mappings/mapping.ttl"');

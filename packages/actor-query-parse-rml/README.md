@@ -14,7 +14,7 @@ Its base IRI is the `KeysInitQuery.baseIRI` context entry, as Comunica sets it f
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, except for what [the RML algebra](#the-rml-algebra) lists as not covered yet.
 A generated graph `rml:defaultGraph` is the default graph.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
@@ -79,7 +79,7 @@ Not covered yet, as each needs a change outside this actor:
 ## The lowering into SPARQL
 
 `lowerRmlAlgebra` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
-The RDF dataset becomes a construct per relation of the top union, with constant quad attributes in its template.
+The RDF dataset becomes two constructs per relation of the top union, one for the default graph and one for the other graphs.
 `optimizeExpressions` then rewrites each function *f*, lowered as `<internal://rml-algebra/f>`, into the SPARQL and mapping functions that engines implement.
 [`algebra-equivalence.md`](./algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.
 

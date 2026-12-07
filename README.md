@@ -103,7 +103,7 @@ Useful commands:
 
 ## Conformance
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, except for what [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml#the-rml-algebra) lists as not covered yet.
 A mapping that uses any other property of the RML vocabulary is rejected.
 
 ## License

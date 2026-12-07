@@ -2,7 +2,7 @@ import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
-import { getRmlSchema, hoistConstantQuadAttributes, RmlAlgebra, rmlAlgebraTransformer } from '../rmlAlgebra';
+import { getRmlSchema, RmlAlgebra, rmlAlgebraTransformer } from '../rmlAlgebra';
 import { RmlVocabulary } from '../RmlVocabulary';
 
 // Lowering the RML algebra into the SPARQL algebra of Comunica, extended with the SOURCE operation.
@@ -36,8 +36,8 @@ export function getRmlAlgebraFunctionIri(rmlFunction: string): string {
 }
 
 /**
- * Lower the RDF dataset of Definition 3 into a construct per relation of a union, with constant quad attributes in
- * the template; the engine or the unfolding of views prunes the quads that are not valid RDF.
+ * Lower the RDF dataset of Definition 3 into constructs per relation of a union, with a template of the quad
+ * attributes; the engine or the unfolding of views prunes the quads that are not valid RDF.
  * @param operation The relation, with the quad attributes.
  * @param context The factories and query sources of the lowering.
  * @return The constructs, which together give the quads of the dataset.
@@ -55,23 +55,17 @@ export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLo
   }
 
   const { dataFactory, algebraFactory } = context;
-  const { constants, operation: remainder } = hoistConstantQuadAttributes(operation);
-  const lowered = lowerRmlOperation(remainder, context);
-  const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST
-    .map(attribute => constants[attribute] ?? dataFactory.variable(attribute));
+  const lowered = lowerRmlOperation(operation, context);
+  const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(dataFactory.variable);
   const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.Expression[]): Algebra.Construct =>
     algebraFactory.createConstruct(
       algebraFactory.createConjunctiveFilter(lowered, conditions),
       [ algebraFactory.createPattern(subject, predicate, object, graphTerm) ],
     );
 
-  // The graph rml:defaultGraph is the default graph
+  // The graph rml:defaultGraph is the default graph, but no SPARQL expression gives the default graph, so a construct
+  // per kind of graph selects its tuples
   const defaultGraph = dataFactory.namedNode(RmlVocabulary.defaultGraph);
-  if (graph.termType !== 'Variable') {
-    return [ createConstruct(graph.equals(defaultGraph) ? dataFactory.defaultGraph() : graph, []) ];
-  }
-
-  // No SPARQL expression gives the default graph, so a construct per kind of graph selects its tuples
   const isDefaultGraph = algebraFactory.createOperatorExpression('sameterm', [
     algebraFactory.createTermExpression(graph),
     algebraFactory.createTermExpression(defaultGraph),
