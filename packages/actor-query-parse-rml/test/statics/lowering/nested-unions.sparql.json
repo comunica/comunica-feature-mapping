@@ -150,85 +150,10 @@
           "expression": {
             "type": "expression",
             "subType": "operator",
-            "operator": "&&",
+            "operator": "sameterm",
             "args": [
-              {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "&&",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "&&",
-                    "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "||",
-                        "args": [
-                          {
-                            "type": "expression",
-                            "subType": "operator",
-                            "operator": "isiri",
-                            "args": [
-                              "?subject"
-                            ]
-                          },
-                          {
-                            "type": "expression",
-                            "subType": "operator",
-                            "operator": "isblank",
-                            "args": [
-                              "?subject"
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "isiri",
-                        "args": [
-                          "?predicate"
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "||",
-                    "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "isiri",
-                        "args": [
-                          "?graph"
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "isblank",
-                        "args": [
-                          "?graph"
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "sameterm",
-                "args": [
-                  "?graph",
-                  "http://w3id.org/rml/defaultGraph"
-                ]
-              }
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
             ]
           }
         },
@@ -262,90 +187,15 @@
           "expression": {
             "type": "expression",
             "subType": "operator",
-            "operator": "&&",
+            "operator": "!",
             "args": [
               {
                 "type": "expression",
                 "subType": "operator",
-                "operator": "&&",
+                "operator": "sameterm",
                 "args": [
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "&&",
-                    "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "||",
-                        "args": [
-                          {
-                            "type": "expression",
-                            "subType": "operator",
-                            "operator": "isiri",
-                            "args": [
-                              "?subject"
-                            ]
-                          },
-                          {
-                            "type": "expression",
-                            "subType": "operator",
-                            "operator": "isblank",
-                            "args": [
-                              "?subject"
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "isiri",
-                        "args": [
-                          "?predicate"
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "||",
-                    "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "isiri",
-                        "args": [
-                          "?graph"
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "isblank",
-                        "args": [
-                          "?graph"
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "!",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "sameterm",
-                    "args": [
-                      "?graph",
-                      "http://w3id.org/rml/defaultGraph"
-                    ]
-                  }
+                  "?graph",
+                  "http://w3id.org/rml/defaultGraph"
                 ]
               }
             ]

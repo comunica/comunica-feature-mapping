@@ -106,7 +106,6 @@ Compatibility on those variables, together with the `sameTerm` filters, is exact
 The merged solution is μ<sub>t1 ∪ t2</sub>, because `?a1` already has that value on the left.
 A second pair with the same a<sub>1</sub> uses a `sameTerm` filter, because `?a1` is then in scope on the right, where an extend would not be defined.
 The `bound` filters are needed because SPARQL lets an unbound variable match anything.
-They also keep the join correct in Comunica 5.5.1, whose extend declares its variable as never unbound, so a join may assume that its join variables are bound.
 They make ϵ match nothing, whereas Definition 12 lets ϵ = ϵ match.
 This deviation is not observable for a translated mapping.
 Each of its join attributes is the string value (`concat`) of a constant, or of a reference or template over references.
@@ -121,22 +120,20 @@ As a set of quads, that dataset is
 { (t(s), t(p), t(o), g(t)) | t ∈ I<sub>valid</sub> }, with g(t) the default graph or t(graph).
 RML-Core spells `rr:defaultGraph` as `rml:defaultGraph`.
 
-The plan of a mapping is `DISTINCT(UNION(construct₁, …, constructₖ))`, built in four steps:
+The plan of a mapping is `DISTINCT(UNION(construct₁, …, constructₖ))`, built in three steps:
 
 1. **One construct per relation of the top union.** Algorithm 1 gives ω = Union(ω<sub>1</sub>, …, ω<sub>k</sub>), with one ω<sub>i</sub> per normalized triples map.
    Definition 3 treats each tuple on its own, so the quads of ω are the union of the quads of the ω<sub>i</sub>.
    Nested unions are flattened the same way.
 2. **The template.** The construct of ω<sub>i</sub> has the template `?subject ?predicate ?object ?graph` and instantiates it for each solution of L(ω<sub>i</sub>).
-   It skips a solution that leaves a variable of the template unbound, which is the case for a tuple with ϵ in that position.
-3. **Validity filters.** SPARQL also skips a triple that is not valid, but Comunica's construct does not.
-   So the construct filters on `isIRI(?subject) || isBlank(?subject)`, `isIRI(?predicate)` and `isIRI(?graph) || isBlank(?graph)`.
-   Together with step 2, these filters keep exactly I<sub>valid</sub>.
-   A filter is left out when the topmost extend expression of the attribute only gives valid terms, such as `toIRI`, which gives an IRI or ϵ. On every solution that binds the variable, such a filter would be true anyway.
-4. **The default graph.** No SPARQL expression yields the default graph, so a variable graph gives two constructs.
+   SPARQL leaves out a triple with an unbound variable, and one that is not valid RDF, such as one with a literal subject (§16.2).
+   For a quad, the graph must likewise be an IRI or a blank node, as in an RDF dataset.
+   An unbound variable is a tuple with ϵ in that position, and an invalid quad a tuple with a term that its position does not admit,
+   so the construct keeps exactly the quads of I<sub>valid</sub>.
+3. **The default graph.** No SPARQL expression yields the default graph, so a variable graph gives two constructs.
    One has `FILTER(sameTerm(?graph, rml:defaultGraph))` and puts its triples in the default graph.
    The other has `FILTER(!sameTerm(?graph, rml:defaultGraph))` and puts them in the graph `?graph`.
    These are the triples of G<sub>dflt</sub> and of the graphs G<sub>n</sub>.
-   The first construct is left out when the graph cannot be an IRI.
    The price is that such a relation is evaluated twice.
 
 **Constants in the template.** Unfolding a mapping as views ([`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml)) needs constant terms in the template.
@@ -151,7 +148,7 @@ Such an extend operator moves to the top over the operators above it. Since attr
 A projection that ends up empty is dropped.
 Project<sup>{a}</sup>(Extend<sup>a</sup><sub>c</sub>(r)) has a tuple exactly when r has one, which is all that a construct with a constant template needs.
 On the rewritten relation, Definition 3 puts c<sub>j</sub> in the position of a<sub>j</sub> for every tuple, so c<sub>j</sub> can go into the template.
-If c<sub>j</sub> is not valid in its position, such as a literal subject, then no tuple is valid and the construct is left out.
+If c<sub>j</sub> is not valid in its position, such as a literal subject, then no tuple is valid, and the construct leaves out every triple, as SPARQL requires.
 Blank-node constants stay where they are, because a blank node in a template is fresh for each solution. RML-Core has no such constants anyway.
 
 With the lemma of sections 2 and 3 for ω′<sub>i</sub>, the distinct quads of the plan are exactly the dataset of ω.
@@ -228,6 +225,10 @@ Whether a run with a data error fails can therefore depend on how Comunica evalu
   * The functions accept literals of any datatype.
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
+* **Comunica.** The argument relies on the semantics of SPARQL, not on how Comunica implements it.
+  Where Comunica deviates, a skipped engine test and a Comunica issue record that, and nothing works around it:
+  * Comunica's `CONSTRUCT` keeps triples that are not valid RDF ([comunica/comunica#2108](https://github.com/comunica/comunica/issues/2108)), so a relation whose tuples give invalid quads also gives those quads.
+    No translated mapping has such tuples, as RML-Core only admits valid term types in each position, which reading checks.
 * **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 * **Not covered yet:**
   * `toIRI` resolves against the base, where the paper prepends it, and `toUnsafeIRI` ignores `rml:baseIRI` (section 5).

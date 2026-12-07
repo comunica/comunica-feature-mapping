@@ -85,7 +85,7 @@ Each operator is lowered after its operands, and is faithful on its own:
 * **EqJoin** extends the right operand with the value of each right attribute under the variable of its left attribute, and joins on those variables, which both operands must bind.
 * The **RDF dataset** of Definition 3 becomes a construct per relation of the top union, with a quad pattern of the four quad attributes.
   An extend operator of a constant IRI or literal for a quad attribute moves into the pattern, which unfolding views needs.
-  A filter keeps the tuples that give a valid quad, unless the extend expressions of the quad attributes only give valid terms.
+  The construct leaves out the quads that are not valid RDF, as SPARQL requires, and as Definition 3 leaves out their tuples.
   A constant graph `rml:defaultGraph` becomes the default graph; any other graph attribute gets a construct per kind of graph, as no SPARQL expression gives the default graph.
 
 The distinct on top of the union of the constructs gives each quad of the mapping once.

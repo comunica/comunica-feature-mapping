@@ -33,35 +33,6 @@ export interface IRmlLoweringContext {
  */
 export const RML_ALGEBRA_FUNCTION_PREFIX = 'internal://rml-algebra/';
 
-/**
- * The term types that an extend expression can evaluate to, besides ϵ.
- */
-type RmlTermTypes = ReadonlySet<RDF.Term['termType']>;
-
-/**
- * The term types that each extension function gives, besides ϵ.
- */
-const FUNCTION_TERM_TYPES: Record<RmlAlgebra.Functions, RmlTermTypes> = {
-  [RmlAlgebra.Functions.CONCAT]: new Set([ 'Literal' ]),
-  [RmlAlgebra.Functions.IRI_SAFE]: new Set([ 'Literal' ]),
-  [RmlAlgebra.Functions.URI_SAFE]: new Set([ 'Literal' ]),
-  [RmlAlgebra.Functions.TO_IRI]: new Set([ 'NamedNode' ]),
-  [RmlAlgebra.Functions.TO_UNSAFE_IRI]: new Set([ 'NamedNode' ]),
-  [RmlAlgebra.Functions.TO_BNODE]: new Set([ 'BlankNode' ]),
-  [RmlAlgebra.Functions.TO_LITERAL]: new Set([ 'Literal' ]),
-  [RmlAlgebra.Functions.TO_LANG_LITERAL]: new Set([ 'Literal' ]),
-};
-
-/**
- * The term types that each quad attribute must have for a tuple to give a quad (Definition 3).
- */
-const VALID_TERM_TYPES: Record<keyof typeof RmlAlgebra.QUAD_ATTRIBUTES, RmlTermTypes> = {
-  subject: new Set([ 'NamedNode', 'BlankNode' ]),
-  predicate: new Set([ 'NamedNode' ]),
-  object: new Set([ 'NamedNode', 'BlankNode', 'Literal' ]),
-  graph: new Set([ 'NamedNode', 'BlankNode' ]),
-};
-
 const rmlAlgebraTransformer = new RmlAlgebraTransformer();
 
 /**
@@ -89,7 +60,8 @@ export function lowerRmlMapping(operation: RmlAlgebra.Operation, context: IRmlLo
  * The quads of all constructs are the quads of the dataset, possibly more than once.
  * @param operation The relation, with the attributes subject, predicate, object and graph.
  * @param context The factories of the SPARQL algebra, and the query sources of the logical sources.
- * @return The constructs, with constant quad attributes in their template and only valid quads.
+ * @return The constructs, with constant quad attributes in their template.
+ *   A construct leaves out the quads that are not valid RDF, as Definition 3 leaves out the tuples that give none.
  * @throws Error if an operator is not defined on its operands, or the relation lacks a quad attribute.
  */
 export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {
@@ -114,50 +86,33 @@ function lowerCheckedDataset(operation: RmlAlgebra.Operation, context: IRmlLower
   }
 
   const { dataFactory, algebraFactory } = context;
-  const { constants, expressions, operation: peeled } = peelConstantQuadAttributes(operation);
+  const { constants, operation: peeled } = peelConstantQuadAttributes(operation);
   const lowered = lowerCheckedOperation(peeled, context);
 
   // The term of each quad attribute in the template: its constant, or its variable
-  const template: Partial<Record<keyof typeof RmlAlgebra.QUAD_ATTRIBUTES, RDF.Term>> = {};
-  const conditions: Algebra.Expression[] = [];
-  for (const attribute of Object.values(RmlAlgebra.QUAD_ATTRIBUTES)) {
-    const constant = constants[attribute];
-    if (constant) {
-      // A constant that is not valid at its position gives no quads at all
-      if (!VALID_TERM_TYPES[attribute].has(constant.termType)) {
-        return [];
-      }
-      template[attribute] = constant;
-    } else {
-      template[attribute] = dataFactory.variable(attribute);
-      conditions.push(...createValidityConditions(context, attribute, expressions[attribute]));
-    }
-  }
-
-  const createConstruct = (graph: RDF.Term, graphConditions: Algebra.Expression[]): Algebra.Construct =>
+  const [ subject, predicate, object, graph ] = Object.values(RmlAlgebra.QUAD_ATTRIBUTES)
+    .map(attribute => constants[attribute] ?? dataFactory.variable(attribute));
+  const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.Expression[]): Algebra.Construct =>
     algebraFactory.createConstruct(
-      algebraFactory.createConjunctiveFilter(lowered, [ ...conditions, ...graphConditions ]),
-      [ algebraFactory.createPattern(template.subject!, template.predicate!, template.object!, graph) ],
+      algebraFactory.createConjunctiveFilter(lowered, conditions),
+      [ algebraFactory.createPattern(subject, predicate, object, graphTerm) ],
     );
 
   // The graph rml:defaultGraph is the default graph
   const defaultGraph = dataFactory.namedNode(RmlVocabulary.defaultGraph);
-  const graph = template.graph!;
   if (graph.termType !== 'Variable') {
     return [ createConstruct(graph.equals(defaultGraph) ? dataFactory.defaultGraph() : graph, []) ];
   }
 
   // A SPARQL expression can not give the default graph, so a construct per kind of graph selects its tuples
-  const constructs = [];
   const isDefaultGraph = algebraFactory.createOperatorExpression('sameterm', [
     algebraFactory.createTermExpression(graph),
     algebraFactory.createTermExpression(defaultGraph),
   ]);
-  if (getTermTypes(expressions.graph)?.has('NamedNode') ?? true) {
-    constructs.push(createConstruct(dataFactory.defaultGraph(), [ isDefaultGraph ]));
-  }
-  constructs.push(createConstruct(graph, [ algebraFactory.createOperatorExpression('!', [ isDefaultGraph ]) ]));
-  return constructs;
+  return [
+    createConstruct(dataFactory.defaultGraph(), [ isDefaultGraph ]),
+    createConstruct(graph, [ algebraFactory.createOperatorExpression('!', [ isDefaultGraph ]) ]),
+  ];
 }
 
 /**
@@ -168,10 +123,6 @@ interface IPeeledRelation {
    * The constant of each quad attribute that an extend operator on top of the relation gave.
    */
   constants: Partial<Record<RmlAlgebra.Attribute, RDF.NamedNode | RDF.Literal>>;
-  /**
-   * The extend expression of each other quad attribute that an extend operator on top of the relation gives.
-   */
-  expressions: Partial<Record<RmlAlgebra.Attribute, RmlAlgebra.Expression>>;
   /**
    * The relation without the extend operators of the constants.
    */
@@ -185,12 +136,11 @@ interface IPeeledRelation {
  * above it reads its attribute, and every project operator above it keeps it.
  * A blank node stays, as a blank node in a template is a fresh one per solution.
  * @param operation The relation.
- * @return The constants, the other expressions of the quad attributes, and the remaining relation.
+ * @return The constants, and the remaining relation.
  */
 function peelConstantQuadAttributes(operation: RmlAlgebra.Operation): IPeeledRelation {
   const quadAttributes = new Set<RmlAlgebra.Attribute>(Object.values(RmlAlgebra.QUAD_ATTRIBUTES));
   const constants: IPeeledRelation['constants'] = {};
-  const expressions: IPeeledRelation['expressions'] = {};
   // The attributes that the operators above read, and those that each project operator above keeps
   const readAbove = new Set<RmlAlgebra.Attribute>();
   const projectionsAbove: Set<RmlAlgebra.Attribute>[] = [];
@@ -214,10 +164,6 @@ function peelConstantQuadAttributes(operation: RmlAlgebra.Operation): IPeeledRel
       if (isPeelable) {
         constants[attribute] = <RDF.NamedNode | RDF.Literal> expression.term;
         return peel(current.input);
-      }
-      // Only the topmost extend operator of an attribute gives its values, as a projection dropped any other
-      if (quadAttributes.has(attribute) && !(attribute in expressions)) {
-        expressions[attribute] = expression;
       }
       return { ...current, input: peelReading(getAttributes(expression), () => peel(current.input)) };
     }
@@ -244,7 +190,7 @@ function peelConstantQuadAttributes(operation: RmlAlgebra.Operation): IPeeledRel
     return input;
   };
 
-  return { operation: peel(operation), constants, expressions };
+  return { operation: peel(operation), constants };
 }
 
 /**
@@ -261,46 +207,6 @@ function getAttributes(expression: RmlAlgebra.Expression): RmlAlgebra.Attribute[
     case RmlAlgebra.ExpressionTypes.FUNCTION:
       return expression.args.flatMap(getAttributes);
   }
-}
-
-/**
- * Get the term types that an extend expression can evaluate to, besides ϵ.
- * @param expression The extend expression, if known.
- * @return The term types, or undefined if they are not known.
- */
-function getTermTypes(expression: RmlAlgebra.Expression | undefined): RmlTermTypes | undefined {
-  if (expression?.subType === RmlAlgebra.ExpressionTypes.TERM) {
-    return new Set([ expression.term.termType ]);
-  }
-  // The values of an attribute, or of an unknown function, can be any term
-  if (expression?.subType === RmlAlgebra.ExpressionTypes.FUNCTION) {
-    return FUNCTION_TERM_TYPES[<RmlAlgebra.Functions> expression.function];
-  }
-}
-
-/**
- * Create the conditions under which the variable of a quad attribute has a term type that is valid at its position.
- * A construct already skips an unbound variable, which is where the attribute is ϵ.
- * @param context The factories of the SPARQL algebra.
- * @param attribute The quad attribute.
- * @param expression The extend expression that gives it, if known.
- * @return No conditions if the extend expression only gives valid terms, or else the condition on its term type.
- */
-function createValidityConditions(
-  context: IRmlLoweringContext,
-  attribute: keyof typeof RmlAlgebra.QUAD_ATTRIBUTES,
-  expression: RmlAlgebra.Expression | undefined,
-): Algebra.Expression[] {
-  const { dataFactory, algebraFactory } = context;
-  const valid = VALID_TERM_TYPES[attribute];
-  const termTypes = getTermTypes(expression) ?? new Set([ 'NamedNode', 'BlankNode', 'Literal' ]);
-  if ([ ...termTypes ].every(termType => valid.has(termType))) {
-    return [];
-  }
-  const argument = [ algebraFactory.createTermExpression(dataFactory.variable(attribute)) ];
-  const isIri = algebraFactory.createOperatorExpression('isiri', argument);
-  const isBlank = algebraFactory.createOperatorExpression('isblank', argument);
-  return [ valid.has('BlankNode') ? algebraFactory.createOperatorExpression('||', [ isIri, isBlank ]) : isIri ];
 }
 
 /**
