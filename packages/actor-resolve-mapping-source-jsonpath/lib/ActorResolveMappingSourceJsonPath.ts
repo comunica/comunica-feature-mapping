@@ -13,21 +13,24 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
-import { JSONPath } from 'jsonpath-plus';
+import type { JsonValue } from 'jsonpath-rfc9535';
+import { query } from 'jsonpath-rfc9535';
+import type { JsonPathQuery } from 'jsonpath-rfc9535/parser';
+import parse from 'jsonpath-rfc9535/parser';
 
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
-const MEMBER_NAME_PATH = /^(?:\$\.)?([A-Z_a-z]\w*)$/u;
 
 /**
- * Evaluates one JSONPath expression on JSON values.
+ * Evaluates one JSONPath query on JSON values.
  */
 export type JsonPathEvaluator = (json: unknown) => unknown[];
 
 /**
  * A comunica JSONPath Resolve Mapping Source Actor.
- * The iterator selects the records in a JSON document, and a reference selects values within a record.
+ * The iterator selects the records in a JSON document, and a reference selects values within a record,
+ * both as RFC 9535 JSONPath queries.
  */
 export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource {
   public readonly referenceFormulation = RML_REFERENCE_FORMULATION_JSONPATH;
@@ -38,6 +41,11 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
 
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
+    // Invalid queries are rejected before the document is read
+    const iteratorEvaluator = ActorResolveMappingSourceJsonPath.createEvaluator(action.iterator ?? '$', 'iterator');
+    const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
+      [ reference, ActorResolveMappingSourceJsonPath.createEvaluator(reference, 'reference') ]);
+
     // Read and parse the whole document, and select its records with the iterator
     // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
     const decoder = new TextDecoder();
@@ -47,11 +55,7 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
     }
     document += decoder.decode();
     // String chunks bypass the decoder, so a BOM is removed here too
-    const records: unknown[] = ActorResolveMappingSourceJsonPath
-      .evaluate(action.iterator ?? '$', JSON.parse(document.replace(/^\uFEFF/u, '')));
-    // The references are analyzed once, and not for every record
-    const referenceEvaluators = action.references.map<[string, JsonPathEvaluator]>(reference =>
-      [ reference, ActorResolveMappingSourceJsonPath.createEvaluator(reference) ]);
+    const records = iteratorEvaluator(JSON.parse(document.replace(/^\uFEFF/u, '')));
 
     // Evaluate the references on each record, when the record is read from the stream
     const referencedValues: AsyncIterator<MappingReferencedValues> = new ArrayIterator(records, { autoStart: false })
@@ -70,9 +74,60 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
   }
 
   /**
+   * Create the evaluator of a JSONPath query, rejecting an invalid query.
+   * A query of only member names, such as `$.address['street name']`, is evaluated without the library,
+   * which parses the query again on every evaluation.
+   * @param jsonPath The JSONPath query, as defined by RFC 9535.
+   * @param role Whether the query is the iterator or a reference, to name it in the error message.
+   * @return A function that gives the values that the query selects in a JSON value.
+   * @throws Error for an invalid query.
+   */
+  public static createEvaluator(jsonPath: string, role: 'iterator' | 'reference'): JsonPathEvaluator {
+    let memberNames: string[] | undefined;
+    try {
+      memberNames = ActorResolveMappingSourceJsonPath.getMemberNames(parse(jsonPath));
+    } catch (error: unknown) {
+      throw new Error(`Invalid JSONPath ${role} "${jsonPath}": ${(<Error> error).message}`, { cause: error });
+    }
+    if (!memberNames) {
+      return json => query(<JsonValue> json, jsonPath);
+    }
+    return (json) => {
+      let value = json;
+      for (const memberName of memberNames) {
+        if (typeof value !== 'object' || value === null || Array.isArray(value) || !Object.hasOwn(value, memberName)) {
+          return [];
+        }
+        value = (<Record<string, unknown>> value)[memberName];
+      }
+      return [ value ];
+    };
+  }
+
+  /**
+   * Get the member names that a JSONPath query selects one after another, such as `a` and `b` for `$.a['b']`.
+   * @param jsonPathQuery The parsed JSONPath query.
+   * @return The member names, or undefined if the query has another segment or selector.
+   */
+  public static getMemberNames(jsonPathQuery: JsonPathQuery): string[] | undefined {
+    const memberNames: string[] = [];
+    for (const { type, node } of jsonPathQuery.segments) {
+      if (type === 'ChildSegment' && node.type === 'MemberNameShorthand') {
+        memberNames.push(node.value);
+      } else if (type === 'ChildSegment' && node.type === 'BracketedSelection' &&
+        node.selectors.length === 1 && node.selectors[0].type === 'NameSelector') {
+        memberNames.push(node.selectors[0].value);
+      } else {
+        return undefined;
+      }
+    }
+    return memberNames;
+  }
+
+  /**
    * Evaluate the references on a record.
    * @param record The JSON value of a record.
-   * @param referenceEvaluators The references, each with the evaluator of its JSONPath expression.
+   * @param referenceEvaluators The references, each with the evaluator of its JSONPath query.
    * @param dataFactory The factory to create literals with.
    * @return The referenced values of the record.
    */
@@ -95,35 +150,6 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
       }
     }
     return referencedValues;
-  }
-
-  /**
-   * Create the evaluator of a JSONPath expression.
-   * An expression that only names a member, such as `name` or `$.name`, is read from an object without the library.
-   * @param path The JSONPath expression.
-   * @return A function that gives the values that the expression selects in a JSON value.
-   */
-  public static createEvaluator(path: string): JsonPathEvaluator {
-    const memberName = MEMBER_NAME_PATH.exec(path)?.[1];
-    if (memberName === undefined) {
-      return json => ActorResolveMappingSourceJsonPath.evaluate(path, json);
-    }
-    return (json) => {
-      if (typeof json !== 'object' || json === null || Array.isArray(json)) {
-        return ActorResolveMappingSourceJsonPath.evaluate(path, json);
-      }
-      return Object.hasOwn(json, memberName) ? [ (<Record<string, unknown>> json)[memberName] ] : [];
-    };
-  }
-
-  /**
-   * Evaluate a JSONPath expression, without the script expressions that could run arbitrary code.
-   * @param path The JSONPath expression.
-   * @param json The JSON value to evaluate the expression on.
-   * @return The selected values.
-   */
-  public static evaluate(path: string, json: unknown): unknown[] {
-    return JSONPath({ path, json: <any> json, eval: false });
   }
 
   /**

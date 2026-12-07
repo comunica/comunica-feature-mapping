@@ -2,6 +2,8 @@ import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source'
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
+import { query } from 'jsonpath-rfc9535';
+import parse from 'jsonpath-rfc9535/parser';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceJsonPath } from '../lib/ActorResolveMappingSourceJsonPath';
@@ -94,10 +96,10 @@ describe('ActorResolveMappingSourceJsonPath', () => {
         referenceFormulation,
         data: Readable.from([ bytes.subarray(0, splitInsideCharacter), bytes.subarray(splitInsideCharacter) ]),
         iterator: '$[*]',
-        references: [ 'name' ],
+        references: [ '$.name' ],
         context,
       });
-      await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
+      await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
     });
 
     it('should skip a byte order mark in string chunks', async() => {
@@ -105,10 +107,36 @@ describe('ActorResolveMappingSourceJsonPath', () => {
         referenceFormulation,
         data: Readable.from([ '\uFEFF[{ "name": "Zoë" }]' ]),
         iterator: '$[*]',
-        references: [ 'name' ],
+        references: [ '$.name' ],
         context,
       });
-      await expect(referencedValues.toArray()).resolves.toEqual([{ name: [ DF.literal('Zoë') ]}]);
+      await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
+    });
+
+    it('should support filter selectors', async() => {
+      const { referencedValues } = await actor.run({
+        referenceFormulation,
+        data: Readable.from([ '[{ "name": "Alice", "tags": [ "a", "b" ] }, { "tags": [ "c" ] }]' ]),
+        iterator: '$[?@.name]',
+        references: [ '$.tags[?@ != "a"]' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{ '$.tags[?@ != "a"]': [ DF.literal('b') ]}]);
+    });
+
+    it('should reject an invalid iterator before reading the data', async() => {
+      await expect(actor.run({
+        referenceFormulation,
+        data: Readable.from([ '{' ]),
+        iterator: '$.students[*]]',
+        references: [],
+        context,
+      })).rejects.toThrow('Invalid JSONPath iterator "$.students[*]]": Expected');
+    });
+
+    it('should reject a reference that does not start with $', async() => {
+      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
+        .rejects.toThrow('Invalid JSONPath reference "name": Expected "$" but "n" found.');
     });
 
     it('should write large integers without exponent', () => {
@@ -123,44 +151,44 @@ describe('ActorResolveMappingSourceJsonPath', () => {
   });
 
   describe('createEvaluator', () => {
-    const record = {
-      name: 'Alice',
-      'first-name': 'A',
-      tags: [ 'a', 'b' ],
-      city: null,
-      address: { street: 'Main' },
-    };
-    const paths = [
-      'name',
+    const record = { name: 'Alice', 'first name': 'A', tags: [ 'a', 'b' ], city: null, address: { street: 'Main' }};
+    const jsonPaths = [
+      '$',
       '$.name',
-      'tags',
+      `$['first name']`,
       '$.tags',
-      'city',
-      'missing',
+      '$.city',
       '$.missing',
-      '$.first-name',
-      '$.tags[*]',
       '$.address.street',
-      `$['name']`,
+      '$.address.missing',
+      '$.length',
+      '$.tags[*]',
+      '$..street',
     ];
 
-    it.each(paths)('should select the same values as the library for the path %s', (path) => {
-      const evaluator = ActorResolveMappingSourceJsonPath.createEvaluator(path);
+    it.each(jsonPaths)('should select the same values as the library for %s', (jsonPath) => {
+      const evaluator = ActorResolveMappingSourceJsonPath.createEvaluator(jsonPath, 'reference');
       for (const json of [ record, [ record ], 'Alice', 1, null ]) {
-        expect(evaluator(json)).toEqual(ActorResolveMappingSourceJsonPath.evaluate(path, json));
+        expect(evaluator(json)).toEqual(query(json, jsonPath));
       }
     });
 
     it('should not select members that an object inherits', () => {
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('toString')(record)).toEqual([]);
+      expect(ActorResolveMappingSourceJsonPath.createEvaluator('$.toString', 'reference')(record)).toEqual([]);
     });
+  });
 
-    it('should read a member name from an object without the library', () => {
-      const evaluate = jest.spyOn(ActorResolveMappingSourceJsonPath, 'evaluate');
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('$.name')(record)).toEqual([ 'Alice' ]);
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('name')(record)).toEqual([ 'Alice' ]);
-      expect(evaluate).not.toHaveBeenCalled();
-      evaluate.mockRestore();
+  describe('getMemberNames', () => {
+    it.each<[string, string[] | undefined]>([
+      [ '$', []],
+      [ '$.a', [ 'a' ]],
+      [ `$.a['b c']`, [ 'a', 'b c' ]],
+      [ '$.a[*]', undefined ],
+      [ '$..a', undefined ],
+      [ `$['a','b']`, undefined ],
+      [ '$[0]', undefined ],
+    ])('should give the member names of %s', (jsonPath, memberNames) => {
+      expect(ActorResolveMappingSourceJsonPath.getMemberNames(parse(jsonPath))).toEqual(memberNames);
     });
   });
 });
