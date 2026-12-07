@@ -8,6 +8,12 @@ import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceJsonPath } from '../lib/ActorResolveMappingSourceJsonPath';
 import '@comunica/utils-jest';
 
+// The library is spied on, to check which queries bypass it
+jest.mock<typeof import('jsonpathly')>('jsonpathly', () => {
+  const jsonpathly = jest.requireActual<typeof import('jsonpathly')>('jsonpathly');
+  return { ...jsonpathly, query: jest.fn(jsonpathly.query) };
+});
+
 const DF = new DataFactory();
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const referenceFormulation = 'http://w3id.org/rml/JSONPath';
@@ -124,13 +130,25 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should reject an invalid iterator before reading the data', async() => {
-      await expect(actor.run({
+      const data = Readable.from([ '{}' ]);
+      await expect(actor.run({ referenceFormulation, data, iterator: '$.students[*]]', references: [], context }))
+        .rejects.toThrow('Invalid JSONPath iterator "$.students[*]]"');
+      expect(data.readableEnded).toBe(false);
+    });
+
+    it('should keep integers that do not fit a number', async() => {
+      const { referencedValues } = await actor.run({
         referenceFormulation,
-        data: Readable.from([ '{' ]),
-        iterator: '$.students[*]]',
-        references: [],
+        data: Readable.from([ '[{ "id": 12345678901234567890, "negative": -12345678901234567890, "small": 1 }]' ]),
+        iterator: '$[*]',
+        references: [ '$.id', '$.negative', '$.small' ],
         context,
-      })).rejects.toThrow('Invalid JSONPath iterator "$.students[*]]"');
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{
+        '$.id': [ DF.literal('12345678901234567890', DF.namedNode(`${XSD}integer`)) ],
+        '$.negative': [ DF.literal('-12345678901234567890', DF.namedNode(`${XSD}integer`)) ],
+        '$.small': [ DF.literal('1', DF.namedNode(`${XSD}integer`)) ],
+      }]);
     });
 
     it.each([ 'name', '$[?lenght(@.name) > 2]' ])('should reject the invalid reference %s', async(reference) => {
@@ -171,8 +189,28 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       }
     });
 
+    it('should evaluate member names without the library', () => {
+      jest.mocked(query).mockClear();
+      expect(ActorResolveMappingSourceJsonPath.createEvaluator(`$.address['street']`, 'reference')(record))
+        .toEqual([ 'Main' ]);
+      expect(query).not.toHaveBeenCalled();
+    });
+
     it('should not select members that an object inherits', () => {
       expect(ActorResolveMappingSourceJsonPath.createEvaluator('$.toString', 'reference')(record)).toEqual([]);
+    });
+  });
+
+  describe('parseJson', () => {
+    it.each([
+      [ '0.3333333333333333', 0.333_333_333_333_333_3 ],
+      [ '1e-1234567890123456', 0 ],
+      [ '1234567890123456.5', 1_234_567_890_123_456.5 ],
+      [ '9007199254740991', 9_007_199_254_740_991 ],
+      [ '9007199254740993', 9_007_199_254_740_993n ],
+      [ '["1234567890123456789"]', [ '1234567890123456789' ]],
+    ])('should parse %s', (document, json) => {
+      expect(ActorResolveMappingSourceJsonPath.parseJson(document)).toEqual(json);
     });
   });
 

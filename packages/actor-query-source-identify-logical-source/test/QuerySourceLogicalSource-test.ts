@@ -136,9 +136,24 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('data.csv does not exist');
   });
 
-  it('should close the data if the reference formulation rejects it', async() => {
-    const close = jest.fn();
-    data = Object.assign(Readable.from([]), { close });
+  it('should destroy the data if the reference formulation rejects it', async() => {
+    jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
+    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
+    expect(data.destroyed).toBe(true);
+  });
+
+  it('should destroy the data if its size can not be determined', async() => {
+    const getDataSize = jest.spyOn(QuerySourceLogicalSource, 'getDataSize').mockRejectedValue(new Error('No size'));
+    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    await expect(bindingsStream.toArray()).rejects.toThrow('No size');
+    expect(data.destroyed).toBe(true);
+    getDataSize.mockRestore();
+  });
+
+  it('should close data that can not be destroyed, and keep the error of the reference formulation', async() => {
+    const close = jest.fn().mockRejectedValue(new Error('Can not close'));
+    data = Object.assign(Readable.from([]), { destroy: undefined, close });
     jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');

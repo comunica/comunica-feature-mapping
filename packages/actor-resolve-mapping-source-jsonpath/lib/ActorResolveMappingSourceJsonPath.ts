@@ -18,6 +18,9 @@ import { parse, query } from 'jsonpathly';
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
+// An integer of 16 or more digits, outside a fraction or exponent, may not fit a number
+const LONG_INTEGER = /(?:^|[^\d+.Ee-])-?\d{16}/u;
+const INTEGER = /^-?\d+$/u;
 
 /**
  * Evaluates one JSONPath query on JSON values.
@@ -52,7 +55,7 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
     }
     document += decoder.decode();
     // String chunks bypass the decoder, so a BOM is removed here too
-    const records = iteratorEvaluator(JSON.parse(document.replace(/^\uFEFF/u, '')));
+    const records = iteratorEvaluator(ActorResolveMappingSourceJsonPath.parseJson(document.replace(/^\uFEFF/u, '')));
 
     // Evaluate the references on each record, when the record is read from the stream
     const referencedValues: AsyncIterator<MappingReferencedValues> = new ArrayIterator(records, { autoStart: false })
@@ -68,6 +71,22 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
         },
       });
     return { referencedValues, estimatedRecordCount: records.length };
+  }
+
+  /**
+   * Parse a JSON document, keeping an integer that does not fit a number as a bigint.
+   * @param document The JSON text.
+   * @return The JSON value.
+   */
+  public static parseJson(document: string): unknown {
+    // The reviver makes parsing several times slower, so it is only used if a long integer may occur
+    if (!LONG_INTEGER.test(document)) {
+      return JSON.parse(document);
+    }
+    return JSON.parse(document, (key, value: unknown, context?: { source?: string }) => {
+      const source = context?.source;
+      return source !== undefined && INTEGER.test(source) && !Number.isSafeInteger(value) ? BigInt(source) : value;
+    });
   }
 
   /**
@@ -150,7 +169,7 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
 
   /**
    * Convert a JSON value to a literal with its natural datatype.
-   * @param value A JSON value.
+   * @param value A JSON value, in which an integer that does not fit a number is a bigint.
    * @param dataFactory The factory to create literals with.
    * @return The literal, or undefined for null.
    * @throws Error for an object or array, which a reference must not select.
@@ -161,6 +180,8 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
         return dataFactory.literal(value);
       case 'boolean':
         return dataFactory.literal(String(value), dataFactory.namedNode(XSD_BOOLEAN));
+      case 'bigint':
+        return dataFactory.literal(String(value), dataFactory.namedNode(XSD_INTEGER));
       case 'number':
         if (Number.isInteger(value)) {
           // Large integers are printed in full, as an exponent is not allowed in an xsd:integer
