@@ -193,10 +193,10 @@ describe('ActorQuerySourceIdentifyRml', () => {
 
   it('should scope generated blank nodes by the URL of the mapping, or by the scope of the source', async() => {
     const { serializedView } = await identifyView();
-    expect(serializedView).toContain('"39:http://example.org/mappings/mapping.ttl"');
+    expect(serializedView).toContain('"39:http://example.org/mappings/mapping.ttlv"');
 
     const { serializedView: scopedView } = await identifyView({ blankNodeScope: 'scope' });
-    expect(scopedView).toContain('"5:scope"');
-    expect(scopedView).not.toContain('"39:http://example.org/mappings/mapping.ttl"');
+    expect(scopedView).toContain('"5:scopev"');
+    expect(scopedView).not.toContain('"39:http://example.org/mappings/mapping.ttlv"');
   });
 });

@@ -143,12 +143,13 @@ export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRml
   const operationCallbacks = {
     // The SOURCE operation gives a solution per record and combination of the values of its references
     [RmlAlgebra.Types.SOURCE]: {
-      transform: (_: unknown, { logicalSource, queries }: RmlAlgebra.Source) => algebraFactory.createMappingSource(
-        getQuerySource(logicalSource),
-        Object.entries(queries)
-          .map(([ attribute, reference ]) => ({ variable: toVariable(attribute), reference })),
-        logicalSource.iterator,
-      ),
+      transform: (_: unknown, { logicalSource, queries, recordAttribute }: RmlAlgebra.Source) => algebraFactory
+        .createMappingSource(
+          getQuerySource(logicalSource),
+          Object.entries(queries).map(([ attribute, reference ]) => ({ variable: toVariable(attribute), reference })),
+          logicalSource.iterator,
+          recordAttribute === undefined ? undefined : toVariable(recordAttribute),
+        ),
     },
     [RmlAlgebra.Types.EXTEND]: {
       transform: (copy: { input: unknown; expression: unknown }, orig: RmlAlgebra.Extend) => algebraFactory

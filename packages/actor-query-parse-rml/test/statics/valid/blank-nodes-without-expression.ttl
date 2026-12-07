@@ -1,0 +1,23 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Each record of each map without expression gets a fresh blank node, which the referencing object map shares
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:termType rml:BlankNode ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:name ;
+    rml:objectMap [ rml:reference "name" ]
+  ] , [
+    rml:predicate ex:account ;
+    rml:objectMap [ rml:termType rml:BlankNode ]
+  ] .
+
+ex:PetMap rml:logicalSource [ rml:source "pets.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/pet/{id}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:owner ;
+    rml:objectMap [
+      rml:parentTriplesMap ex:PersonMap ;
+      rml:joinCondition [ rml:child "owner" ; rml:parent "name" ]
+    ]
+  ] .

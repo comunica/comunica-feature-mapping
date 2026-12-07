@@ -2,6 +2,7 @@ import type { IQuerySourceWrapper } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { assignOperationSource } from '@comunica/utils-query-operation';
+import type * as RDF from '@rdfjs/types';
 import type { MappingSource, MappingSourceReference } from './Algebra';
 import { TypesMapping } from './TypesMapping';
 
@@ -10,18 +11,23 @@ import { TypesMapping } from './TypesMapping';
  */
 export class MappingAlgebraFactory extends AlgebraFactory {
   /**
-   * Create the source operator of the RML algebra.
-   * @param logicalSource The logical source to read, which the operation is assigned to.
-   * @param references The references to evaluate on each record, and the variables to bind their values to.
-   * @param iterator The expression selecting the records of the source, if the reference formulation needs one.
-   * @return The mapping source operation.
+   * Create the SOURCE operation of a logical source.
+   * @param logicalSource The identified logical source, which the operation is assigned to.
+   * @param references The references to evaluate on each record, with the variables to bind their values to.
+   * @param iterator The expression that selects the records, if the reference formulation needs one.
+   * @param recordVariable The variable to bind the position of each record to, if any.
+   * @return The operation.
    */
   public createMappingSource(
     logicalSource: IQuerySourceWrapper,
     references: MappingSourceReference[],
     iterator?: string,
+    recordVariable?: RDF.Variable,
   ): MappingSource {
-    return assignOperationSource({ type: TypesMapping.MAPPING_SOURCE, iterator, references }, logicalSource);
+    return assignOperationSource(
+      { type: TypesMapping.MAPPING_SOURCE, iterator, references, ...recordVariable && { recordVariable }},
+      logicalSource,
+    );
   }
 
   /**

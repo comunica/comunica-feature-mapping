@@ -1,14 +1,23 @@
 import type { RmlExpressionMap, RmlLogicalSourceDefinition, RmlTermMap } from '../readRdf';
-import { isConstantMap, isReferenceMap, isTemplateText } from '../readRdf';
+import { isConstantMap, isRecordBlankNodeMap, isReferenceMap, isTemplateText } from '../readRdf';
 import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlTranslateIndir } from './core';
 
 // Translating logical sources into source operators, following Algorithm 2 of https://arxiv.org/abs/2503.10385.
 
 /**
- * The attribute of each reference that a source operator reads, the inverse of its function ℙ.
+ * The attributes that a source operator gives.
  */
-export type RmlSourceAttributes = Map<string, RmlAlgebra.Attribute>;
+export interface RmlSourceAttributes {
+  /**
+   * The attribute of each reference, the inverse of the function ℙ.
+   */
+  references: Map<string, RmlAlgebra.Attribute>;
+  /**
+   * The attribute of the position of each record, if a blank node map without expression needs it.
+   */
+  record?: RmlAlgebra.Attribute;
+}
 
 /**
  * A source operator, with the attribute of each reference it reads.
@@ -42,8 +51,9 @@ export const translateSource: RmlTranslateIndir<
   name: 'translateSource',
   fun: ({ SUBRULE }) => ({ algebraFactory }, logicalSource, termMaps, joinMaps) => {
     const attributes = SUBRULE(extractQueries, termMaps, joinMaps);
-    const queries = Object.fromEntries([ ...attributes ].map(([ reference, attribute ]) => [ attribute, reference ]));
-    return { operation: algebraFactory.createSource(logicalSource, queries), attributes };
+    const queries = Object.fromEntries([ ...attributes.references ]
+      .map(([ reference, attribute ]) => [ attribute, reference ]));
+    return { operation: algebraFactory.createSource(logicalSource, queries, attributes.record), attributes };
   },
 };
 
@@ -51,27 +61,28 @@ export const translateSource: RmlTranslateIndir<
  * Give each reference of the given maps a fresh attribute, following Algorithm 2 (ExtractQueries).
  * @param termMaps The term maps, with their datatype or language maps.
  * @param joinMaps The child or parent maps of join conditions.
- * @return The attribute of each reference, in the order of the maps.
+ * @return The attribute of each reference, in the order of the maps, and of the record if a map needs it.
  */
 export const extractQueries:
 RmlTranslateIndir<'extractQueries', RmlSourceAttributes, [RmlTermMap[], RmlExpressionMap[]]> = {
   name: 'extractQueries',
   fun: ({ SUBRULE }) => (_, termMaps, joinMaps) => {
-    const maps: RmlExpressionMap[] = [
+    const maps: (RmlTermMap | RmlExpressionMap)[] = [
       ...termMaps.flatMap(termMap => 'literalMap' in termMap && termMap.literalMap ?
           [ termMap, termMap.literalMap.termMap ] :
           [ termMap ]),
       ...joinMaps,
     ];
-    const attributes: RmlSourceAttributes = new Map();
+    const references = new Map<string, RmlAlgebra.Attribute>();
     for (const map of maps) {
       for (const reference of getReferences(map)) {
-        if (!attributes.has(reference)) {
-          attributes.set(reference, SUBRULE(createFreshAttribute));
+        if (!references.has(reference)) {
+          references.set(reference, SUBRULE(createFreshAttribute));
         }
       }
     }
-    return attributes;
+    const needsRecord = termMaps.some(isRecordBlankNodeMap);
+    return { references, ...needsRecord && { record: SUBRULE(createFreshAttribute) }};
   },
 };
 
@@ -80,8 +91,8 @@ RmlTranslateIndir<'extractQueries', RmlSourceAttributes, [RmlTermMap[], RmlExpre
  * @param map The expression map.
  * @return Its reference, or the references of its template.
  */
-function getReferences(map: RmlExpressionMap): string[] {
-  if (isConstantMap(map)) {
+function getReferences(map: RmlTermMap | RmlExpressionMap): string[] {
+  if (isConstantMap(map) || isRecordBlankNodeMap(map)) {
     return [];
   }
   if (isReferenceMap(map)) {

@@ -55,6 +55,11 @@ export enum Functions {
    */
   TO_BNODE = 'toBNode',
   /**
+   * Function toRecordBNode(m, p): the fresh blank node of term map m for the record at position p, which RML-Core gives
+   * a blank node map without expression.
+   */
+  TO_RECORD_BNODE = 'toRecordBNode',
+  /**
    * Function toLiteral(v, dt): the literal of the lexical form of v with datatype dt.
    */
   TO_LITERAL = 'toLiteral',
@@ -119,6 +124,10 @@ export interface Source {
    * The function ℙ from attributes to references.
    */
   queries: Record<Attribute, string>;
+  /**
+   * The attribute of the position of each record in the data, if a term map needs it to identify the record.
+   */
+  recordAttribute?: Attribute;
 }
 
 /**

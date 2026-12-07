@@ -3,6 +3,8 @@ import { termToString } from 'rdf-string';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
   RmlConstant,
+  RmlRecordBlankNodeMap,
+  RmlTermMap,
   RmlLogicalSourceDefinition,
   RmlReferencingObjectMap,
   RmlExpressionMap,
@@ -83,8 +85,22 @@ export function isMappingConstant(term: RDF.Term): term is RmlConstant {
  * @param map An expression map, or a term map.
  * @return If the map has a constant.
  */
-export function isConstantMap<T extends RmlExpressionMap>(map: T): map is Extract<T, RmlExpressionMapConst> {
+export function isConstantMap<T extends RmlMap>(map: T): map is Extract<T, RmlExpressionMapConst> {
   return 'constant' in map;
+}
+
+/**
+ * An expression map, or a term map.
+ */
+type RmlMap = RmlExpressionMap | RmlTermMap;
+
+/**
+ * Check if a term map generates a fresh blank node per record, as a blank node map without expression.
+ * @param map A term map.
+ * @return If it has no constant, reference or template.
+ */
+export function isRecordBlankNodeMap<T extends RmlMap>(map: T): map is Extract<T, RmlRecordBlankNodeMap> {
+  return 'recordBlankNodeOf' in map;
 }
 
 /**
@@ -92,7 +108,7 @@ export function isConstantMap<T extends RmlExpressionMap>(map: T): map is Extrac
  * @param map An expression map, or a term map.
  * @return If the map has a reference.
  */
-export function isReferenceMap<T extends RmlExpressionMap>(map: T): map is Extract<T, RmlExpressionMapRef> {
+export function isReferenceMap<T extends RmlMap>(map: T): map is Extract<T, RmlExpressionMapRef> {
   return 'reference' in map;
 }
 

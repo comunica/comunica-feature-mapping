@@ -1,5 +1,5 @@
 import type { RmlExpressionMap, RmlExpressionMapRef, RmlExpressionMapTemplate, RmlTermMap } from '../readRdf';
-import { isConstantMap, isReferenceMap, isTemplateText } from '../readRdf';
+import { isConstantMap, isRecordBlankNodeMap, isReferenceMap, isTemplateText } from '../readRdf';
 import { RmlAlgebra } from '../rmlAlgebra';
 import { RmlVocabulary, XSD_STRING } from '../RmlVocabulary';
 import type { RmlTranslateIndir } from './core';
@@ -33,6 +33,14 @@ RmlTranslateIndir<'translateTermMap', RmlAlgebra.Expression, [RmlTermMap, RmlSou
     // Line 1
     if (isConstantMap(termMap)) {
       return algebraFactory.createTermExpression(termMap.constant);
+    }
+
+    // A blank node map without expression gives a fresh blank node per record
+    if (isRecordBlankNodeMap(termMap)) {
+      return algebraFactory.createFunctionExpression(RmlAlgebra.Functions.TO_RECORD_BNODE, [
+        algebraFactory.createTermExpression(dataFactory.literal(termMap.recordBlankNodeOf)),
+        algebraFactory.createAttributeExpression(attributes.record!),
+      ]);
     }
 
     // Lines 2 to 12
@@ -83,7 +91,7 @@ export const translateValue: RmlTranslateIndir<
   name: 'translateValue',
   fun: () => ({ algebraFactory, dataFactory }, expressionMap, attributes, encoding) => {
     const createAttribute = (reference: string): RmlAlgebra.Expression =>
-      algebraFactory.createAttributeExpression(attributes.get(reference)!);
+      algebraFactory.createAttributeExpression(attributes.references.get(reference)!);
     if (isReferenceMap(expressionMap)) {
       return createAttribute(expressionMap.reference);
     }

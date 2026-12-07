@@ -9,8 +9,13 @@ import * as RmlAlgebra from './RmlAlgebra';
  */
 export function getRmlSchema(operation: RmlAlgebra.Operation): Set<RmlAlgebra.Attribute> {
   switch (operation.type) {
-    case RmlAlgebra.Types.SOURCE:
-      return new Set(Object.keys(operation.queries));
+    case RmlAlgebra.Types.SOURCE: {
+      const schema = new Set(Object.keys(operation.queries));
+      if (operation.recordAttribute !== undefined && schema.has(operation.recordAttribute)) {
+        throw new Error(`A source operator can not give attribute '${operation.recordAttribute}' twice`);
+      }
+      return operation.recordAttribute === undefined ? schema : schema.add(operation.recordAttribute);
+    }
     case RmlAlgebra.Types.EXTEND: {
       const schema = getRmlSchema(operation.input);
       if (schema.has(operation.attribute)) {

@@ -310,9 +310,9 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       // The string that identifies a blank node starts with the length of its scope and the scope
       const translateBlankNodeParts = async(): Promise<string> =>
         toStaticJson((await actor.run(createAction(blankNodeMapping))).operation).replaceAll(/\s+/gu, ' ');
-      await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:\\"", "\\"person \\"", "?a0"');
+      await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:v\\"", "\\"person \\"", "?a0"');
       context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
-      await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scope\\"", "\\"person \\"", "?a0"');
+      await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scopev\\"", "\\"person \\"", "?a0"');
     });
 
     it('should translate a mapping into a construct per normalized triples map, over identified sources', async() => {
@@ -431,6 +431,11 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
         expect(() => getRmlSchema(operation)).toThrow(message);
         expect(() => lowerRmlOperation(operation, lowerContext)).toThrow(message);
         expect(() => lowerRmlMapping(factory.createProject(operation, [ 'a' ]), lowerContext)).toThrow(message);
+      });
+
+      it('should reject a source operator that gives its record attribute as a reference too', () => {
+        expect(() => getRmlSchema(factory.createSource(logicalSource, { a: 'name' }, 'a')))
+          .toThrow('A source operator can not give attribute \'a\' twice');
       });
 
       it('should accept a source operator without references', () => {

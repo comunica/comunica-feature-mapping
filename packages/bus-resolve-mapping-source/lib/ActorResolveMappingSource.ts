@@ -77,7 +77,8 @@ export interface IActionResolveMappingSource extends IAction {
 
 export interface IActorResolveMappingSourceOutput extends IActorOutput {
   /**
-   * A stream with the referenced values of each record, in the order of the data.
+   * A stream with the referenced values of each record, in the order of the data, also for a record without values,
+   * so that the position of a record identifies it.
    */
   referencedValues: AsyncIterator<MappingReferencedValues>;
   /**

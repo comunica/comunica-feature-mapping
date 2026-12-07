@@ -35,6 +35,10 @@ export type RmlExpressionMapRef = { reference: string };
  * A template, parsed into its fixed text and its references.
  */
 export type RmlExpressionMapTemplate = { template: RmlTemplatePart[] };
+/**
+ * A blank node map without expression, which generates a fresh blank node per record, by the identity of the map.
+ */
+export type RmlRecordBlankNodeMap = { recordBlankNodeOf: string };
 
 /**
  * The IRI of a term type that a term map can generate.
@@ -58,7 +62,7 @@ export type RmlPlainTermMap = RmlExpressionMapConst | RmlRecordTermMap & { liter
 /**
  * A term map generating a term per record, with the term type of those terms.
  */
-type RmlRecordTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
+type RmlRecordTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate | RmlRecordBlankNodeMap) & {
   termType: RmlTermType;
   /**
    * The IRI that relative IRIs are resolved against.

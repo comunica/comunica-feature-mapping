@@ -55,7 +55,7 @@ RML templates are parsed by a Chevrotain grammar built with the `ParserBuilder` 
 
 ## The RML algebra
 
-The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of the paper, with these changes for RML-Core:
+The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of the paper, numbered as in its arXiv version (Algorithms 2 to 4 in the thesis), with these changes for RML-Core:
 
 * Normalization does not rewrite the mapping graph with the update queries of Appendix A, but applies the same steps to the model that reading gives:
   reading takes steps 1 to 4, and the rule `normalizeTriplesMap` steps 5 and 6.
@@ -68,12 +68,13 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
 * A reference-valued literal keeps its natural datatype (line 16 of Algorithm 3).
 * A source operator only reads the references of the maps evaluated on its records (Algorithm 2 reads more, which drops records).
 * Each side of a join is extended with the string value of its child or parent map, so that templates, constants and values of different datatypes join.
+* A blank node map without expression gives `toRecordBNode(m, p)`, a fresh blank node per term map *m* and record position *p*,
+  for which a source operator can bind an attribute to the position of each record.
 
 Not covered yet, as each needs a change outside this actor:
 * `toIRI` resolves against the base IRI, while the paper and RML-Core prepend it.
 * `toUnsafeIRI` resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
 * `toBNode` takes no graph, so a blank node can be shared by two graphs.
-* A blank node map without expression needs a record identity from the source operator (RMLTC0012e).
 
 ## The lowering into SPARQL
 

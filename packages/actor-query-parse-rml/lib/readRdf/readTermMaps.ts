@@ -1,5 +1,6 @@
 import { WELL_FORMED_LANGUAGE_TAG } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
+import { termToString } from 'rdf-string';
 import { RDF_LANG_STRING, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
@@ -22,6 +23,11 @@ import type { RmlMappingGraph } from './RmlMappingGraph';
 import { parseRmlTemplate } from './RmlTemplate';
 
 // Reading term maps from the mapping graph into the model.
+
+/**
+ * The properties that give the expression of a term map.
+ */
+const EXPRESSION_PROPERTIES = [ RmlVocabulary.constant, RmlVocabulary.reference, RmlVocabulary.template ];
 
 /**
  * The properties that give the literals of a term map a datatype or language.
@@ -75,6 +81,13 @@ RmlReadIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, RmlTe
 export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, string]> = {
   name: 'readTermMap',
   fun: ({ SUBRULE }) => ({ mapping }, termMap, position, baseIRI) => {
+    // A blank node map without expression generates a fresh blank node per record
+    const isWithoutExpression = !mapping.findProperty(termMap, EXPRESSION_PROPERTIES);
+    if (isWithoutExpression &&
+      mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value === RmlVocabulary.BlankNode) {
+      const termType = readTermType(mapping, termMap, position, false);
+      return { recordBlankNodeOf: termToString(termMap), termType, baseIRI };
+    }
     const expressionMap = SUBRULE(readExpressionMap, termMap);
 
     // Only object maps generate literals with a datatype or language, so it would be dropped silently.

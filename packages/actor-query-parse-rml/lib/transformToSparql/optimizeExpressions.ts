@@ -86,6 +86,12 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
     return createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal(encoding)), ...encodedParts ]);
   };
 
+  // The function S2B of a scope prefixes a value with the scope and its length, which keeps it injective and apart
+  // from other scopes, and with a tag that keeps the blank nodes of values (v) apart from those of records (r)
+  const blankNodePrefix = `${blankNodeScope.length}:${blankNodeScope}`;
+  const createBlankNode = (parts: Algebra.Expression[]): Algebra.Expression =>
+    createNamed(FUNCTION_INTERNAL_BLANK_NODE, [ createNamed(FUNCTION_MAPPING_TO_LITERAL, [ xsdString, ...parts ]) ]);
+
   const rewrites: Record<RmlAlgebra.Functions, ExpressionRewrite> = {
     [RmlAlgebra.Functions.CONCAT]: args =>
       createNamed(FUNCTION_MAPPING_TO_LITERAL, [ xsdString, ...args.flatMap(getStringParts) ]),
@@ -95,14 +101,14 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
     [RmlAlgebra.Functions.TO_IRI]: rewriteToIri,
     // IRI resolves against the base IRI of the query instead of the given one (#12)
     [RmlAlgebra.Functions.TO_UNSAFE_IRI]: ([ value ]) => createOperator('iri', [ createOperator('str', [ value ]) ]),
-    // The function S2B of the scope prefixes the value with the scope and its length, so that it stays injective,
-    // and no value of another scope gives the same blank node
-    [RmlAlgebra.Functions.TO_BNODE]: ([ value ]) => createNamed(FUNCTION_INTERNAL_BLANK_NODE, [
-      createNamed(FUNCTION_MAPPING_TO_LITERAL, [
-        xsdString,
-        createTerm(dataFactory.literal(`${blankNodeScope.length}:${blankNodeScope}`)),
-        ...getStringParts(value),
-      ]),
+    [RmlAlgebra.Functions.TO_BNODE]: ([ value ]) =>
+      createBlankNode([ createTerm(dataFactory.literal(`${blankNodePrefix}v`)), ...getStringParts(value) ]),
+    // The position of a record has only digits, so a space separates it from the identity of the term map
+    [RmlAlgebra.Functions.TO_RECORD_BNODE]: ([ termMap, position ]) => createBlankNode([
+      createTerm(dataFactory.literal(`${blankNodePrefix}r`)),
+      position,
+      createTerm(dataFactory.literal(' ')),
+      termMap,
     ]),
     [RmlAlgebra.Functions.TO_LITERAL]: ([ value, datatype ]) =>
       createNamed(FUNCTION_MAPPING_TO_LITERAL, [ datatype, ...getStringParts(value) ]),

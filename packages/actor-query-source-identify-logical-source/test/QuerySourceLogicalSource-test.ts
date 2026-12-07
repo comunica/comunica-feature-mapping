@@ -120,6 +120,35 @@ describe('QuerySourceLogicalSource', () => {
     ]);
   });
 
+  it('should bind the position of each record, also counting the records without bindings', async() => {
+    const operation = RAF.createMappingSource(
+      { source },
+      [{ variable: DF.variable('tag'), reference: 'tag' }],
+      undefined,
+      DF.variable('record'),
+    );
+    const bindingsStream = source.queryBindings(operation, context);
+
+    await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
+      variables: [
+        { variable: DF.variable('tag'), canBeUndef: false },
+        { variable: DF.variable('record'), canBeUndef: false },
+      ],
+    });
+    const position = DF.literal('0', DF.namedNode('http://www.w3.org/2001/XMLSchema#integer'));
+    await expect(bindingsStream).toEqualBindingsStream([
+      BF.bindings([[ DF.variable('record'), position ], [ DF.variable('tag'), DF.literal('a') ]]),
+      BF.bindings([[ DF.variable('record'), position ], [ DF.variable('tag'), DF.literal('b') ]]),
+    ]);
+  });
+
+  it('should bind the positions of records without references', async() => {
+    const operation = RAF.createMappingSource({ source }, [], undefined, DF.variable('record'));
+    const xsdInteger = DF.namedNode('http://www.w3.org/2001/XMLSchema#integer');
+    await expect(source.queryBindings(operation, context)).toEqualBindingsStream([ '0', '1', '2' ]
+      .map(position => BF.bindings([[ DF.variable('record'), DF.literal(position, xsdInteger) ]])));
+  });
+
   it('should fail the bindings after their metadata if the data can not be read', async() => {
     mediateDereference.mockRejectedValue(new Error('data.csv does not exist'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);

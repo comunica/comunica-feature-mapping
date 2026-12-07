@@ -9,13 +9,15 @@ export class RmlAlgebraFactory {
    * Create Source^(s,q,ℙ).
    * @param logicalSource The data source and the query selecting its records.
    * @param queries The function ℙ from attributes to the references giving their values.
+   * @param recordAttribute The attribute of the position of each record, if any.
    * @return The source operator.
    */
   public createSource(
     logicalSource: RmlAlgebra.LogicalSource,
     queries: Record<RmlAlgebra.Attribute, string>,
+    recordAttribute?: RmlAlgebra.Attribute,
   ): RmlAlgebra.Source {
-    return { type: Types.SOURCE, logicalSource, queries };
+    return { type: Types.SOURCE, logicalSource, queries, ...recordAttribute && { recordAttribute }};
   }
 
   /**

@@ -229,7 +229,7 @@
                     "name": "internal://mapping/to-literal",
                     "args": [
                       "http://www.w3.org/2001/XMLSchema#string",
-                      "\"0:\"",
+                      "\"0:v\"",
                       "?a2"
                     ]
                   }
@@ -313,7 +313,7 @@
                     "name": "internal://mapping/to-literal",
                     "args": [
                       "http://www.w3.org/2001/XMLSchema#string",
-                      "\"0:\"",
+                      "\"0:v\"",
                       "?a2"
                     ]
                   }
