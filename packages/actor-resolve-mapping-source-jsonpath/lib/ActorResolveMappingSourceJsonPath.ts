@@ -112,14 +112,11 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
   public static getMemberNames(jsonPathQuery: JsonPathQuery): string[] | undefined {
     const memberNames: string[] = [];
     for (const { type, node } of jsonPathQuery.segments) {
-      if (type === 'ChildSegment' && node.type === 'MemberNameShorthand') {
-        memberNames.push(node.value);
-      } else if (type === 'ChildSegment' && node.type === 'BracketedSelection' &&
-        node.selectors.length === 1 && node.selectors[0].type === 'NameSelector') {
-        memberNames.push(node.selectors[0].value);
-      } else {
+      const selector = node.type === 'BracketedSelection' && node.selectors.length === 1 ? node.selectors[0] : node;
+      if (type !== 'ChildSegment' || (selector.type !== 'MemberNameShorthand' && selector.type !== 'NameSelector')) {
         return undefined;
       }
+      memberNames.push(selector.value);
     }
     return memberNames;
   }
