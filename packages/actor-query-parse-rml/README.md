@@ -70,7 +70,7 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
 * A source operator only reads the references of the maps evaluated on its records (Algorithm 2 reads more, which drops records).
 * Each side of a join is extended with the string value of its child or parent map, so that templates, constants and values of different datatypes join.
 * A blank node map without expression gives `toRecordBNode(m, p)`, a fresh blank node per term map *m* and record position *p*,
-  for which a source operator can bind an attribute to the position of each record. The identity *m* includes the triples map, so triples maps that share the term map get blank nodes of their own.
+  for which a source operator can bind an attribute to the position of each record. The identity *m* includes the triples map and the graph of the mapping, so triples maps that share the term map get blank nodes of their own.
 
 Not covered yet, as each needs a change outside this actor:
 * `toIRI` resolves against the base IRI, while the paper and RML-Core prepend it.
@@ -79,8 +79,9 @@ Not covered yet, as each needs a change outside this actor:
 
 ## The lowering into SPARQL
 
-`lowerRmlDataset` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
-The RDF dataset becomes two constructs per relation of the top union, one for the default graph and one for the other graphs.
+`lowerRmlDataset` lowers each operator after its operands, literally.
+The RDF dataset becomes two constructs per relation of the top union, one for the default graph and one for the other graphs,
+so each logical source is read twice per normalized triples map ([#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26)).
 `optimizeExpressions` then rewrites each function *f*, lowered as `<internal://rml-algebra/f>`, into the SPARQL and mapping functions that engines implement.
 [`algebra-equivalence.md`](./algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.
 

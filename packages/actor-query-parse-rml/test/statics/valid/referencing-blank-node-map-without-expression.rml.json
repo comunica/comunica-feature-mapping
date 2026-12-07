@@ -51,7 +51,7 @@
           "expression": {
             "function": "toRecordBNode",
             "args": [
-              "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+              "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
               {
                 "attribute": "a1"
               }
@@ -93,7 +93,7 @@
               "expression": {
                 "function": "toRecordBNode",
                 "args": [
-                  "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                  "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
                   {
                     "attribute": "a3"
                   }

@@ -26,7 +26,7 @@
               "expression": {
                 "function": "toRecordBNode",
                 "args": [
-                  "\"http://example.org/PersonMap _:df_1\"",
+                  "\" http://example.org/PersonMap _:df_1\"",
                   {
                     "attribute": "a1"
                   }
@@ -74,7 +74,7 @@
               "expression": {
                 "function": "toRecordBNode",
                 "args": [
-                  "\"http://example.org/PersonMap _:df_1\"",
+                  "\" http://example.org/PersonMap _:df_1\"",
                   {
                     "attribute": "a2"
                   }
@@ -88,7 +88,7 @@
           "expression": {
             "function": "toRecordBNode",
             "args": [
-              "\"http://example.org/PersonMap _:df_5\"",
+              "\" http://example.org/PersonMap _:df_5\"",
               {
                 "attribute": "a2"
               }
@@ -201,7 +201,7 @@
           "expression": {
             "function": "toRecordBNode",
             "args": [
-              "\"http://example.org/PersonMap _:df_1\"",
+              "\" http://example.org/PersonMap _:df_1\"",
               {
                 "attribute": "a6"
               }

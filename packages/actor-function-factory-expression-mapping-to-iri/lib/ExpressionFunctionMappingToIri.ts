@@ -29,7 +29,12 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
       arity: Number.POSITIVE_INFINITY,
       operator: ExpressionFunctionMappingToIri.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
-        const encode = IRI_VALUE_ENCODERS[<IriValueEncoding> (<TermExpression> args[1]).str()];
+        const encoding = (<TermExpression> args[1]).str();
+        // The encoders are an object, of which the inherited members are no encoders
+        if (!Object.hasOwn(IRI_VALUE_ENCODERS, encoding)) {
+          throw new Error(`The IRI encoding '${encoding}' is not iri, uri or none`);
+        }
+        const encode = IRI_VALUE_ENCODERS[<IriValueEncoding> encoding];
         const value = await concatenateMappingArguments(args, 2, mapping, exprEval, encode);
         return new NamedNode(ExpressionFunctionMappingToIri.toIri(value, (<TermExpression> args[0]).str()));
       },

@@ -186,7 +186,7 @@ A value v that is itself a concatenation is passed as its parts.
 
 **Blank nodes.** Algorithm 1 takes an injective function S2B from strings to blank nodes as input, and `toBNode` applies it.
 Here, toBNode(x) = `<internal://blank>`("|σ|:σ" ∘ "v" ∘ x), where σ is the `blankNodeScope` context entry.
-A blank node map without expression has no value, so `toRecordBNode`(m, p) = `<internal://blank>`("|σ|:σ" ∘ "r" ∘ p ∘ " " ∘ m) uses the position p of the record and the identity m of the term map and its triples map.
+A blank node map without expression has no value, so `toRecordBNode`(m, p) = `<internal://blank>`("|σ|:σ" ∘ "r" ∘ p ∘ " " ∘ m) uses the position p of the record and the identity m of the term map, its triples map and the graph of the mapping.
 Both are injective, and never give the same blank node:
 
 * `<internal://blank>` keeps letters and digits and encodes every other character, `_` included, as `_hex_`, so it can be decoded.

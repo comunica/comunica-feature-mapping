@@ -31,7 +31,7 @@
                   "subType": "named",
                   "name": "internal://rml-algebra/toRecordBNode",
                   "args": [
-                    "\"http://example.org/PersonMap _:df_1\"",
+                    "\" http://example.org/PersonMap _:df_1\"",
                     "?a1"
                   ]
                 }
@@ -98,7 +98,7 @@
                   "subType": "named",
                   "name": "internal://rml-algebra/toRecordBNode",
                   "args": [
-                    "\"http://example.org/PersonMap _:df_1\"",
+                    "\" http://example.org/PersonMap _:df_1\"",
                     "?a1"
                   ]
                 }
@@ -167,7 +167,7 @@
                   "subType": "named",
                   "name": "internal://rml-algebra/toRecordBNode",
                   "args": [
-                    "\"http://example.org/PersonMap _:df_1\"",
+                    "\" http://example.org/PersonMap _:df_1\"",
                     "?a2"
                   ]
                 }
@@ -181,7 +181,7 @@
               "subType": "named",
               "name": "internal://rml-algebra/toRecordBNode",
               "args": [
-                "\"http://example.org/PersonMap _:df_5\"",
+                "\" http://example.org/PersonMap _:df_5\"",
                 "?a2"
               ]
             }
@@ -237,7 +237,7 @@
                   "subType": "named",
                   "name": "internal://rml-algebra/toRecordBNode",
                   "args": [
-                    "\"http://example.org/PersonMap _:df_1\"",
+                    "\" http://example.org/PersonMap _:df_1\"",
                     "?a2"
                   ]
                 }
@@ -251,7 +251,7 @@
               "subType": "named",
               "name": "internal://rml-algebra/toRecordBNode",
               "args": [
-                "\"http://example.org/PersonMap _:df_5\"",
+                "\" http://example.org/PersonMap _:df_5\"",
                 "?a2"
               ]
             }
@@ -419,7 +419,7 @@
               "subType": "named",
               "name": "internal://rml-algebra/toRecordBNode",
               "args": [
-                "\"http://example.org/PersonMap _:df_1\"",
+                "\" http://example.org/PersonMap _:df_1\"",
                 "?a6"
               ]
             }
@@ -580,7 +580,7 @@
               "subType": "named",
               "name": "internal://rml-algebra/toRecordBNode",
               "args": [
-                "\"http://example.org/PersonMap _:df_1\"",
+                "\" http://example.org/PersonMap _:df_1\"",
                 "?a6"
               ]
             }

@@ -37,8 +37,8 @@ export type RmlExpressionMapRef = { reference: string };
  */
 export type RmlExpressionMapTemplate = { template: RmlTemplatePart[] };
 /**
- * A blank node map without expression, which generates a fresh blank node per record, by the identity of the map and
- * of the triples map that evaluates it.
+ * A blank node map without expression, which generates a fresh blank node per record, by the identity of the map, of
+ * the triples map that evaluates it, and of the graph of the mapping that holds them.
  */
 export type RmlRecordBlankNodeMap = { recordBlankNodeOf: string };
 

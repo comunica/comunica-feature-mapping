@@ -96,22 +96,26 @@ RmlReadIndir<'readTermMaps', RmlPlainTermMap[], [RDF.Term, string, string, RmlTe
 export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term, RmlTermPosition, RDF.Term]> = {
   name: 'readTermMap',
   fun: ({ SUBRULE }) => ({ mapping }, termMap, position, triplesMap) => {
-    // A blank node map without expression generates a fresh blank node per record, which triples maps that share the
-    // map do not share
     const declaredTermType = mapping.getOptionalObject(termMap, RmlVocabulary.termType)?.value;
-    if (declaredTermType === RmlVocabulary.BlankNode && !mapping.findProperty(termMap, EXPRESSION_PROPERTIES)) {
-      getTermType(position, declaredTermType, false);
-      return { recordBlankNodeOf: `${termToString(triplesMap)} ${termToString(termMap)}` };
-    }
-    const expressionMap = SUBRULE(readExpressionMap, termMap);
+    const isWithoutExpression = declaredTermType === RmlVocabulary.BlankNode &&
+      !mapping.findProperty(termMap, EXPRESSION_PROPERTIES);
+    const expressionMap = isWithoutExpression ? undefined : SUBRULE(readExpressionMap, termMap);
 
     // Only object maps generate literals with a datatype or language, so it would be dropped silently.
     // Rejecting it before reading it also keeps a datatype or language map from referring back to itself,
     // which would make the reading recurse forever.
     const literalProperty = mapping.findProperty(termMap, LITERAL_PROPERTIES);
     if (literalProperty) {
-      const kind = isConstantMap(expressionMap) ? 'constant term' : position;
+      const kind = expressionMap && isConstantMap(expressionMap) ? 'constant term' : position;
       throw createLiteralPropertyError(literalProperty, termMap, kind);
+    }
+
+    // A blank node map without expression generates a fresh blank node per record, which differs per graph of the
+    // mapping and per triples map, as each graph is a mapping of its own, and triples maps can share the map
+    if (!expressionMap) {
+      getTermType(position, RmlVocabulary.BlankNode, false);
+      const identity = [ mapping.activeGraph, triplesMap, termMap ].map(term => termToString(term)).join(' ');
+      return { recordBlankNodeOf: identity };
     }
 
     if (isConstantMap(expressionMap)) {

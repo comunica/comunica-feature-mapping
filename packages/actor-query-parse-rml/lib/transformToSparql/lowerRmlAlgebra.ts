@@ -61,7 +61,8 @@ function getUnionInputs(operation: RmlAlgebra.Operation): RmlAlgebra.Operation[]
 function lowerValidRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {
   const { dataFactory, algebraFactory } = context;
   const lowered = lowerValidRmlOperation(operation, context);
-  const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(dataFactory.variable);
+  const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST
+    .map(attribute => dataFactory.variable(attribute));
   const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.Expression[]): Algebra.Construct =>
     algebraFactory.createConstruct(
       algebraFactory.createConjunctiveFilter(lowered, conditions),

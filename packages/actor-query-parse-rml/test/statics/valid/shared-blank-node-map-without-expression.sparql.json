@@ -40,7 +40,7 @@
                         "\"0:r\"",
                         "?a1",
                         "\" \"",
-                        "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\""
+                        "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\""
                       ]
                     }
                   ]
@@ -117,7 +117,7 @@
                         "\"0:r\"",
                         "?a1",
                         "\" \"",
-                        "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\""
+                        "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\""
                       ]
                     }
                   ]
@@ -201,7 +201,7 @@
                         "\"0:r\"",
                         "?a3",
                         "\" \"",
-                        "\"http://example.org/PetMap http://example.org/FreshSubjectMap\""
+                        "\" http://example.org/PetMap http://example.org/FreshSubjectMap\""
                       ]
                     }
                   ]
@@ -278,7 +278,7 @@
                         "\"0:r\"",
                         "?a3",
                         "\" \"",
-                        "\"http://example.org/PetMap http://example.org/FreshSubjectMap\""
+                        "\" http://example.org/PetMap http://example.org/FreshSubjectMap\""
                       ]
                     }
                   ]

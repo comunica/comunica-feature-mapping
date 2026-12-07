@@ -60,7 +60,7 @@
               "subType": "named",
               "name": "internal://rml-algebra/toRecordBNode",
               "args": [
-                "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
                 "?a1"
               ]
             }
@@ -150,7 +150,7 @@
               "subType": "named",
               "name": "internal://rml-algebra/toRecordBNode",
               "args": [
-                "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
                 "?a1"
               ]
             }
@@ -218,7 +218,7 @@
                   "subType": "named",
                   "name": "internal://rml-algebra/toRecordBNode",
                   "args": [
-                    "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                    "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
                     "?a3"
                   ]
                 }
@@ -285,7 +285,7 @@
                   "subType": "named",
                   "name": "internal://rml-algebra/toRecordBNode",
                   "args": [
-                    "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                    "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
                     "?a3"
                   ]
                 }

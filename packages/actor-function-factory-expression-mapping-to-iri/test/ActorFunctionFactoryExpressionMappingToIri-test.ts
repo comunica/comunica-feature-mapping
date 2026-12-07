@@ -59,6 +59,13 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
   });
 
+  it('should fail the query on an unknown encoding, also one that objects inherit', async() => {
+    for (const encoding of [ 'IRI', 'toString' ]) {
+      await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding))
+        .rejects.toThrow(`The IRI encoding '${encoding}' is not iri, uri or none`);
+    }
+  });
+
   it('should resolve a relative IRI against the base IRI', async() => {
     await expect(apply([ new StringLiteral('http://base.org/'), new StringLiteral('person') ]))
       .resolves.toEqual(new NamedNode('http://base.org/person'));
