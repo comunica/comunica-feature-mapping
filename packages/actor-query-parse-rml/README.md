@@ -55,7 +55,9 @@ RML templates are parsed by a Chevrotain grammar built with the `ParserBuilder` 
 
 The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of the paper, with these changes for RML-Core:
 
-* Reading takes normalization steps 1 to 4. Step 4 keeps the term type of the parent subject map, unlike Query 4.
+* Normalization does not rewrite the mapping graph with the update queries of Appendix A, but applies the same steps to the model that reading gives:
+  reading takes steps 1 to 4, and the rule `normalizeTriplesMap` steps 5 and 6.
+  Step 4 keeps the term type of the parent subject map, unlike Query 4.
   A referencing object map without join conditions on another logical source is rejected.
 * Union takes any number of relations, and none gives the empty relation over the quad attributes.
 * An equijoin matches no ϵ, not even another ϵ, as an error matches nothing in RML-Core. The relations of a mapping have no ϵ in join attributes, so this changes none of their datasets.
@@ -73,10 +75,12 @@ Not covered yet, as each needs a change outside this actor:
 ## The lowering into SPARQL
 
 The lowering is literal: it reads a logical source once per normalized triples map, and calls a function per function of the RML algebra.
+It rejects an operator that is not defined on the attributes of its operands (`getRmlSchema`), such as an extend of an attribute that its input has.
 Each operator is lowered after its operands, and is faithful on its own:
 
 * **Source** becomes the `SOURCE` operation, which gives a solution per record and combination of the values of its references, as the source operator does.
 * **Extend** becomes an extend, and each function *f* the SPARQL function `<internal://rml-algebra/f>`, with the same arguments.
+  That function is a functional form, like `COALESCE`: it takes an argument that errors as ϵ, and errors where *f* gives ϵ.
 * **Project** and **Union** become a project and a union.
 * **EqJoin** extends the right operand with the value of each right attribute under the variable of its left attribute, and joins on those variables, which both operands must bind.
 * The **RDF dataset** of Definition 3 becomes a construct per relation of the top union, with a quad pattern of the four quad attributes.
@@ -90,7 +94,8 @@ The distinct on top of the union of the constructs gives each quad of the mappin
 `concat` becomes `to-literal` with datatype `xsd:string`, `iriSafe` `iri-safe`, `uriSafe` `ENCODE_FOR_URI`, `toLiteral` `to-literal`, `toLangLiteral` `to-langstr`,
 `toBNode` `internal://blank` of the value prefixed with the scope of the `KeysQueryParseMapping.blankNodeScope` context entry,
 `toIRI` `to-iri`, which encodes the attributes of an encoded template itself, and `toUnsafeIRI` `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
-Another function keeps its IRI, so an engine needs a function with that IRI.
+These rewrites into strict functions hold because each of these functions gives ϵ if an argument is ϵ.
+Another function keeps its IRI, so an engine needs a functional form with that IRI.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

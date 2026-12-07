@@ -4,6 +4,7 @@
 
 1. **RML → RML algebra.** It follows the normalization and Algorithms 1 to 3 of
    [An Algebraic Foundation for Knowledge Graph Construction](https://arxiv.org/abs/2503.10385) (Min Oo and Hartig).
+   It normalizes while reading and translating instead of rewriting the mapping graph (section 7).
    Its changes for RML-Core are listed in [its README](./packages/actor-query-parse-rml/README.md#the-rml-algebra).
 2. **RML algebra → SPARQL algebra.** The SPARQL algebra of Comunica, extended with one operation, `SOURCE`.
 
@@ -16,6 +17,19 @@ Numbers refer to the arXiv version of the paper. The [last section](#numbering-i
 The paper works with **relations** (A, I): a schema A of attributes and a set I of tuples t : A → T ∪ {ϵ},
 where T is the set of RDF terms and ϵ is the error value (Definitions 1 and 2).
 SPARQL works with **multisets of solutions** μ, partial functions from variables to T.
+Two differences between them need care.
+
+* **ϵ is a value, unbound is not.** In the paper, ϵ is a value like a term:
+  a tuple has it for an attribute, an extension function takes and returns it (Definition 7), and an equijoin compares it (Definition 12).
+  In SPARQL, an unbound variable has no value. Evaluating it is an error, and an error is not a value either (§17.2 of SPARQL 1.1 and 1.2).
+  Section 3 shows how functions and the equijoin deal with this.
+* **A relation has a schema, a multiset of solutions does not.** An attribute that is ϵ is still in A, while an unbound variable is just not in dom(μ).
+  The SPARQL algebra (§18) carries no variables besides its solutions.
+  Its in-scope variables (§18.2.1) are a syntactic notion that only rules out queries, such as a `BIND` to a variable that is already in scope.
+  Comunica does track them: the metadata of each operation lists its variables, and its extend rejects a variable in that list.
+  The lowering keeps the schema on the side of the RML algebra.
+  It rejects an operator that is not defined on the schemas of its operands (`getRmlSchema`),
+  such as an extend of an attribute that its input has, so it never has to interpret a case that the paper leaves undefined.
 
 Each attribute *a* is lowered into the variable `?a` of the same name, and ϵ into "unbound":
 
@@ -24,7 +38,7 @@ Each attribute *a* is lowered into the variable `?a` of the same name, and ϵ in
 For a fixed schema, t ↦ μ<sub>t</sub> is injective.
 Lowering is written L(·). The claim, for every operator ω with schema A, is:
 
-> **Lemma.** The distinct solutions of ⟦L(ω)⟧ are exactly { μ<sub>t</sub> | t ∈ ω }.
+> **Lemma.** The distinct solutions of ⟦L(ω)⟧ are exactly { μ<sub>t</sub> | t ∈ ω }, and the in-scope variables of L(ω) are { ?a | a ∈ A }.
 
 Multiplicities do not matter.
 The SPARQL operators used here (extend, project, filter, join, union, values and construct) give distinct results that depend only on the distinct solutions of their inputs.
@@ -44,7 +58,7 @@ It is defined in [`@comunica/utils-mapping`](./packages/utils-mapping/lib/Algebr
 **Relation to the source operator.** With ℙ = {a<sub>i</sub> ↦ q′<sub>i</sub>},
 this is Source<sup>(s,q,ℙ)</sup> of Definition 6 under the encoding of section 1.
 Definition 6 also creates one tuple per record *d* and per element of the product X<sub>d</sub> of the values of its references.
-Neither one ever produces ϵ, so every variable is bound.
+Neither one ever produces ϵ, so every variable is bound, and the in-scope variables are ?a<sub>1</sub>, …, ?a<sub>n</sub>.
 A record without a value for some reference has an empty product, so it gives neither a tuple nor a solution.
 The source operator is the RML counterpart of a triple pattern: a leaf that matches data and binds variables.
 `SOURCE` is the same kind of leaf, so the rest of the plan is ordinary SPARQL.
@@ -69,15 +83,20 @@ By induction on φ:
 
 * A term lowers to itself.
 * An attribute *a* lowers to `?a`, which is unbound exactly when t(a) = ϵ or a ∉ dom(t). An unbound variable is an error in SPARQL, as ϵ is in Definition 9.
-* A function (f, φ<sub>1</sub>, …, φ<sub>n</sub>) lowers to `<internal://rml-algebra/f>(L(φ1), …, L(φn))`, which by definition gives f's value or an error when f gives ϵ.
-  SPARQL evaluates the arguments first, and an argument that errors makes the call error.
-  This matches Definition 9 only if f is **strict**, that is, if f(…, ϵ, …) = ϵ.
-  Every function of the paper (Appendix B) and of this implementation is strict:
-  each gives ϵ unless its arguments are terms of the right kind.
+* A function (f, φ<sub>1</sub>, …, φ<sub>n</sub>) lowers to `<internal://rml-algebra/f>(L(φ1), …, L(φn))`.
+  An ordinary SPARQL function is **strict**: an argument that is unbound or errors makes the call error (§17.2).
+  That would only match Definition 9 if f(…, ϵ, …) = ϵ, which Definition 7 does not require.
+  So `<internal://rml-algebra/f>` is defined as a **functional form**, like `COALESCE` and `IF`, which handle the errors of their arguments themselves (§17.4.1).
+  It evaluates each argument, takes an expression error as ϵ, applies f, and gives an expression error where f gives ϵ.
+  It then gives eval(φ, t), or an error exactly when that is ϵ, whatever f does with ϵ.
+  The SPARQL algebra itself does not require strictness: §18 only uses expr(μ), a term or an error.
+  §17.6 also lets an implementation give a value where the specification gives an error.
+  Comunica supports such functions: an expression function gets its arguments unevaluated, as the mapping functions of this repository do.
+  Section 5 replaces these functional forms with strict functions, which is only correct for a strict f.
 
 | RML algebra | SPARQL algebra | Why the lemma holds |
 |---|---|---|
-| Extend<sup>a</sup><sub>φ</sub>(r) (Def. 10) | `Extend(L(r), ?a, L(φ))` | SPARQL adds ?a ↦ value, or leaves μ as it is on an error, which gives μ<sub>t ∪ {a ↦ eval(φ,t)}</sub> because ϵ is unbound. a ∉ A, so `?a` is not yet bound. |
+| Extend<sup>a</sup><sub>φ</sub>(r) (Def. 10) | `Extend(L(r), ?a, L(φ))` | SPARQL adds ?a ↦ value, or leaves μ as it is on an error, which gives μ<sub>t ∪ {a ↦ eval(φ,t)}</sub> because ϵ is unbound. a ∉ A, so `?a` is not in scope, and not bound. |
 | Project<sup>P</sup>(r) (Def. 11) | `Project(L(r), {?a \| a ∈ P})` | μ<sub>t</sub> restricted to P is μ<sub>t[P]</sub>. |
 | Union(r<sub>1</sub>, …, r<sub>n</sub>) (Def. 13) | `Union(L(r1), …, L(rn))`, or L(r<sub>1</sub>) for n = 1, or an empty `VALUES` for n = 0 | A union of multisets has the union of their distinct solutions. |
 | EqJoin<sup>J</sup>(r<sub>1</sub>, r<sub>2</sub>) (Def. 12) | `Join(Filter(L(r1), bound(?a1)…), Filter(R, bound(?a1)…))`, where R is L(r<sub>2</sub>) with, for each (a<sub>1</sub>, a<sub>2</sub>) ∈ J, `Extend(·, ?a1, ?a2)` for the first pair with a<sub>1</sub>, and `Filter(·, sameTerm(?a1, ?a2))` for the others | See below. |
@@ -85,7 +104,9 @@ By induction on φ:
 **EqJoin.** Because A<sub>1</sub> ∩ A<sub>2</sub> = ∅, the two sides of the join share only the variables `?a1` of J.
 Compatibility on those variables, together with the `sameTerm` filters, is exactly t<sub>1</sub>(a<sub>1</sub>) = t<sub>2</sub>(a<sub>2</sub>) for every (a<sub>1</sub>, a<sub>2</sub>) ∈ J.
 The merged solution is μ<sub>t1 ∪ t2</sub>, because `?a1` already has that value on the left.
+A second pair with the same a<sub>1</sub> uses a `sameTerm` filter, because `?a1` is then in scope on the right, where an extend would not be defined.
 The `bound` filters are needed because SPARQL lets an unbound variable match anything.
+They also keep the join correct in Comunica 5.5.1, whose extend declares its variable as never unbound, so a join may assume that its join variables are bound.
 They make ϵ match nothing, whereas Definition 12 lets ϵ = ϵ match.
 This deviation is not observable for a translated mapping.
 Each of its join attributes is the string value (`concat`) of a constant, or of a reference or template over references.
@@ -138,6 +159,9 @@ With the lemma of sections 2 and 3 for ω′<sub>i</sub>, the distinct quads of 
 ## 5. The rewrites of the functions
 
 `optimizeExpressions` replaces each `<internal://rml-algebra/f>` with functions that Comunica implements.
+Those functions are strict, so a rewrite is only correct for a strict f, one with f(…, ϵ, …) = ϵ.
+Every function that it rewrites is strict: each gives ϵ unless its arguments are terms of the right kind, like those of Appendix B.
+Any other function keeps its IRI, and an engine has to implement it as the functional form of section 3.
 Each rewrite is an equality between functions that holds for all arguments, errors included,
 except that `toUnsafeIRI` becomes `IRI(STR(·))`, which resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
 Some examples:
@@ -156,22 +180,44 @@ It is injective for two reasons:
 
 So two scopes never share a blank node, which keeps apart the blank nodes of two mappings in one query.
 
-## 6. Errors that abort
+## 6. Errors that stop the mapping
 
-In the paper, an invalid input gives ϵ, and the tuple silently drops out of I<sub>valid</sub>.
-RML-Core instead requires a data error to stop the mapping.
-Examples of data errors are a generated IRI that is invalid, a relative IRI without a base, an ill-formed language tag, and `rdf:langString` without a language.
-The mapping functions throw a non-expression error for these, which Comunica's extend does not catch, so the run fails.
+The paper and RML-Core disagree on what an invalid value does.
+Take a subject template `http://ex.org/{name}` and a record whose name contains a space, so the generated IRI is invalid.
+
+* In the paper, `toIRI` gives ϵ there. That tuple gives no quad, and the mapping goes on to generate all other quads.
+* RML-Core calls this a **data error**, and expects the whole mapping to fail.
+  Its test cases mark such mappings as "Error expected", such as RMLTC0019b (an invalid IRI) and RMLTC0015b (an invalid language tag).
+
+This implementation follows RML-Core.
+The data errors are an invalid IRI, a relative IRI without a base IRI, an ill-formed language tag, and `rdf:langString` as datatype.
+For these, the mapping functions throw an error that is not a SPARQL expression error.
+Comunica's extend only turns an expression error into an unbound variable, so this error stops the run.
+The functional form of section 3 does not catch it either.
+
+What remains of the claim is this:
 
 > **A run that succeeds gives exactly the dataset of section 4.**
 
-An application that hits a data error is either evaluated, and then the run fails, or it is not evaluated.
-If it is not evaluated, its tuple cannot reach the output: Comunica only skips solutions that cannot contribute, such as one side of a join whose other side is empty.
-Its value then changes nothing.
-A run may still fail where the paper would give a dataset. That is what RML-Core requires.
+If no function application hits a data error, the functions give the same values as in the paper, so the plan gives the dataset of section 4.
+If one does, the run fails, where the paper would only leave out the quads of that tuple. That is the difference that RML-Core asks for.
+
+There is one subtlety. Comunica does not have to evaluate every application.
+If one side of a join is empty, for example, it may never read the other side.
+A data error in a tuple that is never read then goes unnoticed, and the run succeeds.
+That does not change the output, as such a tuple cannot give a quad anyway.
+Whether a run with a data error fails can therefore depend on how Comunica evaluates the plan, but the output of a run that succeeds cannot.
 
 ## 7. Where the implementation deviates
 
+* **Normalization** (step 1). The paper normalizes the mapping graph with SPARQL update queries (Appendix A), and Algorithm 1 reads the normalized graph.
+  This implementation does not rewrite the mapping graph. It applies the same steps to its typed model of the mapping:
+  * reading takes steps 1 to 4: classes become `rdf:type` quad maps, constant shortcuts become constant term maps, each predicate map is combined with each object map, and a referencing object map without join conditions takes the parent's subject map;
+  * the rule `normalizeTriplesMap` takes steps 5 and 6: one normalized triples map per predicate-object combination and graph map.
+
+  The result is the set of normalized triples maps that Algorithm 1 iterates over.
+  A copied triples map shares its logical source and subject map with the original, and a referencing object map holds the logical source and subject map of its parent.
+  Those are all that Algorithm 1 reads of a parent, so it gives the same relations as on the normalized graph.
 * **Translation** (step 1). These deviations are in [the README](./packages/actor-query-parse-rml/README.md#the-rml-algebra):
   * A source operator reads only the references it needs.
   * Literals from references keep their natural datatype.
@@ -182,7 +228,7 @@ A run may still fail where the paper would give a dataset. That is what RML-Core
   * The functions accept literals of any datatype.
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
-* **Lowering** (step 2): none. The only cost is that a generated graph evaluates its relation twice (section 4).
+* **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 * **Not covered yet:**
   * `toIRI` resolves against the base, where the paper prepends it, and `toUnsafeIRI` ignores `rml:baseIRI` (section 5).
   * `toBNode` takes no graph.

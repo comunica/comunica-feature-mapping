@@ -2,7 +2,7 @@ import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
-import { RmlAlgebra, RmlAlgebraTransformer } from '../rmlAlgebra';
+import { getRmlSchema, RmlAlgebra, RmlAlgebraTransformer } from '../rmlAlgebra';
 import { RmlVocabulary } from '../RmlVocabulary';
 
 // Lowering the RML algebra into the SPARQL algebra of Comunica, extended with the SOURCE operation.
@@ -90,16 +90,32 @@ export function lowerRmlMapping(operation: RmlAlgebra.Operation, context: IRmlLo
  * @param operation The relation, with the attributes subject, predicate, object and graph.
  * @param context The factories of the SPARQL algebra, and the query sources of the logical sources.
  * @return The constructs, with constant quad attributes in their template and only valid quads.
+ * @throws Error if an operator is not defined on its operands, or the relation lacks a quad attribute.
  */
 export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {
+  const schema = getRmlSchema(operation);
+  const missing = Object.values(RmlAlgebra.QUAD_ATTRIBUTES).filter(attribute => !schema.has(attribute));
+  if (missing.length > 0) {
+    throw new Error(`The relation of an RDF dataset lacks the attributes ${missing.join(', ')}`);
+  }
+  return lowerCheckedDataset(operation, context);
+}
+
+/**
+ * {@link lowerRmlDataset}, for a relation of which the schema is checked.
+ * @param operation The relation, with the attributes subject, predicate, object and graph.
+ * @param context The factories of the SPARQL algebra, and the query sources of the logical sources.
+ * @return The constructs.
+ */
+function lowerCheckedDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {
   // Definition 3 takes each tuple on its own, so the dataset of a union is the union of the datasets
   if (operation.type === RmlAlgebra.Types.UNION) {
-    return operation.input.flatMap(input => lowerRmlDataset(input, context));
+    return operation.input.flatMap(input => lowerCheckedDataset(input, context));
   }
 
   const { dataFactory, algebraFactory } = context;
   const { constants, expressions, operation: peeled } = peelConstantQuadAttributes(operation);
-  const lowered = lowerRmlOperation(peeled, context);
+  const lowered = lowerCheckedOperation(peeled, context);
 
   // The term of each quad attribute in the template: its constant, or its variable
   const template: Partial<Record<keyof typeof RmlAlgebra.QUAD_ATTRIBUTES, RDF.Term>> = {};
@@ -292,9 +308,21 @@ function createValidityConditions(
  * @param operation The operator.
  * @param context The factories of the SPARQL algebra, and the query sources of the logical sources.
  * @return The SPARQL algebra that gives the relation of the operator, as solutions with a variable per attribute,
- *   which is unbound where the attribute is ϵ.
+ *   which is unbound where the attribute is ϵ, and with those variables in scope.
+ * @throws Error if an operator is not defined on its operands, as the lowering is only faithful for those.
  */
 export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
+  getRmlSchema(operation);
+  return lowerCheckedOperation(operation, context);
+}
+
+/**
+ * {@link lowerRmlOperation}, for an operator of which the schema is checked.
+ * @param operation The operator.
+ * @param context The factories of the SPARQL algebra, and the query sources of the logical sources.
+ * @return The SPARQL algebra that gives the relation of the operator.
+ */
+function lowerCheckedOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
   const { dataFactory, algebraFactory, getQuerySource } = context;
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const toVariable = (attribute: RmlAlgebra.Attribute): RDF.Variable => dataFactory.variable(attribute);
@@ -324,8 +352,9 @@ export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRml
       transform: (copy: { input: unknown }, orig: RmlAlgebra.Project) => algebraFactory
         .createProject(<Algebra.Operation> copy.input, orig.attributes.map(toVariable)),
     },
-    // The right side binds each right attribute to the variable of its left one, or compares it if already bound,
-    // and both sides must bind the join variables, as SPARQL matches an unbound variable with any value
+    // The right side binds each right attribute to the variable of its left one, or compares it if that variable is
+    // already in scope, as an extend would not be defined then.
+    // Both sides must bind the join variables, as SPARQL matches an unbound variable with any value.
     [RmlAlgebra.Types.EQJOIN]: {
       transform: (copy: { input: unknown }, orig: RmlAlgebra.EqJoin) => {
         const [ left, rightInput ] = <Algebra.Operation[]> copy.input;
@@ -368,7 +397,8 @@ export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRml
         transform: (_: unknown, { attribute }: RmlAlgebra.AttributeExpression) =>
           createTerm(toVariable(attribute)),
       },
-      // Each function f becomes the SPARQL function <internal://rml-algebra/f>, which errors where f gives ϵ
+      // Each function f becomes the SPARQL function <internal://rml-algebra/f>, a functional form that takes an
+      // argument that errors as ϵ, and errors where f gives ϵ
       [RmlAlgebra.ExpressionTypes.FUNCTION]: {
         transform: (copy: { args: unknown }, orig: RmlAlgebra.FunctionExpression) => algebraFactory
           .createNamedExpression(

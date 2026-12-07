@@ -24,9 +24,9 @@ import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
-import { RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
+import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import type { IRmlLoweringContext } from '../lib/transformToSparql';
-import { lowerRmlDataset, lowerRmlMapping, optimizeExpressions } from '../lib/transformToSparql';
+import { lowerRmlDataset, lowerRmlMapping, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -376,6 +376,67 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       expect(lowerRmlDataset(factory.createUnion([ relation, relation ]), lowerContext))
         .toEqual([ ...lowerRmlDataset(relation, lowerContext), ...lowerRmlDataset(relation, lowerContext) ]);
       expect(lowerRmlDataset(factory.createUnion([]), lowerContext)).toEqual([]);
+    });
+
+    describe('with operators that are not defined on their operands', () => {
+      const factory = new RmlAlgebraFactory();
+      const logicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' };
+      const source = factory.createSource(logicalSource, { a: 'name' });
+      const otherSource = factory.createSource(logicalSource, { b: 'name' });
+      const value = factory.createTermExpression(DF.literal('value'));
+
+      it.each<[string, RmlAlgebra.Operation, string]>([
+        [
+          'an extend of an attribute of its input',
+          factory.createExtend(source, 'a', value),
+          'An extend operator can not give attribute \'a\', which its input has',
+        ],
+        [
+          'a project without attributes',
+          factory.createProject(source, []),
+          'A project operator must keep at least one attribute',
+        ],
+        [
+          'a project of a missing attribute',
+          factory.createProject(source, [ 'b' ]),
+          'A project operator can not keep attribute \'b\', which its input does not have',
+        ],
+        [
+          'an equijoin of operands with a shared attribute',
+          factory.createEqJoin(source, source, []),
+          'The operands of an equijoin both have attribute \'a\'',
+        ],
+        [
+          'an equijoin on missing attributes',
+          factory.createEqJoin(source, otherSource, [[ 'b', 'a' ]]),
+          'An equijoin can not join on \'b\' and \'a\', which are not attributes of its left and right operand',
+        ],
+        [
+          'a union of operands with other attributes',
+          factory.createUnion([ source, otherSource ]),
+          'The operands of a union must have the same attributes',
+        ],
+        [
+          'a union of operands with fewer attributes',
+          factory.createUnion([ factory.createExtend(source, 'b', value), source ]),
+          'The operands of a union must have the same attributes',
+        ],
+      ])('should reject %s', (_, operation, message) => {
+        expect(() => getRmlSchema(operation)).toThrow(message);
+        expect(() => lowerRmlOperation(operation, lowerContext)).toThrow(message);
+        expect(() => lowerRmlMapping(factory.createProject(operation, [ 'a' ]), lowerContext)).toThrow(message);
+      });
+
+      it('should accept a source operator without references', () => {
+        const emptySource = factory.createSource(logicalSource, {});
+        expect(getRmlSchema(emptySource)).toEqual(new Set());
+        expect(lowerRmlOperation(emptySource, lowerContext)).toMatchObject({ references: []});
+      });
+
+      it('should reject the dataset of a relation without the quad attributes', () => {
+        expect(() => lowerRmlDataset(source, lowerContext))
+          .toThrow('The relation of an RDF dataset lacks the attributes subject, predicate, object, graph');
+      });
     });
   });
 });
