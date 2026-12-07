@@ -1,8 +1,7 @@
-import type { ComunicaDataFactory } from '@comunica/types';
+import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
-import { RmlMappingGraph } from '../RmlMappingGraph';
+import type { RmlMappingGraph } from '../RmlMappingGraph';
 
 /**
  * The state that the rules reading a mapping into the model share.
@@ -35,36 +34,15 @@ export type RmlTranslateContext = Pick<RmlReadContext, 'dataFactory'> & {
    * The factory to create algebra operations with, including the RML logical source.
    */
   algebraFactory: MappingAlgebraFactory;
+  /**
+   * The identified logical sources of the triples maps, by the key that {@link getLogicalSourceKey} gives.
+   */
+  logicalSources: Map<string, IQuerySourceWrapper>;
+  /**
+   * The scope of the generated blank nodes: the same blank node needs the same scope and value.
+   */
+  blankNodeScope: string;
 };
-
-/**
- * The state that all rules of the translation share, to both read a mapping and translate it.
- */
-export type RmlAlgebraContext = RmlReadContext & RmlTranslateContext;
-
-/**
- * The options to create the context of a translation with.
- */
-export type RmlAlgebraContextConfig =
-  Pick<RmlAlgebraContext, 'dataFactory' | 'algebraFactory' | 'baseIRI' | 'mappingDirectory'> & {
-    /**
-     * The quads of the RML mapping to translate.
-     */
-    mappingQuads: RDF.Quad[];
-  };
-
-/**
- * Create the context of the translation of a mapping.
- * @param config The quads of the mapping, the factories, and the IRIs to resolve relative IRIs and paths against.
- * @return The context that the rules of the translation share.
- */
-export function createRmlAlgebraContext(config: RmlAlgebraContextConfig): RmlAlgebraContext {
-  const { mappingQuads, ...context } = config;
-  return {
-    ...context,
-    mapping: new RmlMappingGraph(mappingQuads, context.dataFactory),
-  };
-}
 
 /**
  * A rule that reads a mapping into the model, which calls other rules by name, so that a builder can replace them.
@@ -77,9 +55,3 @@ export type RmlReadIndir<Name extends string, ReturnType, Params extends any[]> 
  */
 export type RmlTranslateIndir<Name extends string, ReturnType, Params extends any[]> =
   IndirDef<RmlTranslateContext, Name, ReturnType, Params>;
-
-/**
- * A rule that both reads a mapping and translates it, which calls other rules by name.
- */
-export type RmlAlgebraIndir<Name extends string, ReturnType, Params extends any[]> =
-  IndirDef<RmlAlgebraContext, Name, ReturnType, Params>;

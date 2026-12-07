@@ -1,0 +1,15 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-materialize-rml/^0.0.0/components/context.jsonld"
+  ],
+  "import": [
+    "ccmr:config/function-factory/actors-internal-blank-node.json",
+    "ccmr:config/function-factory/actors-mapping-to-iri.json",
+    "ccmr:config/function-factory/actors-mapping-to-langstr.json",
+    "ccmr:config/function-factory/actors-mapping-to-literal.json",
+    "ccmr:config/query-parse/actors.json",
+    "ccmr:config/query-source-identify/actors.json",
+    "ccmr:config/resolve-mapping-source/actors.json",
+    "ccmr:config/resolve-mapping-source/mediators.json"
+  ]
+}

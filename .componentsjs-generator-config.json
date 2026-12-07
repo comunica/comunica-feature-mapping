@@ -2,12 +2,16 @@
   "source": "lib",
   "ignorePackagePaths": [
     "engines/materialize-rml",
-    "packages/utils-rml"
+    "engines/query-sparql-rml",
+    "packages/utils-mapping"
   ],
   "ignoreComponents": [
     "ExpressionFunctionBase",
     "TermFunctionBase",
-    "RmlMappingGraph"
+    "RmlMappingGraph",
+    "IQuerySource",
+    "IQuerySourceView",
+    "QuerySourceBindingsOnly"
   ],
   "modulePrefix": {}
 }

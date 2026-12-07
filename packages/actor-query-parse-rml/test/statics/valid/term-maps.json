@@ -28,8 +28,6 @@
                             "type": "extend",
                             "input": {
                               "type": "mappingsource",
-                              "sourceUrl": "people.csv",
-                              "referenceFormulation": "http://w3id.org/rml/CSV",
                               "references": [
                                 {
                                   "variable": "?reference0",
@@ -59,7 +57,15 @@
                                   "variable": "?reference6",
                                   "reference": "language"
                                 }
-                              ]
+                              ],
+                              "metadata": {
+                                "scopedSource": {
+                                  "source": {
+                                    "referenceValue": "people.csv",
+                                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                                  }
+                                }
+                              }
                             },
                             "variable": "?term0",
                             "expression": {
@@ -120,6 +126,7 @@
                           "name": "internal://mapping/to-literal",
                           "args": [
                             "http://www.w3.org/2001/XMLSchema#string",
+                            "\"0:\"",
                             "\"address \"",
                             "?reference3"
                           ]
@@ -139,6 +146,7 @@
                         "name": "internal://mapping/to-literal",
                         "args": [
                           "http://www.w3.org/2001/XMLSchema#string",
+                          "\"0:\"",
                           "?reference3"
                         ]
                       }

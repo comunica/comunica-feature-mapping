@@ -3,6 +3,7 @@ import type { MappingSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { RmlTranslateIndir } from './core';
 import type { RmlLogicalSourceDefinition, RmlReferencingObjectMap } from './model';
+import { getLogicalSourceKey } from './modelUtils';
 import type { RmlLogicalSourceReferences } from './translateExpressions';
 import { translateExpressionMap } from './translateExpressions';
 
@@ -20,9 +21,8 @@ export const translateLogicalSource: RmlTranslateIndir<
   [RmlLogicalSourceDefinition, RmlLogicalSourceReferences]
 > = {
   name: 'translateLogicalSource',
-  fun: () => ({ algebraFactory }, logicalSource, references) => algebraFactory.createMappingSource(
-    logicalSource.sourceUrl,
-    logicalSource.referenceFormulation,
+  fun: () => ({ algebraFactory, logicalSources }, logicalSource, references) => algebraFactory.createMappingSource(
+    logicalSources.get(getLogicalSourceKey(logicalSource))!,
     references.references,
     logicalSource.iterator,
   ),
@@ -89,29 +89,13 @@ export const translateJoinInput: RmlTranslateIndir<
   [Algebra.Operation, RDF.Variable[], Algebra.Expression[]]
 > = {
   name: 'translateJoinInput',
-  fun: ({ SUBRULE }) => ({ algebraFactory }, input, joinVariables, joinValues) => {
-    if (joinVariables.length === 0) {
-      return input;
-    }
-
+  fun: () => ({ algebraFactory }, input, joinVariables, joinValues) => {
     for (const [ index, joinVariable ] of joinVariables.entries()) {
       input = algebraFactory.createExtend(input, joinVariable, joinValues[index]);
     }
 
     // A join would match anything on an unbound variable
-    return algebraFactory.createFilter(input, SUBRULE(translateBoundCheck, joinVariables));
+    return algebraFactory.createConjunctiveFilter(input, joinVariables.map(joinVariable => algebraFactory
+      .createOperatorExpression('bound', [ algebraFactory.createTermExpression(joinVariable) ])));
   },
-};
-
-/**
- * Create the expression that tests if all given variables are bound.
- * @param variables The variables to test.
- * @return The conjunction of a BOUND expression per variable.
- */
-export const translateBoundCheck: RmlTranslateIndir<'translateBoundCheck', Algebra.Expression, [RDF.Variable[]]> = {
-  name: 'translateBoundCheck',
-  fun: () => ({ algebraFactory }, variables) => variables
-    .map(variable => algebraFactory
-      .createOperatorExpression('bound', [ algebraFactory.createTermExpression(variable) ]))
-    .reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ])),
 };

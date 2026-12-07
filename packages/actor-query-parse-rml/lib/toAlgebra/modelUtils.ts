@@ -105,15 +105,22 @@ export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is Rm
 }
 
 /**
+ * Get the key of the data that a logical source reads, which logical sources with other iterators share.
+ * @param logicalSource A logical source.
+ * @return A key of the reference formulation and the URL of the data.
+ */
+export function getLogicalSourceKey(logicalSource: RmlLogicalSourceDefinition): string {
+  return `${logicalSource.referenceFormulation} ${logicalSource.sourceUrl}`;
+}
+
+/**
  * Check if two logical sources read the same records.
  * @param left A logical source.
  * @param right Another logical source.
  * @return If they have the same source, reference formulation and iterator.
  */
 export function isSameLogicalSource(left: RmlLogicalSourceDefinition, right: RmlLogicalSourceDefinition): boolean {
-  return left.sourceUrl === right.sourceUrl &&
-    left.referenceFormulation === right.referenceFormulation &&
-    left.iterator === right.iterator;
+  return getLogicalSourceKey(left) === getLogicalSourceKey(right) && left.iterator === right.iterator;
 }
 
 /**

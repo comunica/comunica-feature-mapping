@@ -43,14 +43,13 @@ export class RmlEngineBase {
    * Generate the quads of an RML mapping.
    * @param mapping The RML mapping, in Turtle unless another media type is given.
    * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
-   * @return The generated quads, without duplicates.
+   * @return A stream of the generated quads, without duplicates, which emits an error if a source can not be read.
    */
   public async materialize(mapping: string, options: IRmlMaterializeOptions = {}): Promise<AsyncIterator<RDF.Quad>> {
     const context = this.prepareContext(options);
     const { operation } = await this.actorInitRml.mediatorQueryParse.mediate({
       query: mapping,
       queryFormat: { language: 'rml', version: '1.0' },
-      baseIRI: options.baseIRI,
       context,
     });
     return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate({ operation, context })).quadStream;

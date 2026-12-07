@@ -1,12 +1,24 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, parse } from 'node:path';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
+import type {
+  IActionQuerySourceIdentify,
+  IActorQuerySourceIdentifyOutput,
+  MediatorQuerySourceIdentify,
+} from '@comunica/bus-query-source-identify';
+import type {
+  IActionRdfParseHandle,
+  IActorOutputRdfParseHandle,
+  MediatorRdfParseHandle,
+} from '@comunica/bus-rdf-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, IQuerySource } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import type { MappingSource } from '@comunica/utils-mapping';
+import type { IQuerySourceUnidentifiedLogicalSource, MappingSource } from '@comunica/utils-mapping';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { getOperationSource } from '@comunica/utils-query-operation';
+import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -56,23 +68,43 @@ function readExpectedResult(path: string, actual: string): string {
 }
 
 /**
+ * Check if a value is an RDF term.
+ * @param value A value.
+ * @return If it has a term type.
+ */
+function isTerm(value: unknown): value is RDF.Term {
+  return typeof value === 'object' && value !== null && 'termType' in value && typeof value.termType === 'string';
+}
+
+/**
+ * Check if a value is a term expression.
+ * @param value A value.
+ * @return If it is an expression of the term subtype.
+ */
+function isTermExpression(value: unknown): value is Algebra.TermExpression {
+  return typeof value === 'object' && value !== null && 'subType' in value &&
+    value.subType === Algebra.ExpressionTypes.TERM;
+}
+
+/**
  * Serialize a value into JSON, with its RDF terms and term expressions in the compact string form of rdf-string.
  * @param value The value, such as an algebra operation.
  * @return The JSON, indented and ending in a newline.
  */
 function toStaticJson(value: unknown): string {
-  const replacer = (_: string, entry: any): any => {
-    if (typeof entry?.termType === 'string') {
+  const replacer = (_: string, entry: unknown): unknown => {
+    if (isTerm(entry)) {
       return termToString(entry);
     }
-    return entry?.subType === Algebra.ExpressionTypes.TERM ? termToString(entry.term) : entry;
+    return isTermExpression(entry) ? termToString(entry.term) : entry;
   };
   return `${JSON.stringify(value, replacer, 2)}\n`;
 }
 
 describe('ActorQueryParseRml', () => {
   let actor: ActorQueryParseRml;
-  let mediatorRdfParse: any;
+  let mediateRdfParse: jest.Mock<Promise<IActorOutputRdfParseHandle>, [IActionRdfParseHandle]>;
+  let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
   let context: IActionContext;
 
   /**
@@ -82,23 +114,40 @@ describe('ActorQueryParseRml', () => {
    * @return The operation of the mapping.
    */
   async function translate(mapping: string, baseIRI?: string): Promise<unknown> {
-    return (await actor.run({ query: mapping, baseIRI, context })).operation;
+    const mappingContext = baseIRI === undefined ? context : context.set(KeysInitQuery.baseIRI, baseIRI);
+    return (await actor.run({ query: mapping, context: mappingContext })).operation;
   }
 
   beforeEach(() => {
-    mediatorRdfParse = {
-      mediate: jest.fn(async(action: any) => {
-        const turtle = (await arrayifyStream(action.handle.data)).join('');
-        const parser = new Parser({
-          factory: DF,
-          format: action.handleMediaType,
-          baseIRI: action.handle.metadata.baseIRI,
-          blankNodePrefix: '',
-        });
-        return { handle: { data: Readable.from(parser.parse(turtle)) }};
-      }),
-    };
-    actor = new ActorQueryParseRml({ name: 'actor', bus: new Bus({ name: 'bus' }), mediatorRdfParse });
+    mediateRdfParse = jest.fn<Promise<IActorOutputRdfParseHandle>, [IActionRdfParseHandle]>(async(action) => {
+      const turtle = (await arrayifyStream(action.handle.data)).join('');
+      const parser = new Parser({
+        factory: DF,
+        format: action.handleMediaType,
+        baseIRI: action.handle.metadata?.baseIRI,
+        blankNodePrefix: '',
+      });
+      return { handle: { data: Readable.from(parser.parse(turtle)) }};
+    });
+    // An identified logical source is only described by what it was identified from
+    mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
+      async(action) => {
+        const { value, referenceFormulation } = <IQuerySourceUnidentifiedLogicalSource> action.querySourceUnidentified;
+        const description = { referenceValue: value, referenceFormulation };
+        const source: Pick<IQuerySource, 'referenceValue'> = description;
+        return { querySource: { source: <IQuerySource> source }};
+      },
+    );
+    const mediatorRdfParse: Pick<MediatorRdfParseHandle, 'mediate'> = { mediate: mediateRdfParse };
+    const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
+      { mediate: mediateQuerySourceIdentify };
+
+    actor = new ActorQueryParseRml({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+      mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
+      mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> mediatorQuerySourceIdentify,
+    });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
@@ -129,7 +178,7 @@ describe('ActorQueryParseRml', () => {
 
     it('should parse the mapping as Turtle with the base IRI', async() => {
       await translate(mapping, STATICS_BASE_IRI);
-      expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mediateRdfParse).toHaveBeenCalledWith(expect.objectContaining({
         handle: expect.objectContaining({ metadata: { baseIRI: STATICS_BASE_IRI }}),
         handleMediaType: 'text/turtle',
       }));
@@ -138,18 +187,18 @@ describe('ActorQueryParseRml', () => {
     it('should parse the mapping in the media type of the context', async() => {
       context = context.set(KeysQueryParseMapping.mappingMediaType, 'application/ld+json');
       await translate(mapping);
-      expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mediateRdfParse).toHaveBeenCalledWith(expect.objectContaining({
         handleMediaType: 'application/ld+json',
       }));
     });
 
     /**
-     * Translate the mapping, and get the URL of the source it reads.
-     * @return The source URL of the logical source below the distinct construct.
+     * Translate the mapping, and get the URL of the logical source it reads.
+     * @return The URL of the logical source that the mapping source below the distinct construct is assigned to.
      */
-    async function translateSourceUrl(): Promise<string> {
+    async function translateSourceUrl(): Promise<unknown> {
       const { input: { input }} = <{ input: { input: MappingSource }}> await translate(mapping);
-      return input.sourceUrl;
+      return getOperationSource(input)!.source.referenceValue;
     }
 
     it('should keep source paths in the mapping directory without a mapping directory', async() => {
@@ -159,6 +208,46 @@ describe('ActorQueryParseRml', () => {
     it('should resolve source paths against a mapping directory with a trailing slash', async() => {
       context = context.set(KeysQueryParseMapping.mappingDirectory, 'file:///mappings/');
       await expect(translateSourceUrl()).resolves.toBe('file:///mappings/people.csv');
+    });
+
+    it('should identify logical sources that read the same data once', async() => {
+      await translate(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PersonMap>
+  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.a[*]" ] ;
+  rml:subject <http://example.org/person> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
+<http://example.org/OtherPersonMap>
+  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.b[*]" ] ;
+  rml:subject <http://example.org/person> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/c> ] .`);
+      expect(mediateQuerySourceIdentify).toHaveBeenCalledTimes(1);
+      expect(mediateQuerySourceIdentify).toHaveBeenCalledWith({
+        querySourceUnidentified: {
+          type: 'logicalSource',
+          value: 'people.json',
+          referenceFormulation: 'http://w3id.org/rml/JSONPath',
+          context: undefined,
+        },
+        context,
+      });
+    });
+
+    it('should scope generated blank nodes, by the empty scope without a scope in the context', async() => {
+      // The mapping has no blank nodes itself, as their labels would change those of the static tests
+      const blankNodeMapping = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:PersonMap rml:logicalSource ex:Source ; rml:subjectMap ex:SubjectMap ; rml:predicateObjectMap ex:ObjectMap .
+ex:Source rml:source "people.csv" .
+ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
+ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
+      // The string that identifies a blank node starts with the length of its scope and the scope
+      const translateBlankNodeParts = async(): Promise<string> =>
+        toStaticJson(await translate(blankNodeMapping)).replaceAll(/\s+/gu, ' ');
+      await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:\\"", "\\"person \\"", "?reference0"');
+      context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
+      await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scope\\"", "\\"person \\"", "?reference0"');
     });
   });
 

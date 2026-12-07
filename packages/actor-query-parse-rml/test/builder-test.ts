@@ -1,9 +1,9 @@
-import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { IndirBuilder } from '@traqula/core';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
-import type { RmlReadIndir } from '../lib/toAlgebra';
-import { createRmlAlgebraContext, readBaseIri, rmlToAlgebraBuilder } from '../lib/toAlgebra';
+import { RmlMappingGraph } from '../lib/RmlMappingGraph';
+import type { RmlReadContext, RmlReadIndir } from '../lib/toAlgebra';
+import { readBaseIri, rmlReadBuilder } from '../lib/toAlgebra';
 
 const DF = new DataFactory();
 const MAPPING = new Parser().parse(`
@@ -12,22 +12,17 @@ const MAPPING = new Parser().parse(`
   rml:subjectMap [ rml:template "person/{id}" ] ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`);
 
-describe('rmlToAlgebraBuilder', () => {
+describe('rmlReadBuilder', () => {
   it('should call a patched rule from the rules that use it', () => {
     const fixedBaseIri: RmlReadIndir<'readBaseIri', string, [unknown]> = {
       name: readBaseIri.name,
       fun: () => () => 'http://patched.org/',
     };
-    const context = createRmlAlgebraContext({
-      mappingQuads: MAPPING,
-      dataFactory: DF,
-      algebraFactory: new MappingAlgebraFactory(DF),
-      baseIRI: 'http://base.org/',
-    });
-    const translate = (builder: typeof rmlToAlgebraBuilder): string =>
-      JSON.stringify(builder.build().readAndTranslateMapping(context));
-    expect(translate(rmlToAlgebraBuilder)).toContain('http://base.org/');
-    const patched = translate(IndirBuilder.create(rmlToAlgebraBuilder).patchRule(fixedBaseIri));
+    const context: RmlReadContext =
+      { mapping: new RmlMappingGraph(MAPPING, DF), dataFactory: DF, baseIRI: 'http://base.org/' };
+    const read = (builder: typeof rmlReadBuilder): string => JSON.stringify(builder.build().readMapping(context));
+    expect(read(rmlReadBuilder)).toContain('http://base.org/');
+    const patched = read(IndirBuilder.create(rmlReadBuilder).patchRule(fixedBaseIri));
     expect(patched).toContain('http://patched.org/');
     expect(patched).not.toContain('http://base.org/');
   });
