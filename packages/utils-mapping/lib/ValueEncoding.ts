@@ -36,10 +36,37 @@ function encodeCharacter(character: string): string {
 }
 
 /**
- * Percent-encode the characters that are not unreserved in an IRI, which unlike ENCODE_FOR_URI keeps non-ASCII ones.
+ * Percent-encode the characters that are not unreserved in an IRI.
+ * Unlike ENCODE_FOR_URI, it keeps non-ASCII characters.
  * @param value The string to encode.
  * @return The encoded string, which can be used in any part of an IRI.
  */
 export function encodeForIri(value: string): string {
   return value.replaceAll(IRI_RESERVED_CHARACTER, encodeCharacter);
 }
+
+/**
+ * Percent-encode everything except the unreserved characters A-Z a-z 0-9 - _ . ~, as ENCODE_FOR_URI does.
+ * @param value The string to encode.
+ * @return The encoded string.
+ */
+export function encodeForUri(value: string): string {
+  // The function encodeURIComponent throws on a lone surrogate, which TextEncoder replaces,
+  // and it leaves ! ' ( ) * as they are
+  return encodeURIComponent(value.replaceAll(/[\uD800-\uDFFF]/gu, '�'))
+    .replaceAll(/[!'()*]/gu, encodeCharacter);
+}
+
+/**
+ * The encoders of referenced values in an IRI, by the name of the encoding that the to-iri function takes.
+ */
+export const IRI_VALUE_ENCODERS = {
+  iri: encodeForIri,
+  uri: encodeForUri,
+  none: undefined,
+};
+
+/**
+ * The name of an encoding of referenced values in an IRI.
+ */
+export type IriValueEncoding = keyof typeof IRI_VALUE_ENCODERS;

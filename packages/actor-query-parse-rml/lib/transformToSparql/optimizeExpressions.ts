@@ -1,5 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils, isKnownSubType } from '@comunica/utils-algebra';
+import type { IriValueEncoding } from '@comunica/utils-mapping';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
@@ -58,14 +59,40 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
       expression.args.slice(1) :
         [ expression ]);
 
+  // The variable that a part encodes for an IRI, with the encoding of the to-iri function
+  const getEncodedVariable = (part: Algebra.Expression):
+  { encoding: IriValueEncoding; variable: Algebra.Expression } | undefined => {
+    if (isKnownSubType(part, AlgebraTypes.ExpressionTypes.NAMED) && part.name.value === FUNCTION_MAPPING_IRI_SAFE) {
+      return isVariableExpression(part.args[0]) ? { encoding: 'iri', variable: part.args[0] } : undefined;
+    }
+    // An ENCODE_FOR_URI in a lowering is the rewrite of uriSafe, of which the argument is a STR
+    if (isKnownSubType(part, AlgebraTypes.ExpressionTypes.OPERATOR) && part.operator === 'encode_for_uri') {
+      const [ stringValue ] = part.args;
+      const isStringOfVariable = isKnownSubType(stringValue, AlgebraTypes.ExpressionTypes.OPERATOR) &&
+        stringValue.operator === 'str' && isVariableExpression(stringValue.args[0]);
+      return isStringOfVariable ? { encoding: 'uri', variable: stringValue.args[0] } : undefined;
+    }
+  };
+
+  // The to-iri function encodes exactly its parts that are variables, with one encoding, or with none
+  const rewriteToIri: ExpressionRewrite = ([ value, base ]) => {
+    const parts = getStringParts(value);
+    const encodedVariables = parts.map(getEncodedVariable);
+    const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded.encoding ] : []));
+    const isEncodable = encodings.size === 1 &&
+      parts.every((part, index) => encodedVariables[index] ?? !isVariableExpression(part));
+    const encoding: IriValueEncoding = isEncodable ? [ ...encodings ][0] : 'none';
+    const encodedParts = isEncodable ? parts.map((part, index) => encodedVariables[index]?.variable ?? part) : parts;
+    return createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal(encoding)), ...encodedParts ]);
+  };
+
   const rewrites: Record<RmlAlgebra.Functions, ExpressionRewrite> = {
     [RmlAlgebra.Functions.CONCAT]: args =>
       createNamed(FUNCTION_MAPPING_TO_LITERAL, [ xsdString, ...args.flatMap(getStringParts) ]),
     [RmlAlgebra.Functions.IRI_SAFE]: args => createNamed(FUNCTION_MAPPING_IRI_SAFE, args),
     [RmlAlgebra.Functions.URI_SAFE]: ([ value ]) =>
       createOperator('encode_for_uri', [ createOperator('str', [ value ]) ]),
-    [RmlAlgebra.Functions.TO_IRI]: ([ value, base ]) =>
-      createNamed(FUNCTION_MAPPING_TO_IRI, [ base, ...getStringParts(value) ]),
+    [RmlAlgebra.Functions.TO_IRI]: rewriteToIri,
     // IRI resolves against the base IRI of the query instead of the given one (#12)
     [RmlAlgebra.Functions.TO_UNSAFE_IRI]: ([ value ]) => createOperator('iri', [ createOperator('str', [ value ]) ]),
     // The function S2B of the scope prefixes the value with the scope and its length, so that it stays injective,
@@ -84,4 +111,13 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
   };
   return Object.fromEntries(Object.entries(rewrites)
     .map(([ name, rewrite ]) => [ getRmlAlgebraFunctionIri(name), rewrite ]));
+}
+
+/**
+ * Check if an expression is a variable.
+ * @param expression The expression.
+ * @return If it is a term expression of a variable.
+ */
+function isVariableExpression(expression: Algebra.Expression): boolean {
+  return isKnownSubType(expression, AlgebraTypes.ExpressionTypes.TERM) && expression.term.termType === 'Variable';
 }

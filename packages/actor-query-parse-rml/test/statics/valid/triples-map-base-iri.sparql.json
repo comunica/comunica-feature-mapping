@@ -30,15 +30,9 @@
           "name": "internal://mapping/to-iri",
           "args": [
             "\"http://triples-map.org/\"",
+            "\"iri\"",
             "\"person/\"",
-            {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/iri-safe",
-              "args": [
-                "?a0"
-              ]
-            }
+            "?a0"
           ]
         }
       },

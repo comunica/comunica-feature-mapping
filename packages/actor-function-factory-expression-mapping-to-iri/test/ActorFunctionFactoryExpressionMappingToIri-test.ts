@@ -12,9 +12,14 @@ const BF = new BindingsFactory(DF);
 describe('ActorFunctionFactoryExpressionMappingToIri', () => {
   let templateIri: ExpressionFunctionMappingToIri;
   const exprEval = getMockInternalEvaluator();
-  const mapping = BF.bindings([[ DF.variable('id'), DF.literal('a-b/é') ]]);
+  const mapping = BF.bindings([[ DF.variable('id'), DF.literal('a b/é') ]]);
 
-  async function apply(args: Expression[], evaluator: IInternalEvaluator = exprEval): Promise<Expression> {
+  async function apply(
+    [ baseIRI, ...parts ]: Expression[],
+    evaluator: IInternalEvaluator = exprEval,
+    encoding = 'iri',
+  ): Promise<Expression> {
+    const args = [ baseIRI, new StringLiteral(encoding), ...parts ];
     return templateIri.apply({ args, mapping, exprEval: evaluator });
   }
 
@@ -28,13 +33,30 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     expect(templateIri).toBeInstanceOf(ExpressionFunctionMappingToIri);
   });
 
-  it('should concatenate the string values of its parts as they are', async() => {
+  it('should join fixed texts with the encoded values of references', async() => {
     await expect(apply([
       new StringLiteral(''),
       new StringLiteral('http://example.org/person/'),
       new Variable('?id'),
       new StringLiteral('/home'),
-    ])).resolves.toEqual(new NamedNode('http://example.org/person/a-b/é/home'));
+    ])).resolves.toEqual(new NamedNode('http://example.org/person/a%20b%2Fé/home'));
+  });
+
+  it('should encode the values of references as ENCODE_FOR_URI with the uri encoding', async() => {
+    await expect(apply([
+      new StringLiteral(''),
+      new StringLiteral('http://example.org/person/'),
+      new Variable('?id'),
+    ], exprEval, 'uri')).resolves.toEqual(new NamedNode('http://example.org/person/a%20b%2F%C3%A9'));
+  });
+
+  it('should insert the values of references as is with the none encoding', async() => {
+    const noneMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
+    await expect(templateIri.apply({
+      args: [ new StringLiteral(''), new StringLiteral('none'), new Variable('?id') ],
+      mapping: noneMapping,
+      exprEval,
+    })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
   });
 
   it('should resolve a relative IRI against the base IRI', async() => {

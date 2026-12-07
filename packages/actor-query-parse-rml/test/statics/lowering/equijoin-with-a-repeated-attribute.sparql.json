@@ -101,15 +101,9 @@
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
+              "\"iri\"",
               "\"http://example.org/\"",
-              {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://mapping/iri-safe",
-                "args": [
-                  "?a0"
-                ]
-              }
+              "?a0"
             ]
           }
         },

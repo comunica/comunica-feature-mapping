@@ -169,7 +169,7 @@ The rewrites are:
 * `concat` becomes `to-literal(xsd:string, …)`, and nested ones are flattened, because concatenation is associative;
 * `iriSafe` becomes `iri-safe`, and `uriSafe` becomes `ENCODE_FOR_URI(STR(·))`;
 * `toLiteral` becomes `to-literal`, and `toLangLiteral` becomes `to-langstr`;
-* `toIRI` becomes `to-iri` of the parts of its value, which concatenates them as `concat` does;
+* `toIRI` becomes `to-iri`, which takes over the encoding of a template's references when exactly those parts are encoded, all with one encoding;
 * `toUnsafeIRI` becomes `IRI(STR(·))`;
 * `toBNode` becomes `<internal://blank>` of the value prefixed with its scope, as below.
 
