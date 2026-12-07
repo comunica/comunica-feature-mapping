@@ -165,7 +165,7 @@ interface IPeeledRelation {
 /**
  * Take the extend operators that give a quad attribute a constant IRI or literal out of the project and extend
  * operators on top of a relation, so that the constants can go into the template of a construct.
- * By Propositions 5.7.1 and 5.7.7 of the paper, such an extend operator can be moved to the top if no extend operator
+ * By Propositions 1 and 6 of the paper, such an extend operator can be moved to the top if no extend operator
  * above it reads its attribute, and every project operator above it keeps it.
  * A blank node stays, as a blank node in a template is a fresh one per solution.
  * @param operation The relation.
@@ -206,7 +206,7 @@ function peelConstantQuadAttributes(operation: RmlAlgebra.Operation): IPeeledRel
       return { ...current, input: peelReading(getAttributes(expression), () => peel(current.input)) };
     }
     if (current.type === RmlAlgebra.Types.EQJOIN) {
-      // By Proposition 5.7.6, an extend operator of a constant can move out of either operand of an equijoin
+      // By Proposition 5 of the paper, an extend operator of a constant can move out of either operand of an equijoin
       return {
         ...current,
         input: peelReading(current.conditions.flat(), () => [ peel(current.input[0]), peel(current.input[1]) ]),
