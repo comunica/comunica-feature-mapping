@@ -1,1 +1,0 @@
-The RML blank node map without expression NamedNode http://example.org/FreshSubjectMap has more than one use

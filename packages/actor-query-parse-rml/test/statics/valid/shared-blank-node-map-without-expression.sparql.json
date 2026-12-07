@@ -1,0 +1,120 @@
+[
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "mappingsource",
+            "references": [
+              {
+                "variable": "?a0",
+                "reference": "name"
+              }
+            ],
+            "recordVariable": "?a1",
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                }
+              }
+            }
+          },
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://blank",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-literal",
+                "args": [
+                  "http://www.w3.org/2001/XMLSchema#string",
+                  "\"0:r\"",
+                  "?a1",
+                  "\" \"",
+                  "\"http://example.org/PersonMap http://example.org/FreshSubjectMap\""
+                ]
+              }
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": "?a0"
+      },
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/name ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "mappingsource",
+            "references": [
+              {
+                "variable": "?a2",
+                "reference": "name"
+              }
+            ],
+            "recordVariable": "?a3",
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "pets.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                }
+              }
+            }
+          },
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://blank",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-literal",
+                "args": [
+                  "http://www.w3.org/2001/XMLSchema#string",
+                  "\"0:r\"",
+                  "?a3",
+                  "\" \"",
+                  "\"http://example.org/PetMap http://example.org/FreshSubjectMap\""
+                ]
+              }
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": "?a2"
+      },
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/name ?object>>"
+    ]
+  }
+]

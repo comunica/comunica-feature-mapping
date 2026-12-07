@@ -12,7 +12,7 @@ import type {
   RmlObjectMap,
   RmlPlainTermMap,
 } from './model';
-import { describeMappingTerm, isSameLogicalSource } from './modelUtils';
+import { describeMappingTerm, isSameLogicalSource, scopeToTriplesMap } from './modelUtils';
 import {
   LITERAL_PROPERTIES,
   readConstantTermMap,
@@ -138,9 +138,11 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
       .flatMap((predicateObjectMap) => {
         const graphMaps = orDefaultGraph([
           ...subjectMap.graphMaps,
-          ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI),
+          ...SUBRULE(readTermMaps, predicateObjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI)
+            .map(graphMap => scopeToTriplesMap(graphMap, triplesMap)),
         ]);
-        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI, logicalSource);
+        const objectMaps = SUBRULE(readObjectMaps, predicateObjectMap, baseIRI, logicalSource)
+          .map(objectMap => scopeToTriplesMap(objectMap, triplesMap));
         const predicateMaps = SUBRULE(
           readTermMaps,
           predicateObjectMap,
@@ -287,10 +289,11 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
       return subjectClass;
     });
     return {
-      termMap: termMaps[0],
+      termMap: scopeToTriplesMap(termMaps[0], triplesMap),
       classes: classIris,
       graphMaps: subjectMaps.flatMap(subjectMap =>
-        SUBRULE(readTermMaps, subjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI)),
+        SUBRULE(readTermMaps, subjectMap, RmlVocabulary.graphMap, RmlVocabulary.graph, 'graph', baseIRI)
+          .map(graphMap => scopeToTriplesMap(graphMap, triplesMap))),
     };
   },
 };

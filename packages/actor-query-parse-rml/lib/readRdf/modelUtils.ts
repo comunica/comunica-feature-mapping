@@ -104,6 +104,19 @@ export function isRecordBlankNodeMap<T extends RmlMap>(map: T): map is Extract<T
 }
 
 /**
+ * Make the fresh blank nodes of a blank node map without expression those of a triples map, so that triples maps that
+ * share the map do not share its blank nodes.
+ * @param map An object map, or another term map.
+ * @param triplesMap The triples map that evaluates it.
+ * @return The map, with the triples map in the identity of a blank node map without expression.
+ */
+export function scopeToTriplesMap<T extends RmlObjectMap>(map: T, triplesMap: RDF.Term): T {
+  return 'recordBlankNodeOf' in map ?
+      { ...map, recordBlankNodeOf: `${termToString(triplesMap)} ${map.recordBlankNodeOf}` } :
+    map;
+}
+
+/**
  * Check if a map generates the value of a reference.
  * @param map An expression map, or a term map.
  * @return If the map has a reference.

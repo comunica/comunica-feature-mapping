@@ -40,7 +40,7 @@
                   "\"0:r\"",
                   "?a1",
                   "\" \"",
-                  "\"_:df_1\""
+                  "\"http://example.org/PersonMap _:df_1\""
                 ]
               }
             ]
@@ -94,7 +94,7 @@
                   "\"0:r\"",
                   "?a2",
                   "\" \"",
-                  "\"_:df_1\""
+                  "\"http://example.org/PersonMap _:df_1\""
                 ]
               }
             ]
@@ -115,7 +115,7 @@
                 "\"0:r\"",
                 "?a2",
                 "\" \"",
-                "\"_:df_5\""
+                "\"http://example.org/PersonMap _:df_5\""
               ]
             }
           ]
@@ -263,7 +263,7 @@
                 "\"0:r\"",
                 "?a6",
                 "\" \"",
-                "\"_:df_1\""
+                "\"http://example.org/PersonMap _:df_1\""
               ]
             }
           ]
