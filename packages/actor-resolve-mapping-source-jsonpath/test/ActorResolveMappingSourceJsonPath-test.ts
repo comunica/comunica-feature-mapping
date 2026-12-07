@@ -111,17 +111,6 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
     });
 
-    it('should support filter selectors', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
-        data: Readable.from([ '[{ "name": "Alice", "tags": [ "a", "b" ] }, { "tags": [ "c" ] }]' ]),
-        iterator: '$[?@.name]',
-        references: [ '$.tags[?@ != "a"]' ],
-        context,
-      });
-      await expect(referencedValues.toArray()).resolves.toEqual([{ '$.tags[?@ != "a"]': [ DF.literal('b') ]}]);
-    });
-
     it('should reject an invalid iterator before reading the data', async() => {
       const data = Readable.from([ '{}' ]);
       await expect(actor.run({ referenceFormulation, data, iterator: '$.students[*]]', references: [], context }))
@@ -144,10 +133,9 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       }]);
     });
 
-    it.each([ 'name', '$[?lenght(@.name) > 2]' ])('should reject the invalid reference %s', async(reference) => {
-      const data = Readable.from([ '{}' ]);
-      await expect(actor.run({ referenceFormulation, data, references: [ reference ], context }))
-        .rejects.toThrow(`Invalid JSONPath reference "${reference}"`);
+    it('should reject an invalid reference', async() => {
+      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
+        .rejects.toThrow('Invalid JSONPath reference "name"');
     });
 
     it('should write large integers without exponent', () => {

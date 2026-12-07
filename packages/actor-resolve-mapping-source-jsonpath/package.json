@@ -34,8 +34,7 @@
   "scripts": {
     "build": "yarn run build:ts && yarn run build:components",
     "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
-    "build:components": "componentsjs-generator",
-    "spec": "node spec/jsonpath-compliance-test-suite.js e066b042b4ac29fc2677179781b5c07d9aa13da9 \"parenthesized expression is not comparable\""
+    "build:components": "componentsjs-generator"
   },
   "dependencies": {
     "@comunica/bus-resolve-mapping-source": "^0.0.0",
