@@ -61,7 +61,8 @@ export function lowerRmlMapping(operation: RmlAlgebra.Operation, context: IRmlLo
  * @param operation The relation, with the attributes subject, predicate, object and graph.
  * @param context The factories of the SPARQL algebra, and the query sources of the logical sources.
  * @return The constructs, with constant quad attributes in their template.
- *   A construct leaves out the quads that are not valid RDF, as Definition 3 leaves out the tuples that give none.
+ *   A construct may give quads that are not valid RDF, which the engine and the unfolding of views prune,
+ *   as Definition 3 leaves out the tuples that give them.
  * @throws Error if an operator is not defined on its operands, or the relation lacks a quad attribute.
  */
 export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {

@@ -126,10 +126,12 @@ The plan of a mapping is `DISTINCT(UNION(construct₁, …, constructₖ))`, bui
    Definition 3 treats each tuple on its own, so the quads of ω are the union of the quads of the ω<sub>i</sub>.
    Nested unions are flattened the same way.
 2. **The template.** The construct of ω<sub>i</sub> has the template `?subject ?predicate ?object ?graph` and instantiates it for each solution of L(ω<sub>i</sub>).
-   SPARQL leaves out a triple with an unbound variable, and one that is not valid RDF, such as one with a literal subject (§16.2).
-   For a quad, the graph must likewise be an IRI or a blank node, as in an RDF dataset.
-   An unbound variable is a tuple with ϵ in that position, and an invalid quad a tuple with a term that its position does not admit,
-   so the construct keeps exactly the quads of I<sub>valid</sub>.
+   It leaves out a quad with an unbound variable, which is a tuple with ϵ in that position.
+   It may give a quad that is not valid RDF, such as one with a literal subject or graph, which is a tuple outside I<sub>valid</sub>.
+   Those are pruned where the quads are used:
+   by the engine for the result of the plan, as the result of a SPARQL `CONSTRUCT` has no invalid triples (§16.2),
+   and by the unfolding of views (`quadValidity` in [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml)).
+   What remains are exactly the quads of I<sub>valid</sub>.
 3. **The default graph.** No SPARQL expression yields the default graph, so a variable graph gives two constructs.
    One has `FILTER(sameTerm(?graph, rml:defaultGraph))` and puts its triples in the default graph.
    The other has `FILTER(!sameTerm(?graph, rml:defaultGraph))` and puts them in the graph `?graph`.
@@ -148,7 +150,7 @@ Such an extend operator moves to the top over the operators above it. Since attr
 A projection that ends up empty is dropped.
 Project<sup>{a}</sup>(Extend<sup>a</sup><sub>c</sub>(r)) has a tuple exactly when r has one, which is all that a construct with a constant template needs.
 On the rewritten relation, Definition 3 puts c<sub>j</sub> in the position of a<sub>j</sub> for every tuple, so c<sub>j</sub> can go into the template.
-If c<sub>j</sub> is not valid in its position, such as a literal subject, then no tuple is valid, and the construct leaves out every triple, as SPARQL requires.
+If c<sub>j</sub> is not valid in its position, such as a literal subject, then no tuple is valid, and every quad of the construct is pruned.
 Blank-node constants stay where they are, because a blank node in a template is fresh for each solution. RML-Core has no such constants anyway.
 
 With the lemma of sections 2 and 3 for ω′<sub>i</sub>, the distinct quads of the plan are exactly the dataset of ω.
@@ -225,10 +227,8 @@ Whether a run with a data error fails can therefore depend on how Comunica evalu
   * The functions accept literals of any datatype.
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
-* **Comunica.** The argument relies on the semantics of SPARQL, not on how Comunica implements it.
-  Where Comunica deviates, a skipped engine test and a Comunica issue record that, and nothing works around it:
-  * Comunica's `CONSTRUCT` keeps triples that are not valid RDF ([comunica/comunica#2108](https://github.com/comunica/comunica/issues/2108)), so a relation whose tuples give invalid quads also gives those quads.
-    No translated mapping has such tuples, as RML-Core only admits valid term types in each position, which reading checks.
+* **Pruning invalid quads.** Comunica 5.5.1 does not yet prune the quads that are not valid RDF from the result of a plan (section 4), which a skipped engine test records.
+  No translated mapping gives such quads, as reading only admits the term types that RML-Core allows in each position.
 * **Lowering** (step 2): none. Its costs, such as a generated graph evaluating its relation twice (section 4), are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 * **Not covered yet:**
   * `toIRI` resolves against the base, where the paper prepends it, and `toUnsafeIRI` ignores `rml:baseIRI` (section 5).
