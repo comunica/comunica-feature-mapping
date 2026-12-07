@@ -86,24 +86,17 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const bindingsFactory = await BindingsFactory
       .create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory));
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-    let records: IActorResolveMappingSourceOutput;
-    try {
-      const action: IActionResolveMappingSource = {
-        referenceFormulation: this.referenceFormulation,
-        data,
-        dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
-        iterator,
-        references: [ ...new Set(references.map(({ reference }) => reference)) ],
-        context,
-      };
-      // The actors on the bus have no side data
-      // eslint-disable-next-line unicorn/no-useless-undefined
-      records = await this.referenceFormulationActor.runObservable(action, undefined);
-    } catch (error: unknown) {
-      // The data may not have been read, so it is closed here
-      await data.close?.();
-      throw error;
-    }
+    const action: IActionResolveMappingSource = {
+      referenceFormulation: this.referenceFormulation,
+      data,
+      dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
+      iterator,
+      references: [ ...new Set(references.map(({ reference }) => reference)) ],
+      context,
+    };
+    // The actors on the bus have no side data
+    // eslint-disable-next-line unicorn/no-useless-undefined
+    const records = await this.referenceFormulationActor.runObservable(action, undefined);
 
     return {
       bindingsStream: records.referencedValues.transform<Bindings>({
