@@ -13,7 +13,7 @@ import { getLogicalSourceKey } from './readRdf';
 import { RmlAlgebra, rmlAlgebraTransformer } from './rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toRmlAlgebra';
 import type { IRmlLoweringContext } from './transformToSparql';
-import { createDistinctQuads, lowerRmlDataset, optimizeExpressions } from './transformToSparql';
+import { lowerRmlDataset, optimizeExpressions } from './transformToSparql';
 
 /**
  * Gives the context to read a logical source with, if it needs one, by the URL or path of its data.
@@ -47,17 +47,6 @@ export class RmlMappingTranslator {
       baseIRI: context.get(KeysInitQuery.baseIRI),
       mappingDirectory: context.get(KeysQueryParseMapping.mappingDirectory),
     }));
-  }
-
-  /**
-   * Translate the quads of a mapping into an operation that gives each quad of the mapping once.
-   * @param mappingQuads The quads of the mapping.
-   * @param context The context, with the base IRI and the entries of KeysQueryParseMapping.
-   * @return The distinct union of the constructs of {@link translateConstructs}.
-   */
-  public async translate(mappingQuads: RDF.Quad[], context: IActionContext): Promise<Algebra.Distinct> {
-    const algebraFactory = new MappingAlgebraFactory(context.getSafe(KeysInitQuery.dataFactory));
-    return createDistinctQuads(await this.translateConstructs(mappingQuads, context), algebraFactory);
   }
 
   /**

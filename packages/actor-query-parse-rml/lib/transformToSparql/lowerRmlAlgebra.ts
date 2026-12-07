@@ -36,48 +36,6 @@ export function getRmlAlgebraFunctionIri(rmlFunction: string): string {
 }
 
 /**
- * Lower the RML algebra of a mapping into the distinct union of its constructs.
- * @param operation The relation of the mapping, with the quad attributes.
- * @param context The factories and query sources of the lowering.
- * @return The operation that gives each quad of the RDF dataset of Definition 3 once.
- */
-export function lowerRmlMapping(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Distinct {
-  return createDistinctQuads(lowerRmlDataset(operation, context), context.algebraFactory);
-}
-
-/**
- * Combine constructs into the distinct union of their quads.
- * @param constructs The constructs.
- * @param algebraFactory The factory of the SPARQL algebra.
- * @return The operation that gives each quad of the constructs once.
- */
-export function createDistinctQuads(
-  constructs: Algebra.Construct[],
-  algebraFactory: MappingAlgebraFactory,
-): Algebra.Distinct {
-  const empty = algebraFactory.createConstruct(algebraFactory.createValues([], []), []);
-  return algebraFactory.createDistinct(createUnionOrSingle(constructs, empty, algebraFactory));
-}
-
-/**
- * Create the union of operations, without a union for a single one.
- * @param inputs The operations.
- * @param empty The operation to give without operations.
- * @param algebraFactory The factory of the SPARQL algebra.
- * @return The union, the single operation, or the empty one.
- */
-function createUnionOrSingle(
-  inputs: Algebra.Operation[],
-  empty: Algebra.Operation,
-  algebraFactory: MappingAlgebraFactory,
-): Algebra.Operation {
-  if (inputs.length === 0) {
-    return empty;
-  }
-  return inputs.length === 1 ? inputs[0] : algebraFactory.createUnion(inputs, false);
-}
-
-/**
  * Lower the RDF dataset of Definition 3 into a construct per relation of a union, with constant quad attributes in
  * the template; the engine or the unfolding of views prunes the quads that are not valid RDF.
  * @param operation The relation, with the quad attributes.
@@ -186,11 +144,13 @@ export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRml
     },
     // Without relations, the union is the empty relation over the quad attributes
     [RmlAlgebra.Types.UNION]: {
-      transform: (copy: { input: unknown }) => createUnionOrSingle(
-        <Algebra.Operation[]> copy.input,
-        algebraFactory.createValues(RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(toVariable), []),
-        algebraFactory,
-      ),
+      transform: (copy: { input: unknown }) => {
+        const inputs = <Algebra.Operation[]> copy.input;
+        if (inputs.length === 0) {
+          return algebraFactory.createValues(RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(toVariable), []);
+        }
+        return inputs.length === 1 ? inputs[0] : algebraFactory.createUnion(inputs, false);
+      },
     },
   };
 

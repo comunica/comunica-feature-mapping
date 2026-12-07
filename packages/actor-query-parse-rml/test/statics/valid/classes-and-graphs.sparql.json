@@ -1,19 +1,151 @@
-{
-  "type": "distinct",
-  "input": {
-    "type": "union",
-    "input": [
-      {
-        "type": "construct",
+[
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
         "input": {
-          "type": "project",
+          "type": "mappingsource",
+          "references": [
+            {
+              "variable": "?a0",
+              "reference": "id"
+            }
+          ],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "people.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
+        },
+        "variable": "?subject",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://mapping/to-iri",
+          "args": [
+            "\"http://base.org/\"",
+            "\"iri\"",
+            "\"http://example.org/person/\"",
+            "?a0"
+          ]
+        }
+      },
+      "variables": [
+        "?subject"
+      ]
+    },
+    "template": [
+      "<<?subject http://www.w3.org/1999/02/22-rdf-syntax-ns#type http://example.org/Person http://example.org/subjectGraph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "mappingsource",
+          "references": [
+            {
+              "variable": "?a1",
+              "reference": "id"
+            }
+          ],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "people.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
+        },
+        "variable": "?subject",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://mapping/to-iri",
+          "args": [
+            "\"http://base.org/\"",
+            "\"iri\"",
+            "\"http://example.org/person/\"",
+            "?a1"
+          ]
+        }
+      },
+      "variables": [
+        "?subject"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/a http://example.org/b http://example.org/subjectGraph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "mappingsource",
+          "references": [
+            {
+              "variable": "?a2",
+              "reference": "id"
+            }
+          ],
+          "metadata": {
+            "scopedSource": {
+              "source": {
+                "referenceValue": "people.csv",
+                "referenceFormulation": "http://w3id.org/rml/CSV"
+              }
+            }
+          }
+        },
+        "variable": "?subject",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://mapping/to-iri",
+          "args": [
+            "\"http://base.org/\"",
+            "\"iri\"",
+            "\"http://example.org/person/\"",
+            "?a2"
+          ]
+        }
+      },
+      "variables": [
+        "?subject"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/a http://example.org/b>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
           "input": {
             "type": "extend",
             "input": {
               "type": "mappingsource",
               "references": [
                 {
-                  "variable": "?a0",
+                  "variable": "?a3",
                   "reference": "id"
                 }
               ],
@@ -35,165 +167,106 @@
                 "\"http://base.org/\"",
                 "\"iri\"",
                 "\"http://example.org/person/\"",
-                "?a0"
+                "?a3"
               ]
             }
           },
-          "variables": [
-            "?subject"
-          ]
-        },
-        "template": [
-          "<<?subject http://www.w3.org/1999/02/22-rdf-syntax-ns#type http://example.org/Person http://example.org/subjectGraph>>"
-        ]
-      },
-      {
-        "type": "construct",
-        "input": {
-          "type": "project",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "mappingsource",
-              "references": [
-                {
-                  "variable": "?a1",
-                  "reference": "id"
-                }
-              ],
-              "metadata": {
-                "scopedSource": {
-                  "source": {
-                    "referenceValue": "people.csv",
-                    "referenceFormulation": "http://w3id.org/rml/CSV"
-                  }
-                }
-              }
-            },
-            "variable": "?subject",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-iri",
-              "args": [
-                "\"http://base.org/\"",
-                "\"iri\"",
-                "\"http://example.org/person/\"",
-                "?a1"
-              ]
-            }
-          },
-          "variables": [
-            "?subject"
-          ]
-        },
-        "template": [
-          "<<?subject http://example.org/a http://example.org/b http://example.org/subjectGraph>>"
-        ]
-      },
-      {
-        "type": "construct",
-        "input": {
-          "type": "project",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "mappingsource",
-              "references": [
-                {
-                  "variable": "?a2",
-                  "reference": "id"
-                }
-              ],
-              "metadata": {
-                "scopedSource": {
-                  "source": {
-                    "referenceValue": "people.csv",
-                    "referenceFormulation": "http://w3id.org/rml/CSV"
-                  }
-                }
-              }
-            },
-            "variable": "?subject",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-iri",
-              "args": [
-                "\"http://base.org/\"",
-                "\"iri\"",
-                "\"http://example.org/person/\"",
-                "?a2"
-              ]
-            }
-          },
-          "variables": [
-            "?subject"
-          ]
-        },
-        "template": [
-          "<<?subject http://example.org/a http://example.org/b>>"
-        ]
-      },
-      {
-        "type": "construct",
-        "input": {
-          "type": "filter",
-          "input": {
-            "type": "project",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "mappingsource",
-                  "references": [
-                    {
-                      "variable": "?a3",
-                      "reference": "id"
-                    }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
-                },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a3"
-                  ]
-                }
-              },
-              "variable": "?graph",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://mapping/to-iri",
-                "args": [
-                  "\"http://base.org/\"",
-                  "\"iri\"",
-                  "\"http://example.org/graph/\"",
-                  "?a3"
-                ]
-              }
-            },
-            "variables": [
-              "?subject",
-              "?graph"
-            ]
-          },
+          "variable": "?graph",
           "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-iri",
+            "args": [
+              "\"http://base.org/\"",
+              "\"iri\"",
+              "\"http://example.org/graph/\"",
+              "?a3"
+            ]
+          }
+        },
+        "variables": [
+          "?subject",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject http://example.org/a http://example.org/b>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "mappingsource",
+              "references": [
+                {
+                  "variable": "?a3",
+                  "reference": "id"
+                }
+              ],
+              "metadata": {
+                "scopedSource": {
+                  "source": {
+                    "referenceValue": "people.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                  }
+                }
+              }
+            },
+            "variable": "?subject",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"iri\"",
+                "\"http://example.org/person/\"",
+                "?a3"
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-iri",
+            "args": [
+              "\"http://base.org/\"",
+              "\"iri\"",
+              "\"http://example.org/graph/\"",
+              "?a3"
+            ]
+          }
+        },
+        "variables": [
+          "?subject",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
             "type": "expression",
             "subType": "operator",
             "operator": "sameterm",
@@ -202,90 +275,11 @@
               "http://w3id.org/rml/defaultGraph"
             ]
           }
-        },
-        "template": [
-          "<<?subject http://example.org/a http://example.org/b>>"
-        ]
-      },
-      {
-        "type": "construct",
-        "input": {
-          "type": "filter",
-          "input": {
-            "type": "project",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "mappingsource",
-                  "references": [
-                    {
-                      "variable": "?a3",
-                      "reference": "id"
-                    }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
-                },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a3"
-                  ]
-                }
-              },
-              "variable": "?graph",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://mapping/to-iri",
-                "args": [
-                  "\"http://base.org/\"",
-                  "\"iri\"",
-                  "\"http://example.org/graph/\"",
-                  "?a3"
-                ]
-              }
-            },
-            "variables": [
-              "?subject",
-              "?graph"
-            ]
-          },
-          "expression": {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "!",
-            "args": [
-              {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "sameterm",
-                "args": [
-                  "?graph",
-                  "http://w3id.org/rml/defaultGraph"
-                ]
-              }
-            ]
-          }
-        },
-        "template": [
-          "<<?subject http://example.org/a http://example.org/b ?graph>>"
         ]
       }
+    },
+    "template": [
+      "<<?subject http://example.org/a http://example.org/b ?graph>>"
     ]
   }
-}
+]

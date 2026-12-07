@@ -1,251 +1,245 @@
-{
-  "type": "distinct",
-  "input": {
-    "type": "union",
-    "input": [
-      {
-        "type": "construct",
+[
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
         "input": {
-          "type": "project",
+          "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a0",
-                    "reference": "id"
-                  },
-                  {
-                    "variable": "?a1",
-                    "reference": "c}d"
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
-                }
+            "type": "mappingsource",
+            "references": [
+              {
+                "variable": "?a0",
+                "reference": "id"
               },
-              "variable": "?subject",
-              "expression": {
+              {
+                "variable": "?a1",
+                "reference": "c}d"
+              }
+            ],
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                }
+              }
+            }
+          },
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toIRI",
+            "args": [
+              {
                 "type": "expression",
                 "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
+                "name": "internal://rml-algebra/concat",
                 "args": [
+                  "\"http://example.org/\"",
                   {
                     "type": "expression",
                     "subType": "named",
-                    "name": "internal://rml-algebra/concat",
+                    "name": "internal://rml-algebra/iriSafe",
                     "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a0"
-                        ]
-                      }
+                      "?a0"
                     ]
-                  },
-                  "\"http://base.org/\""
+                  }
                 ]
-              }
-            },
-            "variable": "?object",
-            "expression": {
+              },
+              "\"http://base.org/\""
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://rml-algebra/toLiteral",
+          "args": [
+            {
               "type": "expression",
               "subType": "named",
-              "name": "internal://rml-algebra/toLiteral",
+              "name": "internal://rml-algebra/concat",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/concat",
-                  "args": [
-                    "\"a{b}\\\"",
-                    "?a1",
-                    "\"\\\""
-                  ]
-                },
-                "http://www.w3.org/2001/XMLSchema#string"
+                "\"a{b}\\\"",
+                "?a1",
+                "\"\\\""
               ]
-            }
-          },
-          "variables": [
-            "?subject",
-            "?object"
+            },
+            "http://www.w3.org/2001/XMLSchema#string"
           ]
-        },
-        "template": [
-          "<<?subject http://example.org/a ?object>>"
-        ]
+        }
       },
-      {
-        "type": "construct",
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/a ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
         "input": {
-          "type": "project",
+          "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a2",
-                    "reference": "id"
-                  },
-                  {
-                    "variable": "?a3",
-                    "reference": ""
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
-                }
+            "type": "mappingsource",
+            "references": [
+              {
+                "variable": "?a2",
+                "reference": "id"
               },
-              "variable": "?subject",
-              "expression": {
+              {
+                "variable": "?a3",
+                "reference": ""
+              }
+            ],
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                }
+              }
+            }
+          },
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toIRI",
+            "args": [
+              {
                 "type": "expression",
                 "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
+                "name": "internal://rml-algebra/concat",
                 "args": [
+                  "\"http://example.org/\"",
                   {
                     "type": "expression",
                     "subType": "named",
-                    "name": "internal://rml-algebra/concat",
+                    "name": "internal://rml-algebra/iriSafe",
                     "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a2"
-                        ]
-                      }
+                      "?a2"
                     ]
-                  },
-                  "\"http://base.org/\""
+                  }
                 ]
-              }
-            },
-            "variable": "?object",
-            "expression": {
+              },
+              "\"http://base.org/\""
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://rml-algebra/toLiteral",
+          "args": [
+            {
               "type": "expression",
               "subType": "named",
-              "name": "internal://rml-algebra/toLiteral",
+              "name": "internal://rml-algebra/concat",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/concat",
-                  "args": [
-                    "\"a\"",
-                    "?a3"
-                  ]
-                },
-                "http://www.w3.org/2001/XMLSchema#string"
+                "\"a\"",
+                "?a3"
               ]
-            }
-          },
-          "variables": [
-            "?subject",
-            "?object"
+            },
+            "http://www.w3.org/2001/XMLSchema#string"
           ]
-        },
-        "template": [
-          "<<?subject http://example.org/a ?object>>"
-        ]
+        }
       },
-      {
-        "type": "construct",
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/a ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
         "input": {
-          "type": "project",
+          "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a4",
-                    "reference": "id"
-                  }
-                ],
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
+            "type": "mappingsource",
+            "references": [
+              {
+                "variable": "?a4",
+                "reference": "id"
+              }
+            ],
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
                 }
-              },
-              "variable": "?subject",
-              "expression": {
+              }
+            }
+          },
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toIRI",
+            "args": [
+              {
                 "type": "expression",
                 "subType": "named",
-                "name": "internal://rml-algebra/toIRI",
+                "name": "internal://rml-algebra/concat",
                 "args": [
+                  "\"http://example.org/\"",
                   {
                     "type": "expression",
                     "subType": "named",
-                    "name": "internal://rml-algebra/concat",
+                    "name": "internal://rml-algebra/iriSafe",
                     "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/iriSafe",
-                        "args": [
-                          "?a4"
-                        ]
-                      }
+                      "?a4"
                     ]
-                  },
-                  "\"http://base.org/\""
+                  }
                 ]
-              }
-            },
-            "variable": "?object",
-            "expression": {
+              },
+              "\"http://base.org/\""
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://rml-algebra/toLiteral",
+          "args": [
+            {
               "type": "expression",
               "subType": "named",
-              "name": "internal://rml-algebra/toLiteral",
-              "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/concat",
-                  "args": []
-                },
-                "http://www.w3.org/2001/XMLSchema#string"
-              ]
-            }
-          },
-          "variables": [
-            "?subject",
-            "?object"
+              "name": "internal://rml-algebra/concat",
+              "args": []
+            },
+            "http://www.w3.org/2001/XMLSchema#string"
           ]
-        },
-        "template": [
-          "<<?subject http://example.org/a ?object>>"
-        ]
-      }
+        }
+      },
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/a ?object>>"
     ]
   }
-}
+]

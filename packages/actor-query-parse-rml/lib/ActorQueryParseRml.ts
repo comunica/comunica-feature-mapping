@@ -5,6 +5,8 @@ import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
@@ -36,7 +38,25 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
-    return { operation: await this.mappingTranslator.translate(await this.parseMapping(action), action.context) };
+    const mappingQuads = await this.parseMapping(action);
+    const constructs = await this.mappingTranslator.translateConstructs(mappingQuads, action.context);
+    const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
+    return { operation: ActorQueryParseRml.createDistinctQuads(constructs, algebraFactory) };
+  }
+
+  /**
+   * Combine constructs into one operation that gives each of their quads once, which Comunica can evaluate, though
+   * SPARQL has no union or distinct of quads.
+   * @param constructs The constructs.
+   * @param algebraFactory The factory of the SPARQL algebra.
+   * @return The distinct union of the constructs.
+   */
+  public static createDistinctQuads(constructs: Algebra.Construct[], algebraFactory: AlgebraFactory): Algebra.Distinct {
+    if (constructs.length === 0) {
+      return algebraFactory.createDistinct(algebraFactory.createConstruct(algebraFactory.createValues([], []), []));
+    }
+    const quads = constructs.length === 1 ? constructs[0] : algebraFactory.createUnion(constructs);
+    return algebraFactory.createDistinct(quads);
   }
 
   /**

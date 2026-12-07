@@ -1,287 +1,281 @@
-{
-  "type": "distinct",
-  "input": {
-    "type": "union",
-    "input": [
-      {
-        "type": "construct",
+[
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
         "input": {
-          "type": "project",
+          "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [
-                  {
-                    "variable": "?a0",
-                    "reference": "name"
-                  }
-                ],
-                "recordVariable": "?a1",
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
-                }
-              },
-              "variable": "?subject",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://blank",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://mapping/to-literal",
-                    "args": [
-                      "http://www.w3.org/2001/XMLSchema#string",
-                      "\"0:r\"",
-                      "?a1",
-                      "\" \"",
-                      "\"_:df_1\""
-                    ]
-                  }
-                ]
+            "type": "mappingsource",
+            "references": [
+              {
+                "variable": "?a0",
+                "reference": "name"
               }
-            },
-            "variable": "?object",
-            "expression": "?a0"
-          },
-          "variables": [
-            "?subject",
-            "?object"
-          ]
-        },
-        "template": [
-          "<<?subject http://example.org/name ?object>>"
-        ]
-      },
-      {
-        "type": "construct",
-        "input": {
-          "type": "project",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "mappingsource",
-                "references": [],
-                "recordVariable": "?a2",
-                "metadata": {
-                  "scopedSource": {
-                    "source": {
-                      "referenceValue": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    }
-                  }
+            ],
+            "recordVariable": "?a1",
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
                 }
-              },
-              "variable": "?subject",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://blank",
-                "args": [
-                  {
-                    "type": "expression",
-                    "subType": "named",
-                    "name": "internal://mapping/to-literal",
-                    "args": [
-                      "http://www.w3.org/2001/XMLSchema#string",
-                      "\"0:r\"",
-                      "?a2",
-                      "\" \"",
-                      "\"_:df_1\""
-                    ]
-                  }
-                ]
               }
-            },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://blank",
-              "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-literal",
-                  "args": [
-                    "http://www.w3.org/2001/XMLSchema#string",
-                    "\"0:r\"",
-                    "?a2",
-                    "\" \"",
-                    "\"_:df_5\""
-                  ]
-                }
-              ]
             }
           },
-          "variables": [
-            "?subject",
-            "?object"
-          ]
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://blank",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-literal",
+                "args": [
+                  "http://www.w3.org/2001/XMLSchema#string",
+                  "\"0:r\"",
+                  "?a1",
+                  "\" \"",
+                  "\"_:df_1\""
+                ]
+              }
+            ]
+          }
         },
-        "template": [
-          "<<?subject http://example.org/account ?object>>"
-        ]
+        "variable": "?object",
+        "expression": "?a0"
       },
-      {
-        "type": "construct",
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/name ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
         "input": {
-          "type": "project",
+          "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "join",
-              "input": [
-                {
-                  "type": "filter",
+            "type": "mappingsource",
+            "references": [],
+            "recordVariable": "?a2",
+            "metadata": {
+              "scopedSource": {
+                "source": {
+                  "referenceValue": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                }
+              }
+            }
+          },
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://blank",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-literal",
+                "args": [
+                  "http://www.w3.org/2001/XMLSchema#string",
+                  "\"0:r\"",
+                  "?a2",
+                  "\" \"",
+                  "\"_:df_1\""
+                ]
+              }
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://blank",
+          "args": [
+            {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                "http://www.w3.org/2001/XMLSchema#string",
+                "\"0:r\"",
+                "?a2",
+                "\" \"",
+                "\"_:df_5\""
+              ]
+            }
+          ]
+        }
+      },
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/account ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "project",
+      "input": {
+        "type": "extend",
+        "input": {
+          "type": "join",
+          "input": [
+            {
+              "type": "filter",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
                   "input": {
-                    "type": "extend",
-                    "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "references": [
-                          {
-                            "variable": "?a3",
-                            "reference": "id"
-                          },
-                          {
-                            "variable": "?a4",
-                            "reference": "owner"
-                          }
-                        ],
-                        "metadata": {
-                          "scopedSource": {
-                            "source": {
-                              "referenceValue": "pets.csv",
-                              "referenceFormulation": "http://w3id.org/rml/CSV"
-                            }
-                          }
-                        }
+                    "type": "mappingsource",
+                    "references": [
+                      {
+                        "variable": "?a3",
+                        "reference": "id"
                       },
-                      "variable": "?subject",
-                      "expression": {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://mapping/to-iri",
-                        "args": [
-                          "\"http://base.org/\"",
-                          "\"iri\"",
-                          "\"http://example.org/pet/\"",
-                          "?a3"
-                        ]
+                      {
+                        "variable": "?a4",
+                        "reference": "owner"
                       }
-                    },
-                    "variable": "?a7",
-                    "expression": {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "?a4"
-                      ]
+                    ],
+                    "metadata": {
+                      "scopedSource": {
+                        "source": {
+                          "referenceValue": "pets.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV"
+                        }
+                      }
                     }
                   },
+                  "variable": "?subject",
                   "expression": {
                     "type": "expression",
-                    "subType": "operator",
-                    "operator": "bound",
+                    "subType": "named",
+                    "name": "internal://mapping/to-iri",
                     "args": [
-                      "?a7"
+                      "\"http://base.org/\"",
+                      "\"iri\"",
+                      "\"http://example.org/pet/\"",
+                      "?a3"
                     ]
                   }
                 },
-                {
-                  "type": "filter",
-                  "input": {
-                    "type": "extend",
-                    "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "mappingsource",
-                        "references": [
-                          {
-                            "variable": "?a5",
-                            "reference": "name"
-                          }
-                        ],
-                        "recordVariable": "?a6",
-                        "metadata": {
-                          "scopedSource": {
-                            "source": {
-                              "referenceValue": "people.csv",
-                              "referenceFormulation": "http://w3id.org/rml/CSV"
-                            }
-                          }
-                        }
-                      },
-                      "variable": "?a8",
-                      "expression": {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://mapping/to-literal",
-                        "args": [
-                          "http://www.w3.org/2001/XMLSchema#string",
-                          "?a5"
-                        ]
-                      }
-                    },
-                    "variable": "?a7",
-                    "expression": "?a8"
-                  },
-                  "expression": {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "bound",
-                    "args": [
-                      "?a7"
-                    ]
-                  }
-                }
-              ]
-            },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://blank",
-              "args": [
-                {
+                "variable": "?a7",
+                "expression": {
                   "type": "expression",
                   "subType": "named",
                   "name": "internal://mapping/to-literal",
                   "args": [
                     "http://www.w3.org/2001/XMLSchema#string",
-                    "\"0:r\"",
-                    "?a6",
-                    "\" \"",
-                    "\"_:df_1\""
+                    "?a4"
                   ]
                 }
-              ]
+              },
+              "expression": {
+                "type": "expression",
+                "subType": "operator",
+                "operator": "bound",
+                "args": [
+                  "?a7"
+                ]
+              }
+            },
+            {
+              "type": "filter",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "mappingsource",
+                    "references": [
+                      {
+                        "variable": "?a5",
+                        "reference": "name"
+                      }
+                    ],
+                    "recordVariable": "?a6",
+                    "metadata": {
+                      "scopedSource": {
+                        "source": {
+                          "referenceValue": "people.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV"
+                        }
+                      }
+                    }
+                  },
+                  "variable": "?a8",
+                  "expression": {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/to-literal",
+                    "args": [
+                      "http://www.w3.org/2001/XMLSchema#string",
+                      "?a5"
+                    ]
+                  }
+                },
+                "variable": "?a7",
+                "expression": "?a8"
+              },
+              "expression": {
+                "type": "expression",
+                "subType": "operator",
+                "operator": "bound",
+                "args": [
+                  "?a7"
+                ]
+              }
             }
-          },
-          "variables": [
-            "?subject",
-            "?object"
           ]
         },
-        "template": [
-          "<<?subject http://example.org/owner ?object>>"
-        ]
-      }
+        "variable": "?object",
+        "expression": {
+          "type": "expression",
+          "subType": "named",
+          "name": "internal://blank",
+          "args": [
+            {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-literal",
+              "args": [
+                "http://www.w3.org/2001/XMLSchema#string",
+                "\"0:r\"",
+                "?a6",
+                "\" \"",
+                "\"_:df_1\""
+              ]
+            }
+          ]
+        }
+      },
+      "variables": [
+        "?subject",
+        "?object"
+      ]
+    },
+    "template": [
+      "<<?subject http://example.org/owner ?object>>"
     ]
   }
-}
+]

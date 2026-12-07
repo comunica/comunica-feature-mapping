@@ -35,9 +35,9 @@ and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPA
 a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
 `RmlMappingTranslator` runs these steps, and identifies the logical sources of the source operators as query sources between translating and lowering,
 which the `SOURCE` operations of the plan are assigned to.
-It gives either the distinct union of all constructs of a mapping (`translate`), as this actor does,
-or the constructs themselves (`translateConstructs`),
-as [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) does.
+It gives the constructs of a mapping (`translateConstructs`), which together give its quads.
+This actor combines them into a distinct union, which Comunica evaluates although SPARQL has no union of quads,
+and [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) uses them as views.
 
 The first two steps are built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
 their rules call each other by name through an `IndirBuilder` of `@traqula/core`,
@@ -79,7 +79,7 @@ Not covered yet, as each needs a change outside this actor:
 ## The lowering into SPARQL
 
 `lowerRmlAlgebra` lowers each operator after its operands, literally: a logical source is read once per normalized triples map.
-The RDF dataset becomes a construct per relation of the top union, with constant quad attributes in its template, and their distinct union gives each quad once.
+The RDF dataset becomes a construct per relation of the top union, with constant quad attributes in its template.
 `optimizeExpressions` then rewrites each function *f*, lowered as `<internal://rml-algebra/f>`, into the SPARQL and mapping functions that engines implement.
 [`algebra-equivalence.md`](./algebra-equivalence.md) argues why both steps are faithful, and lists the rewrites.
 

@@ -26,7 +26,7 @@ import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import type { IRmlLoweringContext } from '../lib/transformToSparql';
-import { lowerRmlDataset, lowerRmlMapping, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
+import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -357,10 +357,13 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       path,
       expectedPath,
     ) => {
-      const rmlAlgebra = await translateToRmlAlgebra(createStaticAction(path));
+      const action = createStaticAction(path);
+      const rmlAlgebra = await translateToRmlAlgebra(action);
       expectStaticJson(rmlAlgebra, `${expectedPath}.rml.json`);
-      expectStaticJson(lowerRmlMapping(rmlAlgebra, lowerContext), `${expectedPath}.lowered.json`);
-      expectStaticJson((await actor.run(createStaticAction(path))).operation, `${expectedPath}.sparql.json`);
+      expectStaticJson(lowerRmlDataset(rmlAlgebra, lowerContext), `${expectedPath}.lowered.json`);
+      const mappingQuads = await actor.parseMapping(action);
+      const constructs = await actor.mappingTranslator.translateConstructs(mappingQuads, action.context);
+      expectStaticJson(constructs, `${expectedPath}.sparql.json`);
     });
 
     it.each(listStatics('invalid', mappingExtensions))('should reject %s', async(_, path, expectedPath) => {
@@ -368,11 +371,28 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
     });
   });
 
+  describe('createDistinctQuads', () => {
+    const algebraFactory = new MappingAlgebraFactory(DF);
+    const construct = algebraFactory.createConstruct(algebraFactory.createValues([], [{}]), []);
+
+    it('should give each quad of the constructs once', () => {
+      expect(ActorQueryParseRml.createDistinctQuads([ construct, construct ], algebraFactory))
+        .toEqual(algebraFactory.createDistinct(algebraFactory.createUnion([ construct, construct ])));
+      expect(ActorQueryParseRml.createDistinctQuads([ construct ], algebraFactory))
+        .toEqual(algebraFactory.createDistinct(construct));
+    });
+
+    it('should give no quads without constructs', () => {
+      expect(ActorQueryParseRml.createDistinctQuads([], algebraFactory)).toEqual(algebraFactory
+        .createDistinct(algebraFactory.createConstruct(algebraFactory.createValues([], []), [])));
+    });
+  });
+
   describe('lowering the static RML algebra', () => {
     it.each(listStatics('lowering', [ '.rml.json' ]))('should lower and optimize %s', (_, path, expectedPath) => {
-      const lowered = lowerRmlMapping(readStaticOperation(path), lowerContext);
+      const lowered = lowerRmlDataset(readStaticOperation(path), lowerContext);
       expectStaticJson(lowered, `${expectedPath}.lowered.json`);
-      expectStaticJson(optimizeExpressions(lowered, lowerContext), `${expectedPath}.sparql.json`);
+      expectStaticJson(lowered.map(construct => optimizeExpressions(construct, lowerContext)), `${expectedPath}.sparql.json`);
     });
 
     it('should lower a union into the constructs of its relations', () => {
@@ -430,7 +450,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       ])('should reject %s', (_, operation, message) => {
         expect(() => getRmlSchema(operation)).toThrow(message);
         expect(() => lowerRmlOperation(operation, lowerContext)).toThrow(message);
-        expect(() => lowerRmlMapping(factory.createProject(operation, [ 'a' ]), lowerContext)).toThrow(message);
+        expect(() => lowerRmlDataset(factory.createProject(operation, [ 'a' ]), lowerContext)).toThrow(message);
       });
 
       it('should reject a source operator that gives its record attribute as a reference too', () => {

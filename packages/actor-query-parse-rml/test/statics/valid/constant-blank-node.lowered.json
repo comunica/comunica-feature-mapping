@@ -1,6 +1,5 @@
-{
-  "type": "distinct",
-  "input": {
+[
+  {
     "type": "construct",
     "input": {
       "type": "project",
@@ -63,4 +62,4 @@
       "<<?subject http://example.org/a ?object>>"
     ]
   }
-}
+]

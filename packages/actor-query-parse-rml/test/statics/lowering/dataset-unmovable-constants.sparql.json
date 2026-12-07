@@ -1,72 +1,150 @@
-{
-  "type": "distinct",
-  "input": {
-    "type": "union",
-    "input": [
-      {
-        "type": "construct",
+[
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
         "input": {
-          "type": "filter",
+          "type": "extend",
           "input": {
             "type": "project",
             "input": {
               "type": "extend",
               "input": {
-                "type": "project",
+                "type": "extend",
                 "input": {
                   "type": "extend",
                   "input": {
                     "type": "extend",
                     "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "extend",
-                        "input": {
-                          "type": "mappingsource",
-                          "references": [
-                            {
-                              "variable": "?a0",
-                              "reference": "id"
-                            }
-                          ],
-                          "metadata": {
-                            "scopedSource": {
-                              "source": {
-                                "referenceValue": "people.csv",
-                                "referenceFormulation": "http://w3id.org/rml/CSV"
-                              }
-                            }
+                      "type": "mappingsource",
+                      "references": [
+                        {
+                          "variable": "?a0",
+                          "reference": "id"
+                        }
+                      ],
+                      "metadata": {
+                        "scopedSource": {
+                          "source": {
+                            "referenceValue": "people.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV"
                           }
-                        },
-                        "variable": "?subject",
-                        "expression": "_:b"
-                      },
-                      "variable": "?object",
-                      "expression": "\"o\""
+                        }
+                      }
                     },
-                    "variable": "?graph",
-                    "expression": "http://w3id.org/rml/defaultGraph"
+                    "variable": "?subject",
+                    "expression": "_:b"
                   },
-                  "variable": "?a1",
-                  "expression": "?object"
+                  "variable": "?object",
+                  "expression": "\"o\""
                 },
-                "variables": [
-                  "?subject",
-                  "?object",
-                  "?a0",
-                  "?a1"
-                ]
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?graph",
-              "expression": "?a0"
+              "variable": "?a1",
+              "expression": "?object"
             },
             "variables": [
               "?subject",
               "?object",
-              "?graph"
+              "?a0",
+              "?a1"
             ]
           },
-          "expression": {
+          "variable": "?graph",
+          "expression": "?a0"
+        },
+        "variables": [
+          "?subject",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject http://example.org/p ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "project",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "extend",
+                  "input": {
+                    "type": "extend",
+                    "input": {
+                      "type": "mappingsource",
+                      "references": [
+                        {
+                          "variable": "?a0",
+                          "reference": "id"
+                        }
+                      ],
+                      "metadata": {
+                        "scopedSource": {
+                          "source": {
+                            "referenceValue": "people.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV"
+                          }
+                        }
+                      }
+                    },
+                    "variable": "?subject",
+                    "expression": "_:b"
+                  },
+                  "variable": "?object",
+                  "expression": "\"o\""
+                },
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
+              },
+              "variable": "?a1",
+              "expression": "?object"
+            },
+            "variables": [
+              "?subject",
+              "?object",
+              "?a0",
+              "?a1"
+            ]
+          },
+          "variable": "?graph",
+          "expression": "?a0"
+        },
+        "variables": [
+          "?subject",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
             "type": "expression",
             "subType": "operator",
             "operator": "sameterm",
@@ -75,95 +153,11 @@
               "http://w3id.org/rml/defaultGraph"
             ]
           }
-        },
-        "template": [
-          "<<?subject http://example.org/p ?object>>"
-        ]
-      },
-      {
-        "type": "construct",
-        "input": {
-          "type": "filter",
-          "input": {
-            "type": "project",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "project",
-                "input": {
-                  "type": "extend",
-                  "input": {
-                    "type": "extend",
-                    "input": {
-                      "type": "extend",
-                      "input": {
-                        "type": "extend",
-                        "input": {
-                          "type": "mappingsource",
-                          "references": [
-                            {
-                              "variable": "?a0",
-                              "reference": "id"
-                            }
-                          ],
-                          "metadata": {
-                            "scopedSource": {
-                              "source": {
-                                "referenceValue": "people.csv",
-                                "referenceFormulation": "http://w3id.org/rml/CSV"
-                              }
-                            }
-                          }
-                        },
-                        "variable": "?subject",
-                        "expression": "_:b"
-                      },
-                      "variable": "?object",
-                      "expression": "\"o\""
-                    },
-                    "variable": "?graph",
-                    "expression": "http://w3id.org/rml/defaultGraph"
-                  },
-                  "variable": "?a1",
-                  "expression": "?object"
-                },
-                "variables": [
-                  "?subject",
-                  "?object",
-                  "?a0",
-                  "?a1"
-                ]
-              },
-              "variable": "?graph",
-              "expression": "?a0"
-            },
-            "variables": [
-              "?subject",
-              "?object",
-              "?graph"
-            ]
-          },
-          "expression": {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "!",
-            "args": [
-              {
-                "type": "expression",
-                "subType": "operator",
-                "operator": "sameterm",
-                "args": [
-                  "?graph",
-                  "http://w3id.org/rml/defaultGraph"
-                ]
-              }
-            ]
-          }
-        },
-        "template": [
-          "<<?subject http://example.org/p ?object ?graph>>"
         ]
       }
+    },
+    "template": [
+      "<<?subject http://example.org/p ?object ?graph>>"
     ]
   }
-}
+]
