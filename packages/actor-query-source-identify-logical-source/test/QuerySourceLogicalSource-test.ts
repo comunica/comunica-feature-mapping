@@ -136,6 +136,15 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('data.csv does not exist');
   });
 
+  it('should close the data if the reference formulation rejects it', async() => {
+    const close = jest.fn();
+    data = Object.assign(Readable.from([]), { close });
+    jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
+    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it.each([[ 12, 12 ], [ 0, 1 ]])('should estimate %s records as a cardinality of %s', async(records, cardinality) => {
     referenceFormulationActor.output = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
