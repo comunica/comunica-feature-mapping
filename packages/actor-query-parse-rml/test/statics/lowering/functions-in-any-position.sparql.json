@@ -32,7 +32,6 @@
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
-              "\"none\"",
               "\"http://example.org/\"",
               {
                 "type": "expression",

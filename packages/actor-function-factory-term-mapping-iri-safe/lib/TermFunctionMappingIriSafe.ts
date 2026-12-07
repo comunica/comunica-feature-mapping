@@ -1,7 +1,8 @@
 import { TermFunctionBase } from '@comunica/bus-function-factory';
 import type { Term } from '@comunica/utils-expression-evaluator';
 import { declare, StringLiteral } from '@comunica/utils-expression-evaluator';
-import { encodeForIri, FUNCTION_MAPPING_IRI_SAFE } from '@comunica/utils-mapping';
+import { FUNCTION_MAPPING_IRI_SAFE } from '@comunica/utils-mapping';
+import { encodeForIri } from './encodeForIri';
 
 /**
  * A function that percent-encodes the string value of its argument outside the iunreserved characters of an IRI.

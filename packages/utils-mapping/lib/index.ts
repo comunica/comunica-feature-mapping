@@ -9,5 +9,4 @@ export * from './QuerySourceBindingsOnly';
 export * from './QuerySourceUnidentifiedLogicalSource';
 export * from './QuerySourceView';
 export * from './TypesMapping';
-export * from './ValueEncoding';
 export * from './Variables';

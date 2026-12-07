@@ -33,9 +33,15 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"iri\"",
                 "\"http://example.org/person/\"",
-                "?a0"
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/iri-safe",
+                  "args": [
+                    "?a0"
+                  ]
+                }
               ]
             }
           },
@@ -77,9 +83,15 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"iri\"",
                 "\"http://example.org/city/\"",
-                "?a1"
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/iri-safe",
+                  "args": [
+                    "?a1"
+                  ]
+                }
               ]
             }
           },

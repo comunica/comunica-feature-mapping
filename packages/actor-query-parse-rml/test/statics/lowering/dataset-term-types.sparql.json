@@ -43,9 +43,15 @@
                     "name": "internal://mapping/to-iri",
                     "args": [
                       "\"http://base.org/\"",
-                      "\"iri\"",
                       "\"http://example.org/\"",
-                      "?a0"
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://mapping/iri-safe",
+                        "args": [
+                          "?a0"
+                        ]
+                      }
                     ]
                   }
                 },
@@ -59,7 +65,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://w3id.org/rml/\"",
-                  "\"none\"",
                   "?a1"
                 ]
               }
@@ -124,9 +129,15 @@
                     "name": "internal://mapping/to-iri",
                     "args": [
                       "\"http://base.org/\"",
-                      "\"iri\"",
                       "\"http://example.org/\"",
-                      "?a0"
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://mapping/iri-safe",
+                        "args": [
+                          "?a0"
+                        ]
+                      }
                     ]
                   }
                 },
@@ -140,7 +151,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://w3id.org/rml/\"",
-                  "\"none\"",
                   "?a1"
                 ]
               }
@@ -208,9 +218,15 @@
                     "name": "internal://mapping/to-iri",
                     "args": [
                       "\"http://base.org/\"",
-                      "\"iri\"",
                       "\"http://example.org/\"",
-                      "?a2"
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://mapping/iri-safe",
+                        "args": [
+                          "?a2"
+                        ]
+                      }
                     ]
                   }
                 },
@@ -292,9 +308,15 @@
                     "name": "internal://mapping/to-iri",
                     "args": [
                       "\"http://base.org/\"",
-                      "\"iri\"",
                       "\"http://example.org/\"",
-                      "?a2"
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://mapping/iri-safe",
+                        "args": [
+                          "?a2"
+                        ]
+                      }
                     ]
                   }
                 },
@@ -432,9 +454,15 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
                   "\"http://example.org/\"",
-                  "?a4"
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/iri-safe",
+                    "args": [
+                      "?a4"
+                    ]
+                  }
                 ]
               }
             },
@@ -482,9 +510,15 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
                   "\"http://example.org/\"",
-                  "?a5"
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/iri-safe",
+                    "args": [
+                      "?a5"
+                    ]
+                  }
                 ]
               }
             },

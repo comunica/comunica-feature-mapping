@@ -1,25 +1,14 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
-import type { IriValueEncoding } from '@comunica/utils-mapping';
-import {
-  concatenateMappingArguments,
-  IRI_VALUE_ENCODERS,
-  FUNCTION_MAPPING_TO_IRI,
-} from '@comunica/utils-mapping';
+import { concatenateMappingArguments, FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
 import { resolve } from 'relative-to-absolute-iri';
 import { IriValidationStrategy, validateIri } from 'validate-iri';
 
 /**
- * A function that generates an IRI from the parts of its value, and fails the query if the result is not a valid IRI.
- * Its first argument is the base IRI, its second the encoding of referenced values (iri, uri or none),
- * and the next ones are the parts in order.
- * A part that is a variable is a referenced value, which is encoded; any other part, such as the fixed text
- * of a template, is inserted as is.
- * The iri encoding keeps non-ASCII characters, as for rml:IRI templates; uri encodes as ENCODE_FOR_URI,
- * as for rml:URI templates; none inserts the value as is, as for a reference.
- * It is the toIRI function of the RML algebra (https://arxiv.org/abs/2503.10385), fused with the concatenation
- * and encoding of the parts of a template, so that a template needs a single function call.
+ * A function that generates the IRI of the concatenated string values of its parts, resolved against its base IRI,
+ * which is the toIRI function of the RML algebra (https://arxiv.org/abs/2503.10385).
+ * Its first argument is the base IRI, and it fails the query if the result is not a valid IRI.
  */
 export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_IRI;
@@ -29,8 +18,7 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
       arity: Number.POSITIVE_INFINITY,
       operator: ExpressionFunctionMappingToIri.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
-        const encode = IRI_VALUE_ENCODERS[<IriValueEncoding> (<TermExpression> args[1]).str()];
-        const value = await concatenateMappingArguments(args, 2, mapping, exprEval, encode);
+        const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
         return new NamedNode(ExpressionFunctionMappingToIri.toIri(value, (<TermExpression> args[0]).str()));
       },
     });

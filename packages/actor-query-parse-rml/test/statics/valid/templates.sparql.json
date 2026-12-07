@@ -39,9 +39,15 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
                   "\"http://example.org/\"",
-                  "?a0"
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/iri-safe",
+                    "args": [
+                      "?a0"
+                    ]
+                  }
                 ]
               }
             },
@@ -103,9 +109,15 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
                   "\"http://example.org/\"",
-                  "?a2"
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/iri-safe",
+                    "args": [
+                      "?a2"
+                    ]
+                  }
                 ]
               }
             },
@@ -162,9 +174,15 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"iri\"",
                   "\"http://example.org/\"",
-                  "?a4"
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://mapping/iri-safe",
+                    "args": [
+                      "?a4"
+                    ]
+                  }
                 ]
               }
             },

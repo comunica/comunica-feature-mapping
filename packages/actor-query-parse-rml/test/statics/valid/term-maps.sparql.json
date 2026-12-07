@@ -33,7 +33,6 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"none\"",
                 "?a0"
               ]
             }
@@ -78,7 +77,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a1"
                 ]
               }
@@ -90,7 +88,6 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"none\"",
                 "\"http://example.org/static\""
               ]
             }
@@ -140,7 +137,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a2"
                 ]
               }
@@ -152,9 +148,22 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"uri\"",
                 "\"http://example.org/\"",
-                "?a3"
+                {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "encode_for_uri",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "str",
+                      "args": [
+                        "?a3"
+                      ]
+                    }
+                  ]
+                }
               ]
             }
           },
@@ -203,7 +212,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a4"
                 ]
               }
@@ -270,7 +278,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a6"
                 ]
               }
@@ -349,7 +356,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a8"
                 ]
               }
@@ -366,9 +372,15 @@
                   "name": "internal://mapping/to-iri",
                   "args": [
                     "\"http://base.org/\"",
-                    "\"iri\"",
                     "\"http://example.org/\"",
-                    "?a10"
+                    {
+                      "type": "expression",
+                      "subType": "named",
+                      "name": "internal://mapping/iri-safe",
+                      "args": [
+                        "?a10"
+                      ]
+                    }
                   ]
                 },
                 "?a9"
@@ -424,7 +436,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a11"
                 ]
               }
@@ -479,7 +490,6 @@
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
-                "\"none\"",
                 "?a14"
               ]
             }
@@ -528,7 +538,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a15"
                 ]
               }
@@ -581,7 +590,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a17"
                 ]
               }
@@ -642,7 +650,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a19"
                 ]
               }
@@ -707,7 +714,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a21"
                 ]
               }
@@ -770,7 +776,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a24"
                 ]
               }
@@ -840,7 +845,6 @@
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
-                  "\"none\"",
                   "?a26"
                 ]
               }

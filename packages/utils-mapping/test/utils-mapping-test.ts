@@ -16,8 +16,6 @@ import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
-  encodeForIri,
-  encodeForUri,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
@@ -217,30 +215,6 @@ describe('utils-mapping', () => {
       const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_MAPPING_TO_IRI, FUNCTION_MAPPING_IRI_SAFE ];
       expect(new Set(names).size).toBe(3);
       expect(names.every(name => name.startsWith('internal://'))).toBe(true);
-    });
-  });
-
-  describe('encodeForIri', () => {
-    it('should percent-encode reserved characters, and keep unreserved and non-ASCII characters', () => {
-      expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
-      expect(encodeForIri('a b c')).toBe('a%20b%20c');
-    });
-
-    it('should percent-encode the characters outside ucschar, such as noncharacters and tags', () => {
-      expect(encodeForIri('a\u{1F600}\u{2A6D6}\u{E1000}')).toBe('a\u{1F600}\u{2A6D6}\u{E1000}');
-      expect(encodeForIri('\u{1FFFE}')).toBe('%F0%9F%BF%BE');
-      expect(encodeForIri('\u{E0001}')).toBe('%F3%A0%80%81');
-    });
-  });
-
-  describe('encodeForUri', () => {
-    it('should percent-encode everything but unreserved ASCII characters', () => {
-      expect(encodeForUri('Zoë a/b!\'()*-_.~')).toBe('Zo%C3%AB%20a%2Fb%21%27%28%29%2A-_.~');
-    });
-
-    it('should encode a lone surrogate as the replacement character, as encodeForIri does', () => {
-      expect(encodeForUri('a\uD800')).toBe('a%EF%BF%BD');
-      expect(encodeForIri('a\uD800')).toBe('a%EF%BF%BD');
     });
   });
 });
