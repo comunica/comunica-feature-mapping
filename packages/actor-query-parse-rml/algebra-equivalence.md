@@ -71,7 +71,7 @@ Each part of the definition has a counterpart in the plan and in Comunica:
 
 | Paper | `SOURCE` operation | Comunica |
 |---|---|---|
-| data source *s* = (type, D) | the query source assigned to the operation | a [`QuerySourceLogicalSource`](../actor-query-source-identify-logical-source), identified once per reference formulation and source, and assigned with `assignOperationSource` |
+| data source *s* = (type, D) | `sourceUrl` and `referenceFormulation`, and the query source that a caller assigns to the operation for them | a [`QuerySourceLogicalSource`](../actor-query-source-identify-logical-source), which `identifyMappingSources` identifies once per reference formulation and source |
 | eval, eval′, cast of the type | its reference formulation | the actors on [`@comunica/bus-resolve-mapping-source`](../bus-resolve-mapping-source), such as CSV and JSONPath |
 | query *q* ∈ L | `iterator` | records selected by the iterator |
 | ℙ : A → L′ | `references`, as pairs of variable and reference | the Cartesian product of `getRecordBindings` |

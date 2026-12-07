@@ -1,9 +1,7 @@
-import type { IQuerySourceWrapper } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
-import type { MappingSource, MappingSourceReference } from './Algebra';
+import type { MappingLogicalSource, MappingSource, MappingSourceReference } from './Algebra';
 import { TypesMapping } from './TypesMapping';
 
 /**
@@ -11,23 +9,26 @@ import { TypesMapping } from './TypesMapping';
  */
 export class MappingAlgebraFactory extends AlgebraFactory {
   /**
-   * Create the SOURCE operation of a logical source.
-   * @param logicalSource The identified logical source, which the operation is assigned to.
+   * Create the SOURCE operation of a logical source, which a caller assigns to the query source of that logical source.
+   * @param logicalSource The data and the iterator of the logical source.
    * @param references The references to evaluate on each record, with the variables to bind their values to.
-   * @param iterator The expression that selects the records, if the reference formulation needs one.
    * @param recordVariable The variable to bind the position of each record to, if any.
    * @return The operation.
    */
   public createMappingSource(
-    logicalSource: IQuerySourceWrapper,
+    logicalSource: MappingLogicalSource,
     references: MappingSourceReference[],
-    iterator?: string,
     recordVariable?: RDF.Variable,
   ): MappingSource {
-    return assignOperationSource(
-      { type: TypesMapping.MAPPING_SOURCE, iterator, references, ...recordVariable && { recordVariable }},
-      logicalSource,
-    );
+    const { sourceUrl, referenceFormulation, iterator } = logicalSource;
+    return {
+      type: TypesMapping.MAPPING_SOURCE,
+      sourceUrl,
+      referenceFormulation,
+      iterator,
+      references,
+      ...recordVariable && { recordVariable },
+    };
   }
 
   /**

@@ -1,4 +1,4 @@
-import { RmlMappingTranslator } from '@comunica/actor-query-parse-rml';
+import { identifyMappingSources, RmlMappingTranslator } from '@comunica/actor-query-parse-rml';
 import type { MediatorDereferenceRdf } from '@comunica/bus-dereference-rdf';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type {
@@ -25,14 +25,15 @@ import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySour
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
   public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
+  public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
-  private readonly mappingTranslator: RmlMappingTranslator;
+  private readonly mappingTranslator = new RmlMappingTranslator();
 
   public constructor(args: IActorQuerySourceIdentifyRmlArgs) {
     super(args);
     this.mediatorDereferenceRdf = args.mediatorDereferenceRdf;
+    this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
-    this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
   }
 
   public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest, IQuerySourceUnidentifiedRml>> {
@@ -56,8 +57,9 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       .set(KeysInitQuery.baseIRI, baseIRI ?? url)
       .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
-    const constructs = await this.mappingTranslator.translateConstructs(
-      mappingQuads,
+    const constructs = await identifyMappingSources(
+      this.mappingTranslator.translateConstructs(mappingQuads, context),
+      this.mediatorQuerySourceIdentify,
       context,
       sourceUrl => ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, url, sourceContext),
     );

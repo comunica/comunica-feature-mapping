@@ -5,7 +5,7 @@
 Utilities shared by the Comunica mapping packages, which Comunica itself does not provide:
 
 * `TypesMapping`: The types of the algebra operations that are specific to mappings.
-* `MappingSource`, `MappingSourceReference`: The interfaces of the mapping source operation, the `SOURCE` operation of [`algebra-equivalence.md`](../actor-query-parse-rml/algebra-equivalence.md#2-the-source-operation).
+* `MappingSource`, `MappingLogicalSource`, `MappingSourceReference`: The interfaces of the mapping source operation, the `SOURCE` operation of [`algebra-equivalence.md`](../actor-query-parse-rml/algebra-equivalence.md#2-the-source-operation), which names its logical source.
 * `MappingAlgebraFactory`: A factory for the mapping source operation, and for filters on several conditions.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a mapping source operation is assigned to.

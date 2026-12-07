@@ -15,21 +15,15 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.xml",
+                  "referenceFormulation": "http://w3id.org/rml/XPath",
                   "iterator": "//person",
                   "references": [
                     {
                       "variable": "?a0",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.xml",
-                        "referenceFormulation": "http://w3id.org/rml/XPath"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": {
@@ -103,21 +97,15 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.xml",
+                  "referenceFormulation": "http://w3id.org/rml/XPath",
                   "iterator": "//person",
                   "references": [
                     {
                       "variable": "?a0",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.xml",
-                        "referenceFormulation": "http://w3id.org/rml/XPath"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": {

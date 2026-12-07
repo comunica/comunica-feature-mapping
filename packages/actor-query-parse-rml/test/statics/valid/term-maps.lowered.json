@@ -15,20 +15,14 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a0",
                       "reference": "property"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -87,20 +81,14 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a0",
                       "reference": "property"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -166,20 +154,14 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a1",
                       "reference": "property"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -253,20 +235,14 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a1",
                       "reference": "property"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -347,6 +323,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a2",
@@ -356,15 +334,7 @@
                       "variable": "?a3",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -446,6 +416,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a2",
@@ -455,15 +427,7 @@
                       "variable": "?a3",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -552,6 +516,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a4",
@@ -561,15 +527,7 @@
                       "variable": "?a5",
                       "reference": "homepage"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -636,6 +594,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a4",
@@ -645,15 +605,7 @@
                       "variable": "?a5",
                       "reference": "homepage"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -727,6 +679,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a6",
@@ -736,15 +690,7 @@
                       "variable": "?a7",
                       "reference": "homepage"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -818,6 +764,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a6",
@@ -827,15 +775,7 @@
                       "variable": "?a7",
                       "reference": "homepage"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -916,6 +856,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a8",
@@ -929,15 +871,7 @@
                       "variable": "?a10",
                       "reference": "type"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1027,6 +961,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a8",
@@ -1040,15 +976,7 @@
                       "variable": "?a10",
                       "reference": "type"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1145,6 +1073,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a11",
@@ -1158,15 +1088,7 @@
                       "variable": "?a13",
                       "reference": "language"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1233,6 +1155,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a11",
@@ -1246,15 +1170,7 @@
                       "variable": "?a13",
                       "reference": "language"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1328,20 +1244,14 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a14",
                       "reference": "property"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1400,20 +1310,14 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a14",
                       "reference": "property"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1479,6 +1383,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a15",
@@ -1488,15 +1394,7 @@
                       "variable": "?a16",
                       "reference": "age"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1555,6 +1453,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a15",
@@ -1564,15 +1464,7 @@
                       "variable": "?a16",
                       "reference": "age"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1638,6 +1530,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a17",
@@ -1647,15 +1541,7 @@
                       "variable": "?a18",
                       "reference": "age"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1722,6 +1608,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a17",
@@ -1731,15 +1619,7 @@
                       "variable": "?a18",
                       "reference": "age"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1813,6 +1693,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a19",
@@ -1822,15 +1704,7 @@
                       "variable": "?a20",
                       "reference": "name"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -1904,6 +1778,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a19",
@@ -1913,15 +1789,7 @@
                       "variable": "?a20",
                       "reference": "name"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -2002,6 +1870,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a21",
@@ -2015,15 +1885,7 @@
                       "variable": "?a23",
                       "reference": "name"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -2099,6 +1961,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a21",
@@ -2112,15 +1976,7 @@
                       "variable": "?a23",
                       "reference": "name"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -2203,6 +2059,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a24",
@@ -2212,15 +2070,7 @@
                       "variable": "?a25",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -2294,6 +2144,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a24",
@@ -2303,15 +2155,7 @@
                       "variable": "?a25",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -2392,6 +2236,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a26",
@@ -2401,15 +2247,7 @@
                       "variable": "?a27",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"
@@ -2482,6 +2320,8 @@
                 "type": "extend",
                 "input": {
                   "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
                       "variable": "?a26",
@@ -2491,15 +2331,7 @@
                       "variable": "?a27",
                       "reference": "id"
                     }
-                  ],
-                  "metadata": {
-                    "scopedSource": {
-                      "source": {
-                        "referenceValue": "people.csv",
-                        "referenceFormulation": "http://w3id.org/rml/CSV"
-                      }
-                    }
-                  }
+                  ]
                 },
                 "variable": "?subject",
                 "expression": "http://example.org/subject"

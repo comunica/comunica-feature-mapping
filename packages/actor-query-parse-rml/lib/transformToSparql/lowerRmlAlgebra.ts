@@ -1,4 +1,4 @@
-import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
+import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -9,17 +9,11 @@ import { RmlVocabulary } from '../RmlVocabulary';
 // The algebra-equivalence.md of this package argues why each step is faithful.
 
 /**
- * The factories of the SPARQL algebra, and the query sources and blank node scope of a mapping.
+ * The factories of the SPARQL algebra, and the blank node scope of a mapping.
  */
 export interface IRmlLoweringContext {
   dataFactory: ComunicaDataFactory;
   algebraFactory: MappingAlgebraFactory;
-  /**
-   * Get the query source that the SOURCE operation of a logical source is assigned to.
-   * @param logicalSource The logical source of a source operator.
-   * @return The identified query source.
-   */
-  getQuerySource: (logicalSource: RmlAlgebra.LogicalSource) => IQuerySourceWrapper;
   /**
    * The scope within which toBNode gives the same blank node for the same value.
    */
@@ -39,7 +33,7 @@ export function getRmlAlgebraFunctionIri(rmlFunction: string): string {
  * Lower the RDF dataset of Definition 3 into constructs per relation of a union, with a template of the quad
  * attributes; the engine or the unfolding of views prunes the quads that are not valid RDF.
  * @param operation The relation, with the quad attributes.
- * @param context The factories and query sources of the lowering.
+ * @param context The factories and blank node scope of the lowering.
  * @return The constructs, which together give the quads of the dataset.
  * @throws Error if an operator is not defined on its operands, or the relation lacks a quad attribute.
  */
@@ -79,13 +73,13 @@ export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLo
 /**
  * Lower an operator of the RML algebra into SPARQL algebra with a variable per attribute, unbound where it is ϵ.
  * @param operation The operator.
- * @param context The factories and query sources of the lowering.
+ * @param context The factories and blank node scope of the lowering.
  * @return The SPARQL algebra that gives the relation of the operator.
  * @throws Error if an operator is not defined on its operands.
  */
 export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
   getRmlSchema(operation);
-  const { dataFactory, algebraFactory, getQuerySource } = context;
+  const { dataFactory, algebraFactory } = context;
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const toVariable = (attribute: RmlAlgebra.Attribute): RDF.Variable => dataFactory.variable(attribute);
   const filterBound = (input: Algebra.Operation, variables: RDF.Variable[]): Algebra.Operation => algebraFactory
@@ -97,9 +91,8 @@ export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRml
     [RmlAlgebra.Types.SOURCE]: {
       transform: (_: unknown, { logicalSource, queries, recordAttribute }: RmlAlgebra.Source) => algebraFactory
         .createMappingSource(
-          getQuerySource(logicalSource),
+          logicalSource,
           Object.entries(queries).map(([ attribute, reference ]) => ({ variable: toVariable(attribute), reference })),
-          logicalSource.iterator,
           recordAttribute === undefined ? undefined : toVariable(recordAttribute),
         ),
     },

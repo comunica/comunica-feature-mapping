@@ -37,6 +37,7 @@ class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
 }
 
 describe('QuerySourceLogicalSource', () => {
+  const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
   let source: QuerySourceLogicalSource;
   let context: IActionContext;
   let data: Readable;
@@ -80,11 +81,11 @@ describe('QuerySourceLogicalSource', () => {
   });
 
   it('should bind every combination of the referenced values of each record that has them all', async() => {
-    const operation = RAF.createMappingSource({ source }, [
+    const operation = RAF.createMappingSource({ ...logicalSource, iterator: 'rows' }, [
       { variable: DF.variable('id'), reference: 'id' },
       { variable: DF.variable('sameId'), reference: 'id' },
       { variable: DF.variable('tag'), reference: 'tag' },
-    ], 'rows');
+    ]);
     const run = jest.spyOn(referenceFormulationActor, 'run');
     const bindingsStream = source.queryBindings(operation, context);
 
@@ -122,9 +123,8 @@ describe('QuerySourceLogicalSource', () => {
 
   it('should bind the position of each record, also counting the records without bindings', async() => {
     const operation = RAF.createMappingSource(
-      { source },
+      logicalSource,
       [{ variable: DF.variable('tag'), reference: 'tag' }],
-      undefined,
       DF.variable('record'),
     );
     const bindingsStream = source.queryBindings(operation, context);
@@ -143,7 +143,7 @@ describe('QuerySourceLogicalSource', () => {
   });
 
   it('should bind the positions of records without references', async() => {
-    const operation = RAF.createMappingSource({ source }, [], undefined, DF.variable('record'));
+    const operation = RAF.createMappingSource(logicalSource, [], DF.variable('record'));
     const xsdInteger = DF.namedNode('http://www.w3.org/2001/XMLSchema#integer');
     await expect(source.queryBindings(operation, context)).toEqualBindingsStream([ '0', '1', '2' ]
       .map(position => BF.bindings([[ DF.variable('record'), DF.literal(position, xsdInteger) ]])));
@@ -151,7 +151,7 @@ describe('QuerySourceLogicalSource', () => {
 
   it('should fail the bindings after their metadata if the data can not be read', async() => {
     mediateDereference.mockRejectedValue(new Error('data.csv does not exist'));
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY }});
     await expect(bindingsStream.toArray()).rejects.toThrow('data.csv does not exist');
@@ -162,7 +162,7 @@ describe('QuerySourceLogicalSource', () => {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
       estimatedRecordCount: records,
     };
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});
   });

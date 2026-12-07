@@ -24,6 +24,7 @@ import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
+import { identifyMappingSources } from '../lib/identifyMappingSources';
 import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
 import type { IRmlLoweringContext } from '../lib/transformToSparql';
@@ -43,12 +44,11 @@ function describeQuerySource(value: string, referenceFormulation: string): IQuer
 }
 
 /**
- * The context to lower the static RML algebra with, which describes the query source of a logical source.
+ * The context to lower the static RML algebra with.
  */
 const lowerContext: IRmlLoweringContext = {
   dataFactory: DF,
   algebraFactory: new MappingAlgebraFactory(DF),
-  getQuerySource: ({ sourceUrl, referenceFormulation }) => describeQuerySource(sourceUrl, referenceFormulation),
   blankNodeScope: '',
 };
 
@@ -321,11 +321,10 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scopev\\"", "\\"person \\"", "?a0"');
     });
 
-    it('should translate a mapping into a construct per normalized triples map, over identified sources', async() => {
-      const constructs = await actor.mappingTranslator.translateConstructs(
+    it('should translate a mapping into constructs per normalized triples map, with SOURCE operations', async() => {
+      const constructs = actor.mappingTranslator.translateConstructs(
         await actor.parseMapping(createAction(mapping)),
         context,
-        sourceUrl => context.set(KeysQueryParseMapping.mappingDirectory, sourceUrl),
       );
       // A construct for the default graph, and one for the other graphs
       const algebraFactory = new MappingAlgebraFactory(DF);
@@ -334,11 +333,31 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
         [ algebraFactory.createPattern(subject, predicate, object) ],
         [ algebraFactory.createPattern(subject, predicate, object, graph) ],
       ]);
+      // The SOURCE operations name their logical source, and are not assigned yet
+      const serialized = JSON.stringify(constructs);
+      expect(serialized).toContain('"sourceUrl":"people.csv"');
+      expect(serialized).not.toContain('scopedSource');
+      expect(mediateQuerySourceIdentify).not.toHaveBeenCalled();
+    });
+
+    it('should identify the logical sources of constructs, with the context of each', async() => {
+      const constructs = actor.mappingTranslator.translateConstructs(
+        await actor.parseMapping(createAction(mapping)),
+        context,
+      );
+      const identified = await identifyMappingSources(
+        constructs,
+        actor.mediatorQuerySourceIdentify,
+        context,
+        sourceUrl => context.set(KeysQueryParseMapping.mappingDirectory, sourceUrl),
+      );
       expect(mediateQuerySourceIdentify).toHaveBeenCalledWith(expect.objectContaining({
         querySourceUnidentified: expect.objectContaining({
           context: context.set(KeysQueryParseMapping.mappingDirectory, 'people.csv'),
         }),
       }));
+      expect(JSON.stringify(identified)).toContain('"scopedSource":{"source":{"referenceValue":"people.csv"');
+      expect(identified.map(construct => construct.template)).toEqual(constructs.map(construct => construct.template));
     });
   });
 
@@ -369,7 +388,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       expectStaticJson(rmlAlgebra, `${expectedPath}.rml.json`);
       expectStaticJson(lowerRmlDataset(rmlAlgebra, lowerContext), `${expectedPath}.lowered.json`);
       const mappingQuads = await actor.parseMapping(action);
-      const constructs = await actor.mappingTranslator.translateConstructs(mappingQuads, action.context);
+      const constructs = actor.mappingTranslator.translateConstructs(mappingQuads, action.context);
       expectStaticJson(constructs, `${expectedPath}.sparql.json`);
     });
 

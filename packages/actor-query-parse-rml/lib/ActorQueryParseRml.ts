@@ -11,6 +11,7 @@ import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
+import { identifyMappingSources } from './identifyMappingSources';
 import { RmlMappingTranslator } from './RmlMappingTranslator';
 
 /**
@@ -27,7 +28,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
     super(args);
     this.mediatorRdfParse = args.mediatorRdfParse;
     this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
-    this.mappingTranslator = new RmlMappingTranslator(args.mediatorQuerySourceIdentify);
+    this.mappingTranslator = new RmlMappingTranslator();
   }
 
   public async test(action: IActionQueryParse): Promise<TestResult<IActorTest>> {
@@ -38,10 +39,14 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
-    const mappingQuads = await this.parseMapping(action);
-    const constructs = await this.mappingTranslator.translateConstructs(mappingQuads, action.context);
+    const constructs = this.mappingTranslator.translateConstructs(await this.parseMapping(action), action.context);
+    const identifiedConstructs = await identifyMappingSources(
+      constructs,
+      this.mediatorQuerySourceIdentify,
+      action.context,
+    );
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
-    return { operation: ActorQueryParseRml.createDistinctQuads(constructs, algebraFactory) };
+    return { operation: ActorQueryParseRml.createDistinctQuads(identifiedConstructs, algebraFactory) };
   }
 
   /**

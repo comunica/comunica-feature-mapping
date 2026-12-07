@@ -24,6 +24,8 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "people.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a0",
@@ -33,15 +35,7 @@
                                 "variable": "?a1",
                                 "reference": "city"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "people.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?subject",
                           "expression": {
@@ -109,20 +103,14 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "cities.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a2",
                                 "reference": "id"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "cities.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?a4",
                           "expression": {
@@ -232,6 +220,8 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "people.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a0",
@@ -241,15 +231,7 @@
                                 "variable": "?a1",
                                 "reference": "city"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "people.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?subject",
                           "expression": {
@@ -317,20 +299,14 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "cities.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a2",
                                 "reference": "id"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "cities.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?a4",
                           "expression": {

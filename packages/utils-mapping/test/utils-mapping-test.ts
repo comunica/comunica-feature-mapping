@@ -46,25 +46,37 @@ function createQuerySource(referenceValue: string): IQuerySource {
 
 describe('utils-mapping', () => {
   describe('MappingAlgebraFactory', () => {
-    const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+    const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+    const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
 
-    it('should create a mapping source that is assigned to its logical source', () => {
+    it('should create a mapping source that names its logical source, and that is not assigned yet', () => {
       const references = [{ variable: DF.variable('v'), reference: 'r' }];
-      const source = RAF.createMappingSource(logicalSource, references, '$.items[*]');
-      expect(source).toMatchObject({ type: TypesMapping.MAPPING_SOURCE, iterator: '$.items[*]', references });
-      expect(getOperationSource(source)).toBe(logicalSource);
+      const iterator = '$.items[*]';
+      const source = RAF.createMappingSource({ ...logicalSource, iterator }, references, DF.variable('r'));
+      expect(source).toEqual({
+        type: TypesMapping.MAPPING_SOURCE,
+        ...logicalSource,
+        iterator: '$.items[*]',
+        references,
+        recordVariable: DF.variable('r'),
+      });
+      expect(getOperationSource(source)).toBeUndefined();
     });
 
-    it('should create a mapping source without an iterator', () => {
+    it('should create a mapping source without an iterator or record variable', () => {
       const source = RAF.createMappingSource(logicalSource, []);
       expect(source.iterator).toBeUndefined();
+      expect(source.recordVariable).toBeUndefined();
       expect(source.references).toEqual([]);
     });
 
     it('should be copied by the algebra transformer of Comunica without breaking its terms or metadata', () => {
       const AF = new AlgebraFactory(DF);
       const variable = DF.variable('v');
-      const source = RAF.createMappingSource(logicalSource, [{ variable, reference: 'r' }]);
+      const source = assignOperationSource(
+        RAF.createMappingSource(logicalSource, [{ variable, reference: 'r' }]),
+        querySource,
+      );
 
       const copy = <Algebra.Join> algebraUtils.mapOperation(AF.createJoin([ source, source ]), {});
       const sourceCopy = <MappingSource> copy.input[0];
@@ -72,7 +84,7 @@ describe('utils-mapping', () => {
       expect(sourceCopy.type).toBe(TypesMapping.MAPPING_SOURCE);
       expect(sourceCopy.references[0].reference).toBe('r');
       expect(sourceCopy.references[0].variable.equals(variable)).toBe(true);
-      expect(getOperationSource(sourceCopy)).toBe(logicalSource);
+      expect(getOperationSource(sourceCopy)).toBe(querySource);
     });
 
     it('should filter on the conjunction of conditions, and not filter without conditions', () => {
@@ -131,12 +143,16 @@ describe('utils-mapping', () => {
 
   describe('mapOperationVariables', () => {
     it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
-      const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+      const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
       const AF = new AlgebraFactory(DF);
       const iri = DF.namedNode('ex:iri');
       const operation = AF.createExtend(
         AF.createJoin([
-          RAF.createMappingSource(logicalSource, [{ variable: DF.variable('a'), reference: 'r' }]),
+          assignOperationSource(
+            RAF.createMappingSource(logicalSource, [{ variable: DF.variable('a'), reference: 'r' }]),
+            querySource,
+          ),
           AF.createPattern(DF.variable('a'), iri, DF.quad(DF.variable('c'), iri, iri)),
         ]),
         DF.variable('b'),
@@ -164,7 +180,7 @@ describe('utils-mapping', () => {
       expect((<Algebra.TermExpression> (<Algebra.OperatorExpression> copy.expression).args[1]).term).toBe(iri);
       const expectedPattern = AF.createPattern(DF.variable('a2'), iri, DF.quad(DF.variable('c2'), iri, iri));
       expect((<Algebra.Pattern> patternCopy).equals(expectedPattern)).toBe(true);
-      expect(getOperationSource(sourceCopy)).toBe(logicalSource);
+      expect(getOperationSource(sourceCopy)).toBe(querySource);
       expect(operation.variable).toEqual(DF.variable('b'));
     });
   });

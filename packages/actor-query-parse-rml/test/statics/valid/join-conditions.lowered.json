@@ -24,6 +24,8 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "people.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a0",
@@ -37,15 +39,7 @@
                                 "variable": "?a2",
                                 "reference": "country"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "people.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?subject",
                           "expression": {
@@ -134,6 +128,8 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "cities.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a3",
@@ -143,15 +139,7 @@
                                 "variable": "?a4",
                                 "reference": "population"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "cities.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?a6",
                           "expression": {
@@ -282,6 +270,8 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "people.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a0",
@@ -295,15 +285,7 @@
                                 "variable": "?a2",
                                 "reference": "country"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "people.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?subject",
                           "expression": {
@@ -392,6 +374,8 @@
                           "type": "extend",
                           "input": {
                             "type": "mappingsource",
+                            "sourceUrl": "cities.csv",
+                            "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
                                 "variable": "?a3",
@@ -401,15 +385,7 @@
                                 "variable": "?a4",
                                 "reference": "population"
                               }
-                            ],
-                            "metadata": {
-                              "scopedSource": {
-                                "source": {
-                                  "referenceValue": "cities.csv",
-                                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                                }
-                              }
-                            }
+                            ]
                           },
                           "variable": "?a6",
                           "expression": {

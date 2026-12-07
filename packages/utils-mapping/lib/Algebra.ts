@@ -18,19 +18,32 @@ export interface MappingSourceReference {
 }
 
 /**
- * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
- * algebra-equivalence.md of @comunica/actor-query-parse-rml.
- * It gives a solution per record of its logical source and combination of referenced values, so none for a record
- * without a value for a reference.
+ * The data of a logical source, and the iterator that selects its records.
  */
-export interface MappingSourceUnopened extends Algebra.BaseOperation {
-  type: TypesMapping.MAPPING_SOURCE;
+export interface MappingLogicalSource {
+  /**
+   * The URL or path of the data.
+   */
+  sourceUrl: string;
+  /**
+   * The IRI of the language of the iterator and the references.
+   */
+  referenceFormulation: string;
   /**
    * An expression in the reference formulation that selects the records in the data.
    * Reference formulations with a fixed notion of records, such as the rows of CSV, need none.
    * @example `$.people[*]` for JSONPath.
    */
   iterator?: string;
+}
+
+/**
+ * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
+ * algebra-equivalence.md of @comunica/actor-query-parse-rml.
+ * It names its logical source, and the query source identified for that logical source evaluates it, once assigned.
+ */
+export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLogicalSource {
+  type: TypesMapping.MAPPING_SOURCE;
   /**
    * The references to evaluate on each record, with the variables that this operation binds their values to.
    */
