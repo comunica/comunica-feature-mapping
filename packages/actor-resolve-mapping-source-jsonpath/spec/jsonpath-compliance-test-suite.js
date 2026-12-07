@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* eslint-disable import/no-nodejs-modules, no-sync */
 // Runs the JSONPath Compliance Test Suite, https://github.com/jsonpath-standard/jsonpath-compliance-test-suite
-// Usage: node spec/jsonpath-compliance-test-suite.js <commit of the test suite>
+// Usage: node spec/jsonpath-compliance-test-suite.js <commit of the test suite> [regex of test case names to skip]
 const fs = require('node:fs');
 const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
-const { compileJsonPath } = require('..');
+const { ActorResolveMappingSourceJsonPath } = require('..');
 
 /**
  * Get the test suite at a commit, fetching it if it is not cached.
@@ -36,7 +36,7 @@ async function getTestCases(commit) {
 function runTestCase(testCase) {
   let selected;
   try {
-    selected = compileJsonPath(testCase.selector)(testCase.document);
+    selected = ActorResolveMappingSourceJsonPath.createEvaluator(testCase.selector, 'iterator')(testCase.document);
   } catch (error) {
     return testCase.invalid_selector ? undefined : `unexpected error: ${error.message}`;
   }
@@ -51,11 +51,12 @@ function runTestCase(testCase) {
 }
 
 (async() => {
-  const [ commit ] = process.argv.slice(2);
+  const [ commit, skip ] = process.argv.slice(2);
   if (!commit) {
-    throw new Error('Usage: jsonpath-compliance-test-suite.js <commit of the test suite>');
+    throw new Error('Usage: jsonpath-compliance-test-suite.js <commit of the test suite> [regex of test cases to skip]');
   }
-  const testCases = await getTestCases(commit);
+  const skipPattern = skip ? new RegExp(skip, 'u') : undefined;
+  const testCases = (await getTestCases(commit)).filter(({ name }) => !skipPattern?.test(name));
   const failures = [];
   for (const testCase of testCases) {
     const failure = runTestCase(testCase);

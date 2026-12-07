@@ -1,4 +1,4 @@
-import type { IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
+import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type {
   IActionResolveMappingSource,
@@ -100,7 +100,12 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       // eslint-disable-next-line unicorn/no-useless-undefined
       records = await this.referenceFormulationActor.runObservable(action, undefined);
     } catch (error: unknown) {
-      await QuerySourceLogicalSource.closeData(data);
+      // The actor may have left the data unread
+      try {
+        await data.close?.();
+      } catch {
+        // The error of the actor is more useful than an error of closing the data
+      }
       throw error;
     }
 
@@ -127,24 +132,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
         variables: references.map(({ variable }) => ({ variable, canBeUndef: true })),
       },
     };
-  }
-
-  /**
-   * Close data that the actor of the reference formulation may have left unread, ignoring an error of closing it.
-   * HTTP data has no close method, so data is destroyed if it can be.
-   * @param data The data of the logical source.
-   */
-  public static async closeData(data: IActorDereferenceOutput['data']): Promise<void> {
-    const destroyable = <{ destroy?: () => void }> data;
-    try {
-      if (destroyable.destroy) {
-        destroyable.destroy();
-      } else {
-        await data.close?.();
-      }
-    } catch {
-      // The error that left the data unread is more useful than an error of closing it
-    }
   }
 
   /**

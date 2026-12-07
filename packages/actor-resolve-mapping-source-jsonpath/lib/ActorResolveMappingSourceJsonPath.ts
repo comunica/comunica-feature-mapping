@@ -13,8 +13,7 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
-import type { JsonPathEvaluator } from './compileJsonPath';
-import { compileJsonPath } from './compileJsonPath';
+import { parse, query } from 'jsonpathly';
 
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
@@ -22,6 +21,11 @@ const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
 // An integer of 16 or more digits, outside a fraction or exponent, may not fit a number
 const LONG_INTEGER = /(?:^|[^\d+.Ee-])-?\d{16}/u;
 const INTEGER = /^-?\d+$/u;
+
+/**
+ * Evaluates one JSONPath query on JSON values.
+ */
+export type JsonPathEvaluator = (json: unknown) => unknown[];
 
 /**
  * A comunica JSONPath Resolve Mapping Source Actor.
@@ -94,10 +98,11 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
    */
   public static createEvaluator(jsonPath: string, role: 'iterator' | 'reference'): JsonPathEvaluator {
     try {
-      return compileJsonPath(jsonPath);
+      parse(jsonPath);
     } catch (error: unknown) {
       throw new Error(`Invalid JSONPath ${role} "${jsonPath}": ${(<Error> error).message}`, { cause: error });
     }
+    return json => <unknown[]> query(json, jsonPath, { returnArray: true });
   }
 
   /**

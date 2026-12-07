@@ -5,7 +5,10 @@
 A [Resolve Mapping Source](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source) actor
 that reads JSON data, where the iterator and the references are [RFC 9535 JSONPath](https://www.rfc-editor.org/rfc/rfc9535) queries,
 so they start with `$`, and an invalid query is rejected.
-It passes the [JSONPath Compliance Test Suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite).
+It passes the [JSONPath Compliance Test Suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite),
+except two test cases in which [jsonpathly](https://github.com/atamano/jsonpathly) accepts a parenthesized comparison operand.
+The [extensions of jsonpathly](https://github.com/atamano/jsonpathly#extension-operators) are also accepted,
+such as the operator `in`, arithmetic, and unquoted names in brackets like `$[key-dash]`, which other RFC 9535 implementations reject.
 The whole document is read into memory.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
