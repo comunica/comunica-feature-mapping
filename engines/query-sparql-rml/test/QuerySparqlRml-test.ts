@@ -165,18 +165,6 @@ describe('System test: QuerySparqlRml', () => {
     });
   });
 
-  // The quads of a mapping are the valid quads of its constructs (Definition 3 of the RML algebra).
-  // TODO: waits for Comunica to leave out the triples of a CONSTRUCT result that are not valid RDF
-  // eslint-disable-next-line jest/no-disabled-tests
-  it.skip('should leave out the triples of a construct template that are not valid RDF', async() => {
-    const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
-    const quadsStream = await engine.queryQuads(`${prefixes}
-      CONSTRUCT { ?subject ?predicate ex:object } WHERE {
-        VALUES (?subject ?predicate) { ("literal" ex:predicate) (ex:subject "literal") (ex:subject ex:predicate) }
-      }`, { sources: [ materialized ]});
-    await expect(quadsStream.toArray()).resolves.toEqual([ DF.quad(ex('subject'), ex('predicate'), ex('object')) ]);
-  });
-
   it('should join the quads of a mapping with those of other sources', async() => {
     const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
     const population = new Store([ DF.quad(ex('city/Ghent'), ex('population'), DF.literal('1')) ]);
