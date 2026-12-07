@@ -2,17 +2,10 @@ import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source'
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { query } from 'jsonpathly';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceJsonPath } from '../lib/ActorResolveMappingSourceJsonPath';
 import '@comunica/utils-jest';
-
-// The library is spied on, to check which queries bypass it
-jest.mock<typeof import('jsonpathly')>('jsonpathly', () => {
-  const jsonpathly = jest.requireActual<typeof import('jsonpathly')>('jsonpathly');
-  return { ...jsonpathly, query: jest.fn(jsonpathly.query) };
-});
 
 const DF = new DataFactory();
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
@@ -168,39 +161,6 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
   });
 
-  describe('createEvaluator', () => {
-    const record = { name: 'Alice', 'first name': 'A', tags: [ 'a', 'b' ], city: null, address: { street: 'Main' }};
-    const jsonPaths = [
-      '$',
-      '$.name',
-      `$['first name']`,
-      '$.tags',
-      '$.city',
-      '$.missing',
-      '$.address.street',
-      '$.address.missing',
-      '$.length',
-    ];
-
-    it.each(jsonPaths)('should select the same values as the library for %s', (jsonPath) => {
-      const evaluator = ActorResolveMappingSourceJsonPath.createEvaluator(jsonPath, 'reference');
-      for (const json of [ record, [ record ], 'Alice', 1, null ]) {
-        expect(evaluator(json)).toEqual(query(json, jsonPath, { returnArray: true }));
-      }
-    });
-
-    it('should evaluate member names without the library', () => {
-      jest.mocked(query).mockClear();
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator(`$.address['street']`, 'reference')(record))
-        .toEqual([ 'Main' ]);
-      expect(query).not.toHaveBeenCalled();
-    });
-
-    it('should not select members that an object inherits', () => {
-      expect(ActorResolveMappingSourceJsonPath.createEvaluator('$.toString', 'reference')(record)).toEqual([]);
-    });
-  });
-
   describe('parseJson', () => {
     it.each([
       [ '0.3333333333333333', 0.333_333_333_333_333_3 ],
@@ -211,21 +171,6 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       [ '["1234567890123456789"]', [ '1234567890123456789' ]],
     ])('should parse %s', (document, json) => {
       expect(ActorResolveMappingSourceJsonPath.parseJson(document)).toEqual(json);
-    });
-  });
-
-  describe('getMemberNames', () => {
-    it.each<[string, string[] | undefined]>([
-      [ '$', []],
-      [ '$.a', [ 'a' ]],
-      [ `$.a['b c']`, [ 'a', 'b c' ]],
-      [ '$.a[*]', undefined ],
-      [ '$..a', undefined ],
-      [ `$['a','b']`, undefined ],
-      [ '$[0]', undefined ],
-      [ '$.*', undefined ],
-    ])('should give the member names of %s', (jsonPath, memberNames) => {
-      expect(ActorResolveMappingSourceJsonPath.getMemberNames(jsonPath)).toEqual(memberNames);
     });
   });
 });

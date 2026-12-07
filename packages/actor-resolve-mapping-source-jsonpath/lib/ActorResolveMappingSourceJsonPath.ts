@@ -13,7 +13,8 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
-import { parse, query } from 'jsonpathly';
+import type { JsonPathEvaluator } from './compileJsonPath';
+import { compileJsonPath } from './compileJsonPath';
 
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
@@ -21,11 +22,6 @@ const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
 // An integer of 16 or more digits, outside a fraction or exponent, may not fit a number
 const LONG_INTEGER = /(?:^|[^\d+.Ee-])-?\d{16}/u;
 const INTEGER = /^-?\d+$/u;
-
-/**
- * Evaluates one JSONPath query on JSON values.
- */
-export type JsonPathEvaluator = (json: unknown) => unknown[];
 
 /**
  * A comunica JSONPath Resolve Mapping Source Actor.
@@ -91,52 +87,17 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
 
   /**
    * Create the evaluator of a JSONPath query, rejecting an invalid query.
-   * A query of only member names, such as `$.address['street name']`, is evaluated without the library,
-   * which parses the query again on every evaluation.
    * @param jsonPath The JSONPath query, as defined by RFC 9535.
    * @param role Whether the query is the iterator or a reference, to name it in the error message.
    * @return A function that gives the values that the query selects in a JSON value.
    * @throws Error for an invalid query.
    */
   public static createEvaluator(jsonPath: string, role: 'iterator' | 'reference'): JsonPathEvaluator {
-    let memberNames: string[] | undefined;
     try {
-      memberNames = ActorResolveMappingSourceJsonPath.getMemberNames(jsonPath);
+      return compileJsonPath(jsonPath);
     } catch (error: unknown) {
       throw new Error(`Invalid JSONPath ${role} "${jsonPath}": ${(<Error> error).message}`, { cause: error });
     }
-    if (!memberNames) {
-      return json => <unknown[]> query(json, jsonPath, { returnArray: true });
-    }
-    return (json) => {
-      let value = json;
-      for (const memberName of memberNames) {
-        if (typeof value !== 'object' || value === null || Array.isArray(value) || !Object.hasOwn(value, memberName)) {
-          return [];
-        }
-        value = (<Record<string, unknown>> value)[memberName];
-      }
-      return [ value ];
-    };
-  }
-
-  /**
-   * Get the member names that a JSONPath query selects one after another, such as `a` and `b` for `$.a['b']`.
-   * @param jsonPath The JSONPath query.
-   * @return The member names, or undefined if the query has another segment or selector.
-   * @throws JSONPathSyntaxError for an invalid query.
-   */
-  public static getMemberNames(jsonPath: string): string[] | undefined {
-    const memberNames: string[] = [];
-    for (let subscript = parse(jsonPath)?.next; subscript; subscript = subscript.next) {
-      const { type, value } = subscript.value;
-      if ((type !== 'dot' && type !== 'bracketMember') ||
-        (value.type !== 'identifier' && value.type !== 'stringLiteral')) {
-        return undefined;
-      }
-      memberNames.push(value.value);
-    }
-    return memberNames;
   }
 
   /**
