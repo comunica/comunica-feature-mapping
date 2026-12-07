@@ -65,6 +65,17 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       ]);
     });
 
+    it('should give an entry for a record without values, so that the position of each record stays', async() => {
+      const { referencedValues } = await actor.run({
+        referenceFormulation,
+        data: Readable.from([ '[ {}, { "name": "Bob" } ]' ]),
+        iterator: '$[*]',
+        references: [ '$.name' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{}, { '$.name': [ DF.literal('Bob') ]}]);
+    });
+
     it('should take the whole document as single record without iterator', async() => {
       const { referencedValues } = await actor.run({
         referenceFormulation,

@@ -4,7 +4,7 @@
 
 A [Resolve Mapping Source](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source) actor
 that reads JSON data, where the iterator and the references are [JSONPath](https://www.rfc-editor.org/rfc/rfc9535) expressions.
-The whole document is read into memory.
+The whole document is read into memory, and the records are given in the order in which the iterator selects them.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

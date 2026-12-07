@@ -36,7 +36,8 @@ export interface MappingSourceUnopened extends Algebra.BaseOperation {
    */
   references: MappingSourceReference[];
   /**
-   * The variable bound to the position of each record in the data, an xsd:integer from 0, if any.
+   * The variable bound to the position of each record, an xsd:integer from 0, if any, which the order of records of the
+   * reference formulation keeps the same in every read.
    */
   recordVariable?: RDF.Variable;
 }

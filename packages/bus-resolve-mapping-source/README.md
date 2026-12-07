@@ -18,6 +18,18 @@ The source operator of a mapping does work that is the same for every format, an
 A format actor therefore needs no algebra, bindings or metadata, and is tested on plain streams.
 It can only optimize with what the action carries: the data, the iterator and the references.
 
+## The order of records
+
+An actor gives an entry for every record that the iterator selects, also for one without values,
+in an order that is the same every time for the same data and iterator,
+as the `eval` of a source type in the [RML algebra](https://arxiv.org/abs/2503.10385) is a function to a sequence (Definition 4).
+The logical source numbers the records in that order, and a blank node map without expression uses that number to identify a record:
+each normalized triples map of a mapping reads the data on its own, so the numbers have to agree between reads.
+
+If an actor breaks this, or the data changes between reads, only those blank nodes go wrong:
+the triples of one record can get several blank nodes, or the triples of different records one.
+All other terms are generated from values, and stay correct.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 

@@ -80,7 +80,11 @@ Each part of the definition has a counterpart in the plan and in Comunica:
 `cast` is a partial function (Definition 4), and a value outside its domain, such as a JSON `null` or an empty CSV cell, is dropped; a JSON object or array stops the run.
 Two `SOURCE` operations can share a query source but have different iterators. Each operation is evaluated on its own.
 The record variable extends Definition 6 with an attribute for the position of each record, which a blank node map without expression needs (section 5).
-A record has the same position in every read, as a reference formulation gives every record in order, also one without values.
+Definition 4 makes eval a function to a sequence, so the k-th record is well-defined.
+The actors of a reference formulation keep to that: they give every record of the same data and iterator in the same order, also one without values
+(see [the order of records](../bus-resolve-mapping-source/README.md#the-order-of-records)).
+If one breaks that, or the data changes between reads, only the blank nodes of maps without expression go wrong,
+as each normalized triples map reads the data on its own: one record can get several such blank nodes, or different records one.
 
 ## 3. The other operators
 
