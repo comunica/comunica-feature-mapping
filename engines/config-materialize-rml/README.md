@@ -5,6 +5,7 @@
 Default configuration files for [Comunica Materialize RML](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml).
 They configure only the actors that evaluate the plan of an RML mapping, reusing those of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql) where possible.
+`config/config-mapping.json` holds the actors that are specific to mappings, for other engines to import.
 
 The mapping source operation can not be evaluated with bindings substituted into it,
 so `config/rdf-join/actors-inner.json` configures no bind join actors:

@@ -2,6 +2,11 @@ import { ActionContextKey } from '@comunica/core';
 
 export const KeysQueryParseMapping = {
   /**
+   * The scope of the blank nodes that the RML mapping generates: the same blank node needs the same scope and value.
+   * It is the empty scope by default.
+   */
+  blankNodeScope: new ActionContextKey<string>('@comunica/actor-query-parse-rml:blankNodeScope'),
+  /**
    * The IRI of the directory of the RML mapping, against which source paths with root rml:MappingDirectory resolve.
    * Without it, those paths are kept as is.
    */

@@ -1,0 +1,30 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
+
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-assign-sources-exhaustive/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-unfold-view-sources/^0.0.0/components/context.jsonld"
+  ],
+  "@graph": [
+    {
+      "@id": "urn:comunica:default:Runner",
+      "@type": "Runner",
+      "actors": [
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#unfold-view-sources",
+          "@type": "ActorOptimizeQueryOperationUnfoldViewSources",
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#join-bgp" }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#assign-sources-exhaustive",
+      "@type": "ActorOptimizeQueryOperationAssignSourcesExhaustive",
+      "beforeActors": [
+        { "@id": "urn:comunica:default:optimize-query-operation/actors#unfold-view-sources" }
+      ]
+    }
+  ]
+}

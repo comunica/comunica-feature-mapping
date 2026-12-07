@@ -1,0 +1,63 @@
+{
+  "type": "rml-project",
+  "input": {
+    "type": "rml-extend",
+    "input": {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-source",
+                  "logicalSource": {
+                    "sourceUrl": "people.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                  },
+                  "queries": {
+                    "a0": "id"
+                  }
+                },
+                "attribute": "subject",
+                "expression": "_:b"
+              },
+              "attribute": "predicate",
+              "expression": "http://example.org/p"
+            },
+            "attribute": "object",
+            "expression": "\"o\""
+          },
+          "attribute": "graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "attribute": "a1",
+        "expression": {
+          "attribute": "object"
+        }
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "a0",
+        "a1"
+      ]
+    },
+    "attribute": "graph",
+    "expression": {
+      "attribute": "a0"
+    }
+  },
+  "attributes": [
+    "subject",
+    "predicate",
+    "object",
+    "graph"
+  ]
+}

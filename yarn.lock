@@ -329,7 +329,7 @@
   resolved "https://registry.yarnpkg.com/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz#75a2e8b51cb758a7553d6804a5932d7aace75c39"
   integrity sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==
 
-"@bergos/jsonparse@^1.4.0":
+"@bergos/jsonparse@^1.4.0", "@bergos/jsonparse@^1.4.1":
   version "1.4.2"
   resolved "https://registry.yarnpkg.com/@bergos/jsonparse/-/jsonparse-1.4.2.tgz#75ba0065ec448bf24ea8b3494944a1e3219c5e46"
   integrity sha512-qUt0QNJjvg4s1zk+AuLM6s/zcsQ8MvGn7+1f0vPuxvpCYa08YtTryuDInngbEyW5fNGGYe2znKt61RMGd5HnXg==
@@ -380,6 +380,161 @@
     "@comunica/core" "^5.5.1"
     readable-stream "^4.8.0"
 
+"@comunica/actor-abstract-path@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-abstract-path/-/actor-abstract-path-5.5.1.tgz#3d42beb7f09616ca6097e3ef506aeb1cd14ea289"
+  integrity sha512-MV5M863VI3Vpahyn49m7+NrZsC3yS/stxGfXBHW4c7AfM7Xexilohrm5WGl1C4YxrSJvAmNCmuLnegQcp3yOUQ==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-bindings-aggregator-factory-average@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-average/-/actor-bindings-aggregator-factory-average-5.5.1.tgz#529d3373296cdade034bdbcdc7a44193358b7610"
+  integrity sha512-xG6Sr1gNSN+xt62rx9pQ+py+ngxFrjQLk5w55BNPdTZcnKm+QLTE3N8vpLbH/a0LkJIM0QYEZdyG4otPMYYXRA==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/bus-function-factory" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-count@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-count/-/actor-bindings-aggregator-factory-count-5.5.1.tgz#480999905c7fe40480109ece1c3f10ff0a3a1eb6"
+  integrity sha512-SAzXuRWTF7/Yi7vfyBAt+n6IHpeM3s9zEIkUvdGInwOgxkR1uWu5zLumVoJyAGveQG5Q05SIkeM38oDrEsIIRw==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-extensions@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-extensions/-/actor-bindings-aggregator-factory-extensions-5.5.1.tgz#3277d87de5268d7b38b237cd122db4c020d441b9"
+  integrity sha512-ynIboAKdK0yfms2IusoVEiHQ6SGFvGbec3kjLzYaIrO//Nyrextj+lFqC78FInUKBDvtsWVprp5lkLrMgY0xJQ==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-bindings-aggregator-factory-group-concat@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-group-concat/-/actor-bindings-aggregator-factory-group-concat-5.5.1.tgz#f74278406ad2a4eb0f2305dea7ba963d646d5a6c"
+  integrity sha512-DO0bj90Trn3GOUBxu0D7T4pshO/c4ccWDOQPdh0U0vmvNRNqsjrW4c6/tRWCf5eSsDOUbVOO3/+WoUg/zrlPIg==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-max@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-max/-/actor-bindings-aggregator-factory-max-5.5.1.tgz#48b6cae68d4b984917ac81c757ead74ae13fb4b3"
+  integrity sha512-fTrKWcHSEn0cfYc2MUiTLE4YyRf/i86d539WwvQQTnbi1kWkTRO7OhQzhyZ9O3Z7eqKV3Rra3a0ayJQIJZufFg==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-min@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-min/-/actor-bindings-aggregator-factory-min-5.5.1.tgz#b4d5ee100167aec3952eab496ce6933e7e9782ed"
+  integrity sha512-9RMUxVE65N0xd1AxsSa1c5QD2aRsu/8zMirWF/iG4QOWFeVfQY2NQIiL1GXg0S27Nc2Z4sIZFcegoScU2yO1rQ==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-sample@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-sample/-/actor-bindings-aggregator-factory-sample-5.5.1.tgz#6503dcc1978ffb9f64b14092a0180c106210adac"
+  integrity sha512-dNoIVG8dCgx+YB3CG1p4hlJJTVsU6hZijGsHVcQDVkZRXnOt1iSMl48aMHunFhzRCYTWyN9wEaQd9psbU8ifRw==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-sum@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-sum/-/actor-bindings-aggregator-factory-sum-5.5.1.tgz#ecf755429d619c5d438fd22e157bfc624102d926"
+  integrity sha512-/qp+oCaebMSm3D4Z3KBZlRpoYoLyZ4Sgo+7fLTo60XhCRraHgFYQkytBUhJZAC+KQ6zHdvP8rYzWF7pkfTsZkA==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/bus-function-factory" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-bindings-aggregator-factory-wildcard-count@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-bindings-aggregator-factory-wildcard-count/-/actor-bindings-aggregator-factory-wildcard-count-5.5.1.tgz#8e1955af848e9ba8b7b9613725fca52334962ef7"
+  integrity sha512-CNNn/CywyvMCMKx1Rl9zj1e7rBv+BakWbP8kbH27GSqnSG16+iqHqdGpmxXaZJMprp7SLirBlOFEAscIAcPgSg==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-context-preprocess-convert-shortcuts@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-context-preprocess-convert-shortcuts/-/actor-context-preprocess-convert-shortcuts-5.5.1.tgz#e4a41cb1f4dc3612daad99633d7280eb74febb88"
+  integrity sha512-q4wMnp+Hsu88rnt+zw1x6sZmx1kRuAneNhTSOoua0lcKXtfVpXeYxI78Y7Suv+o1f4Wh7JFEZhRJ2QMcAMkZzg==
+  dependencies:
+    "@comunica/bus-context-preprocess" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/actor-context-preprocess-set-defaults@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-context-preprocess-set-defaults/-/actor-context-preprocess-set-defaults-5.5.1.tgz#05244f7dcde94ea0e0f608921965243fc0b369dd"
+  integrity sha512-30zQpQKJd8Ml+UWcgRp/2bcMSIXPh4cL6lKGpFBrEzaprQLcHPq4mKBiooww1JiQRfQfKRI6dyTURqxhKQXGtw==
+  dependencies:
+    "@comunica/bus-context-preprocess" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-data-factory "^2.1.0"
+
+"@comunica/actor-context-preprocess-source-to-destination@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-context-preprocess-source-to-destination/-/actor-context-preprocess-source-to-destination-5.5.1.tgz#00dfce17a3a20c825d4fc93cb66f96b728a45a22"
+  integrity sha512-gAZ06jct7B/WVHuWrGIuDI07oVqjNiLSuznPl9dT5b0Bn0COfwPwwYHBExGBtNcA4FYItwKz4jfuTqRyS1PeTQ==
+  dependencies:
+    "@comunica/bus-context-preprocess" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
 "@comunica/actor-dereference-fallback@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-dereference-fallback/-/actor-dereference-fallback-5.5.1.tgz#7177bc80bc5f53e496ea4dd7678fe104df602c76"
@@ -408,6 +563,15 @@
     "@comunica/types" "^5.5.1"
     "@jeswr/stream-to-string" "^2.0.0"
     relative-to-absolute-iri "^1.0.7"
+
+"@comunica/actor-dereference-rdf-parse@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-dereference-rdf-parse/-/actor-dereference-rdf-parse-5.5.1.tgz#63760de8a1c49afe4128ea28bf57e83b129d8293"
+  integrity sha512-RKu6vxJEceMtUMyORfdCCItDwdT/KGtKs2d8RC6jGLVV0KrmKLB0TQkDLrobNJ2J1E6KnJL6nMWslEx7a/slCg==
+  dependencies:
+    "@comunica/bus-dereference" "^5.5.1"
+    "@comunica/bus-dereference-rdf" "^5.5.1"
+    "@comunica/bus-rdf-parse" "^5.5.1"
 
 "@comunica/actor-expression-evaluator-factory-default@^5.5.0", "@comunica/actor-expression-evaluator-factory-default@^5.5.1":
   version "5.5.1"
@@ -1192,6 +1356,16 @@
     "@types/imurmurhash" "^0.1.4"
     imurmurhash "^0.1.4"
 
+"@comunica/actor-hash-quads-murmur@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-hash-quads-murmur/-/actor-hash-quads-murmur-5.5.1.tgz#2f91d62bc45ec59dedc6cff788b7ed301884016c"
+  integrity sha512-CFE6uB3cwk9QRAcTyS96gCk3eUo3dGdIsNXpgn2bydfNpAhrgFMmhtpkA1mw9+HV86JLZ9jcJHdWXWGPPXNRZA==
+  dependencies:
+    "@comunica/bus-hash-quads" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@types/imurmurhash" "^0.1.4"
+    imurmurhash "^0.1.4"
+
 "@comunica/actor-http-fetch@^5.0.0", "@comunica/actor-http-fetch@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-http-fetch/-/actor-http-fetch-5.5.1.tgz#7a3df2b730491a0259a9517f3bc47c35280a265d"
@@ -1207,7 +1381,17 @@
     http-cache-semantics "^4.2.0"
     undici "^8.0.0"
 
-"@comunica/actor-http-proxy@^5.0.0", "@comunica/actor-http-proxy@^5.5.0":
+"@comunica/actor-http-limit-rate@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-http-limit-rate/-/actor-http-limit-rate-5.5.1.tgz#1133c10fa0921d593da1545e7ec62038ebec3b24"
+  integrity sha512-/0aSReHbsKCie9d07DeOl/6qaGkl1mQIEwg7gQCAhqz/GajmbSpVQDWO4C6slNjB8Wc8NO35TuWUtFbNmLx+Sg==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-http-invalidate" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-time" "^5.5.1"
+
+"@comunica/actor-http-proxy@^5.0.0", "@comunica/actor-http-proxy@^5.5.0", "@comunica/actor-http-proxy@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-http-proxy/-/actor-http-proxy-5.5.1.tgz#5358ce208c65acc07fc2b34b81f96caae838f6b2"
   integrity sha512-mX+piiL6UtqLSSMLw4cfNe5Q82rHAlbKvZIINWlCKTihvu4kzsYoF9E3X4k8M7DmmcaTGEc3xv5NbT6T7AsUoA==
@@ -1217,6 +1401,17 @@
     "@comunica/core" "^5.5.1"
     "@comunica/mediatortype-time" "^5.5.1"
     "@comunica/types" "^5.5.1"
+
+"@comunica/actor-http-retry-body@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-http-retry-body/-/actor-http-retry-body-5.5.1.tgz#2e87c1c966119b45199291c7f7d097f821a42767"
+  integrity sha512-Wg/6IUQSjMxILGTmJ9a/ZsA5bOpwpmKbjHlkGc/ETgeWyvPwNLfX62wZHO3GPF4ODoWOC4clFj3Tb7SCAqwx8A==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-time" "^5.5.1"
+    readable-stream "^4.8.0"
 
 "@comunica/actor-http-retry@^5.5.0":
   version "5.5.1"
@@ -1229,7 +1424,318 @@
     "@comunica/core" "^5.5.1"
     "@comunica/mediatortype-time" "^5.5.1"
 
-"@comunica/actor-query-operation-construct@^5.5.0":
+"@comunica/actor-http-wayback@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-http-wayback/-/actor-http-wayback-5.5.1.tgz#f825de0ca847e622e506ee588d23cbf5957b6bfe"
+  integrity sha512-bmnEs7QYWTgv/AV4d5qU2lJ4dhdb6P+MvUxBwkv7nr/D0PoNhz//bE3zSemK7r5Z5c/w5MEEQ9EJoJfWpKvfAQ==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@jeswr/stream-to-string" "^2.0.0"
+
+"@comunica/actor-init-query@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-init-query/-/actor-init-query-5.5.1.tgz#fe74f0ab45059f508b5474cbb7cd64593080df86"
+  integrity sha512-khH6qf5d64lm/meV0dHThlDPixvDQBD5iSPcFEPEKtAkiPP16LaHP4/m1wV8WswbHA/8Orkid1HxKl9yUElLaw==
+  dependencies:
+    "@comunica/actor-http-proxy" "^5.5.1"
+    "@comunica/bus-context-preprocess" "^5.5.1"
+    "@comunica/bus-http-invalidate" "^5.5.1"
+    "@comunica/bus-init" "^5.5.1"
+    "@comunica/bus-query-process" "^5.5.1"
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/bus-rdf-parse" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/bus-warmup" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/logger-pretty" "^5.5.1"
+    "@comunica/runner" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@rdfjs/types" "*"
+    "@types/yargs" "^17.0.24"
+    asynciterator "^3.10.0"
+    negotiate "^1.0.1"
+    rdf-data-factory "^2.1.0"
+    rdf-quad "^2.0.0"
+    readable-stream "^4.8.0"
+    yargs "^17.7.2"
+  optionalDependencies:
+    process "^0.11.10"
+
+"@comunica/actor-optimize-query-operation-annotate-union-order@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-annotate-union-order/-/actor-optimize-query-operation-annotate-union-order-5.5.1.tgz#1ed4059afe55863c2b2659199d61712ca3c093d3"
+  integrity sha512-7jqZ0gDkK0ZHwNZvo0YLfACq813sHniEtdqbe1npCjGk7x1Dg61++9CHTcTvnOzkhMpWoURAcHsWvD/ccsTp9w==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-assign-sources-exhaustive@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-assign-sources-exhaustive/-/actor-optimize-query-operation-assign-sources-exhaustive-5.5.1.tgz#d84395e687a9fda0d2cdb3c85f2f3682e7c6a676"
+  integrity sha512-bklb7AtcZLVp1buCNjvCp59HwoOl06ZmHJRveCa+TNehY7Tv01k9gXJG2wTNBK7XUrfF74YcTp4GK96bN/dvjA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-optimize-query-operation-bgp-to-join@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-bgp-to-join/-/actor-optimize-query-operation-bgp-to-join-5.5.1.tgz#0800e188cb98125612c18a172044b26ff0dfac2b"
+  integrity sha512-W/DuR6A0FasDmtlCWbX4ibZabgUPnhZ5urW4SsdRCytQC3wl/ISWEvFzN7jtgLqtDrnv5VfiK5FrEXsioio0fQ==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-construct-distinct@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-construct-distinct/-/actor-optimize-query-operation-construct-distinct-5.5.1.tgz#7a494b37d20adebc4bba5759299620cdfb19fdb8"
+  integrity sha512-jtQTqg3jx9f4NsPNTYgOoXh+e3QF82IYpk0vJRFz7zPxiMKsYYxVZvqen4Q3+Dn/TqmYH0oQ5HqisjzeTqS6bA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-describe-to-constructs-subject@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-describe-to-constructs-subject/-/actor-optimize-query-operation-describe-to-constructs-subject-5.5.1.tgz#932fb596fb67617c60b084e5f64e5ea9d57d2ab6"
+  integrity sha512-ddGLUz1QWJRf4U7k9iBtWM1IeC8fEIVaVaMgyeXe0C8Y9rS97T1TvOeaV4EnTZeHj2dTBl8eBjn6j4VMKhsRPQ==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-distinct-terms-pushdown@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-distinct-terms-pushdown/-/actor-optimize-query-operation-distinct-terms-pushdown-5.5.1.tgz#e35143197a7555fa8a2366d38c7d5c18a6c3512f"
+  integrity sha512-dJxkoAJcV+usjnU33yyjQK4vnrhYmaMUr6jdZw4hsYEmdOyUQnsS7GpkQ5FAxi7wSXcuVeFgCO7VmYGHNQW+lA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-terms "^2.0.0"
+
+"@comunica/actor-optimize-query-operation-filter-pushdown@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-filter-pushdown/-/actor-optimize-query-operation-filter-pushdown-5.5.1.tgz#2f31f69640621a558b01e056b1adee82207e6a33"
+  integrity sha512-zY/f1uBdGaPEKO+TE+bNSyxwkLMBoHT0mnNufW9Vcr1X1wePqzDHEezhelCO3lBjBTVQngasaB0T72GfDHAcww==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-terms "^2.0.0"
+
+"@comunica/actor-optimize-query-operation-group-file-sources@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-group-file-sources/-/actor-optimize-query-operation-group-file-sources-5.5.1.tgz#76dbb3985bcb47b74fe23c4b514f027eb3a07bb5"
+  integrity sha512-g6Bm+gYkpw+Do+qharVg1NZKgaWUIF+SiMG8Ne4tJF0MI/l2w4wAPcd7auJcq9Vljy8HyXQ6n3Ab07fv9/BAmA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-optimize-query-operation-group-sources@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-group-sources/-/actor-optimize-query-operation-group-sources-5.5.1.tgz#2cd57145fbce5733158a4313006411c4b99f1159"
+  integrity sha512-cevx2RuETN0tZ27zDxQtsrTo+dpKPcc75moeTjgGZXAql9Xv+T7rJ6Q6N75+sLdb+yhMOpBXdWuiMFQvhYEiSg==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-optimize-query-operation-join-bgp@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-join-bgp/-/actor-optimize-query-operation-join-bgp-5.5.1.tgz#2cfd1c5946c4507723f71333dc475815e2910430"
+  integrity sha512-YK1fgiNMmFGu1k0s/xFTzP3yoDJHoXs8eAX0bfmwzbU/tW5FGy3cOvxwhvRVA/reTorbovR5/JA4QgDm7x1pLw==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-join-connected@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-join-connected/-/actor-optimize-query-operation-join-connected-5.5.1.tgz#ade0170961406603721167f997822098a349e513"
+  integrity sha512-lIWr6Mpku9aevOQtyTzW0hzPygg6sam+2y+UsCz5NZFMg9omZIRoVqp0SEAlUC7DucfRHBEA7cUDRo1pH98rvw==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-leftjoin-expression-pushdown@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-leftjoin-expression-pushdown/-/actor-optimize-query-operation-leftjoin-expression-pushdown-5.5.1.tgz#eb03c023703b9aa8829e80a1dbc2932c59294546"
+  integrity sha512-O7UX7tyjckYjEwOupyON2klTmZlRqD9gpnmqL/c+xW419OsF0hODFkSBMSrAcUcetbhT5Zdp18uwnF6RrYPZQg==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-optimize-query-operation-path-to-patterns@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-path-to-patterns/-/actor-optimize-query-operation-path-to-patterns-5.5.1.tgz#a8fd854d2272b55246c3c230e4502d505ad932d1"
+  integrity sha512-aqaNRBmAx6QcuP1jdgyj9yh1HKASHTQD1c98ombkyWWVOTx5xlvhWYdJTFX8JqEUE9vHWP23e0x8kq0dttz/Yg==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-optimize-query-operation-prune-empty-source-operations@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-prune-empty-source-operations/-/actor-optimize-query-operation-prune-empty-source-operations-5.5.1.tgz#e1ea2262747dfc02cb763b16d97bbc6cf412706e"
+  integrity sha512-YiC7wzat2FbDSswJQBLCbC3to7pUiwHVJKWfYD+Dh0E0OtoE3EFiv0qShQ3wvO4/RwSBvCUMLt4rmEMz9GyeoA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-optimize-query-operation-query-source-identify@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-query-source-identify/-/actor-optimize-query-operation-query-source-identify-5.5.1.tgz#f051e0c4af70f2822e3a29161b6b901f5ac39902"
+  integrity sha512-NsTIFie3Ukj6Xi4oSgY1O5aFXTq7B2dfUaSRBjtVEo2L4vLXkCioaKkbBYbP2pOXiULhCYbl+i0grG2dSkI+Nw==
+  dependencies:
+    "@comunica/bus-context-preprocess" "^5.5.1"
+    "@comunica/bus-http-invalidate" "^5.5.1"
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    lru-cache "^11.2.2"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-optimize-query-operation-query-source-skolemize@^5.5.0", "@comunica/actor-optimize-query-operation-query-source-skolemize@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-query-source-skolemize/-/actor-optimize-query-operation-query-source-skolemize-5.5.1.tgz#2efefe0eb04bee2802ba90ce4c304b8368d500d6"
+  integrity sha512-tEllj0V1EVzjCt2SbCbo1X+0nL37D7+DLkonWDr0kc96l/pzPuVrxv+Zfx8M2zx01gTc5kMRgQ33sD6ihlSwMA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-data-factory" "^5.0.0"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-terms "^2.0.0"
+
+"@comunica/actor-optimize-query-operation-rewrite-add@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-rewrite-add/-/actor-optimize-query-operation-rewrite-add-5.5.1.tgz#525e7837fa8eb815419281a73627ed2b9655e4a3"
+  integrity sha512-UDeHcfZWeH9sU0IFxMsVDadyJajCRDoyaLngjOz8tcp0ZdD8laxwqUbgMwthfJb8dO6tHPyggNKPzC7YfJAtwg==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@rdfjs/types" "*"
+    rdf-data-factory "^2.1.0"
+
+"@comunica/actor-optimize-query-operation-rewrite-copy@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-rewrite-copy/-/actor-optimize-query-operation-rewrite-copy-5.5.1.tgz#3fc0d9010a802b67b586481ee6855e793b2dedf3"
+  integrity sha512-H6XAoAUnUBYNNj1hdBN9FHmWS1n9BFoG7KqERVstFkZvURRwA5+YaI13xDfbCIedvGlEoQBIDtWl7bzZ6HgLJw==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-rewrite-move@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-rewrite-move/-/actor-optimize-query-operation-rewrite-move-5.5.1.tgz#131e80d3a334ec18d61d29bbd8d54217e454f87f"
+  integrity sha512-ClLTQc5EU0b1x63bQWdg9tXgzezAli9/2pnCY/XRt9xvPvBjywixopNczDUuZpbkEqBYaeqfZlKoWC0p7wwiHA==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-set-sources-from-dataset@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-set-sources-from-dataset/-/actor-optimize-query-operation-set-sources-from-dataset-5.5.1.tgz#befc5a8a4659c4f95ffb40c18941a40434efa32e"
+  integrity sha512-9Lx6u/qzf4niKsvhv1COHEV6/gJ03P08G5TgwYL/4BLE1gQXuQaeGpackJBQUgGA0TVtjXZ/TYcVOyBLpWTSog==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-optimize-query-operation-sort-limit-pushdown@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-sort-limit-pushdown/-/actor-optimize-query-operation-sort-limit-pushdown-5.5.1.tgz#10c27cd79944de160fdeb78583d235466d0c01ce"
+  integrity sha512-tH51+yDqTJvJFtxxxJWRGIka7jOCbkIRDyy6XM+5jytfnPy1FWQYikF53LUdemNcA2BXvD7muKJ9W/3vgAC9PQ==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-query-operation-ask@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-ask/-/actor-query-operation-ask-5.5.1.tgz#27c2c5b69c9fe5a9e62c8a0a0903ef4c46a80074"
+  integrity sha512-i23JAV/nYRkLspzBtnXJydZXegbDtuTZv9aMo4v4EVp1lCg3yJDjyJBrXG8IQZGveZVR4wiVfTVYZRxOXdd+bQ==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-bgp-join@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-bgp-join/-/actor-query-operation-bgp-join-5.5.1.tgz#cb6fe84a08154a50646a0ef455c517861eaa359a"
+  integrity sha512-4mHhsi6o+yXIXqEfG+PyiyFo+0kV8iMdolZjdJHtLUtEMwQCa+zLTo9cZU9n6n9skBVullofKdhMMRceaIJ0Pg==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-query-operation-construct@^5.5.0", "@comunica/actor-query-operation-construct@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-construct/-/actor-query-operation-construct-5.5.1.tgz#a0f22cac36e0a55f0f1ca2d0dedf861dd749b397"
   integrity sha512-SAR61ugzzMuqtwsHGcSkjPHzv4cMKca6s/1O2pbj372gBCHq3Lbvl0QuFuJTpVep4yWHzIKFSmobmFWycsdEyw==
@@ -1286,6 +1792,35 @@
     "@comunica/utils-expression-evaluator" "^5.5.1"
     "@comunica/utils-query-operation" "^5.5.1"
 
+"@comunica/actor-query-operation-from-quad@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-from-quad/-/actor-query-operation-from-quad-5.5.1.tgz#9543ff92f033ddf9e2fffd7fe4f6fc1d554ab378"
+  integrity sha512-llMEaoB8ljlL8hPVMWIavVy3ZpvlD99gdBLBbD2VY6LYUo8dxPRafj64F/bQZH6V0sgi5PEvWQTw9Vx8TAbgXA==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-query-operation-group@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-group/-/actor-query-operation-group-5.5.1.tgz#05b7f3b625b401fc17389bbdaf971561f9a29cc7"
+  integrity sha512-Lfl/ldw4HnSdRqBkgaKioz8P+ENJJjhK9KlDNVrZST1g8fDKXGYZu7CLtdBNmlIxc84oQdpUoZ0tqzxFQy6EMw==
+  dependencies:
+    "@comunica/bus-bindings-aggregator-factory" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
 "@comunica/actor-query-operation-join@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-join/-/actor-query-operation-join-5.5.1.tgz#5e8ffe66b50526e5d7a68b428753f8c2eddede65"
@@ -1303,6 +1838,182 @@
     asynciterator "^3.10.0"
     rdf-data-factory "^2.1.0"
 
+"@comunica/actor-query-operation-leftjoin@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-leftjoin/-/actor-query-operation-leftjoin-5.5.1.tgz#8f860c66b61423807c818684ef4cde99d8fb5d21"
+  integrity sha512-POD75f3/OzFLzhFDb4hT0uBdfTG/4yZe9sQ0x0rEJvgs8ic3hIoet5Q3huG54dX/8b2S4jOH/2rLBL8IrJdM6w==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-minus@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-minus/-/actor-query-operation-minus-5.5.1.tgz#3f272c606f83cf885e25e3e701aeb03c446133c0"
+  integrity sha512-XDS8mQPtOzmD9KR38JAczRThvh3g6ZhMW9bDfejh2dr/dtr/WvOJ2C80lSModm7WYGPaVWakQoJn97i1GESibw==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-nodes@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-nodes/-/actor-query-operation-nodes-5.5.1.tgz#3ed402af9d9f1b9bee1c9b28e59079e3ab70b121"
+  integrity sha512-73WMPrGVC8E0e4NDS30YjAkDN4NkXA4Zc+THarx1g4g9VDW131q42Iy6BzfdBi4PwYeRKjQ5UTljOfftcYfNXw==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-nop@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-nop/-/actor-query-operation-nop-5.5.1.tgz#fb68ecf534164417bc412dba960e3f23c951b7c9"
+  integrity sha512-ZZoAHaauF12iSnWiDCX3jcbPJcSlEPNPw/xes4Bp+8eKFAOq7HvHzEQWWiF91HkW7pb2Z+rrho3x27CZ9Kkxuw==
+  dependencies:
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-orderby@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-orderby/-/actor-query-operation-orderby-5.5.1.tgz#d975db3baeee73468cbbf397dc175a36881d72d1"
+  integrity sha512-wLcD9cs5M3U07wF9LR1rsvFFrrbXTLZB5Csw+1TtjMZSpseKH7XeIaYEjq/Ps72NsgRAjwh/jCSuQf3ZFwy/1g==
+  dependencies:
+    "@comunica/bus-expression-evaluator-factory" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-term-comparator-factory" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-path-alt@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-alt/-/actor-query-operation-path-alt-5.5.1.tgz#99d3b6897f00c3be68454287ae097d305e9ed941"
+  integrity sha512-suT/sY2ha7P7C5fV4jyGE/u1mskD7bldlAqV/xCTbfak2I25nhlp45JceyTwJZEoRHneUQ+cw64fLe0+2K4fVg==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/actor-query-operation-union" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-path-inv@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-inv/-/actor-query-operation-path-inv-5.5.1.tgz#8cbc7c86a7ce0d4899fb77e94c3c361be820fb07"
+  integrity sha512-C8V3W2hEkLRHQBDBectHnETki9QjS8cVu8DGJWZPhs+0LsMhfBI4DyZGCd/cDn/TPX4US5J9QayDRVvoHjiEUg==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-query-operation-path-link@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-link/-/actor-query-operation-path-link-5.5.1.tgz#59209b88004db683ecdeadd4b33ae08f2d0d089f"
+  integrity sha512-rsJqBsI7vrJPVsnu4ETC1ME6tYiQG9PtpNMfdmsw+oAXHeUrRvHo517R5QM7F/UsICxTjuvsWBgi+m1j0IxpCg==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-query-operation-path-nps@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-nps/-/actor-query-operation-path-nps-5.5.1.tgz#df585d4a10ad57464229e21b94de3187a8335690"
+  integrity sha512-r5NAzdPTohonTFmMHZ0UuhrYdPDmBNyscBsM88DSno6wBmjUZxStcG/1MnXKNgLND1srebICfubiNu552g5aCQ==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-path-one-or-more@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-one-or-more/-/actor-query-operation-path-one-or-more-5.5.1.tgz#603c0931bcf698458016ce0c934f6c593284f587"
+  integrity sha512-Sfo73ggBNSh8ruNj2RbnSRv9quSKRJ5/YzqxTRhkpkkCsqVFssttbi7wG3lmGiruVbujZRXboAxJu2lPb5A0+Q==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-path-seq@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-seq/-/actor-query-operation-path-seq-5.5.1.tgz#8fc72e6df5ce4a64b5edb49b28197279508559bb"
+  integrity sha512-yaObb0b56hvKW1j6Yg7KwAhzLguaqHHpgn0/Z+Bn9lrPZq14qwK+vMUzVN5yGTwIxoA3XCylNNn6TkYGg7PGTQ==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-path-zero-or-more@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-zero-or-more/-/actor-query-operation-path-zero-or-more-5.5.1.tgz#8040ed62f6a92f1c9b6c7a369ca97382ecdb0ac6"
+  integrity sha512-JMdSbA8iACEv2VZM2DuIueGbo+t7mp/SUJXM+SQepB1AnewfILtfNRs38bhGtrnNaDr823iKG7Vc7WgK1SZu6w==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-path-zero-or-one@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-path-zero-or-one/-/actor-query-operation-path-zero-or-one-5.5.1.tgz#b57fae5fdda8fae7627519b38bd645cc8b018b03"
+  integrity sha512-bDttrhrHT/AyfDCgGbCjgpu1/OMY6XVOctJi4lGAtmiBM4xY4XD9m+/i+o+MOQ38FOFmrYYa6G9Vqj2cP59diA==
+  dependencies:
+    "@comunica/actor-abstract-path" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
 "@comunica/actor-query-operation-project@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-project/-/actor-query-operation-project-5.5.1.tgz#efc871cd19922d053ad9c6f84abfc52667b5a7ba"
@@ -1317,7 +2028,82 @@
     "@comunica/utils-query-operation" "^5.5.1"
     "@rdfjs/types" "*"
 
-"@comunica/actor-query-operation-union@^5.5.0":
+"@comunica/actor-query-operation-reduced-hash@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-reduced-hash/-/actor-query-operation-reduced-hash-5.5.1.tgz#06425f90fd7c35e1f5eeaea80a14d9b2517a52d5"
+  integrity sha512-2kp8xO5+RhtAm5JjsLZiQD3LBFENRU+0bls5fmxjTSa2JzPByF89g/wfMzPEquT/yqMD2ABP/9s8GGv6RpQvUw==
+  dependencies:
+    "@comunica/bus-hash-bindings" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    lru-cache "^11.2.2"
+
+"@comunica/actor-query-operation-service@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-service/-/actor-query-operation-service-5.5.1.tgz#c1f43d82d4ae5a715f07c30fdd2ac17ca3fe45a8"
+  integrity sha512-OxvWBGM6Y59BG7LBtN3vonBx8LwWKbCrXK0TGXNSEE66mR1fybjCjGHtX79LCSrKzFYds3ZXnfkUiKKxsv7kfg==
+  dependencies:
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-slice@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-slice/-/actor-query-operation-slice-5.5.1.tgz#b2e6e19eb9bff3c14e5f77b191afcab96cff6aae"
+  integrity sha512-BC+OhTZ3tQC61+TX47zThtTxbKfzxcSdnOTVbbRH+qaGn1pUxoot/tYR/p4bWz7rSiVQWqtQDZrkwn1UXKl6uA==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/actor-query-operation-source@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-source/-/actor-query-operation-source-5.5.1.tgz#888dc047846df295eeecd54cb2a44554d8ea5b83"
+  integrity sha512-qv0xQRV7rqD2Hq0M5Bn6846+N3YOBbFp8zyCHfWZNnMHfgHr1gUObvmlYrJicy+pYO/a1RvCRSL/VSp2gPr5IQ==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-union-ordered@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-union-ordered/-/actor-query-operation-union-ordered-5.5.1.tgz#8365967107b9728c91681888b0ae81bd932f01bf"
+  integrity sha512-KyRb8S07MJYqvzc7ScJHq29z9xvuB7WDxFFQor1XR7pqNsYOpI2/YRX2/yPGNcUo0q3CVBGoMXP6l12JR4SmIw==
+  dependencies:
+    "@comunica/actor-query-operation-union" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-union@^5.5.0", "@comunica/actor-query-operation-union@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-union/-/actor-query-operation-union-5.5.1.tgz#9bf93d8950bd6099627b0d1d7ac6fb497acb66f9"
   integrity sha512-1RXUv1GyPKVw1HVerQ1XUtwyhixlWTI7PgkZeGHrwdomjk6zlYQnH0jKPKNO23vi75tmT7P84MUm7ArdYSlErw==
@@ -1330,6 +2116,89 @@
     "@comunica/utils-metadata" "^5.5.1"
     "@comunica/utils-query-operation" "^5.5.1"
     asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-update-clear@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-update-clear/-/actor-query-operation-update-clear-5.5.1.tgz#cdeacf78add733b92a23215954516efd15f09563"
+  integrity sha512-3LYY8r7LE2VmKZTQRFPuGZocWX0OLiyZPRrc5wBW9Oyi+PdlpF2+bKztxmq9zMCuNsMgIMrFH7FtmHSAJTKLCw==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-query-operation-update-compositeupdate@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-update-compositeupdate/-/actor-query-operation-update-compositeupdate-5.5.1.tgz#633e35f53fc611e0cb83145e9412067d9a95c300"
+  integrity sha512-kV7T93mRb4tnebvxEmIt7hhnqVtr482u68SCFOGCl1I3SY4nqNKTnWGhNG5mLwXyvtJgMmATszjlKssk4jAvCw==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-update-create@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-update-create/-/actor-query-operation-update-create-5.5.1.tgz#12ecf1257a0ffd8d8b412cc85a4b007c0678068d"
+  integrity sha512-05a1+7WAiaFz20XCzSfrlfT7o8bPkGQ+2q+Mzjp43TnUTtfPM5QG0vfYBed26y4NCYW4r4Mu/rva2ApMNXVOWQ==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-query-operation-update-deleteinsert@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-update-deleteinsert/-/actor-query-operation-update-deleteinsert-5.5.1.tgz#e322c94780e2bc3ea118ba76008c94b38f1d4df7"
+  integrity sha512-GAPCc6FBf5fQU5sSoAYBr0+uQoAoBXUsVtyMygmLw5n/cxKhmxyxvoYOYURIQs09optFkhjfIBBCirjhU3abaA==
+  dependencies:
+    "@comunica/actor-query-operation-construct" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-operation-update-drop@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-update-drop/-/actor-query-operation-update-drop-5.5.1.tgz#89f56618bab37a6a08716802b32b4c6bbafe3904"
+  integrity sha512-vTxzVwFtDwtBfj+fnbafM0E7Q1U4ERLE9EkhsjxF53QQITFcgxxHcmF0eY94Tk8xu1QaJQ+6DaY7BRYlfISJGA==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-query-operation-update-load@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-operation-update-load/-/actor-query-operation-update-load-5.5.1.tgz#8b7927674edb9685efd30ea228a97223e88b8705"
+  integrity sha512-OST9mdopk5gKgjDgU1AfB2nPC0X7RA9IlJnEJe/mPOtNVLjLnkBt2MIHo0bcTEDXSdAqedyEnj63GXtw3S/JSw==
+  dependencies:
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
 
 "@comunica/actor-query-operation-values@^5.5.0":
   version "5.5.1"
@@ -1344,6 +2213,406 @@
     "@comunica/utils-algebra" "^5.5.0"
     "@comunica/utils-bindings-factory" "^5.5.1"
     "@comunica/utils-metadata" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-query-parse-graphql@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-parse-graphql/-/actor-query-parse-graphql-5.5.1.tgz#e0e647ba1fe94f9115ab3c87222dd517430ec9c7"
+  integrity sha512-J4mn1fPwf29qyeHkgWd7kRusqbfpmfGL9H5v/5aLTFH9ebJWAKM9y+MzBkdkM60YA2vRBk0g6mMCqXSaKIdjJg==
+  dependencies:
+    "@comunica/bus-query-parse" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    graphql-to-sparql "^6.1.0"
+
+"@comunica/actor-query-parse-sparql@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-parse-sparql/-/actor-query-parse-sparql-5.5.1.tgz#5d99a72b964028428eae2c8efd2e42177fe458e4"
+  integrity sha512-vsvbp5aZEgGpR08fd/t5nMy5I2XJxwdh9PCwwHzH0fg8G9KfA5vu33/agoSRBdlDhBVmY++4OrytyOlJUSns/Q==
+  dependencies:
+    "@comunica/bus-query-parse" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@traqula/algebra-sparql-1-2" "^1.5.0"
+    "@traqula/parser-sparql-1-2" "^1.5.0"
+    "@traqula/rules-sparql-1-2" "^1.5.0"
+
+"@comunica/actor-query-process-explain-logical@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-process-explain-logical/-/actor-query-process-explain-logical-5.5.1.tgz#1f783a7315b1935dc2ae8c99fe43d9685fa5f3e7"
+  integrity sha512-Q8rPrMwjRiI+lxOhCWFoaXsMgyVq4G3Rrn5yKyfsFyE8x5ySCz8XWFBQIIAKf2Iql/7AK/9nI01TJ8N6r5OduA==
+  dependencies:
+    "@comunica/bus-query-process" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-query-process-explain-parsed@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-process-explain-parsed/-/actor-query-process-explain-parsed-5.5.1.tgz#6e29f073f4c773e0476802ec4211697cdf6f6fa5"
+  integrity sha512-xusY/Mv5cHhGpnR8dNEFmBf8ZZFbjgILvUEwOkHhVuD7UmtF1F5P0WuVOTUvOY81Ha/3P5sI/9eotATcnauJaA==
+  dependencies:
+    "@comunica/bus-query-process" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-query-process-explain-physical@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-process-explain-physical/-/actor-query-process-explain-physical-5.5.1.tgz#49e0496f9c1334fc2fbcc7aa7fc5d70d4bc1a148"
+  integrity sha512-r/2s7t9eaQPKZFv2gynwSDKYESD6bzgEANR3xQwsBaoLVMVoav7c/GwAbUlW5w7ArIUyDjdWkH8ZQRwedtfhKA==
+  dependencies:
+    "@comunica/bus-query-process" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-query-process-explain-query@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-process-explain-query/-/actor-query-process-explain-query-5.5.1.tgz#51cc9bc54858e42c5afd3e62a2598a11896230d4"
+  integrity sha512-5qNRV6MVSxSgLxuUpwz7oGlfvFFOalCHDLVqjVWq4t121UBNL9GW5sGjtKfu6WvhM/jpw+Bhpm0PpGQ7scx/Qg==
+  dependencies:
+    "@comunica/bus-query-process" "^5.5.1"
+    "@comunica/bus-query-serialize" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-query-process-sequential@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-process-sequential/-/actor-query-process-sequential-5.5.1.tgz#0ef843641312c928968b1019b5e4982411b9e4c6"
+  integrity sha512-hC+jD5eZ//nWtBjG92tT58yq0brTdCHJBQTof+99d5rO/v5jzS8quOtLScOr6rtRU6VgHHiuISNg00PZtcfN1g==
+  dependencies:
+    "@comunica/bus-context-preprocess" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-optimize-query-operation" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-query-parse" "^5.5.1"
+    "@comunica/bus-query-process" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-query-result-serialize-json@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-json/-/actor-query-result-serialize-json-5.5.1.tgz#f5af3a7b0fc6cb49217ede8c82f0cf5d58644046"
+  integrity sha512-GlsNRXl+FGd9WqzOm7aiS1b6+r7l14ESWMctGTpybvihvKwvgoDOqPHWjbMQL/azwZrd+L8UQNgADSf2zzxo9A==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    asynciterator "^3.10.0"
+    rdf-string "^2.0.1"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-rdf@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-rdf/-/actor-query-result-serialize-rdf-5.5.1.tgz#9e7cd7c8829849d0cd276019334d5178906e91a5"
+  integrity sha512-dNC2NuyTQaKWXO+PgVgLUs6/5ogOdg6lB6gwiGbaePo9p+dw54irQ0r13Mo0LzHIBq9nDrwzyr8FL5VVlK5zag==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/bus-rdf-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/actor-query-result-serialize-simple@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-simple/-/actor-query-result-serialize-simple-5.5.1.tgz#5b85ed81744480f3bbbb23ff198c717359aac45e"
+  integrity sha512-cNaZjgrHlH/KVotD3wimNniXypO3YOOZlSANy5I9QDHx793f55yNquyOVAlq+03wsO7y2Q77AVeRt6bgsCEWxg==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-string "^2.0.1"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-sparql-csv@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-sparql-csv/-/actor-query-result-serialize-sparql-csv-5.5.1.tgz#ad0008e87b313705ab9afa4806c2e7aaf6c7da46"
+  integrity sha512-+isovP6jrFMmpHYIGthwVks2EAsTSDzKWMm7PDooPGGKOUH1RZcNID3U0eYTMd0AnxVqE1VG8t1TGPpkZB/gew==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-sparql-json@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-sparql-json/-/actor-query-result-serialize-sparql-json-5.5.1.tgz#f27bf9324ffec08c1bb80dd59e61c601cb92878f"
+  integrity sha512-tpnfZaySDadZyEoXSQYgznOg7sVzC8LceIBGecShDCsSsOG/IGTInFLDOglwbe2TgppylYX00nzGhmcTVplwUw==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-http-invalidate" "^5.5.1"
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-sparql-tsv@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-sparql-tsv/-/actor-query-result-serialize-sparql-tsv-5.5.1.tgz#d507eaf0b1ceb9d4618a6f7e0b880b6bb97c3649"
+  integrity sha512-S+exvrbwjYAzNNhYCoMxz8JJeDstFKjf0KDnAnqGgYDM2vs+0QzgIycoCe1ra76vJDU6nNxDWgW2CxTsFzWOpw==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string-ttl "^2.0.1"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-sparql-xml@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-sparql-xml/-/actor-query-result-serialize-sparql-xml-5.5.1.tgz#9ad65c588969bc40efb73cdd348f1e276869317c"
+  integrity sha512-TSsk06RUS8D/Bt3si6qu8yOXNPqTU+NhWM/SChpB0OwfI2m78wMuWB+SIFDTGxC4U3tkkmq6qDOgW6g4wkZBAQ==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-stats@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-stats/-/actor-query-result-serialize-stats-5.5.1.tgz#ad4281e5b6609778996afb4a4310fe189fd50c7f"
+  integrity sha512-8i7mHLsgOhmK2Enc7x99WGPwPC1JjwHdj234Gk43UYuISsEUko4FWVlp3dCQsDenl6Vli1of/HPQ6w8fmjChZg==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-http-invalidate" "^5.5.1"
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    asynciterator "^3.10.0"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-table@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-table/-/actor-query-result-serialize-table-5.5.1.tgz#8bab48101a3195fcb0937b51b59d0483a24cc926"
+  integrity sha512-LK+ZC3cPElf3USU7us/6/ulVypm4rvgKAQaRipBQzluiTQuKn/zS87YuJkocITjn2ye39/lr+jvrDMc6aT+8jA==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+    rdf-terms "^2.0.0"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-result-serialize-tree@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-result-serialize-tree/-/actor-query-result-serialize-tree-5.5.1.tgz#97af8f0fe0be1f031b7767fcde14caa4f4ea4a7e"
+  integrity sha512-2vj0SDpjPp+z+G2qT6fhz4UJRfuyX9vcaf0eDAR1X1xQbUKDsIIoy9e3eLOOGJuInVOrsnivxM0y38syEn8cww==
+  dependencies:
+    "@comunica/bus-query-result-serialize" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    readable-stream "^4.8.0"
+    sparqljson-to-tree "^3.0.1"
+
+"@comunica/actor-query-serialize-sparql@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-serialize-sparql/-/actor-query-serialize-sparql-5.5.1.tgz#1f3b5d48c50f0e7f936c5c0473770dc839c40d0d"
+  integrity sha512-Fl7fJm47jK3PwelKPd0BIRTHEA48CIRgVkaGDfwsz5xdJNA3+1QVqdQ8F55fPZrtQhnI1TfWrrIHXYBgjtorXg==
+  dependencies:
+    "@comunica/bus-query-serialize" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@traqula/algebra-sparql-1-2" "^1.5.0"
+    "@traqula/core" "^1.5.0"
+    "@traqula/generator-sparql-1-2" "^1.5.0"
+
+"@comunica/actor-query-source-dereference-link-force-sparql@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-dereference-link-force-sparql/-/actor-query-source-dereference-link-force-sparql-5.5.1.tgz#207d60542a61c99f7f5740ae0740476cfe6e1d5c"
+  integrity sha512-P93Ae6cauPDuP28+BgBaag3wXNNcT4/kM3ln5ctR0mgxVMLZavKPddnHbGhuO/J7g1vQ/RH333ZMN2UY7npsFA==
+  dependencies:
+    "@comunica/bus-query-source-dereference-link" "^5.5.1"
+    "@comunica/bus-query-source-identify-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-source-dereference-link-hypermedia@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-dereference-link-hypermedia/-/actor-query-source-dereference-link-hypermedia-5.5.1.tgz#a13cb504118f88eb432ac7dc751b362e39411775"
+  integrity sha512-UnRogmPvt8OBjmVZ9yuU9IcLQ4Kboj8EYPRLEBTQgl6ApP7KIOzmjgr2crYLawlIHvoxmBwiiosGk63OgeZrKw==
+  dependencies:
+    "@comunica/bus-dereference" "^5.5.1"
+    "@comunica/bus-dereference-rdf" "^5.5.1"
+    "@comunica/bus-query-source-dereference-link" "^5.5.1"
+    "@comunica/bus-query-source-identify-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-metadata" "^5.5.1"
+    "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@types/http-link-header" "^1.0.7"
+    http-link-header "^1.1.3"
+    readable-stream "^4.8.0"
+    relative-to-absolute-iri "^1.0.7"
+
+"@comunica/actor-query-source-identify-compositefile@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-compositefile/-/actor-query-source-identify-compositefile-5.5.1.tgz#bec5ff5a72aa418982acc18ebf9fc3823a430b23"
+  integrity sha512-uJW3AmPODcZFUnZ17QgjEot/eYVQ3U2Dv6NCQt+QEZWGoLbydvh9RaziGV8zXcdDZd3kZ4yFy8eKkTTOyoSClA==
+  dependencies:
+    "@comunica/actor-query-source-identify-rdfjs" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    rdf-stores "^2.10.3"
+
+"@comunica/actor-query-source-identify-hypermedia-none@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-hypermedia-none/-/actor-query-source-identify-hypermedia-none-5.5.1.tgz#ccfc71dce584577340fb95882aae3dc145ab2b8a"
+  integrity sha512-mObiW0nE5/+OZf2tqoJKLbGQkaSpjSujj/WoFHT4zDZdIuUMV4SV6lt4ZuSfcKjZaQrhFkyJoYqi0UfszY2Kjg==
+  dependencies:
+    "@comunica/actor-query-source-identify-rdfjs" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-source-identify-hypermedia" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-stores "^2.10.3"
+
+"@comunica/actor-query-source-identify-hypermedia-qpf@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-hypermedia-qpf/-/actor-query-source-identify-hypermedia-qpf-5.5.1.tgz#1a3e63845cede799a029c95cbe583d0d23374ef3"
+  integrity sha512-8NXuGvvxE+8QKi+YmNTSu3qRMgBjzJfUbV+qVeA8Si+FpqFpgNZUMI3tDK3Tmyr8FA+r+erx20V7w7dvMliIqA==
+  dependencies:
+    "@comunica/actor-rdf-metadata-extract-hydra-controls" "^5.5.1"
+    "@comunica/bus-dereference-rdf" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/bus-query-source-identify-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-metadata" "^5.5.1"
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-string "^2.0.1"
+    rdf-string-ttl "^2.0.1"
+    rdf-terms "^2.0.0"
+
+"@comunica/actor-query-source-identify-hypermedia-sparql@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-hypermedia-sparql/-/actor-query-source-identify-hypermedia-sparql-5.5.1.tgz#36e71f7707a2bc87aa3fafec0009142d798c9973"
+  integrity sha512-PLL4fPwInkhxOIDm5sIIGBB6fpOieSUqTLf3S9Tk3trDFu74wdKO0apt7Q5GgaTDMLLaSiy/a48X+zECJNpWKw==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-serialize" "^5.5.1"
+    "@comunica/bus-query-source-identify-hypermedia" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    fetch-sparql-endpoint "^7.3.0"
+    lru-cache "^11.2.2"
+    rdf-terms "^2.0.0"
+
+"@comunica/actor-query-source-identify-hypermedia@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-hypermedia/-/actor-query-source-identify-hypermedia-5.5.1.tgz#88b8b37984efda8cba6b42f13b9502854b8a871f"
+  integrity sha512-+UwpGyW9Mq2wxzRju4Qmt/FplAHylMegx6eJTiZuuRoX3B7ciBcDbMZeEazyRmKhgJPk9bt7O89E12e+ic9yeg==
+  dependencies:
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-source-dereference-link" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
+    "@comunica/bus-rdf-resolve-hypermedia-links" "^5.5.1"
+    "@comunica/bus-rdf-resolve-hypermedia-links-queue" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    lru-cache "^11.2.2"
+
+"@comunica/actor-query-source-identify-rdfjs@^5.5.0", "@comunica/actor-query-source-identify-rdfjs@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-rdfjs/-/actor-query-source-identify-rdfjs-5.5.1.tgz#924e7dc1bfff2be797ab20c0c9fe5025ddc2f2e8"
+  integrity sha512-uafSNSMyyTHGt9rB3wusrADMJcajGBqcitcbuDhh47acQlEbizhut5fPypC855gclWTB9w9pkw35BgbIYx27IQ==
+  dependencies:
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-terms "^2.0.0"
+
+"@comunica/actor-query-source-identify-serialized@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-serialized/-/actor-query-source-identify-serialized-5.5.1.tgz#638b2a2aba9995ae52ba164cc4d35676c83fb4ba"
+  integrity sha512-edmWpLytx0ABCylxitP0j/G5q4Kfqb6s3Vvhty9kGf/JU5j9NJ+m/KrP3rVPKj/eC6omFTkWiJgS19aN/LFkFw==
+  dependencies:
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/bus-rdf-parse" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-store-stream "^3.0.0"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-query-source-identify-service-executor@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-query-source-identify-service-executor/-/actor-query-source-identify-service-executor-5.5.1.tgz#6552d02e215ee476e8f0127471ac9b72c8fbdbbe"
+  integrity sha512-whBYfy5pQPC30sIq2Y3dZTr0zcmgl42MR/nkBNEFrJ5UhIgkdTeEN3Dohdvpmw4DSfVgZl4/NPmMq6tEGQ3ohQ==
+  dependencies:
+    "@comunica/bus-query-source-identify" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
     asynciterator "^3.10.0"
 
 "@comunica/actor-rdf-join-entries-sort-cardinality@^5.5.0":
@@ -1380,6 +2649,54 @@
     asyncjoin "^2.0.1"
     rdf-string "^2.0.1"
 
+"@comunica/actor-rdf-join-inner-merge@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-merge/-/actor-rdf-join-inner-merge-5.5.1.tgz#098f2ee145600167e35a21ba3879391650eaeeb1"
+  integrity sha512-ukRYyhfPexmYYKL5SisSMGIxdoxRPT7Kt1LHyNynyLNqeMxYYBTJScs2y8IyQDdtMF3pf4AT1y1lOrbajS/DsA==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-join-inner-multi-bind-source@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-bind-source/-/actor-rdf-join-inner-multi-bind-source-5.5.1.tgz#456d5f5c5fcad97cefc1414bbfa6bedf8a99d34a"
+  integrity sha512-TIVjrLEwyT5cZzQC2vFaEOwQBNtWR3W3Z2Sgi1197FSfLdJLaiRHijwoQKlM444O9B4tXQSnlYRYhM33qf63vg==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/bus-rdf-join-entries-sort" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-join-inner-multi-bind@^5.5.0", "@comunica/actor-rdf-join-inner-multi-bind@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-bind/-/actor-rdf-join-inner-multi-bind-5.5.1.tgz#89f3f8b3e03fa8170e1db28bd1a4d95c4878a86b"
+  integrity sha512-CYmTkchAipPGnP6FMcIkzBBEAvsifhL1KCcE1/fM2m6Svg4rWOUT1TeT4BQzK85TVBFOKMJ5M8hOBIzcHmaVKA==
+  dependencies:
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/bus-rdf-join-entries-sort" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
 "@comunica/actor-rdf-join-inner-multi-empty@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-empty/-/actor-rdf-join-inner-multi-empty-5.5.1.tgz#f04ae0546a013fd73407732667e37eb2acbf06da"
@@ -1392,6 +2709,54 @@
     "@comunica/types" "^5.5.1"
     "@comunica/utils-metadata" "^5.5.1"
     "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-join-inner-multi-index-nested-loop@^5.5.0", "@comunica/actor-rdf-join-inner-multi-index-nested-loop@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-index-nested-loop/-/actor-rdf-join-inner-multi-index-nested-loop-5.5.1.tgz#2bc59d897258f66a053229fdcece429c2d1125d5"
+  integrity sha512-EUBFNxI13gx97FfRt6ONp8QUiW/a5NzlnBx5+CI7nVzdvGsqcS0qxvag12cDrKHCHf32SQzie22/h2wiDXqW2A==
+  dependencies:
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-join-inner-multi-merge@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-merge/-/actor-rdf-join-inner-multi-merge-5.5.1.tgz#650b10da3b7c6cb9af243532ba0fe551b55947db"
+  integrity sha512-wOK/V2Nh+hnBbva7IxJFma92WHvEneypsz/YCPxuNOoZqQcI3u22jAeaqh6OPQ12E8xFetPrGke1m9Wz1SS4/w==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-join-inner-multi-smallest-filter-bindings@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-inner-multi-smallest-filter-bindings/-/actor-rdf-join-inner-multi-smallest-filter-bindings-5.5.1.tgz#b4bc8cfc84e361bcc0b5c36c5df528c58d74dc1c"
+  integrity sha512-J5QXp5kVZgmUv1w2jLhGY1iAsPhA2ckGSeQSj0Ra76tL/8Cpxm4ZEO/MTpEDJD897Gr4FiVGo99xinAW7ms89g==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/bus-rdf-join-entries-sort" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
     asynciterator "^3.10.0"
 
 "@comunica/actor-rdf-join-inner-multi-smallest@^5.5.0":
@@ -1454,6 +2819,82 @@
     "@comunica/mediatortype-join-coefficients" "^5.5.1"
     asyncjoin "^2.0.1"
 
+"@comunica/actor-rdf-join-minus-hash@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-minus-hash/-/actor-rdf-join-minus-hash-5.5.1.tgz#519581f53f41b3da18c96b55e0af86c51494443b"
+  integrity sha512-oUzvc+4c4uHtkM1bHiYK8XZF362i1xGee4xfhmqLuP2p/vY1yMZC81X9+eioPLPNbkcrBE/Q3DhilCkvO3584A==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-bindings-index" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-rdf-join-optional-bind@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-optional-bind/-/actor-rdf-join-optional-bind-5.5.1.tgz#3110f40a0fc0d9217ab72642f865cebf509df4a9"
+  integrity sha512-IdGot+4K/u2k4ItjS4R9DxAviCt/kIzefFYQABH+h0wAjPrLnFQBYCwlODHnoJXj8Ne6YNA3YVo8Jo1uzzlbWQ==
+  dependencies:
+    "@comunica/actor-rdf-join-inner-multi-bind" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-rdf-join-optional-hash@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-optional-hash/-/actor-rdf-join-optional-hash-5.5.1.tgz#8f9749416b8fab86bc8a32b72cc58c10422c1e27"
+  integrity sha512-HVPj10HC+uqs+KCinaT9UdCA8/eMSThlqqLrdNXgb/RNUozgTPgX7lT3mPavo17OSrLNbfIx2Id8qjdek62eEg==
+  dependencies:
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-bindings-index" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    asynciterator "^3.10.0"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-rdf-join-optional-index-nested-loop@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-optional-index-nested-loop/-/actor-rdf-join-optional-index-nested-loop-5.5.1.tgz#22a4d7e27e5201636d824ce9eaa3e92fd810e6cf"
+  integrity sha512-4FwSo0ExKAP40Vq74apbyXKmjwbdXCqa9HjhjtLsb6bkxquaeKaTYdw2VkDQf5kRGWQeuKJwZnI+u4lyl1gXJQ==
+  dependencies:
+    "@comunica/actor-rdf-join-inner-multi-index-nested-loop" "^5.5.1"
+    "@comunica/bus-merge-bindings-context" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+
+"@comunica/actor-rdf-join-optional-nestedloop@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-optional-nestedloop/-/actor-rdf-join-optional-nestedloop-5.5.1.tgz#b420e854dc5e0e198bb5913ce6075173e560516a"
+  integrity sha512-LTn5W1btUi0yPM8k8RJ3JlsHyawbRNSMPMJ+lLjsfDU3YCJImFlsL4cJ9wjBukyzQA+BAUBjzmt1kl5YHMWI3Q==
+  dependencies:
+    "@comunica/bus-expression-evaluator-factory" "^5.5.1"
+    "@comunica/bus-rdf-join" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/mediatortype-join-coefficients" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    asyncjoin "^2.0.1"
+
 "@comunica/actor-rdf-join-selectivity-variable-counting@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-selectivity-variable-counting/-/actor-rdf-join-selectivity-variable-counting-5.5.1.tgz#a1a10b01aecc212ffdef590a2eb4a32434ad6fb1"
@@ -1488,6 +2929,130 @@
   dependencies:
     "@comunica/bus-rdf-metadata-accumulate" "^5.5.1"
     "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-all@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-all/-/actor-rdf-metadata-all-5.5.1.tgz#791bcd95eab90fc311487dd00c25effcc9db0735"
+  integrity sha512-1KAwar0QMgAXmNRgz0BUpG4k6eCDvKSr8V5QefLpfMQDyPrgIfJKfcd8bVS6Hugs1mqHWZmgxRBgTFeLO0uKHg==
+  dependencies:
+    "@comunica/bus-rdf-metadata" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-rdf-metadata-extract-allow-http-methods@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-allow-http-methods/-/actor-rdf-metadata-extract-allow-http-methods-5.5.1.tgz#5f610ade527154e148f99dac1d2fe7ed02e8c7d5"
+  integrity sha512-KQPV6YOEzKltnpabrigGuu+q/DxbCUZT8rHxOs6MTM1TR186WXKrQ7Q16EMGizjXpItj0n+zcJShap1MXp88pg==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-hydra-controls@^5.5.0", "@comunica/actor-rdf-metadata-extract-hydra-controls@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-hydra-controls/-/actor-rdf-metadata-extract-hydra-controls-5.5.1.tgz#572072d36f9d4a700905b6f9b83c87c6979bff21"
+  integrity sha512-rj+VAcU6D512C12OxDKCjAV0DNAW16QOGNqPznh2WUh4LN80mWC6y4Iy+5NbgpbyzwTsrFFYGZn+Z+o5PoJxIg==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    "@types/uritemplate" "^0.3.4"
+    uritemplate "0.3.4"
+
+"@comunica/actor-rdf-metadata-extract-hydra-count@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-hydra-count/-/actor-rdf-metadata-extract-hydra-count-5.5.1.tgz#05fdf1be4621e09e8283294feef64fcdca490cdb"
+  integrity sha512-CQYSZxS4yd83n8qtiMYM6QQU1PIN5MeCCSjLjaYZmy0iYrA7Ful4glSPR2ssw+cd6usyFiBGFFdno7KGv5OtrQ==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-hydra-pagesize@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-hydra-pagesize/-/actor-rdf-metadata-extract-hydra-pagesize-5.5.1.tgz#5a8672754125523a45f45571544e9419f220d7fc"
+  integrity sha512-M90laqfoyjHI0yGPUkinO96dTaWVF6kXb+yFVxJ9vcUIOl/m9Rq88Gj672K1QVEitSBFkHUM+6jg2t+s4scHvw==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-patch-sparql-update@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-patch-sparql-update/-/actor-rdf-metadata-extract-patch-sparql-update-5.5.1.tgz#b8ff40a11962ea4386f31a7d9a97968164130330"
+  integrity sha512-qffKTMypxrR5iy1DkpbvCYhZt1Ewq+kv8TMI3V7QRGTZ5Das/eMjJMfibcs0fuZUUSZsmZHDqD3vGZ+2YceS6A==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-post-accepted@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-post-accepted/-/actor-rdf-metadata-extract-post-accepted-5.5.1.tgz#05e81eaac20eda276fe5ed0db2d36ce44c67a370"
+  integrity sha512-fPhbvjyZn8rR2yeVynpctO49oBftKY9keuQRmwwMu1ODOzXEJMfhtVbVIA738Smg2ZdARIPkYmSZvEu5A/xi2A==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-put-accepted@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-put-accepted/-/actor-rdf-metadata-extract-put-accepted-5.5.1.tgz#3c41e651fd0a38e978cc0619c30181b4de27130e"
+  integrity sha512-iINV2TZhIN0BcI4d7AkYHIf9zTJ1HQ08xB00Cr+oVIyBAkkDLtfDCrdYCIKlvpE+QECxOEgFqsiyBiGdbXLU1g==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-query-accepted@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-query-accepted/-/actor-rdf-metadata-extract-query-accepted-5.5.1.tgz#12d8833f10a7edb63cb2fa3e89ad7af796cbd20a"
+  integrity sha512-sOSCbzA5VNh/mxPGMNpzS4MqMVHXMtTFWZ41QtRzNoZHw1IJlz3vWsk5Sh3oy4GmMV0sqEzktQCYS7BtzFs3Jg==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-request-time@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-request-time/-/actor-rdf-metadata-extract-request-time-5.5.1.tgz#245b78fb3dc48cb0218fe98b2d754b58b0b91789"
+  integrity sha512-LJTa1IfOk5fqX8T/eYNNUynfd/YzQwBZvDNra9YvD83qH2/qWMqe+uF7km1DtjhOeGNxPVcWkkNoyUGHoIZEhA==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-server-software@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-server-software/-/actor-rdf-metadata-extract-server-software-5.5.1.tgz#4eeb71068a80de3b4441b926bce2028128d08d04"
+  integrity sha512-kqVuVKi48nKCX/gKB3JVBtiDV+PfoIboeuactkL9VFFMF6HD8zGAfBu0uDdKuujfhWgy/5LJZoHpXcXO9O/+YQ==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-metadata-extract-sparql-service@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-sparql-service/-/actor-rdf-metadata-extract-sparql-service-5.5.1.tgz#52c8697247461856429eead55e97d37ecdfa7b32"
+  integrity sha512-Wwowh+8Ws3MHh6f/xXSlkCAB6bNe4yWMYFF9h4Zc2Y6iMFA/P5qyGbJijR2IMHq1jeKFbrGGd2A4NJbLuNh0ew==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@rdfjs/types" "*"
+    relative-to-absolute-iri "^1.0.7"
+
+"@comunica/actor-rdf-metadata-extract-void@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-extract-void/-/actor-rdf-metadata-extract-void-5.5.1.tgz#d3eddb1038b700437529cc238c22fe48e29edcdd"
+  integrity sha512-E5ysWcr6NqYM220c5lUP5PproWior/XSyoxaFUI5csA/ch+REUd3VQWgbc/x7mJj4IDk+DNLwMc/yzRcm5NW8Q==
+  dependencies:
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-rdf-metadata-primary-topic@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-metadata-primary-topic/-/actor-rdf-metadata-primary-topic-5.5.1.tgz#c83511672a1f6dcef6f5da065e8c663a6f512551"
+  integrity sha512-Mih4VgJ6/vW04XVJSiLfnIA3s3z/foMhshPyfKBb7UaJW9J9n62UYHaOXOkeSaHRKiSHj9Ykb3oqV77PFwVf/Q==
+  dependencies:
+    "@comunica/bus-rdf-metadata" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@rdfjs/types" "*"
+    readable-stream "^4.8.0"
 
 "@comunica/actor-rdf-parse-html-microdata@^5.0.0", "@comunica/actor-rdf-parse-html-microdata@^5.5.0":
   version "5.5.1"
@@ -1596,6 +3161,129 @@
     "@comunica/types" "^5.5.1"
     rdfa-streaming-parser "^3.1.0"
 
+"@comunica/actor-rdf-resolve-hypermedia-links-next@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-resolve-hypermedia-links-next/-/actor-rdf-resolve-hypermedia-links-next-5.5.1.tgz#79d76f29be832070857cdfc7dbd064deca3de1a2"
+  integrity sha512-nsGMt9WL8MgvmxtXokNPf89mx1YnQltmqH9N00KLQQpv4A1y2sDnSwa9at0XB8Dk8q/2WS8b78eemePusWfvag==
+  dependencies:
+    "@comunica/bus-rdf-resolve-hypermedia-links" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/actor-rdf-resolve-hypermedia-links-queue-fifo@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-resolve-hypermedia-links-queue-fifo/-/actor-rdf-resolve-hypermedia-links-queue-fifo-5.5.1.tgz#bfe2639ed05f4d6f72d17face2dac60b5b22522f"
+  integrity sha512-99Tq7+EH2a9bmTjTbI9rbAABnSEwLeer9Q/Yh4DBl1CGSQVmh8VKbWC0kHCvmJFpbymWd5ampeh2Re68LGujPg==
+  dependencies:
+    "@comunica/bus-rdf-resolve-hypermedia-links-queue" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/actor-rdf-serialize-jsonld@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-serialize-jsonld/-/actor-rdf-serialize-jsonld-5.5.1.tgz#33a356d9e29be3fdc0ab0d2e7462e672e0752427"
+  integrity sha512-xxL0jkujaoyvf4PJtjQ1ms6+i8JSA8OvjywfBBri5/YagBNY0o+ZZ6+uwOGevuDbpR4qOLUb0Xl8PjxMnXu9PQ==
+  dependencies:
+    "@comunica/bus-rdf-serialize" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    jsonld-streaming-serializer "^4.0.0"
+
+"@comunica/actor-rdf-serialize-n3@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-serialize-n3/-/actor-rdf-serialize-n3-5.5.1.tgz#cf2075b41c07baba526cad2cc7bde15f3863a59c"
+  integrity sha512-CugMVbzOxqm294bJVReyGaTsnhwltj3H0ADVMxDL/hvft03SVJdEZVWMK7CdZ25XJHwfYki0/VzeYVRSJnRKDw==
+  dependencies:
+    "@comunica/bus-rdf-serialize" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    n3 "^2.0.0"
+
+"@comunica/actor-rdf-serialize-shaclc@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-serialize-shaclc/-/actor-rdf-serialize-shaclc-5.5.1.tgz#48d84de93899092194b4035500fbf5e5472a8aa8"
+  integrity sha512-lOcwrrv8lssP18rYcBuJK4GIjn0QPiR4VXQ5YgEtKngM+l3e8h+XN8HeJ8zMc2n7aUKZLYizXzBhW8Ctny/AUA==
+  dependencies:
+    "@comunica/bus-rdf-serialize" "^5.5.1"
+    arrayify-stream "^2.0.1"
+    readable-stream "^4.8.0"
+    shaclc-write "^1.6.0"
+
+"@comunica/actor-rdf-update-hypermedia-patch-sparql-update@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-update-hypermedia-patch-sparql-update/-/actor-rdf-update-hypermedia-patch-sparql-update-5.5.1.tgz#6bd76ce2a91b89cdebe14838f93360e516d3a9df"
+  integrity sha512-ydZPHkfyyQxDxXY51gkmGbG/yihp1gZt8eYl3Rg48oi3tNh12Ef1FZ9LY5dtC/9/IWSQ5o5zyZ3MFexr2JoxdA==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-rdf-update-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-string-ttl "^2.0.1"
+    readable-stream "^4.8.0"
+
+"@comunica/actor-rdf-update-hypermedia-put-ldp@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-update-hypermedia-put-ldp/-/actor-rdf-update-hypermedia-put-ldp-5.5.1.tgz#6e1efa8d09b8a43ecf84d305485c17e1b5141f0f"
+  integrity sha512-X+vP3I4b6tb/1G2TZ3rb9PRkBfqqyQlisBpUID3ZnaC+mI9Xp13yT7pEJEYtUonb6rXKKv7Vc2Etbv1u9jwzng==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-rdf-serialize" "^5.5.1"
+    "@comunica/bus-rdf-update-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
+"@comunica/actor-rdf-update-hypermedia-sparql@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-update-hypermedia-sparql/-/actor-rdf-update-hypermedia-sparql-5.5.1.tgz#01192cfc8677f8eaf31dca1fd4577a033e6aadf6"
+  integrity sha512-/y3KjSTpNYsyPldyrZjTzrbjKAuW4y1ENkjRL+qNqP19O9irTEqMGSaNysTAbCIRfYin8q+qF/HqIiBiwvjarA==
+  dependencies:
+    "@comunica/bus-http" "^5.5.1"
+    "@comunica/bus-rdf-update-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@jeswr/stream-to-string" "^2.0.0"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    fetch-sparql-endpoint "^7.3.0"
+    rdf-string-ttl "^2.0.1"
+
+"@comunica/actor-rdf-update-quads-hypermedia@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-update-quads-hypermedia/-/actor-rdf-update-quads-hypermedia-5.5.1.tgz#6adc3bb377406b1bda5d96602541d7b445841bfd"
+  integrity sha512-6lYsC+FV9ZMACI46qEPkS3j2Gkolu2ISXOxYqbSxgD0Gb1OJAtXH0TBeXLYeR9XVyqSUtCN7ZhCjpuwzukVXFA==
+  dependencies:
+    "@comunica/bus-dereference" "^5.5.1"
+    "@comunica/bus-dereference-rdf" "^5.5.1"
+    "@comunica/bus-http-invalidate" "^5.5.1"
+    "@comunica/bus-rdf-metadata" "^5.5.1"
+    "@comunica/bus-rdf-metadata-extract" "^5.5.1"
+    "@comunica/bus-rdf-update-hypermedia" "^5.5.1"
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    lru-cache "^11.2.2"
+
+"@comunica/actor-rdf-update-quads-rdfjs-store@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-update-quads-rdfjs-store/-/actor-rdf-update-quads-rdfjs-store-5.5.1.tgz#c1fea4ae7ef794fc21af7a10da1e756b2a32af0d"
+  integrity sha512-RYn2+DmY+nZTizqqTEeBumFFfcNXyDljoUmR6TJ55CymitzhsW3D+9nTPw68LPG6PeARCntYGLL3vIfUWRJkIA==
+  dependencies:
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    event-emitter-promisify "^1.1.0"
+    rdf-string "^2.0.1"
+
 "@comunica/actor-term-comparator-factory-expression-evaluator@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/actor-term-comparator-factory-expression-evaluator/-/actor-term-comparator-factory-expression-evaluator-5.5.1.tgz#81371a9b43a7c8f1b38966715a0a204f31fb3aba"
@@ -1609,6 +3297,49 @@
     "@comunica/core" "^5.5.1"
     "@comunica/utils-bindings-factory" "^5.5.1"
     "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/actor-warmup-queries-sampled@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-warmup-queries-sampled/-/actor-warmup-queries-sampled-5.5.1.tgz#a259146f7aa8aa0e6ad2fe22a4b4bf8ffbbd7e10"
+  integrity sha512-9CZvDydnb0AG3iMAsPAtoUYdVoQFlQcv5iR7eCZvar+GYZsgDrbl/O07kA6D5Cd5E7J7OgB7l7xvrmFjR/elUA==
+  dependencies:
+    "@comunica/bus-warmup" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/bus-bindings-aggregator-factory@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-bindings-aggregator-factory/-/bus-bindings-aggregator-factory-5.5.1.tgz#1bf44ebbf50043391853a48438cc9a7e0f7f2bff"
+  integrity sha512-Iu01GdzcUsAY1BI4XbbXjzWFupE6ifKXtx/KK/K89K7wodrSBHedD16kAC/xa9gDa9OqF9+qb7z/xbteRS8xtw==
+  dependencies:
+    "@comunica/bus-expression-evaluator-factory" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-expression-evaluator" "^5.5.1"
+    "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+
+"@comunica/bus-context-preprocess@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-context-preprocess/-/bus-context-preprocess-5.5.1.tgz#646f71aa914aeb831337db6048bf87822af99571"
+  integrity sha512-po78onBIEW23Kkzs6tgnWh8pez83Aaivf4LeUtEwtG2x/obWUSvuZfElQ8ot0URoHxVCV7+mtMWJC19O9YEhZA==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/bus-dereference-rdf@^5.5.0", "@comunica/bus-dereference-rdf@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-dereference-rdf/-/bus-dereference-rdf-5.5.1.tgz#4e29c0077b18792ced4d6dbc4be34cdcbd38ac58"
+  integrity sha512-4Iev/Er+h8CXyu9XSbHFCX6bZZEEHwrbaCsUV65fmwNGMfgRi2R1fqCarKTk8DlmDJtLAJtulyRk7I9fxLjN+A==
+  dependencies:
+    "@comunica/bus-dereference" "^5.5.1"
+    "@comunica/bus-rdf-parse" "^5.5.1"
+    "@comunica/core" "^5.5.1"
     "@rdfjs/types" "*"
 
 "@comunica/bus-dereference@^5.5.0", "@comunica/bus-dereference@^5.5.1":
@@ -1655,6 +3386,14 @@
     "@comunica/types" "^5.5.1"
     "@rdfjs/types" "*"
 
+"@comunica/bus-hash-quads@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-hash-quads/-/bus-hash-quads-5.5.1.tgz#67f5720d61db0fd693a159c1d3a0c97f93619cc9"
+  integrity sha512-K6rn1sV9IsZxUoBrqay2J8YAAWY1laDTOGsImFdEwQJQC45KlvkVsVY2ghwsGNZT1Ev0TrtYcxlqGMzjrovScQ==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    rdf-data-factory "^2.1.0"
+
 "@comunica/bus-http-invalidate@^5.5.0", "@comunica/bus-http-invalidate@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-http-invalidate/-/bus-http-invalidate-5.5.1.tgz#b0f091f5364c4d0eb5ffe5fa91e3a1df61d7db9b"
@@ -1690,6 +3429,15 @@
     "@comunica/core" "^5.5.1"
     "@comunica/types" "^5.5.1"
 
+"@comunica/bus-optimize-query-operation@^5.5.0", "@comunica/bus-optimize-query-operation@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-optimize-query-operation/-/bus-optimize-query-operation-5.5.1.tgz#9cfe2c61f5b53a3fdf93d872ddf73f2175726beb"
+  integrity sha512-2QMbvxsWObRwRbyaSC9KIjmWwTvGHxQ4c0I9TAgOn2FNUoShFYh7jdbEp2RpcK1td31dxmcraDZyFVDV0bCqiw==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
 "@comunica/bus-query-operation@^5.5.0", "@comunica/bus-query-operation@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-query-operation/-/bus-query-operation-5.5.1.tgz#65836a24dec3c8d2d6614d8f418eda1d5abd770a"
@@ -1702,7 +3450,7 @@
     "@comunica/utils-metadata" "^5.5.1"
     "@rdfjs/types" "*"
 
-"@comunica/bus-query-parse@^5.5.0":
+"@comunica/bus-query-parse@^5.5.0", "@comunica/bus-query-parse@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-query-parse/-/bus-query-parse-5.5.1.tgz#52a5af939c6d0659a4f9b47bcd46733901125081"
   integrity sha512-3vZd3nr3n0CwF5F+DrUt1WzE+hTepOneDcd52ewrK64rfFilJ1OFV5Y8290oABhY9doWBNAPCCPAj4RswbMz0Q==
@@ -1710,6 +3458,66 @@
     "@comunica/core" "^5.5.1"
     "@comunica/utils-algebra" "^5.5.0"
     "@rdfjs/types" "*"
+
+"@comunica/bus-query-process@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-query-process/-/bus-query-process-5.5.1.tgz#c0cd19fbefeb9c76272ffafa8d45cf124a424f2d"
+  integrity sha512-we26Csc810iIKYKm5m9EHMHSGj0vOAjZteWb10ckqUI25y8DwUDuCh+l9YY4Xanx5/bNGMh/wYrw/YAJVWc0RA==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+
+"@comunica/bus-query-result-serialize@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-query-result-serialize/-/bus-query-result-serialize-5.5.1.tgz#d2e2ba6cd7cf29c493ae4fd6f0d1a66a23e53e33"
+  integrity sha512-TirHXDnDxdSNrzqSeQpGf3LZUCkfWJCXbBOQ40hE7qGR56uz1oeEAnf1oJgtu+NFyv2lBidEGNEzYr58HMOhrQ==
+  dependencies:
+    "@comunica/actor-abstract-mediatyped" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/bus-query-serialize@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-query-serialize/-/bus-query-serialize-5.5.1.tgz#1dc04440cb8117fff187300c0dbdeaf07793b396"
+  integrity sha512-0fS/IE6DF9DcILHYrXviwWecFScp7ohf8qFnjBKms4Rz2pJc+hrtlRYS4cH+mYeqfbHbOB22yxEqEzwpJyjp2g==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@rdfjs/types" "*"
+
+"@comunica/bus-query-source-dereference-link@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-query-source-dereference-link/-/bus-query-source-dereference-link-5.5.1.tgz#bc5c28b107580e73f1e2a980e187d99bc496a44c"
+  integrity sha512-twuxoqL0KdxV+lM5jz6bcI7oHCUXyiLpgYm1NtfioxaNFZ+2XVWb4a8Eq1zT0XyP3upwSGAhJdLxcFYix66NMw==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/bus-query-source-identify-hypermedia@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-query-source-identify-hypermedia/-/bus-query-source-identify-hypermedia-5.5.1.tgz#59a6f101b6d279c202de048a30f61e4186b7f26c"
+  integrity sha512-p0TK3hdqrwqYgAO7MHH5cFI4yu15dpXI/i19Ot+BlHh4eX5nq+6ljFbOrOhsqXoqueBTaLzQO3c573QOVBWIZw==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/bus-query-source-identify@^5.5.0", "@comunica/bus-query-source-identify@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-query-source-identify/-/bus-query-source-identify-5.5.1.tgz#94da59275d897705c437954039aeb519fe651299"
+  integrity sha512-SAH4to3r56ylSoTqLrSRumhc2Y+4hRcI3vKlh1ejv+LqSUEDC019JIGmFYlVGAwxeOxytx4VIk0FH/0tV2j8Uw==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-algebra" "^5.5.0"
+    "@comunica/utils-bindings-factory" "^5.5.1"
+    "@comunica/utils-iterator" "^5.5.1"
+    "@comunica/utils-metadata" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+    rdf-string "^2.0.1"
+    rdf-terms "^2.0.0"
 
 "@comunica/bus-rdf-join-entries-sort@^5.5.1":
   version "5.5.1"
@@ -1752,6 +3560,22 @@
     "@comunica/core" "^5.5.1"
     "@comunica/types" "^5.5.1"
 
+"@comunica/bus-rdf-metadata-extract@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-metadata-extract/-/bus-rdf-metadata-extract-5.5.1.tgz#ca5e246776882ad0ace072f10b720ac2f37c96ff"
+  integrity sha512-JBOfJ50trdYLjkUff5n7leDSfWtHWUu3S11chz+LmYf+I46LJvf3Bmaa9CKsYsBMRczR8JJUPaFS1MTwMFIoxg==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/bus-rdf-metadata@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-metadata/-/bus-rdf-metadata-5.5.1.tgz#35f7afc2d0511abe20a66b65b56b1a6c15372eab"
+  integrity sha512-pbVwgB3R0Fez1ChZGK05XoONfBblE2ajSX8deDyt9uPIi1Ziv7WeGINsXl85uS3YYiwJpc+iBT1fJzMFlAtJEA==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@rdfjs/types" "*"
+
 "@comunica/bus-rdf-parse-html@^5.0.0", "@comunica/bus-rdf-parse-html@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-parse-html/-/bus-rdf-parse-html-5.5.1.tgz#d3cc69cb66b5770116febcb4be135abfbfa297a2"
@@ -1770,6 +3594,52 @@
     "@comunica/core" "^5.5.1"
     "@rdfjs/types" "*"
 
+"@comunica/bus-rdf-resolve-hypermedia-links-queue@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-resolve-hypermedia-links-queue/-/bus-rdf-resolve-hypermedia-links-queue-5.5.1.tgz#468693516ba31c08776e9100c82785a2e4a0b4a5"
+  integrity sha512-XAAs6G2Pa80zyMRlRPa0+F2gCV91rXkKmgtJMcxgb2lsjSxTERewgmlQxvlPl6sRBGpWRN3b+qhUfXoLXAekXA==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/bus-rdf-resolve-hypermedia-links@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-resolve-hypermedia-links/-/bus-rdf-resolve-hypermedia-links-5.5.1.tgz#e0f5d59b00419e69febbad7a5b611c9cf35d0b2c"
+  integrity sha512-bFfHi7xi9rUWbTnWVlPnMBlXggVIJxxjBXPaUIP2BfNeWyM/LizL41z89FpJprDCV35ZRUzk4SeRSyv/na9I5A==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/bus-rdf-serialize@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-serialize/-/bus-rdf-serialize-5.5.1.tgz#72bf5cfeca3b2446dea74ad95635a370db55f28e"
+  integrity sha512-xfwxDJExr9dSuUWKe/53fdKYJMOIgxhsfWeiNJ50kuHU1Pt/+yBfyiEr2tUDPQO+mBRe0cImTVN+XrfK6GaC7Q==
+  dependencies:
+    "@comunica/actor-abstract-mediatyped" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@rdfjs/types" "*"
+
+"@comunica/bus-rdf-update-hypermedia@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-update-hypermedia/-/bus-rdf-update-hypermedia-5.5.1.tgz#cec5e9fb7ccedc6be4005cf590071306d4708b3e"
+  integrity sha512-KnOYP+oNmv+71jLEDQVb+Qa9kio4coYsl2goqqxU7LpR5n0LyufVv1YUP7cx5afUuTqY0RjXtI4qipm2BO1KWg==
+  dependencies:
+    "@comunica/bus-rdf-update-quads" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+
+"@comunica/bus-rdf-update-quads@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-rdf-update-quads/-/bus-rdf-update-quads-5.5.1.tgz#51c043bdf3289d377149292336619ed2b2d53e43"
+  integrity sha512-zmdPgPa0mwpFoCNmji/ZvuxutY8rUBsklh/bBEOvZzBv1GtOAwDgzZ+34j8vvQl47tRmHc3aV3I+SnvwlNadbQ==
+  dependencies:
+    "@comunica/actor-optimize-query-operation-query-source-skolemize" "^5.5.1"
+    "@comunica/context-entries" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+    "@comunica/utils-query-operation" "^5.5.1"
+    "@rdfjs/types" "*"
+    asynciterator "^3.10.0"
+
 "@comunica/bus-term-comparator-factory@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/bus-term-comparator-factory/-/bus-term-comparator-factory-5.5.1.tgz#1979b70ef9f2ccaaffc2785937ac545d8055454c"
@@ -1778,6 +3648,14 @@
     "@comunica/bus-function-factory" "^5.5.1"
     "@comunica/bus-merge-bindings-context" "^5.5.1"
     "@comunica/bus-query-operation" "^5.5.1"
+    "@comunica/core" "^5.5.1"
+    "@comunica/types" "^5.5.1"
+
+"@comunica/bus-warmup@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/bus-warmup/-/bus-warmup-5.5.1.tgz#98383652d16e5703fa0d903db082c0f840814c2c"
+  integrity sha512-77+nael9BO8tna4y0rq+hbk6XmALliA+BCsayL3oG1qnIxOIX3JzPipMI+AzLrcxrclqcl1Ir02L+rNj+6/1Fg==
+  dependencies:
     "@comunica/core" "^5.5.1"
     "@comunica/types" "^5.5.1"
 
@@ -1804,7 +3682,30 @@
   dependencies:
     "@comunica/types" "^5.5.1"
 
-"@comunica/mediator-combine-pipeline@^5.0.0":
+"@comunica/logger-pretty@^5.5.1":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/logger-pretty/-/logger-pretty-5.5.1.tgz#1a9e42a9be682bb3e3cdbdb7678854ab6526c29d"
+  integrity sha512-yEPMILb2uDcz6FjMyBytO5h307dEd+FQKogXTXCrmXaerRfRjF2waq48OwZyTtmpBzrITUY/QEJR+InTqns3nA==
+  dependencies:
+    "@comunica/types" "^5.5.1"
+    object-inspect "^1.12.2"
+    process "^0.11.10"
+
+"@comunica/logger-void@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/logger-void/-/logger-void-5.5.1.tgz#8a2e220de507e0b6fbf8e883303f19f56866fd2a"
+  integrity sha512-+VWG3f2kIi8XA/vLiNKoJkYPgtWPkpJWHOAldh4y9IVZnPwIhaSSuFoM0T0tYOpmGngrJEO/UL/vvwZthKNsNQ==
+  dependencies:
+    "@comunica/types" "^5.5.1"
+
+"@comunica/mediator-all@^5.5.0":
+  version "5.5.1"
+  resolved "https://registry.yarnpkg.com/@comunica/mediator-all/-/mediator-all-5.5.1.tgz#883fc0322a36e76e75fe38f159d0289fb6607bf0"
+  integrity sha512-QZOU+LQio8lTn9nCOVsDmNvQCrdfj6ZjeyVJqMLwEEiY/vVja3qvdqb8Q2JaZgfGfX04OSp0p6lG8hKzqrOChg==
+  dependencies:
+    "@comunica/core" "^5.5.1"
+
+"@comunica/mediator-combine-pipeline@^5.0.0", "@comunica/mediator-combine-pipeline@^5.5.0":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/mediator-combine-pipeline/-/mediator-combine-pipeline-5.5.1.tgz#08b9bfa1699f44ca62f7cd2ff729bac8e2c531f1"
   integrity sha512-+ehnbsWu1eoOkguyeHNOMRrKuahdnaplnJFwZoAzhiLmO5olWUbCsEPWjFDAz0HBqw+YLUK6wFzpA9qVy1kivQ==
@@ -1866,7 +3767,7 @@
   dependencies:
     "@comunica/core" "^5.5.1"
 
-"@comunica/runner@^5.5.0":
+"@comunica/runner@^5.5.0", "@comunica/runner@^5.5.1":
   version "5.5.1"
   resolved "https://registry.yarnpkg.com/@comunica/runner/-/runner-5.5.1.tgz#5f6e01f1720ffa440950f93bb7ff6c59268fbb24"
   integrity sha512-Klt/2X8qWsHMRBNTCYem81eAaDoyPX+py4XcW6g+Ac3w5BIWc2En4nUseFrNdciXdC7QdKEXtVRnZsqreVuN5g==
@@ -2607,6 +4508,15 @@
     "@types/node" "*"
     "@types/yargs" "^17.0.8"
     chalk "^4.0.0"
+
+"@jeswr/prefixcc@^1.2.1":
+  version "1.2.1"
+  resolved "https://registry.yarnpkg.com/@jeswr/prefixcc/-/prefixcc-1.2.1.tgz#db4290930fd8f623204199075c6c710c47637faa"
+  integrity sha512-kBBXbqsaeh3Irp416h/RbelqJgIOp6X/OJJlYmLyr/9qlBYKTKSCuEv5/xjZ0Yf8Yec+QFRYBaOQ2JkMBSH7KA==
+  dependencies:
+    cross-fetch "^3.1.5"
+  optionalDependencies:
+    fsevents "^2.3.2"
 
 "@jeswr/stream-to-string@^2.0.0":
   version "2.0.0"
@@ -3350,7 +5260,7 @@
     "@traqula/core" "^1.5.0"
     "@traqula/rules-sparql-1-1" "^1.5.0"
 
-"@traqula/algebra-sparql-1-2@^1.5.0":
+"@traqula/algebra-sparql-1-2@^1.0.0", "@traqula/algebra-sparql-1-2@^1.5.0":
   version "1.5.0"
   resolved "https://registry.yarnpkg.com/@traqula/algebra-sparql-1-2/-/algebra-sparql-1-2-1.5.0.tgz#2a87476a7ed8981cf352117d438a34e87636e7d3"
   integrity sha512-ADz/aV66eqPx9TH9A49m32kqE/9Ov6vKFXwtmyN8pucx0L9KQl+LGEaTEI0cmRJZ1+pf2dwNhqGVclp4sxZQIg==
@@ -3372,7 +5282,7 @@
     rdf-isomorphic "^2.0.0"
     rdf-string "^2.0.0"
 
-"@traqula/algebra-transformations-1-2@^1.5.0":
+"@traqula/algebra-transformations-1-2@^1.0.0", "@traqula/algebra-transformations-1-2@^1.5.0":
   version "1.5.0"
   resolved "https://registry.yarnpkg.com/@traqula/algebra-transformations-1-2/-/algebra-transformations-1-2-1.5.0.tgz#abdbc72be1843a16f94c193a7570df5ce65278f7"
   integrity sha512-gj4TmiF/tnJYb0WWm04AK4jUYHazkyPP/oHfgrt3h4Z8h1I0dWdLOaYUcg3XmQta/Grpqv1ML5TqVKAgAgaElw==
@@ -3393,6 +5303,24 @@
   dependencies:
     "@traqula/chevrotain" "^1.1.0"
 
+"@traqula/generator-sparql-1-1@^1.5.0":
+  version "1.5.0"
+  resolved "https://registry.yarnpkg.com/@traqula/generator-sparql-1-1/-/generator-sparql-1-1-1.5.0.tgz#3aa55669d8111b7477ed79077d5e90e323641dea"
+  integrity sha512-tx/swfS/8/M05pJgsxUxbrSIW4LCJt71VbguK+qoelVXm9O56H4qQGwTbs99w9R++m5h/nDxkf/h/Y5G6jlVxA==
+  dependencies:
+    "@traqula/core" "^1.5.0"
+    "@traqula/rules-sparql-1-1" "^1.5.0"
+
+"@traqula/generator-sparql-1-2@^1.0.0", "@traqula/generator-sparql-1-2@^1.5.0":
+  version "1.5.0"
+  resolved "https://registry.yarnpkg.com/@traqula/generator-sparql-1-2/-/generator-sparql-1-2-1.5.0.tgz#2cc83cfc379053a9f9cb9e9f810fa0912a586cfb"
+  integrity sha512-Q1OB2EqOFkPhejvkGXSw6npz4QDut+mlIlK1U62ff9+1GAy1SpH/8aF0YZUK8mMvnj5Uw4TyECsxqQJJbjok2A==
+  dependencies:
+    "@traqula/core" "^1.5.0"
+    "@traqula/generator-sparql-1-1" "^1.5.0"
+    "@traqula/rules-sparql-1-1" "^1.5.0"
+    "@traqula/rules-sparql-1-2" "^1.5.0"
+
 "@traqula/parser-sparql-1-1@^1.5.0":
   version "1.5.0"
   resolved "https://registry.yarnpkg.com/@traqula/parser-sparql-1-1/-/parser-sparql-1-1-1.5.0.tgz#af7f98a90b799b7550e08f371abf4cbf41525ac1"
@@ -3401,7 +5329,7 @@
     "@traqula/core" "^1.5.0"
     "@traqula/rules-sparql-1-1" "^1.5.0"
 
-"@traqula/parser-sparql-1-2@^1.5.0":
+"@traqula/parser-sparql-1-2@^1.0.0", "@traqula/parser-sparql-1-2@^1.5.0":
   version "1.5.0"
   resolved "https://registry.yarnpkg.com/@traqula/parser-sparql-1-2/-/parser-sparql-1-2-1.5.0.tgz#556e503f89c2e3a2f48854892779000b8da9dcab"
   integrity sha512-HHz8K06Po+AzcqIuyXTSFdSdID9PtYrCCUcDk8S/SSZisDnDXYha7FzY5BsBJu0XkPKFJIw3S6+GCedQMfm4+A==
@@ -3420,7 +5348,7 @@
     "@traqula/chevrotain" "^1.1.0"
     "@traqula/core" "^1.5.0"
 
-"@traqula/rules-sparql-1-2@^1.5.0":
+"@traqula/rules-sparql-1-2@^1.0.0", "@traqula/rules-sparql-1-2@^1.5.0":
   version "1.5.0"
   resolved "https://registry.yarnpkg.com/@traqula/rules-sparql-1-2/-/rules-sparql-1-2-1.5.0.tgz#21d1473e93a4ac2130e4cd039a755875f8aa54be"
   integrity sha512-r7WmL6oUOe5D1uoOgUolP4XOGhtLBPl+SK8BzumF1MF8GZ0kPVUFQqwgjyUo7C1v/XZjOd0UQTeAC+LldbREzQ==
@@ -3533,7 +5461,7 @@
   resolved "https://registry.yarnpkg.com/@types/http-cache-semantics/-/http-cache-semantics-4.2.0.tgz#f6a7788f438cbfde15f29acad46512b4c01913b3"
   integrity sha512-L3LgimLHXtGkWikKnsPg0/VFx9OGZaC+eN1u4r+OB1XRqH3meBIAVC2zr1WdMH+RHmnRkqliQAOHNJ/E0j/e0Q==
 
-"@types/http-link-header@^1.0.1":
+"@types/http-link-header@^1.0.1", "@types/http-link-header@^1.0.7":
   version "1.0.7"
   resolved "https://registry.yarnpkg.com/@types/http-link-header/-/http-link-header-1.0.7.tgz#bb1a1671a8c6d93717e0057072e9253113fdc875"
   integrity sha512-snm5oLckop0K3cTDAiBnZDy6ncx9DJ3mCRDvs42C884MbVYPP74Tiq2hFsSDRTyjK6RyDYDIulPiW23ge+g5Lw==
@@ -3577,6 +5505,13 @@
   resolved "https://registry.yarnpkg.com/@types/json-schema/-/json-schema-7.0.15.tgz#596a1747233694d50f6ad8a7869fcb6f56cf5841"
   integrity sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==
 
+"@types/json-stable-stringify@^1.0.32":
+  version "1.2.0"
+  resolved "https://registry.yarnpkg.com/@types/json-stable-stringify/-/json-stable-stringify-1.2.0.tgz#fda9291c45a8ec79ed195883fb2bb09f0aa95854"
+  integrity sha512-PEHY3ohqolHqAzDyB1+31tFaAMnoLN7x/JgdcGmNZ2uvtEJ6rlFCUYNQc0Xe754xxCYLNGZbLUGydSE6tS4S9A==
+  dependencies:
+    json-stable-stringify "*"
+
 "@types/json5@^0.0.29":
   version "0.0.29"
   resolved "https://registry.yarnpkg.com/@types/json5/-/json5-0.0.29.tgz#ee28707ae94e11d2b827bcbe5270bcea7f3e71ee"
@@ -3604,7 +5539,7 @@
   resolved "https://registry.yarnpkg.com/@types/minimist/-/minimist-1.2.5.tgz#ec10755e871497bcd83efe927e43ec46e8c0747e"
   integrity sha512-hov8bUuiLiyFPGyFPE1lwWhmzYbirOXQNNo40+y3zow8aFVTeyn3VWL0VFFfdNddA8S4Vf0Tc062rzyNr7Paag==
 
-"@types/n3@^1.21.1":
+"@types/n3@^1.0.0", "@types/n3@^1.10.3", "@types/n3@^1.21.1":
   version "1.26.6"
   resolved "https://registry.yarnpkg.com/@types/n3/-/n3-1.26.6.tgz#39c1f9165ea6f027c048f235ea2feef4805082cf"
   integrity sha512-BLXT2zu5wcbIotEVJsCI/eUjV5QWbwNBPNwnDrEf3qFv844UiCGe8Pg/PKSBR572V2BtBFlu46pDLtvhsOeWqg==
@@ -3648,10 +5583,25 @@
   dependencies:
     parse-path "*"
 
+"@types/readable-stream@^2.3.13":
+  version "2.3.15"
+  resolved "https://registry.yarnpkg.com/@types/readable-stream/-/readable-stream-2.3.15.tgz#3d79c9ceb1b6a57d5f6e6976f489b9b5384321ae"
+  integrity sha512-oM5JSKQCcICF1wvGgmecmHldZ48OZamtMxcGGVICOJA8o8cahXC1zEVAif8iwoc5j8etxFaRFnf095+CDsuoFQ==
+  dependencies:
+    "@types/node" "*"
+    safe-buffer "~5.1.1"
+
 "@types/readable-stream@^4.0.0", "@types/readable-stream@^4.0.18":
   version "4.0.25"
   resolved "https://registry.yarnpkg.com/@types/readable-stream/-/readable-stream-4.0.25.tgz#2987b68f413ca24ad151f644cf6545277bd87338"
   integrity sha512-7GsxL8Wd5X3jh73/qgW7WCnbBvGSdD8U3E4Jiuus3/8I+PN20DtlkJtwFhr/sImXfDDQ2Z03i/9wNiIF3TVSsw==
+  dependencies:
+    "@types/node" "*"
+
+"@types/sax@^1.0.1":
+  version "1.2.7"
+  resolved "https://registry.yarnpkg.com/@types/sax/-/sax-1.2.7.tgz#ba5fe7df9aa9c89b6dff7688a19023dd2963091d"
+  integrity sha512-rO73L89PJxeYM3s3pPPjiPgVVcymqU490g0YO5n5By0k2Erzj6tay/4lr1CHAAU4JyOWd1rpQ8bCf6cZfHU96A==
   dependencies:
     "@types/node" "*"
 
@@ -3684,6 +5634,11 @@
   version "2.0.11"
   resolved "https://registry.yarnpkg.com/@types/unist/-/unist-2.0.11.tgz#11af57b127e32487774841f7a4e54eab166d03c4"
   integrity sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA==
+
+"@types/uritemplate@^0.3.4":
+  version "0.3.6"
+  resolved "https://registry.yarnpkg.com/@types/uritemplate/-/uritemplate-0.3.6.tgz#1eb0e8075ece916869d88c9542824c91db80703e"
+  integrity sha512-31BMGZ8GgLxgXxLnqg4KbbyYJjU1flhTTD2+PVQStVUPXSk0IIpK0zt+tH3eLT7ZRwLnzQw6JhYx69qza3U0wg==
 
 "@types/yargs-parser@*":
   version "21.0.3"
@@ -4340,6 +6295,11 @@ arrayify-stream@^2.0.1:
   resolved "https://registry.yarnpkg.com/arrayify-stream/-/arrayify-stream-2.0.1.tgz#1981e419a7aa7ddc6b6a7b46ef86e10785425f81"
   integrity sha512-z8fB6PtmnewQpFB53piS2d1KlUi3BPMICH2h7leCOUXpQcwvZ4GbHHSpdKoUrgLMR6b4Qan/uDe1St3Ao3yIHg==
 
+arrayify-stream@^3.0.0:
+  version "3.0.0"
+  resolved "https://registry.yarnpkg.com/arrayify-stream/-/arrayify-stream-3.0.0.tgz#b65eef30ab1d34d45b23d4897d310d1431a82d44"
+  integrity sha512-h2/Pb4+zcBZkRvzlhSVQf+Vo2oDaPCPYp6nyYlabAtP7YudhmUtOMROdCKFGbVQX+Bpwfdrm7fP4vqBGT6qrDA==
+
 arrify@^1.0.1:
   version "1.0.1"
   resolved "https://registry.yarnpkg.com/arrify/-/arrify-1.0.1.tgz#898508da2226f380df904728456849c1501a4b0d"
@@ -4354,6 +6314,11 @@ async-function@^1.0.0:
   version "1.0.0"
   resolved "https://registry.yarnpkg.com/async-function/-/async-function-1.0.0.tgz#509c9fca60eaf85034c6829838188e4e4c8ffb2b"
   integrity sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==
+
+async-sema@^3.1.1:
+  version "3.1.1"
+  resolved "https://registry.yarnpkg.com/async-sema/-/async-sema-3.1.1.tgz#e527c08758a0f8f6f9f15f799a173ff3c40ea808"
+  integrity sha512-tLRNUXati5MFePdAk8dw7Qt7DpxPB60ofAgn8WRhW6a2rcimZnYBP9oxHiv0OHy+Wz7kPMG+t4LGdt31+4EmGg==
 
 async@^3.2.3:
   version "3.2.6"
@@ -5078,6 +7043,20 @@ create-require@^1.1.0:
   version "1.1.1"
   resolved "https://registry.yarnpkg.com/create-require/-/create-require-1.1.1.tgz#c1d7e8f1e5f6cfc9ff65f9cd352d37348756c333"
   integrity sha512-dcKFX3jn0MpIaXjisoRvexIJVEKzaq7z2rZKxf+MSr9TkdmHmsU4m2lcLojrj/FHl8mk5VxMmYA+ftRkP/3oKQ==
+
+cross-fetch@^3.1.5:
+  version "3.2.0"
+  resolved "https://registry.yarnpkg.com/cross-fetch/-/cross-fetch-3.2.0.tgz#34e9192f53bc757d6614304d9e5e6fb4edb782e3"
+  integrity sha512-Q+xVJLoGOeIMXZmbUK4HYk+69cQH6LudR0Vu/pRm2YlU/hDV9CiS0gKUMaWY5f2NeUH9C1nV3bsTlCo0FsTV1Q==
+  dependencies:
+    node-fetch "^2.7.0"
+
+cross-fetch@^4.0.0:
+  version "4.1.0"
+  resolved "https://registry.yarnpkg.com/cross-fetch/-/cross-fetch-4.1.0.tgz#8f69355007ee182e47fa692ecbaa37a52e43c3d2"
+  integrity sha512-uKm5PU+MHTootlWEY+mZ4vvXoCn4fLQxT9dSc1sXVMSFkINTJVN8cAQROpwcKm8bJ/c7rgZVIBWzH5T78sNZZw==
+  dependencies:
+    node-fetch "^2.7.0"
 
 cross-spawn@^7.0.2, cross-spawn@^7.0.3:
   version "7.0.6"
@@ -6120,7 +8099,7 @@ expect@^30.0.0:
     jest-mock "30.5.2"
     jest-util "30.5.1"
 
-exponential-backoff@^3.1.1:
+exponential-backoff@^3.1.1, exponential-backoff@^3.1.3:
   version "3.1.3"
   resolved "https://registry.yarnpkg.com/exponential-backoff/-/exponential-backoff-3.1.3.tgz#51cf92c1c0493c766053f9d3abee4434c244d2f6"
   integrity sha512-ZgEeZXj30q+I0EN+CbSSpIyPaJ5HVQD18Z1m+u1FXbAeT94mr1zw50q4q6jiiC447Nl/YTcIYSAftiGqetwXCA==
@@ -6207,6 +8186,24 @@ fecha@^4.2.0:
   version "4.2.3"
   resolved "https://registry.yarnpkg.com/fecha/-/fecha-4.2.3.tgz#4d9ccdbc61e8629b259fdca67e65891448d569fd"
   integrity sha512-OP2IUU6HeYKJi3i0z4A19kHMQoLVs4Hc+DPqqxI2h/DPZHTm/vjsfC6P0b4jCMy14XizLBqvndQ+UilD7707Jw==
+
+fetch-sparql-endpoint@^7.3.0:
+  version "7.3.0"
+  resolved "https://registry.yarnpkg.com/fetch-sparql-endpoint/-/fetch-sparql-endpoint-7.3.0.tgz#d6f647dd51c1fee46a1a6af59d7943212b07785b"
+  integrity sha512-pKVem6kZ4+ssy4tngyw4Z7ob08bGoSzYwqlV3s8Az/FnNdS7YFQgqBSUtS4kxCTYNflS7Xj07op1Os2xpDXKew==
+  dependencies:
+    "@traqula/parser-sparql-1-2" "^1.0.0"
+    "@traqula/rules-sparql-1-2" "^1.0.0"
+    "@types/n3" "^1.0.0"
+    "@types/readable-stream" "^4.0.0"
+    is-stream "^2.0.0"
+    n3 "^2.0.0"
+    rdf-string "^2.0.0"
+    readable-from-web "^1.0.0"
+    sparqljson-parse "^3.3.0"
+    sparqlxml-parse "^3.3.0"
+    stream-to-string "^1.0.0"
+    yargs "^17.0.0"
 
 figures@3.2.0:
   version "3.2.0"
@@ -6577,6 +8574,24 @@ graphemer@^1.4.0:
   resolved "https://registry.yarnpkg.com/graphemer/-/graphemer-1.4.0.tgz#fb2f1d55e0e3a1849aeffc90c4fa0dd53a0e66c6"
   integrity sha512-EtKwoO6kxCL9WO5xipiHTZlSzBm7WLT627TqC/uVRd0HKmq8NXyebnNYxDoBi7wt8eTWrUrKXCOVaFq9x1kgag==
 
+graphql-to-sparql@^6.1.0:
+  version "6.1.0"
+  resolved "https://registry.yarnpkg.com/graphql-to-sparql/-/graphql-to-sparql-6.1.0.tgz#72e77f296b259bd0269a3a64e1ab7916de3407f7"
+  integrity sha512-AEHBVxnyTc5BzY3S5bIpIdOU6mHspn031ZsJ0+sdIeEcVwicr3tLZ77K0uzTNTD6ID35XZonp3mQRyfzhwVjQA==
+  dependencies:
+    "@traqula/algebra-sparql-1-2" "^1.0.0"
+    "@traqula/algebra-transformations-1-2" "^1.0.0"
+    "@traqula/generator-sparql-1-2" "^1.0.0"
+    graphql "^17.0.0"
+    jsonld-context-parser "^3.0.0"
+    minimist "^1.2.0"
+    rdf-data-factory "^2.0.1"
+
+graphql@^17.0.0:
+  version "17.1.0"
+  resolved "https://registry.yarnpkg.com/graphql/-/graphql-17.1.0.tgz#8ae1d3ad214fd99d59cb7a67b9c96419701191c8"
+  integrity sha512-JKCOa7rSQNrket/JFhuua86hljUO+IIpyUHfKxlKD6FEfbrLX8jc1FDrA0KPKI+s8OspBCF/5npYccAICHXPpQ==
+
 handlebars@4.7.10, handlebars@^4.7.10:
   version "4.7.10"
   resolved "https://registry.yarnpkg.com/handlebars/-/handlebars-4.7.10.tgz#12419ea1b41391b3ffcf003f2164dcbce090c417"
@@ -6696,7 +8711,7 @@ http-cache-semantics@^4.1.1, http-cache-semantics@^4.2.0:
   resolved "https://registry.yarnpkg.com/http-cache-semantics/-/http-cache-semantics-4.3.0.tgz#09eead3b16c6d85552857cc3fbd888d8353a2aaf"
   integrity sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==
 
-http-link-header@^1.0.2:
+http-link-header@^1.0.2, http-link-header@^1.1.3:
   version "1.1.4"
   resolved "https://registry.yarnpkg.com/http-link-header/-/http-link-header-1.1.4.tgz#9c0a6519e8b40c1aaab6f3eb4f2c679d3be2fad9"
   integrity sha512-xT3GPW6/ZbGuw4UvwHqErSCEjNUlwbQJuZn9/q5U4WEKfp2kENVCAlousG1zLxHeaQ/ffOHUNpWamvkbBW0eNw==
@@ -7748,6 +9763,17 @@ json-stable-stringify-without-jsonify@^1.0.1:
   resolved "https://registry.yarnpkg.com/json-stable-stringify-without-jsonify/-/json-stable-stringify-without-jsonify-1.0.1.tgz#9db7b59496ad3f3cfef30a75142d2d930ad72651"
   integrity sha512-Bdboy+l7tA3OGW6FjyFHWkP5LuByj1Tk33Ljyq0axyzdk9//JSi2u3fP1QSmd1KNwq6VOKYGlAu87CisVir6Pw==
 
+json-stable-stringify@*, json-stable-stringify@^1.0.1:
+  version "1.3.0"
+  resolved "https://registry.yarnpkg.com/json-stable-stringify/-/json-stable-stringify-1.3.0.tgz#8903cfac42ea1a0f97f35d63a4ce0518f0cc6a70"
+  integrity sha512-qtYiSSFlwot9XHtF9bD9c7rwKjr+RecWT//ZnPvSmEjpV5mmPOCN4j8UjY5hbjNkOwZ/jQv3J6R1/pL7RwgMsg==
+  dependencies:
+    call-bind "^1.0.8"
+    call-bound "^1.0.4"
+    isarray "^2.0.5"
+    jsonify "^0.0.1"
+    object-keys "^1.1.1"
+
 json-stringify-nice@^1.1.4:
   version "1.1.4"
   resolved "https://registry.yarnpkg.com/json-stringify-nice/-/json-stringify-nice-1.1.4.tgz#2c937962b80181d3f317dd39aa323e14f5a60a67"
@@ -7794,6 +9820,11 @@ jsonfile@^6.0.1:
   optionalDependencies:
     graceful-fs "^4.1.6"
 
+jsonify@^0.0.1:
+  version "0.0.1"
+  resolved "https://registry.yarnpkg.com/jsonify/-/jsonify-0.0.1.tgz#2aa3111dae3d34a0f151c63f3a45d995d9420978"
+  integrity sha512-2/Ki0GcmuqSrgFyelQq9M05y7PS0mEwuIzrf3f1fPqkVDVRvZrPZtVSMHxdgo8Aq0sxAOb/cr2aqqA3LeWHVPg==
+
 jsonld-context-parser@^3.0.0, jsonld-context-parser@^3.1.0:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/jsonld-context-parser/-/jsonld-context-parser-3.1.1.tgz#aecba5cc18438f01ee93b56915e167f8ff8a69e7"
@@ -7817,6 +9848,17 @@ jsonld-streaming-parser@^5.0.0:
     http-link-header "^1.0.2"
     jsonld-context-parser "^3.1.0"
     rdf-data-factory "^2.0.0"
+    readable-stream "^4.0.0"
+
+jsonld-streaming-serializer@^4.0.0:
+  version "4.0.0"
+  resolved "https://registry.yarnpkg.com/jsonld-streaming-serializer/-/jsonld-streaming-serializer-4.0.0.tgz#43144323ab099ccbeb0b840bd4c81a2591c01f23"
+  integrity sha512-YUg5Er7CSWB6+ZiHreBUoBILEttowto/fT654W5a+6iIiAI65Jz023Wtsi/XUCLUkItDWYe6ckYUbCV1aSQbtA==
+  dependencies:
+    "@rdfjs/types" "^2.0.0"
+    "@types/readable-stream" "^4.0.0"
+    buffer "^6.0.3"
+    jsonld-context-parser "^3.0.0"
     readable-stream "^4.0.0"
 
 jsonparse@^1.3.1:
@@ -8021,7 +10063,7 @@ lodash@^4.17.15, lodash@^4.17.19, lodash@^4.17.21:
   resolved "https://registry.yarnpkg.com/lodash/-/lodash-4.18.1.tgz#ff2b66c1f6326d59513de2407bf881439812771c"
   integrity sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==
 
-log-symbols@4.1.0, log-symbols@^4.1.0:
+log-symbols@4.1.0, log-symbols@^4.0.0, log-symbols@^4.1.0:
   version "4.1.0"
   resolved "https://registry.yarnpkg.com/log-symbols/-/log-symbols-4.1.0.tgz#3fbdbb95b4683ac9fc785111e792e558d4abd503"
   integrity sha512-8XPvpAA8uyhfteu8pIvQxpJZ7SYYdpUivZpGy6sFsBuKRY/7rQGavedeB8aK+Zkyq6upMFVL/9AW6vOYzfRyLg==
@@ -8420,7 +10462,7 @@ mute-stream@^4.0.0:
   resolved "https://registry.yarnpkg.com/mute-stream/-/mute-stream-4.0.0.tgz#3b04c237748aa7a2c93d8b5093cb001eaca1fbeb"
   integrity sha512-gSrprq0fJ3EiOErzjdIZrjysVVmJ4uu1QWfCDss5LypA5OXvrMje5Ym5z6V6RLyJ2eF87lasX7t6a0AnFvZblg==
 
-n3@^2.0.0:
+n3@^2.0.0, n3@^2.0.3:
   version "2.13.12"
   resolved "https://registry.yarnpkg.com/n3/-/n3-2.13.12.tgz#a8c617a67b4235c573a449e94c67a0a614ff2c3f"
   integrity sha512-z944NsyJi58WXcYevtNkUL2JhVr0KP6nvED9AgymQq5V35TDaNn1N8kO+OWJk/kj4PR0L/ilWB3d7/bWceg1CQ==
@@ -8448,6 +10490,11 @@ natural-compare@^1.4.0:
   resolved "https://registry.yarnpkg.com/natural-compare/-/natural-compare-1.4.0.tgz#4abebfeed7541f2c27acfb29bdbbd15c8d5ba4f7"
   integrity sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==
 
+negotiate@^1.0.1:
+  version "1.0.1"
+  resolved "https://registry.yarnpkg.com/negotiate/-/negotiate-1.0.1.tgz#35ac8b5672f7b05faa10bf0261342eb1120370fd"
+  integrity sha512-KBCIM4dAIT9j/pSXLHHQbZG74NmKNXTtxU2zHN0HG6uzzuFE01m1UdGoUmVHmACiBuCAOL7KwfqSW1oUQBj/vg==
+
 negotiator@^1.0.0:
   version "1.1.0"
   resolved "https://registry.yarnpkg.com/negotiator/-/negotiator-1.1.0.tgz#16e003d0db4ac24fd9df168edf871625deeae3df"
@@ -8469,6 +10516,13 @@ node-exports-info@^1.6.0:
     es-errors "^1.3.0"
     object.entries "^1.1.9"
     semver "^6.3.1"
+
+node-fetch@^2.7.0:
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/node-fetch/-/node-fetch-2.7.0.tgz#d0f0fa6e3e2dc1d27efcd8ad99d550bda94d187d"
+  integrity sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A==
+  dependencies:
+    whatwg-url "^5.0.0"
 
 node-gyp@^13.0.0:
   version "13.1.0"
@@ -8762,7 +10816,7 @@ object-assign@^4.1.1:
   resolved "https://registry.yarnpkg.com/object-assign/-/object-assign-4.1.1.tgz#2109adc7965887cfc05cbbd442cac8bfbb360863"
   integrity sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==
 
-object-inspect@^1.13.2, object-inspect@^1.13.3, object-inspect@^1.13.4:
+object-inspect@^1.12.2, object-inspect@^1.13.2, object-inspect@^1.13.3, object-inspect@^1.13.4:
   version "1.14.0"
   resolved "https://registry.yarnpkg.com/object-inspect/-/object-inspect-1.14.0.tgz#8d373f7293f9d0ba656de41bdb7a55992255af46"
   integrity sha512-IVgHNlp/jwQX271+Xzoq9LZNTWXxZK+cEOrGBOBxXNbn7fapnZ+Ts6TVMgNOuAezwG2wdtnMX97tTPK6VEnuOQ==
@@ -8969,6 +11023,11 @@ pacote@22.0.1, pacote@^22.0.0:
     sigstore "^5.0.0"
     ssri "^14.0.0"
     tar "^7.4.3"
+
+papaparse@^5.5.3:
+  version "5.7.1"
+  resolved "https://registry.yarnpkg.com/papaparse/-/papaparse-5.7.1.tgz#8952b4d3efe36e9a7d1ced702792e746ca34558a"
+  integrity sha512-qOR+UDWv6D3hMxnWWOk0ZpBdCkd+kw5Yh7aXOaNSQU8A+73EA2bhW7EiUix/hY0yulUi5FRvt7PpYSI2VDvY0g==
 
 parent-module@^1.0.0:
   version "1.0.1"
@@ -9326,6 +11385,14 @@ rdf-isomorphic@^2.0.0, rdf-isomorphic@^2.0.1:
     rdf-string "^2.0.0"
     rdf-terms "^2.0.0"
 
+rdf-literal@^1.3.2:
+  version "1.3.2"
+  resolved "https://registry.yarnpkg.com/rdf-literal/-/rdf-literal-1.3.2.tgz#6f1bd103bcd0be72a3d969115a6343a53c526eb2"
+  integrity sha512-79Stlu3sXy0kq9/decHFLf3xNPuY6sfhFPhd/diWErgaFr0Ekyg38Vh9bnVcqDYu48CFRi0t+hrFii49n92Hbw==
+  dependencies:
+    "@rdfjs/types" "*"
+    rdf-data-factory "^1.1.0"
+
 rdf-literal@^2.0.0:
   version "2.1.0"
   resolved "https://registry.yarnpkg.com/rdf-literal/-/rdf-literal-2.1.0.tgz#12c63738a0607a9e22e8421977d90734a77a3574"
@@ -9395,7 +11462,14 @@ rdf-quad@^2.0.0:
     rdf-literal "^2.0.0"
     rdf-string "^2.0.0"
 
-rdf-stores@^2.10.3:
+rdf-store-stream@^3.0.0:
+  version "3.0.0"
+  resolved "https://registry.yarnpkg.com/rdf-store-stream/-/rdf-store-stream-3.0.0.tgz#79ec49161f6f76c429ef88065f26b1f3e1e5bd74"
+  integrity sha512-y30MHEyEnS1SjMzPhioZRvZ9yz4e6FL96TFq6YcMCUSDvT8zONotAfz28kMbOUAcKCncmrCJiukjP7Q1bJT4aw==
+  dependencies:
+    rdf-stores "^2.0.0"
+
+rdf-stores@^2.0.0, rdf-stores@^2.10.3:
   version "2.10.3"
   resolved "https://registry.yarnpkg.com/rdf-stores/-/rdf-stores-2.10.3.tgz#0c95b2407db443befcc506c9c313d29ba95921a8"
   integrity sha512-Ewg9UfWR3nzLcxZM70ccsBOsoYulLqm7LIjPenLoBUT/N+OFEd69JS8Sj/Cc0bUJLfEzJ5P8+BgLr/i3VtW9vw==
@@ -9404,6 +11478,13 @@ rdf-stores@^2.10.3:
     rdf-data-factory "^2.0.1"
     rdf-string "^2.0.0"
     rdf-terms "^2.0.0"
+
+rdf-string-ttl@^2.0.1:
+  version "2.0.1"
+  resolved "https://registry.yarnpkg.com/rdf-string-ttl/-/rdf-string-ttl-2.0.1.tgz#74ece2fa804c32fe7de3531b1feb7e1e580a1d80"
+  integrity sha512-xIZdC6uur9OwaCQrOsjuzLpnQCNGuJFWnYIAdF48tg3wzG5QzsgDMTJISCVh+M2p1e9ivIXlEauSdWokAhpZgA==
+  dependencies:
+    rdf-data-factory "^2.0.0"
 
 rdf-string@^1.6.0:
   version "1.6.3"
@@ -9428,6 +11509,44 @@ rdf-terms@^2.0.0:
     rdf-data-factory "^2.0.0"
     rdf-string "^2.0.0"
 
+rdf-test-suite@^2.10.0:
+  version "2.10.0"
+  resolved "https://registry.yarnpkg.com/rdf-test-suite/-/rdf-test-suite-2.10.0.tgz#bcf5f2c2162f58c3cf4923477ca0abeb09bc24a5"
+  integrity sha512-9/7B+6p5vq1/ab2YmpbWjZL3nvpTC3xB3PoC6KW/aR92LxVJEJRR7LFwLj7kWykZlZfyZxkOEJnB6hhS8qhMNQ==
+  dependencies:
+    "@types/json-stable-stringify" "^1.0.32"
+    "@types/minimist" "^1.2.0"
+    "@types/n3" "^1.10.3"
+    "@types/sax" "^1.0.1"
+    arrayify-stream "^3.0.0"
+    async-sema "^3.1.1"
+    cross-fetch "^4.0.0"
+    exponential-backoff "^3.1.3"
+    is-stream "^2.0.0"
+    json-stable-stringify "^1.0.1"
+    jsonld-context-parser "^3.1.0"
+    jsonld-streaming-parser "^5.0.0"
+    log-symbols "^4.0.0"
+    minimist "^1.2.0"
+    n3 "^2.0.3"
+    papaparse "^5.5.3"
+    rdf-data-factory "^2.0.0"
+    rdf-isomorphic "^2.0.0"
+    rdf-literal "^2.0.0"
+    rdf-object "^3.0.0"
+    rdf-quad "^2.0.0"
+    rdf-string "^2.0.1"
+    rdf-string-ttl "^2.0.1"
+    rdf-terms "^2.0.0"
+    rdfxml-streaming-parser "^3.0.0"
+    readable-web-to-node-stream "^3.0.2"
+    relative-to-absolute-iri "^1.0.7"
+    sparqljson-parse "^3.0.0"
+    sparqlxml-parse "^3.0.0"
+    stream-to-string "^1.1.0"
+    streamify-array "^2.0.0"
+    streamify-string "^1.0.1"
+
 rdfa-streaming-parser@^3.1.0:
   version "3.1.0"
   resolved "https://registry.yarnpkg.com/rdfa-streaming-parser/-/rdfa-streaming-parser-3.1.0.tgz#7f002802cc8384ef1bb211ca709e908f3dd22866"
@@ -9438,7 +11557,7 @@ rdfa-streaming-parser@^3.1.0:
     readable-stream "^4.0.0"
     relative-to-absolute-iri "^1.0.2"
 
-rdfxml-streaming-parser@^3.2.0:
+rdfxml-streaming-parser@^3.0.0, rdfxml-streaming-parser@^3.2.0:
   version "3.3.0"
   resolved "https://registry.yarnpkg.com/rdfxml-streaming-parser/-/rdfxml-streaming-parser-3.3.0.tgz#6473b79ff6957435d865d25ba50bcb2bd77dbbd0"
   integrity sha512-ym3RO0T4K4NOF23BpsvrNyhIdevuZvY/1kYV5gQJ6z3s0m6Ui9ZH1QZIA/VyNEWHG0x1nTg1QzN/0i4KMVk3EA==
@@ -9514,7 +11633,7 @@ readable-stream@3, readable-stream@3.6.2, readable-stream@^3.0.0, readable-strea
     string_decoder "^1.1.1"
     util-deprecate "^1.0.1"
 
-readable-stream@^4.0.0, readable-stream@^4.1.0, readable-stream@^4.4.2, readable-stream@^4.7.0, readable-stream@^4.8.0:
+readable-stream@^4.0.0, readable-stream@^4.1.0, readable-stream@^4.4.2, readable-stream@^4.5.2, readable-stream@^4.7.0, readable-stream@^4.8.0:
   version "4.8.0"
   resolved "https://registry.yarnpkg.com/readable-stream/-/readable-stream-4.8.0.tgz#22af894e6d60cb0064410fc376367ec4ce470adb"
   integrity sha512-2jhTTU3Eilp/2DMT71gbcoqC35eQHasMJH0RHkYxwlxIv3+FR6Y5xAFZIwEGLxKkjZYEFlsiMNIdwUqjK2lLHQ==
@@ -9537,6 +11656,13 @@ readable-stream@~2.3.6:
     safe-buffer "~5.1.1"
     string_decoder "~1.1.1"
     util-deprecate "~1.0.1"
+
+readable-web-to-node-stream@^3.0.2:
+  version "3.0.4"
+  resolved "https://registry.yarnpkg.com/readable-web-to-node-stream/-/readable-web-to-node-stream-3.0.4.tgz#392ba37707af5bf62d725c36c1b5d6ef4119eefc"
+  integrity sha512-9nX56alTf5bwXQ3ZDipHJhusu9NTQJ/CVPtb/XHAJCXihZeitfJvIRS4GqQ/mfIoOE3IelHMrpayVrosdHBuLw==
+  dependencies:
+    readable-stream "^4.7.0"
 
 readdirp@^3.6.0, readdirp@~3.6.0:
   version "3.6.0"
@@ -9820,6 +11946,15 @@ shaclc-parse@^2.0.0:
     "@rdfjs/types" "^2.0.0"
     n3 "^2.0.0"
 
+shaclc-write@^1.6.0:
+  version "1.6.3"
+  resolved "https://registry.yarnpkg.com/shaclc-write/-/shaclc-write-1.6.3.tgz#a15942e9c11795bc64573e35ed3ee3872cf3f6ce"
+  integrity sha512-R6rHiDov9kppjXTTaSwuaOUC3JXhJWvlrxR++Eng1jNdtD3oywkAagRu6mS5rzTcMA4WBxLUXdJxu4CbPOG04A==
+  dependencies:
+    "@jeswr/prefixcc" "^1.2.1"
+    n3 "^2.0.0"
+    rdf-string-ttl "^2.0.1"
+
 shebang-command@^2.0.0:
   version "2.0.0"
   resolved "https://registry.yarnpkg.com/shebang-command/-/shebang-command-2.0.0.tgz#ccd0af4f8835fbdc265b82461aaf0c36663f34ea"
@@ -9966,6 +12101,47 @@ spark-md5@^3.0.1:
   resolved "https://registry.yarnpkg.com/spark-md5/-/spark-md5-3.0.2.tgz#7952c4a30784347abcee73268e473b9c0167e3fc"
   integrity sha512-wcFzz9cDfbuqe0FZzfi2or1sgyIrsDwmPwfZC4hiNidPdPINjeUwNfv5kldczoEAcjl9Y1L3SM7Uz2PUEQzxQw==
 
+sparqljson-parse@^2.0.0:
+  version "2.2.0"
+  resolved "https://registry.yarnpkg.com/sparqljson-parse/-/sparqljson-parse-2.2.0.tgz#58c788e896f7d2c0d3079452d8812943049d4a7e"
+  integrity sha512-2TfvNvUsaJyWfCrq3ExdDdbF9LBLzIUCricg+D1YCYbbmyTzscgCtRk4KcIyJF178DtfCt4BkKzbKl8IXMHp8w==
+  dependencies:
+    "@bergos/jsonparse" "^1.4.1"
+    "@rdfjs/types" "*"
+    "@types/readable-stream" "^2.3.13"
+    rdf-data-factory "^1.1.0"
+    readable-stream "^4.0.0"
+
+sparqljson-parse@^3.0.0, sparqljson-parse@^3.3.0:
+  version "3.3.0"
+  resolved "https://registry.yarnpkg.com/sparqljson-parse/-/sparqljson-parse-3.3.0.tgz#d6770a1f3fd4fd2e168c2cc7027eaaa72051a31c"
+  integrity sha512-XrmkCsrx4n69Ak63Ju7t91hVlWw7YhEPPdA+giW2GRTosQxPur0JWh7rQin/8aT0WjKZgBgGpsNnVBYyyWUq1w==
+  dependencies:
+    "@bergos/jsonparse" "^1.4.1"
+    "@types/readable-stream" "^4.0.0"
+    rdf-data-factory "^2.0.0"
+    readable-stream "^4.0.0"
+
+sparqljson-to-tree@^3.0.1:
+  version "3.0.2"
+  resolved "https://registry.yarnpkg.com/sparqljson-to-tree/-/sparqljson-to-tree-3.0.2.tgz#94d0fd1c019715aea8bb459cdf8951f41e2f4a63"
+  integrity sha512-8h/ZEPPBhBlMbgMX1TOumJQku2mLYYdwd/octsDa/bdqdNcMeAcB7S2Qh4SEZ+0pPNed9CBk1d5TEUpwJlcdmw==
+  dependencies:
+    "@rdfjs/types" "*"
+    rdf-literal "^1.3.2"
+    sparqljson-parse "^2.0.0"
+
+sparqlxml-parse@^3.0.0, sparqlxml-parse@^3.3.0:
+  version "3.3.0"
+  resolved "https://registry.yarnpkg.com/sparqlxml-parse/-/sparqlxml-parse-3.3.0.tgz#829d01c2ca38e92180fe20957a192d6d0d797c81"
+  integrity sha512-FUVgcUr2YePDtDuu/UcMTF2ODiKBQdZdcfTSvaR3QhWVAcBmIGX4r4apsePK1zCc1kkRR53JBHXHJho/Pk538g==
+  dependencies:
+    "@rubensworks/saxes" "^6.0.1"
+    "@types/readable-stream" "^4.0.0"
+    buffer "^6.0.3"
+    rdf-data-factory "^2.0.0"
+    readable-stream "^4.5.2"
+
 spdx-correct@^3.0.0:
   version "3.2.0"
   resolved "https://registry.yarnpkg.com/spdx-correct/-/spdx-correct-3.2.0.tgz#4f5ab0668f0059e34f9c00dce331784a12de4e9c"
@@ -10044,7 +12220,7 @@ stop-iteration-iterator@^1.1.0:
     es-errors "^1.3.0"
     internal-slot "^1.1.0"
 
-stream-to-string@^1.2.1:
+stream-to-string@^1.0.0, stream-to-string@^1.1.0, stream-to-string@^1.2.1:
   version "1.2.1"
   resolved "https://registry.yarnpkg.com/stream-to-string/-/stream-to-string-1.2.1.tgz#15cb325d88b33cc62accb032c7093f85eb785db2"
   integrity sha512-WsvTDNF8UYs369Yko3pcdTducQtYpzEZeOV7cTuReyFvOoA9S/DLJ6sYK+xPafSPHhUMpaxiljKYnT6JSFztIA==
@@ -10055,6 +12231,16 @@ streamify-array@^1.0.1:
   version "1.0.1"
   resolved "https://registry.yarnpkg.com/streamify-array/-/streamify-array-1.0.1.tgz#741cd1e7eaf1d451a0da484e5dc986a76dfa479c"
   integrity sha512-ZnswaBcC6B1bhPLSQOlC6CdaDUSzU0wr2lvvHpbHNms8V7+DLd8uEAzDAWpsjxbFkijBHhuObFO/qqu52DZUMA==
+
+streamify-array@^2.0.0:
+  version "2.0.0"
+  resolved "https://registry.yarnpkg.com/streamify-array/-/streamify-array-2.0.0.tgz#8eeaa1e4d19541231f4a253d1704fd6c175ccfda"
+  integrity sha512-KzJjLpbiJxH0tv1HuO5GQSsgNMfi0utPVzHmoMFKMK6PeQ1IziGT7KqCMIT1iLaxpLMXyWbd0ct6GpoUd9KvzQ==
+
+streamify-string@^1.0.1:
+  version "1.0.1"
+  resolved "https://registry.yarnpkg.com/streamify-string/-/streamify-string-1.0.1.tgz#9e220de33e1c475dd30e0206f5b1815cc6c9525b"
+  integrity sha512-RXvBglotrvSIuQQ7oC55pdV40wZ/17gTb68ipMC4LA0SqMN4Sqfsf31Dpei7qXpYqZQ8ueVnPglUvtep3tlhqw==
 
 string-argv@^0.3.1:
   version "0.3.2"
@@ -10363,6 +12549,11 @@ touch@^3.1.0:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/touch/-/touch-3.1.1.tgz#097a23d7b161476435e5c1344a95c0f75b4a5694"
   integrity sha512-r0eojU4bI8MnHr8c5bNo7lJDdI2qXlWWJk6a9EAFG7vbhTjElYhBVS3/miuE0uOuoLdb8Mc/rVfsmm6eo5o9GA==
+
+tr46@~0.0.3:
+  version "0.0.3"
+  resolved "https://registry.yarnpkg.com/tr46/-/tr46-0.0.3.tgz#8184fd347dac9cdc185992f3a6622e14b9d9ab6a"
+  integrity sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==
 
 treeverse@^3.0.0:
   version "3.0.0"
@@ -10701,6 +12892,11 @@ uri-js@^4.2.2:
   dependencies:
     punycode "^2.1.0"
 
+uritemplate@0.3.4:
+  version "0.3.4"
+  resolved "https://registry.yarnpkg.com/uritemplate/-/uritemplate-0.3.4.tgz#05d0a853ffbc8b0f49aa3d4d2ad777b0d1ee070c"
+  integrity sha512-enADBvHfhjrwxFMTVWeIIYz51SZ91uC6o2MR/NQTVljJB6HTZ8eQL3Q7JBj3RxNISA14MOwJaU3vpf5R6dyxHA==
+
 util-deprecate@1.0.2, util-deprecate@^1.0.1, util-deprecate@^1.0.2, util-deprecate@~1.0.1:
   version "1.0.2"
   resolved "https://registry.yarnpkg.com/util-deprecate/-/util-deprecate-1.0.2.tgz#450d4dc9fa70de732762fbd2d4a28981419a0ccf"
@@ -10779,6 +12975,19 @@ wcwidth@1.0.1, wcwidth@^1.0.0, wcwidth@^1.0.1:
   integrity sha512-XHPEwS0q6TaxcvG85+8EYkbiCux2XtWG2mkc47Ng2A77BQu9+DqIOJldST4HgPkuea7dvKSj5VgX3P1d4rW8Tg==
   dependencies:
     defaults "^1.0.3"
+
+webidl-conversions@^3.0.0:
+  version "3.0.1"
+  resolved "https://registry.yarnpkg.com/webidl-conversions/-/webidl-conversions-3.0.1.tgz#24534275e2a7bc6be7bc86611cc16ae0a5654871"
+  integrity sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==
+
+whatwg-url@^5.0.0:
+  version "5.0.0"
+  resolved "https://registry.yarnpkg.com/whatwg-url/-/whatwg-url-5.0.0.tgz#966454e8765462e37644d3626f6742ce8b70965d"
+  integrity sha512-saE57nupxk6v3HY35+jzBwYa0rKSy0XR8JSxZPwgLr7ys0IBzhGviA1/TUGJLmSVqs8pb9AnvICXEuOHLprYTw==
+  dependencies:
+    tr46 "~0.0.3"
+    webidl-conversions "^3.0.0"
 
 which-boxed-primitive@^1.1.0, which-boxed-primitive@^1.1.1:
   version "1.1.1"
@@ -11051,7 +13260,7 @@ yargs@^16.2.0:
     y18n "^5.0.5"
     yargs-parser "^20.2.2"
 
-yargs@^17.3.1, yargs@^17.7.2:
+yargs@^17.0.0, yargs@^17.3.1, yargs@^17.7.2:
   version "17.7.3"
   resolved "https://registry.yarnpkg.com/yargs/-/yargs-17.7.3.tgz#779dffe6bcafec596a7172e983289a588647faaa"
   integrity sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==

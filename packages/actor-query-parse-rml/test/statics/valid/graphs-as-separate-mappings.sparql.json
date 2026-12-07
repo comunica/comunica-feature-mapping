@@ -1,136 +1,96 @@
 {
   "type": "distinct",
   "input": {
-    "type": "construct",
-    "input": {
-      "type": "extend",
-      "input": {
-        "type": "union",
-        "input": [
-          {
-            "type": "project",
+    "type": "union",
+    "input": [
+      {
+        "type": "construct",
+        "input": {
+          "type": "project",
+          "input": {
+            "type": "extend",
             "input": {
-              "type": "extend",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "extend",
-                  "input": {
-                    "type": "extend",
-                    "input": {
-                      "type": "mappingsource",
-                      "sourceUrl": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV",
-                      "references": [
-                        {
-                          "variable": "?a0",
-                          "reference": "id"
-                        }
-                      ]
-                    },
-                    "variable": "?subject",
-                    "expression": {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-iri",
-                      "args": [
-                        "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/person/\"",
-                        "?a0"
-                      ]
-                    }
-                  },
-                  "variable": "?predicate",
-                  "expression": "http://example.org/a"
-                },
-                "variable": "?object",
-                "expression": "http://example.org/b"
-              },
-              "variable": "?graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
+              "type": "mappingsource",
+              "references": [
+                {
+                  "variable": "?a0",
+                  "reference": "id"
+                }
+              ],
+              "metadata": {
+                "scopedSource": {
+                  "source": {
+                    "referenceValue": "people.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                  }
+                }
+              }
             },
-            "variables": [
-              "?subject",
-              "?predicate",
-              "?object",
-              "?graph"
-            ]
+            "variable": "?subject",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"iri\"",
+                "\"http://example.org/person/\"",
+                "?a0"
+              ]
+            }
           },
-          {
-            "type": "project",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "extend",
-                  "input": {
-                    "type": "extend",
-                    "input": {
-                      "type": "mappingsource",
-                      "sourceUrl": "cities.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV",
-                      "references": [
-                        {
-                          "variable": "?a1",
-                          "reference": "name"
-                        }
-                      ]
-                    },
-                    "variable": "?subject",
-                    "expression": {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-iri",
-                      "args": [
-                        "\"http://base.org/\"",
-                        "\"iri\"",
-                        "\"http://example.org/city/\"",
-                        "?a1"
-                      ]
-                    }
-                  },
-                  "variable": "?predicate",
-                  "expression": "http://example.org/a"
-                },
-                "variable": "?object",
-                "expression": "http://example.org/b"
-              },
-              "variable": "?graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "variables": [
-              "?subject",
-              "?predicate",
-              "?object",
-              "?graph"
-            ]
-          }
+          "variables": [
+            "?subject"
+          ]
+        },
+        "template": [
+          "<<?subject http://example.org/a http://example.org/b>>"
         ]
       },
-      "variable": "?quadGraph",
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "if",
-        "args": [
-          {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "sameterm",
-            "args": [
-              "?graph",
-              "http://w3id.org/rml/defaultGraph"
-            ]
+      {
+        "type": "construct",
+        "input": {
+          "type": "project",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "mappingsource",
+              "references": [
+                {
+                  "variable": "?a1",
+                  "reference": "name"
+                }
+              ],
+              "metadata": {
+                "scopedSource": {
+                  "source": {
+                    "referenceValue": "cities.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                  }
+                }
+              }
+            },
+            "variable": "?subject",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
+              "args": [
+                "\"http://base.org/\"",
+                "\"iri\"",
+                "\"http://example.org/city/\"",
+                "?a1"
+              ]
+            }
           },
-          "",
-          "?graph"
+          "variables": [
+            "?subject"
+          ]
+        },
+        "template": [
+          "<<?subject http://example.org/a http://example.org/b>>"
         ]
       }
-    },
-    "template": [
-      "<<?subject ?predicate ?object ?quadGraph>>"
     ]
   }
 }

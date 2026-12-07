@@ -2,10 +2,21 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { IActionQueryParse } from '@comunica/bus-query-parse';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
+import type {
+  IActionQuerySourceIdentify,
+  IActorQuerySourceIdentifyOutput,
+  MediatorQuerySourceIdentify,
+} from '@comunica/bus-query-source-identify';
+import type {
+  IActionRdfParseHandle,
+  IActorOutputRdfParseHandle,
+  MediatorRdfParseHandle,
+} from '@comunica/bus-rdf-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, IQuerySource, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
+import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
@@ -14,11 +25,33 @@ import { stringToTerm, termToString } from 'rdf-string';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
-import { lowerRmlAlgebra, optimizeExpressions } from '../lib/transformToSparql';
+import type { IRmlLoweringContext } from '../lib/transformToSparql';
+import { lowerRmlDataset, lowerRmlMapping, optimizeExpressions } from '../lib/transformToSparql';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
-const lowerContext = { dataFactory: DF, algebraFactory: new MappingAlgebraFactory(DF) };
+
+/**
+ * Describe an identified logical source by what it was identified from.
+ * @param value The URL or path of its data.
+ * @param referenceFormulation The IRI of its reference formulation.
+ * @return The query source.
+ */
+function describeQuerySource(value: unknown, referenceFormulation: string): IQuerySourceWrapper {
+  const source: Pick<IQuerySource, 'referenceValue'> & { referenceFormulation: string } =
+    { referenceValue: <string> value, referenceFormulation };
+  return { source: <IQuerySource> <unknown> source };
+}
+
+/**
+ * The context to lower the static RML algebra with, which describes the query source of a logical source.
+ */
+const lowerContext: IRmlLoweringContext = {
+  dataFactory: DF,
+  algebraFactory: new MappingAlgebraFactory(DF),
+  getQuerySource: ({ sourceUrl, referenceFormulation }) => describeQuerySource(sourceUrl, referenceFormulation),
+  blankNodeScope: '',
+};
 
 /**
  * The directory of the static tests: mappings with the algebra or error that they translate into.
@@ -124,7 +157,8 @@ function toStaticJson(value: unknown): string {
 
 describe('ActorQueryParseRml', () => {
   let actor: ActorQueryParseRml;
-  let mediatorRdfParse: any;
+  let mediateRdfParse: jest.Mock<Promise<IActorOutputRdfParseHandle>, [IActionRdfParseHandle]>;
+  let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
   let context: IActionContext;
 
   /**
@@ -134,24 +168,38 @@ describe('ActorQueryParseRml', () => {
    * @return The action.
    */
   function createAction(mapping: string, baseIRI?: string): IActionQueryParse {
-    return { query: mapping, baseIRI, context };
+    return { query: mapping, context: baseIRI === undefined ? context : context.set(KeysInitQuery.baseIRI, baseIRI) };
   }
 
   beforeEach(() => {
-    mediatorRdfParse = {
-      mediate: jest.fn(async(action: any) => {
-        const turtle = (await arrayifyStream(action.handle.data)).join('');
-        // A fresh factory with a fixed prefix labels the blank nodes of each parse the same way
-        const parser = new Parser({
-          factory: new DataFactory({ blankNodePrefix: 'df_' }),
-          format: action.handleMediaType,
-          baseIRI: action.handle.metadata.baseIRI,
-          blankNodePrefix: '',
-        });
-        return { handle: { data: Readable.from(parser.parse(turtle)) }};
-      }),
-    };
-    actor = new ActorQueryParseRml({ name: 'actor', bus: new Bus({ name: 'bus' }), mediatorRdfParse });
+    mediateRdfParse = jest.fn<Promise<IActorOutputRdfParseHandle>, [IActionRdfParseHandle]>(async(action) => {
+      const turtle = (await arrayifyStream(action.handle.data)).join('');
+      // A fresh factory with a fixed prefix labels the blank nodes of each parse the same way
+      const parser = new Parser({
+        factory: new DataFactory({ blankNodePrefix: 'df_' }),
+        format: action.handleMediaType,
+        baseIRI: action.handle.metadata?.baseIRI,
+        blankNodePrefix: '',
+      });
+      return { handle: { data: Readable.from(parser.parse(turtle)) }};
+    });
+    // An identified logical source is only described by what it was identified from
+    mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
+      async(action) => {
+        const { value, referenceFormulation } = <IQuerySourceUnidentifiedLogicalSource> action.querySourceUnidentified;
+        return { querySource: describeQuerySource(value, referenceFormulation) };
+      },
+    );
+    const mediatorRdfParse: Pick<MediatorRdfParseHandle, 'mediate'> = { mediate: mediateRdfParse };
+    const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
+      { mediate: mediateQuerySourceIdentify };
+
+    actor = new ActorQueryParseRml({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+      mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
+      mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> mediatorQuerySourceIdentify,
+    });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
@@ -180,9 +228,9 @@ describe('ActorQueryParseRml', () => {
   rml:subject <http://example.org/person> ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
 
-    it('should parse the mapping as Turtle with the base IRI', async() => {
+    it('should parse the mapping as Turtle with the base IRI of the context', async() => {
       await actor.run(createAction(mapping, STATICS_BASE_IRI));
-      expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mediateRdfParse).toHaveBeenCalledWith(expect.objectContaining({
         handle: expect.objectContaining({ metadata: { baseIRI: STATICS_BASE_IRI }}),
         handleMediaType: 'text/turtle',
       }));
@@ -191,7 +239,7 @@ describe('ActorQueryParseRml', () => {
     it('should parse the mapping in the media type of the context', async() => {
       context = context.set(KeysQueryParseMapping.mappingMediaType, 'application/ld+json');
       await actor.run(createAction(mapping));
-      expect(mediatorRdfParse.mediate).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mediateRdfParse).toHaveBeenCalledWith(expect.objectContaining({
         handleMediaType: 'application/ld+json',
       }));
     });
@@ -215,6 +263,65 @@ describe('ActorQueryParseRml', () => {
     it('should resolve source paths against a mapping directory with a trailing slash', async() => {
       context = context.set(KeysQueryParseMapping.mappingDirectory, 'file:///mappings/');
       await expect(translateSourceUrl()).resolves.toBe('file:///mappings/people.csv');
+    });
+
+    it('should identify logical sources that read the same data once', async() => {
+      await actor.run(createAction(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PersonMap>
+  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.a[*]" ] ;
+  rml:subject <http://example.org/person> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
+<http://example.org/OtherPersonMap>
+  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.b[*]" ] ;
+  rml:subject <http://example.org/person> ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/c> ] .`));
+      expect(mediateQuerySourceIdentify).toHaveBeenCalledTimes(1);
+      expect(mediateQuerySourceIdentify).toHaveBeenCalledWith({
+        querySourceUnidentified: {
+          type: 'logicalSource',
+          value: 'people.json',
+          referenceFormulation: 'http://w3id.org/rml/JSONPath',
+          context: undefined,
+        },
+        context,
+      });
+    });
+
+    it('should scope generated blank nodes, by the empty scope without a scope in the context', async() => {
+      // The mapping has no blank nodes itself, as their labels would change those of the static tests
+      const blankNodeMapping = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:PersonMap rml:logicalSource ex:Source ; rml:subjectMap ex:SubjectMap ; rml:predicateObjectMap ex:ObjectMap .
+ex:Source rml:source "people.csv" .
+ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
+ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
+      // The string that identifies a blank node starts with the length of its scope and the scope
+      const translateBlankNodeParts = async(): Promise<string> =>
+        toStaticJson((await actor.run(createAction(blankNodeMapping))).operation).replaceAll(/\s+/gu, ' ');
+      await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:\\"", "\\"person \\"", "?a0"');
+      context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
+      await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scope\\"", "\\"person \\"", "?a0"');
+    });
+
+    it('should translate a mapping into a construct per normalized triples map, over identified sources', async() => {
+      const constructs = await actor.mappingTranslator.translateConstructs(
+        await actor.parseMapping(createAction(mapping)),
+        context,
+        sourceUrl => context.set(KeysQueryParseMapping.mappingDirectory, sourceUrl),
+      );
+      expect(constructs).toHaveLength(1);
+      expect(constructs[0].template).toEqual([ new MappingAlgebraFactory(DF).createPattern(
+        DF.namedNode('http://example.org/person'),
+        DF.namedNode('http://example.org/a'),
+        DF.namedNode('http://example.org/b'),
+      ) ]);
+      expect(mediateQuerySourceIdentify).toHaveBeenCalledWith(expect.objectContaining({
+        querySourceUnidentified: expect.objectContaining({
+          context: context.set(KeysQueryParseMapping.mappingDirectory, 'people.csv'),
+        }),
+      }));
     });
   });
 
@@ -240,7 +347,7 @@ describe('ActorQueryParseRml', () => {
     });
 
     it.each(listStatics('valid', mappingExtensions))('should lower %s', async(_, path, expectedPath) => {
-      const lowered = lowerRmlAlgebra(await actor.translateToRmlAlgebra(createStaticAction(path)), lowerContext);
+      const lowered = lowerRmlMapping(await actor.translateToRmlAlgebra(createStaticAction(path)), lowerContext);
       expectStaticJson(lowered, `${expectedPath}.lowered.json`);
     });
 
@@ -255,12 +362,20 @@ describe('ActorQueryParseRml', () => {
 
   describe('lowering the static RML algebra', () => {
     it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
-      expectStaticJson(lowerRmlAlgebra(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
+      expectStaticJson(lowerRmlMapping(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
     });
 
     it.each(listStatics('lowering', [ '.rml.json' ]))('should optimize %s', (_, path, expectedPath) => {
-      const lowered = lowerRmlAlgebra(readStaticOperation(path), lowerContext);
+      const lowered = lowerRmlMapping(readStaticOperation(path), lowerContext);
       expectStaticJson(optimizeExpressions(lowered, lowerContext), `${expectedPath}.sparql.json`);
+    });
+
+    it('should lower a union into the constructs of its relations', () => {
+      const relation = readStaticOperation(join(STATICS_DIRECTORY, 'lowering', 'functions-in-any-position.rml.json'));
+      const factory = new RmlAlgebraFactory();
+      expect(lowerRmlDataset(factory.createUnion([ relation, relation ]), lowerContext))
+        .toEqual([ ...lowerRmlDataset(relation, lowerContext), ...lowerRmlDataset(relation, lowerContext) ]);
+      expect(lowerRmlDataset(factory.createUnion([]), lowerContext)).toEqual([]);
     });
   });
 });

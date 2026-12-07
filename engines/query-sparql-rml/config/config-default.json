@@ -1,0 +1,8 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-query-sparql-rml/^0.0.0/components/context.jsonld"
+  ],
+  "import": [
+    "ccqsr:config/config-default.json"
+  ]
+}

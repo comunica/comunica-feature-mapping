@@ -42,7 +42,7 @@ export function optimizeExpressions(operation: Algebra.Operation, context: IRmlL
  * @return The rewrites, by IRI of the SPARQL function of the RML algebra function.
  */
 function createExpressionRewrites(context: IRmlLoweringContext): Record<string, ExpressionRewrite> {
-  const { dataFactory, algebraFactory } = context;
+  const { dataFactory, algebraFactory, blankNodeScope } = context;
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
   const createNamed = (name: string, args: Algebra.Expression[]): Algebra.Expression =>
     algebraFactory.createNamedExpression(dataFactory.namedNode(name), args);
@@ -98,7 +98,15 @@ function createExpressionRewrites(context: IRmlLoweringContext): Record<string, 
     [RmlAlgebra.Functions.TO_IRI]: rewriteToIri,
     // IRI resolves against the base IRI of the query instead of the given one (#12)
     [RmlAlgebra.Functions.TO_UNSAFE_IRI]: ([ value ]) => createOperator('iri', [ createOperator('str', [ value ]) ]),
-    [RmlAlgebra.Functions.TO_BNODE]: args => createNamed(FUNCTION_INTERNAL_BLANK_NODE, args),
+    // The function S2B of the scope prefixes the value with the scope and its length, so that it stays injective,
+    // and no value of another scope gives the same blank node
+    [RmlAlgebra.Functions.TO_BNODE]: ([ value ]) => createNamed(FUNCTION_INTERNAL_BLANK_NODE, [
+      createNamed(FUNCTION_MAPPING_TO_LITERAL, [
+        xsdString,
+        createTerm(dataFactory.literal(`${blankNodeScope.length}:${blankNodeScope}`)),
+        ...getStringParts(value),
+      ]),
+    ]),
     [RmlAlgebra.Functions.TO_LITERAL]: ([ value, datatype ]) =>
       createNamed(FUNCTION_MAPPING_TO_LITERAL, [ datatype, ...getStringParts(value) ]),
     [RmlAlgebra.Functions.TO_LANG_LITERAL]: ([ value, language ]) =>

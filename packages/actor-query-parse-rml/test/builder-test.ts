@@ -13,7 +13,7 @@ const MAPPING = new Parser().parse(`
   rml:subjectMap [ rml:template "person/{id}" ] ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`);
 
-describe('rmlToAlgebraBuilder', () => {
+describe('rmlReadBuilder', () => {
   it('should call a patched rule from the rules that use it', () => {
     const fixedBaseIri: RmlReadIndir<'readBaseIri', string, [unknown]> = {
       name: readBaseIri.name,

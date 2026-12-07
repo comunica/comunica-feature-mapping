@@ -3,95 +3,73 @@
   "input": {
     "type": "construct",
     "input": {
-      "type": "extend",
+      "type": "project",
       "input": {
-        "type": "project",
+        "type": "extend",
         "input": {
           "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "join",
-                  "input": [
-                    {
-                      "type": "mappingsource",
-                      "sourceUrl": "people.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV",
-                      "references": [
-                        {
-                          "variable": "?a0",
-                          "reference": "id"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "mappingsource",
-                      "sourceUrl": "cities.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV",
-                      "references": [
-                        {
-                          "variable": "?a1",
-                          "reference": "name"
-                        }
-                      ]
+            "type": "join",
+            "input": [
+              {
+                "type": "mappingsource",
+                "references": [
+                  {
+                    "variable": "?a0",
+                    "reference": "id"
+                  }
+                ],
+                "metadata": {
+                  "scopedSource": {
+                    "source": {
+                      "referenceValue": "people.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV"
                     }
-                  ]
-                },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a0"
-                  ]
+                  }
                 }
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/p"
-            },
-            "variable": "?object",
-            "expression": "?a1"
-          },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
-        },
-        "variables": [
-          "?subject",
-          "?predicate",
-          "?object",
-          "?graph"
-        ]
-      },
-      "variable": "?quadGraph",
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "if",
-        "args": [
-          {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "sameterm",
-            "args": [
-              "?graph",
-              "http://w3id.org/rml/defaultGraph"
+              {
+                "type": "mappingsource",
+                "references": [
+                  {
+                    "variable": "?a1",
+                    "reference": "name"
+                  }
+                ],
+                "metadata": {
+                  "scopedSource": {
+                    "source": {
+                      "referenceValue": "cities.csv",
+                      "referenceFormulation": "http://w3id.org/rml/CSV"
+                    }
+                  }
+                }
+              }
             ]
           },
-          "",
-          "?graph"
-        ]
-      }
+          "variable": "?subject",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-iri",
+            "args": [
+              "\"http://base.org/\"",
+              "\"iri\"",
+              "\"http://example.org/\"",
+              "?a0"
+            ]
+          }
+        },
+        "variable": "?object",
+        "expression": "?a1"
+      },
+      "variables": [
+        "?subject",
+        "?object"
+      ]
     },
     "template": [
-      "<<?subject ?predicate ?object ?quadGraph>>"
+      "<<?subject http://example.org/p ?object>>"
     ]
   }
 }

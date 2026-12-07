@@ -49,6 +49,7 @@
     "nodemon": "^3.0.0",
     "rdf-data-factory": "^2.1.0",
     "rdf-isomorphic": "^2.0.1",
+    "rdf-test-suite": "^2.10.0",
     "ts-jest": "^29.4.14",
     "ts-node": "^10.0.0",
     "typedoc": "^0.28.0",

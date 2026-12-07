@@ -52,7 +52,6 @@ describe('ActorInitRml', () => {
       expect(parseAction).toEqual({
         query: 'mapping',
         queryFormat: { language: 'rml', version: '1.0' },
-        baseIRI: undefined,
       });
       expect(context.get(KeysInitQuery.dataFactory)).toBeInstanceOf(DataFactory);
       expect(context.get(KeysInitQuery.queryTimestamp)).toBeInstanceOf(Date);
@@ -72,8 +71,7 @@ describe('ActorInitRml', () => {
         context: new ActionContext().set(key, 'value').set(KeysInitQuery.dataFactory, DF),
       });
 
-      const { context, baseIRI } = mediatorQueryParse.mediate.mock.calls[0][0];
-      expect(baseIRI).toBe('http://example.org/');
+      const { context } = mediatorQueryParse.mediate.mock.calls[0][0];
       expect(context.get(KeysInitQuery.baseIRI)).toBe('http://example.org/');
       expect(context.get(KeysQueryParseMapping.mappingDirectory)).toBe('file:///mappings/');
       expect(context.get(KeysQueryParseMapping.mappingMediaType)).toBe('application/ld+json');

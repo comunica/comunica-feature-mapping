@@ -10,6 +10,7 @@ following the [RML algebra](https://arxiv.org/abs/2503.10385).
 It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
 The mapping is parsed as Turtle, unless the `KeysQueryParseMapping.mappingMediaType` context entry gives another media type.
+Its base IRI is the `KeysInitQuery.baseIRI` context entry, as Comunica sets it for every query.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
@@ -23,12 +24,18 @@ The generated plan uses the functions of
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node) and
 [`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
-A mapping is translated into the RML algebra of the paper, which is then lowered into the SPARQL algebra of Comunica.
+A mapping is translated into the RML algebra of the paper, which is then lowered into the SPARQL algebra of Comunica,
+extended with the `SOURCE` operation of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
+[`algebra-equivalence.md`](../../algebra-equivalence.md) argues why that lowering is faithful.
 
 The code has a directory per step:
 [`lib/readRdf`](./lib/readRdf) reads and checks the mapping graph into a typed model of triples maps,
 [`lib/toRmlAlgebra`](./lib/toRmlAlgebra) translates that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra),
 and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with an `RmlAlgebraTransformer`, a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
+`RmlMappingTranslator` runs these steps, and identifies the logical sources of the source operators as query sources between translating and lowering,
+which the `SOURCE` operations of the plan are assigned to.
+It gives either the distinct union of all constructs of a mapping (`translate`), as this actor does,
+or the constructs themselves (`translateConstructs`), as [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) does.
 
 The first two steps are built the way [Traqula](https://github.com/comunica/traqula) builds its algebra translation:
 their rules call each other by name through an `IndirBuilder` of `@traqula/core`,
@@ -51,6 +58,7 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
 * Reading takes normalization steps 1 to 4. Step 4 keeps the term type of the parent subject map, unlike Query 4.
   A referencing object map without join conditions on another logical source is rejected.
 * Union takes any number of relations, and none gives the empty relation over the quad attributes.
+* An equijoin matches no ϵ, not even another ϵ, as an error matches nothing in RML-Core. The relations of a mapping have no ϵ in join attributes, so this changes none of their datasets.
 * The extension functions also cover encoded templates (`iriSafe`, `uriSafe`), datatype and language maps (`toLiteral`, `toLangLiteral`) and `rml:UnsafeIRI` (`toUnsafeIRI`).
   They take literals of any datatype, as values have natural datatypes, and an invalid term is a data error that aborts the mapping, instead of ϵ.
 * A reference-valued literal keeps its natural datatype (line 16 of Algorithm 3).
@@ -64,21 +72,23 @@ Not covered yet, as each needs a change outside this actor:
 
 ## The lowering into SPARQL
 
-The lowering is literal and never fails: it reads a logical source once per predicate-object map and graph map, and calls a function per function of the RML algebra.
+The lowering is literal: it reads a logical source once per normalized triples map, and calls a function per function of the RML algebra.
 Each operator is lowered after its operands, and is faithful on its own:
 
-* **Source** becomes the mapping source operation, which keeps a record without values for a reference, with its variable unbound.
-  Both give the same quads, as each reference is used by the expression of a quad attribute or join value, each function gives ϵ (unbound) for ϵ,
-  a construct skips a pattern with an unbound variable, and a join requires bound values.
+* **Source** becomes the `SOURCE` operation, which gives a solution per record and combination of the values of its references, as the source operator does.
 * **Extend** becomes an extend, and each function *f* the SPARQL function `<internal://rml-algebra/f>`, with the same arguments.
 * **Project** and **Union** become a project and a union.
 * **EqJoin** extends the right operand with the value of each right attribute under the variable of its left attribute, and joins on those variables, which both operands must bind.
-* The **RDF dataset** of Definition 3 becomes a distinct construct whose graph is the default graph if the graph attribute is `rml:defaultGraph`.
+* The **RDF dataset** of Definition 3 becomes a construct per relation of the top union, with a quad pattern of the four quad attributes.
+  An extend operator of a constant IRI or literal for a quad attribute moves into the pattern, which unfolding views needs.
+  A filter keeps the tuples that give a valid quad, unless the extend expressions of the quad attributes only give valid terms.
+  A constant graph `rml:defaultGraph` becomes the default graph; any other graph attribute gets a construct per kind of graph, as no SPARQL expression gives the default graph.
 
-As each lowered operation gives the relation of its operator up to duplicates, the distinct on top gives the quads of the mapping.
+The distinct on top of the union of the constructs gives each quad of the mapping once.
 
 `optimizeExpressions` then rewrites the functions of the RML algebra into SPARQL functions and the dedicated functions of mappings (`<internal://mapping/…>` and `<internal://blank>`), which hold by the definitions of those functions:
-`concat` becomes `to-literal` with datatype `xsd:string`, `iriSafe` `iri-safe`, `uriSafe` `ENCODE_FOR_URI`, `toBNode` `internal://blank`, `toLiteral` `to-literal`, `toLangLiteral` `to-langstr`,
+`concat` becomes `to-literal` with datatype `xsd:string`, `iriSafe` `iri-safe`, `uriSafe` `ENCODE_FOR_URI`, `toLiteral` `to-literal`, `toLangLiteral` `to-langstr`,
+`toBNode` `internal://blank` of the value prefixed with the scope of the `KeysQueryParseMapping.blankNodeScope` context entry,
 `toIRI` `to-iri`, which encodes the attributes of an encoded template itself, and `toUnsafeIRI` `IRI`, which ignores `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
 Another function keeps its IRI, so an engine needs a function with that IRI.
 
@@ -107,7 +117,8 @@ After installing, this package can be added to your engine's configuration as fo
     {
       "@id": "urn:comunica:default:query-parse/actors#rml",
       "@type": "ActorQueryParseRml",
-      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" }
+      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" },
+      "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" }
     }
   ]
 }
@@ -116,3 +127,4 @@ After installing, this package can be added to your engine's configuration as fo
 ### Config Parameters
 
 * `mediatorRdfParse`: A mediator over the [RDF Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-rdf-parse).
+* `mediatorQuerySourceIdentify`: A mediator over the [Query Source Identify bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify).

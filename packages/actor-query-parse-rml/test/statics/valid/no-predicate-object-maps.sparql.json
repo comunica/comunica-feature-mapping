@@ -3,39 +3,10 @@
   "input": {
     "type": "construct",
     "input": {
-      "type": "extend",
-      "input": {
-        "type": "values",
-        "variables": [
-          "?subject",
-          "?predicate",
-          "?object",
-          "?graph"
-        ],
-        "bindings": []
-      },
-      "variable": "?quadGraph",
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "if",
-        "args": [
-          {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "sameterm",
-            "args": [
-              "?graph",
-              "http://w3id.org/rml/defaultGraph"
-            ]
-          },
-          "",
-          "?graph"
-        ]
-      }
+      "type": "values",
+      "variables": [],
+      "bindings": []
     },
-    "template": [
-      "<<?subject ?predicate ?object ?quadGraph>>"
-    ]
+    "template": []
   }
 }
