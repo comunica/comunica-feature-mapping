@@ -86,7 +86,7 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
   for which a source operator can bind an attribute to the position of each record. The identity *m* includes the triples map and the graph of the mapping, so triples maps that share the term map get blank nodes of their own.
 * RML-Core scopes a blank node to its graph, so `toBNode(v, g)` and `toRecordBNode(m, p, g)` also take the graph *g* of the quad:
   a value or record has another blank node in each graph. The graph is therefore extended first, and not last as on lines 23 to 27 of Algorithm 1.
-  A blank node that is a graph itself takes no graph, and is the blank node of no subject or object.
+  A blank node that is a graph itself is in no graph, and takes `rml:defaultGraph`, so that a quad in the default graph can describe that graph.
 
 Where RML-Core leaves a choice:
 * An `rml:UnsafeIRI` or `rml:UnsafeURI` term is not checked. The [term generation rules](https://w3id.org/rml/core/spec#generated-rdf-term-of-a-term-map) of RML-Core ask for a valid IRI or URI,

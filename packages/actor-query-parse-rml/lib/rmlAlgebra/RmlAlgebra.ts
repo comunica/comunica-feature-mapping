@@ -67,12 +67,13 @@ export enum Functions {
   TO_UNSAFE_IRI = 'toUnsafeIRI',
   /**
    * Function toBNode(v, g): the blank node of the lexical form of v in the graph g, by an injective function S2B, as
-   * RML-Core scopes a blank node to the graph of its quad. Without g, it is the blank node of a graph itself.
+   * RML-Core scopes a blank node to the graph of its quad (https://w3id.org/rml/core/spec#scope-of-blank-nodes).
+   * A blank node that is a graph itself is in no graph, and takes rml:defaultGraph as g.
    */
   TO_BNODE = 'toBNode',
   /**
    * Function toRecordBNode(m, p, g): the fresh blank node of term map m for the record at position p in the graph g,
-   * which RML-Core gives a blank node map without expression. Without g, it is the blank node of a graph itself.
+   * which RML-Core gives a blank node map without expression.
    */
   TO_RECORD_BNODE = 'toRecordBNode',
   /**
@@ -163,7 +164,8 @@ export interface Source {
    */
   queries: Record<Attribute, string>;
   /**
-   * The attribute of the position of each record in the data, if a term map needs it to identify the record.
+   * The attribute of the position of each record in the data, an xsd:integer from 0, if a term map needs it to
+   * identify the record.
    */
   recordAttribute?: Attribute;
 }

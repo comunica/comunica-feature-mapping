@@ -191,15 +191,13 @@ A value v that is itself a concatenation is passed as its parts, except to `<int
 RML-Core scopes a blank node to its graph, so S2B is here an injective function of the scope σ of the mapping, which is the `blankNodeScope` context entry,
 of the value, and of the graph g of the quad: toBNode(v, g) = `<internal://blank>`(σ, v, g).
 A blank node map without expression has no value, so `toRecordBNode`(m, p, g) = `<internal://blank>`(σ, m, p, g) uses the position p of the record and the identity m of the term map, its triples map and the graph of the mapping.
-Both leave out g for a blank node that is a graph itself.
-They are injective, and never give the same blank node:
+A blank node that is a graph itself is in no graph, and takes `rml:defaultGraph` as g.
+Both are injective, and never give the same blank node:
 
 * `<internal://blank>` writes each argument as the first letter of its term type, the length of its value and its value, so the arguments can be read back from their concatenation.
   Literals with the same lexical form are the same argument, as RML identifies a blank node by a string.
 * It then keeps letters and digits and encodes every other character, `_` included, as `_hex_`, so the label can be decoded.
-* The number of arguments tells the calls apart, except toBNode(v, g) and toRecordBNode(m, p), which both have three:
-  there the last argument is an IRI or a blank node for the graph g, and a literal for the position p.
-  A tuple with a literal as graph gives no quad (section 4), so its blank nodes are in no dataset.
+* The number of arguments tells the blank nodes of values, with three, apart from those of records, with four.
 
 So two scopes never share a blank node, which keeps apart the blank nodes of two mappings in one query, and neither do two graphs.
 

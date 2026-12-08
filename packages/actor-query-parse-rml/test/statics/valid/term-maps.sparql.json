@@ -190,7 +190,7 @@
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
-              "\"unencoded-iri\"",
+              "\"iri\"",
               "\"http://example.org/static\""
             ]
           }
@@ -266,7 +266,7 @@
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
-              "\"unencoded-iri\"",
+              "\"iri\"",
               "\"http://example.org/static\""
             ]
           }

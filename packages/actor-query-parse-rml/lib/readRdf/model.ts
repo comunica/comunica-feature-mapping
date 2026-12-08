@@ -58,6 +58,10 @@ export type RmlTermType =
  */
 export type RmlTermMap = RmlPlainTermMap | RmlLiteralTermMap;
 /**
+ * A map that is evaluated on the records of a logical source: an expression map, or a term map.
+ */
+export type RmlMap = RmlExpressionMap | RmlTermMap;
+/**
  * A term map without a literal map, such as the map of the subjects, or of the datatypes of an object map.
  */
 export type RmlPlainTermMap =

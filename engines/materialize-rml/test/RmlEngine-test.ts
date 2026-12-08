@@ -143,7 +143,7 @@ ex:PersonMap rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rm
     rml:template "person {id}" ;
     rml:termType rml:BlankNode ;
     rml:graph rml:defaultGraph, ex:people ;
-    rml:graphMap [ rml:template "graph {id}" ; rml:termType rml:BlankNode ]
+    rml:graphMap [ rml:template "person {id}" ; rml:termType rml:BlankNode ]
   ] ;
   rml:predicateObjectMap [
     rml:predicate ex:self ;
@@ -166,10 +166,12 @@ ex:PersonMap rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rm
       expect(freshQuads.filter(quad => quad.subject.equals(subject))).toHaveLength(1);
     }
     expect(new Set(freshQuads.map(quad => quad.object.value)).size).toBe(freshQuads.length);
-    // The blank node of a graph is that of no subject or object
+    // A graph is in no graph, so its blank node is that of its value in the default graph, where quads can describe it
     const blankGraphs = quads.map(quad => quad.graph).filter(graph => graph.termType === 'BlankNode');
     expect(new Set(blankGraphs.map(graph => graph.value)).size).toBe(3);
-    expect(quads.some(quad => blankGraphs.some(graph => graph.equals(quad.subject) || graph.equals(quad.object))))
-      .toBe(false);
+    for (const graph of blankGraphs) {
+      expect(selfQuads.filter(quad => quad.subject.equals(graph)).map(quad => quad.graph.termType))
+        .toEqual([ 'DefaultGraph' ]);
+    }
   });
 });

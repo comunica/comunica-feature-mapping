@@ -176,8 +176,7 @@ export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [R
     }
 
     // Objects with a datatype or language are literals by default, and other term types would drop it silently
-    const declaredTermType = mapping.getOptionalObject(objectMap, RmlVocabulary.termType)?.value;
-    const termType = getTermType('object', declaredTermType, true);
+    const termType = getTermType('object', mapping.getOptionalObject(objectMap, RmlVocabulary.termType)?.value, true);
     if (termType !== RmlVocabulary.Literal) {
       throw new Error(`Expected no datatype or language on the RML term map ${objectMap.value} of term type <${
         termType}>`);

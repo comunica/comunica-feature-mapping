@@ -1,4 +1,4 @@
-const XSD = 'http://www.w3.org/2001/XMLSchema#';
+import { TypeURL } from '@comunica/utils-expression-evaluator';
 
 // The lexical representations of XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes
 const DECIMAL = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)`;
@@ -10,14 +10,14 @@ const TIME_ZONE = String.raw`(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?`;
  * The lexical space of each validatable datatype of RML, which are those of Table 1 of RML-Core.
  */
 const LEXICAL_SPACES: Record<string, RegExp> = {
-  [`${XSD}hexBinary`]: /^(?:[\dA-Fa-f]{2})*$/u,
-  [`${XSD}decimal`]: new RegExp(`^${DECIMAL}$`, 'u'),
-  [`${XSD}integer`]: /^[+-]?\d+$/u,
-  [`${XSD}double`]: new RegExp(String.raw`^(?:${DECIMAL}(?:[Ee][+-]?\d+)?|[+-]?INF|NaN)$`, 'u'),
-  [`${XSD}boolean`]: /^(?:true|false|1|0)$/u,
-  [`${XSD}date`]: new RegExp(`^${DATE}${TIME_ZONE}$`, 'u'),
-  [`${XSD}time`]: new RegExp(`^${TIME}${TIME_ZONE}$`, 'u'),
-  [`${XSD}dateTime`]: new RegExp(`^${DATE}T${TIME}${TIME_ZONE}$`, 'u'),
+  'http://www.w3.org/2001/XMLSchema#hexBinary': /^(?:[\dA-Fa-f]{2})*$/u,
+  [TypeURL.XSD_DECIMAL]: new RegExp(`^${DECIMAL}$`, 'u'),
+  [TypeURL.XSD_INTEGER]: /^[+-]?\d+$/u,
+  [TypeURL.XSD_DOUBLE]: new RegExp(String.raw`^(?:${DECIMAL}(?:[Ee][+-]?\d+)?|[+-]?INF|NaN)$`, 'u'),
+  [TypeURL.XSD_BOOLEAN]: /^(?:true|false|1|0)$/u,
+  [TypeURL.XSD_DATE]: new RegExp(`^${DATE}${TIME_ZONE}$`, 'u'),
+  [TypeURL.XSD_TIME]: new RegExp(`^${TIME}${TIME_ZONE}$`, 'u'),
+  [TypeURL.XSD_DATE_TIME]: new RegExp(`^${DATE}T${TIME}${TIME_ZONE}$`, 'u'),
 };
 
 /**

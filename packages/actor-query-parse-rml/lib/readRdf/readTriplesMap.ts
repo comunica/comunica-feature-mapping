@@ -5,13 +5,13 @@ import type { RmlAlgebra } from '../rmlAlgebra';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
+  RmlExpressionMap,
+  RmlMap,
   RmlQuadMap,
   RmlSubjectMap,
   RmlTriplesMap,
-  RmlExpressionMap,
   RmlObjectMap,
   RmlPlainTermMap,
-  RmlTermMap,
 } from './model';
 import { describeMappingTerm, isRecordValueMap, isReferencingObjectMap, isSameLogicalSource } from './modelUtils';
 import {
@@ -194,8 +194,8 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
  * @param maps The maps evaluated on its iteration.
  * @throws Error if a map, or its datatype or language map, has a reference or a template.
  */
-function expectNoRecordValues(triplesMap: RDF.Term, maps: (RmlTermMap | RmlExpressionMap)[]): void {
-  const needsValues = (map: RmlTermMap | RmlExpressionMap): boolean =>
+function expectNoRecordValues(triplesMap: RDF.Term, maps: RmlMap[]): void {
+  const needsValues = (map: RmlMap): boolean =>
     isRecordValueMap(map) || Boolean('literalMap' in map && map.literalMap && needsValues(map.literalMap.termMap));
   if (maps.some(needsValues)) {
     throw new Error(`Expected a <${RmlVocabulary.logicalSource}> on the RML triples map ${

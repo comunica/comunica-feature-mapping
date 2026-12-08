@@ -94,17 +94,16 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
     ([ value, base ]) => {
       const parts = getStringParts(value);
       const encodedVariables = parts.map(getEncodedVariable);
-      const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded.encoding ] : []));
-      const isEncodable = encodings.size === 1 && encodings.has(encoding) &&
-        parts.every((part, index) => encodedVariables[index] ?? !isVariableExpression(part));
+      const isEncodable = parts.every((part, index) => encodedVariables[index] ?
+        encodedVariables[index].encoding === encoding :
+          !isVariableExpression(part));
       return isEncodable ?
         createToIri(base, encoding, parts.map((part, index) => encodedVariables[index]?.variable ?? part)) :
         createToIri(base, unencoded, parts);
     };
 
   // The function S2B of a scope: the blank node function is injective on its arguments, of which the scope keeps the
-  // blank nodes of mappings apart. A graph is an IRI or blank node and the position of a record a literal, which keeps
-  // the blank node of a value in a graph apart from that of a graph for a record.
+  // blank nodes of mappings apart, and the number of arguments those of values and of records
   const createBlankNode: ExpressionRewrite = args =>
     createNamed(FUNCTION_INTERNAL_BLANK_NODE, [ createTerm(dataFactory.literal(blankNodeScope)), ...args ]);
 

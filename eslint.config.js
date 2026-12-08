@@ -10,19 +10,26 @@ const config = require('@rubensworks/eslint-config');
  * @returns An ESLint configuration for the 'no-restricted-imports' rule.
  */
 function noDeepImports(...allowed) {
+  return [ 'error', { patterns: deepImportPatterns(...allowed) }];
+}
+
+/**
+ * The import patterns that {@link noDeepImports} restricts.
+ * @param allowed - The subpaths that are allowed.
+ * @returns The patterns of the 'no-restricted-imports' rule.
+ */
+function deepImportPatterns(...allowed) {
   const message = 'Import from the package root instead of its internal files.';
   const exceptions = scoped => allowed
     .filter(entry => entry.startsWith('@') === scoped)
     .map(entry => `!${entry}`);
-  return [ 'error', {
-    patterns: [
-      // Unscoped packages, ignoring relative imports.
-      // Scoped ones are excluded here, and handled by the group below.
-      { group: [ '*/*', '!./**', '!../**', '!@*/**', ...exceptions(false) ], message },
-      // Scoped packages
-      { group: [ '@*/*/*', ...exceptions(true) ], message },
-    ],
-  }];
+  return [
+    // Unscoped packages, ignoring relative imports.
+    // Scoped ones are excluded here, and handled by the group below.
+    { group: [ '*/*', '!./**', '!../**', '!@*/**', ...exceptions(false) ], message },
+    // Scoped packages
+    { group: [ '@*/*/*', ...exceptions(true) ], message },
+  ];
 }
 
 module.exports = config([
@@ -71,7 +78,7 @@ module.exports = config([
     rules: {
       'no-restricted-imports': [ 'error', {
         patterns: [
-          ...noDeepImports()[1].patterns,
+          ...deepImportPatterns(),
           {
             group: [
               '@comunica/*',

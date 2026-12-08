@@ -80,9 +80,8 @@ export type IriValueEncoding = 'iri' | 'uri' | 'unencoded-iri' | 'unencoded-uri'
  * The encodings of the to-iri function by name: iri and uri encode the referenced values of an rml:IRI or rml:URI
  * template, unencoded-iri and unencoded-uri insert them as is, as for a reference, and unsafe neither encodes nor
  * checks, as for the unsafe term types.
- * Not checking an unsafe IRI follows the test case RMLTC0027b of RML-Core
- * (https://github.com/kg-construct/rml-core/tree/main/test-cases/RMLTC0027b-JSON), and not its term generation rules
- * (https://w3id.org/rml/core/spec#generated-rdf-term-of-a-term-map), which ask for a valid IRI or URI.
+ * Not checking an unsafe IRI follows the test cases of RML-Core instead of its term generation rules, as the function
+ * toUnsafeIRI of the RML algebra in @comunica/actor-query-parse-rml explains.
  */
 export const IRI_VALUE_ENCODINGS: Record<IriValueEncoding, IIriValueEncoding> = {
   iri: { encode: encodeForIri, checkAs: 'IRI' },

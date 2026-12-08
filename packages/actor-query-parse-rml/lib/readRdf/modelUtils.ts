@@ -4,10 +4,9 @@ import type { RmlAlgebra } from '../rmlAlgebra';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
   RmlConstant,
+  RmlMap,
   RmlRecordBlankNodeMap,
-  RmlTermMap,
   RmlReferencingObjectMap,
-  RmlExpressionMap,
   RmlExpressionMapConst,
   RmlExpressionMapRef,
   RmlObjectMap,
@@ -88,11 +87,6 @@ export function isMappingConstant(term: RDF.Term): term is RmlConstant {
 export function isConstantMap<T extends RmlMap>(map: T): map is Extract<T, RmlExpressionMapConst> {
   return 'constant' in map;
 }
-
-/**
- * An expression map, or a term map.
- */
-type RmlMap = RmlExpressionMap | RmlTermMap;
 
 /**
  * Check if a term map generates a fresh blank node per record, as a blank node map without expression.

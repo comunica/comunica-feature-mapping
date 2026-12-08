@@ -18,9 +18,10 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     [ baseIRI, ...parts ]: Expression[],
     evaluator: IInternalEvaluator = exprEval,
     encoding = 'iri',
+    bindings = mapping,
   ): Promise<Expression> {
     const args = [ baseIRI, new StringLiteral(encoding), ...parts ];
-    return templateIri.apply({ args, mapping, exprEval: evaluator });
+    return templateIri.apply({ args, mapping: bindings, exprEval: evaluator });
   }
 
   beforeEach(async() => {
@@ -59,21 +60,15 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
   it('should insert the values of references as is with the unencoded encodings', async() => {
     const unencodedMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
     for (const encoding of [ 'unencoded-iri', 'unencoded-uri' ]) {
-      await expect(templateIri.apply({
-        args: [ new StringLiteral(''), new StringLiteral(encoding), new Variable('?id') ],
-        mapping: unencodedMapping,
-        exprEval,
-      })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
+      await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding, unencodedMapping))
+        .resolves.toEqual(new NamedNode('http://example.org/a/b'));
     }
   });
 
   it('should check the result as an IRI with unencoded-iri, and as a URI with unencoded-uri', async() => {
     const unencodedMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/Zoë') ]]);
-    const applyUnencoded = (encoding: string): Promise<Expression> => templateIri.apply({
-      args: [ new StringLiteral('http://base.org/'), new StringLiteral(encoding), new Variable('?id') ],
-      mapping: unencodedMapping,
-      exprEval,
-    });
+    const applyUnencoded = (encoding: string): Promise<Expression> =>
+      apply([ new StringLiteral('http://base.org/'), new Variable('?id') ], exprEval, encoding, unencodedMapping);
     await expect(applyUnencoded('unencoded-iri')).resolves.toEqual(new NamedNode('http://example.org/Zoë'));
     await expect(applyUnencoded('unencoded-uri'))
       .rejects.toThrow(`The mapping generates the invalid URI 'http://base.org/http://example.org/Zoë'`);
@@ -82,7 +77,7 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
   it('should fail the query on an unknown encoding, also one that objects inherit', async() => {
     for (const encoding of [ 'IRI', 'none', 'toString' ]) {
       await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding))
-        .rejects.toThrow(`The IRI encoding '${encoding}' is not iri, uri, unencoded-iri, unencoded-uri or unsafe`);
+        .rejects.toThrow(`The IRI encoding '${encoding}' is not one of iri, uri, unencoded-iri, unencoded-uri, unsafe`);
     }
   });
 
