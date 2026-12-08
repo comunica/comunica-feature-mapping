@@ -53,9 +53,11 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: value, context });
     const mappingQuads: RDF.Quad[] = await arrayifyStream(data);
 
+    // RML-Core prepends the base IRI to a generated relative IRI, so the default is the directory of the mapping
+    const mappingDirectory = new URL('.', url).href;
     context = context
-      .set(KeysInitQuery.baseIRI, baseIRI ?? url)
-      .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
+      .set(KeysInitQuery.baseIRI, baseIRI ?? mappingDirectory)
+      .set(KeysQueryParseMapping.mappingDirectory, mappingDirectory)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
     const constructs = await identifyMappingSources(
       this.mappingTranslator.translateConstructs(mappingQuads, context),

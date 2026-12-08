@@ -1,0 +1,105 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "people.json",
+                  "referenceFormulation": "http://w3id.org/rml/JSONPath",
+                  "iterator": "$[*]"
+                },
+                "queries": {
+                  "a0": "$.names[*]",
+                  "a1": "$.names[*]",
+                  "a2": "$.names[*]",
+                  "a3": "$.names[*]"
+                }
+              },
+              "attribute": "subject",
+              "expression": {
+                "function": "toIRI",
+                "args": [
+                  {
+                    "function": "concat",
+                    "args": [
+                      "\"http://example.org/person/\"",
+                      {
+                        "function": "iriSafe",
+                        "args": [
+                          {
+                            "attribute": "a0"
+                          }
+                        ]
+                      },
+                      "\"/\"",
+                      {
+                        "function": "iriSafe",
+                        "args": [
+                          {
+                            "attribute": "a0"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
+            },
+            "attribute": "predicate",
+            "expression": "http://example.org/name"
+          },
+          "attribute": "object",
+          "expression": {
+            "function": "toLangLiteral",
+            "args": [
+              {
+                "attribute": "a1"
+              },
+              {
+                "attribute": "a2"
+              }
+            ]
+          }
+        },
+        "attribute": "graph",
+        "expression": {
+          "function": "toIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"http://example.org/graph/\"",
+                {
+                  "function": "iriSafe",
+                  "args": [
+                    {
+                      "attribute": "a3"
+                    }
+                  ]
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

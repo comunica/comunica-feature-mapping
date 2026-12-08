@@ -11,6 +11,7 @@ It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
 The mapping is parsed as Turtle, unless the `KeysQueryParseMapping.mappingMediaType` context entry gives another media type.
 Its base IRI is the `KeysInitQuery.baseIRI` context entry, as Comunica sets it for every query.
+That entry is also the base IRI of the terms that triples maps without `rml:baseIRI` generate, which is `http://example.org/` without it, as RML-Core says.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
@@ -62,9 +63,17 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
   reading takes steps 1 to 4, and the rule `normalizeTriplesMap` steps 5 and 6.
   Step 4 keeps the term type of the parent subject map, unlike Query 4.
   A referencing object map without join conditions on another logical source is rejected.
-* Union takes any number of relations, and none gives the empty relation over the quad attributes.
+* A constant relation operator, Relation(A, I), gives the tuples I of terms over the attributes A. Algorithm 1 starts from the empty one over the quad attributes,
+  which is the algebra of a mapping without quads, so that a union always has operands.
+  A triples map without logical source, which only has constants, is evaluated once: its source operator is the constant relation with one tuple, without attributes,
+  or with the position 0 of its only iteration.
+* A source operator has an attribute per reference of each term, datatype, language, child or parent map, instead of one per reference (Algorithm 2).
+  RML-Core evaluates each map on its own and combines all of their values,
+  so two maps with the same multi-valued reference give every combination of its values, not only the pairs of equal values.
+  ℙ is thus not injective, which Definition 6 allows. The references of one template still share their attribute, as its reference expressions are a set.
 * An equijoin matches no ϵ, not even another ϵ, as an error matches nothing in RML-Core. The relations of a mapping have no ϵ in join attributes, so this changes none of their datasets.
-* The extension functions also cover encoded templates (`iriSafe`, `uriSafe`), datatype and language maps (`toLiteral`, `toLangLiteral`) and `rml:UnsafeIRI` (`toUnsafeIRI`).
+* The extension functions also cover encoded templates (`iriSafe`, `uriSafe`), datatype and language maps (`toLiteral`, `toLangLiteral`), which a constant literal can have too,
+  and `rml:UnsafeIRI` and `rml:UnsafeURI` (`toUnsafeIRI`, which prepends the base IRI to a value without scheme, and checks nothing).
   They take literals of any datatype, as values have natural datatypes, and an invalid term is a data error that aborts the mapping, instead of ϵ.
 * A reference-valued literal keeps its natural datatype (line 16 of Algorithm 3).
 * A source operator only reads the references of the maps evaluated on its records (Algorithm 2 reads more, which drops records).
@@ -72,10 +81,12 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
 * A blank node map without expression gives `toRecordBNode(m, p)`, a fresh blank node per term map *m* and record position *p*,
   for which a source operator can bind an attribute to the position of each record. The identity *m* includes the triples map and the graph of the mapping, so triples maps that share the term map get blank nodes of their own.
 
-Not covered yet, as each needs a change outside this actor:
-* `toIRI` resolves against the base IRI, while the paper and RML-Core prepend it.
-* `toUnsafeIRI` resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
-* `toBNode` takes no graph, so a blank node can be shared by two graphs.
+Not covered yet:
+* `toBNode` takes no graph, so two graphs share the blank node of a value, while RML-Core scopes blank nodes to the graph they are generated in.
+  It needs a blank node function over the generated graph, which the unfolding of views has to follow.
+* `rml:URI` terms are checked as IRIs (RFC 3987) instead of URIs (RFC 3986), so a non-ASCII character in an unencoded part is not a data error.
+* A value that is not in the lexical space of its `rml:datatype` is not a data error.
+* A constant with an `rml:termType` of another kind is rejected, while that term type has no effect in RML-Core.
 
 ## The lowering into SPARQL
 

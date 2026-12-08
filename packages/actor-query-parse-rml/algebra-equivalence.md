@@ -30,7 +30,7 @@ Two differences between them need care.
   The lowering keeps the schema on the side of the RML algebra.
   It rejects an operator that is not defined on the schemas of its operands (`getRmlSchema`),
   such as an extend of an attribute that its input has.
-  It only accepts more than the paper where section 7 lists it: a source operator without references, and a union of any number of relations.
+  It only accepts more than the paper where section 7 lists it: a source operator without references, a constant relation, and a union of one or more relations.
 
 Each attribute *a* is lowered into the variable `?a` of the same name, and ϵ into "unbound":
 
@@ -64,6 +64,8 @@ this is Source<sup>(s,q,ℙ)</sup> of Definition 6 under the encoding of section
 Definition 6 also creates one tuple per record *d* and per element of the product X<sub>d</sub> of the values of its references.
 Neither one ever produces ϵ, so every variable is bound, and the in-scope variables are ?a<sub>1</sub>, …, ?a<sub>n</sub>, and ?r if it is there.
 A record without a value for some reference has an empty product, so it gives neither a tuple nor a solution.
+ℙ need not be injective: two attributes with the same reference each range over its values, as the product is over attributes.
+The translation relies on that, with an attribute per reference of each map ([README](./README.md#the-rml-algebra)).
 The source operator is the RML counterpart of a triple pattern: a leaf that matches data and binds variables.
 `SOURCE` is the same kind of leaf, so the rest of the plan is ordinary SPARQL.
 
@@ -106,7 +108,8 @@ In each row, the lemma holds for the operands, so each solution of L(r) is μ<su
 |---|---|---|
 | Extend<sup>a</sup><sub>φ</sub>(r) (Def. 10) | `Extend(L(r), ?a, L(φ))` | SPARQL adds ?a ↦ value, or leaves μ as it is on an error, which gives μ<sub>t ∪ {a ↦ eval(φ,t)}</sub> because ϵ is unbound. a ∉ A, so `?a` is not in scope, and not bound. |
 | Project<sup>P</sup>(r) (Def. 11) | `Project(L(r), {?a \| a ∈ P})` | μ<sub>t</sub> restricted to P is μ<sub>t[P]</sub>. |
-| Union(r<sub>1</sub>, …, r<sub>n</sub>) (Def. 13) | `Union(L(r1), …, L(rn))`, or L(r<sub>1</sub>) for n = 1, or an empty `VALUES` for n = 0 | A union of multisets has the union of their distinct solutions. |
+| Union(r<sub>1</sub>, …, r<sub>n</sub>) (Def. 13), n ≥ 1 | `Union(L(r1), …, L(rn))`, or L(r<sub>1</sub>) for n = 1 | A union of multisets has the union of their distinct solutions. |
+| Relation(A, I), with tuples of IRIs and literals | `Values`, with the variables { ?a \| a ∈ A } and the solutions { μ<sub>t</sub> \| t ∈ I } | Its solutions are the μ<sub>t</sub> by definition. A tuple has a term for each attribute, so each variable is bound. A relation without attributes and with one tuple is the join identity. |
 | EqJoin<sup>J</sup>(r<sub>1</sub>, r<sub>2</sub>) (Def. 12) | `Join(Filter(L(r1), bound(?a1)…), Filter(R, bound(?a1)…))`, where R is L(r<sub>2</sub>) with, for each (a<sub>1</sub>, a<sub>2</sub>) ∈ J, `Extend(·, ?a1, ?a2)` for the first pair with a<sub>1</sub>, and `Filter(·, sameTerm(?a1, ?a2))` for the others | See below. |
 
 **EqJoin.** SPARQL joins on the variables that both sides share, and lets an unbound variable match anything.
@@ -143,7 +146,7 @@ A caller combines their quads, such as the parse actor with a distinct union, wh
 
 1. **One construct per relation of the top union.** Algorithm 1 gives ω = Union(ω<sub>1</sub>, …, ω<sub>k</sub>), with one ω<sub>i</sub> per normalized triples map.
    Definition 3 treats each tuple on its own, so the quads of ω are the union of the quads of the ω<sub>i</sub>.
-   Nested unions are flattened the same way.
+   Nested unions are flattened the same way, and a constant relation without tuples, as for a mapping without quads, gives no construct.
 2. **The template.** The construct of ω<sub>i</sub> has the template `?subject ?predicate ?object ?graph` and instantiates it for each solution of L(ω<sub>i</sub>).
    It leaves out a quad with an unbound variable, which is a tuple with ϵ in that position.
    It may give a quad that is not valid RDF, such as one with a literal subject or graph, which is a tuple outside I<sub>valid</sub>.
@@ -165,8 +168,7 @@ A caller combines their quads, such as the parse actor with a distinct union, wh
 Those functions are strict, so a rewrite is only correct for a strict f, one with f(…, ϵ, …) = ϵ.
 Every function that it rewrites is strict: each gives ϵ unless its arguments are terms of the right kind, like those of Appendix B.
 Any other function keeps its IRI, and an engine has to implement it as the functional form of section 3.
-Each rewrite is an equality between functions for literal arguments, errors included, which are the only arguments of a translated mapping: values of `SOURCE`, fixed text, and results of other functions;
-except that `toUnsafeIRI` becomes `IRI(STR(·))`, which resolves against the base IRI of the query instead of `rml:baseIRI` ([#12](https://github.com/jitsedesmet/comunica-feature-rml/issues/12)).
+Each rewrite is an equality between functions for literal arguments, errors included, which are the only arguments of a translated mapping: values of `SOURCE`, fixed text, and results of other functions.
 The lowering gives each function f of the RML algebra the IRI `<internal://rml-algebra/f>` (section 3), and `optimizeExpressions` then rewrites it:
 
 | RML algebra | Lowered | Rewritten |
@@ -177,7 +179,7 @@ The lowering gives each function f of the RML algebra the IRI `<internal://rml-a
 | toLiteral(v, dt) | `<internal://rml-algebra/toLiteral>(v, dt)` | `<internal://mapping/to-literal>(dt, v)` |
 | toLangLiteral(v, l) | `<internal://rml-algebra/toLangLiteral>(v, l)` | `<internal://mapping/to-langstr>(l, v)` |
 | toIRI(v, b) | `<internal://rml-algebra/toIRI>(v, b)` | `<internal://mapping/to-iri>(b, e, v)`, which also encodes the references of a template with encoding e when exactly those parts are encoded, all with one encoding |
-| toUnsafeIRI(v, b) | `<internal://rml-algebra/toUnsafeIRI>(v, b)` | `IRI(STR(v))` |
+| toUnsafeIRI(v, b) | `<internal://rml-algebra/toUnsafeIRI>(v, b)` | `<internal://mapping/to-iri>(b, "unsafe", v)`, which neither encodes nor checks |
 | toBNode(v) | `<internal://rml-algebra/toBNode>(v)` | `<internal://blank>(<internal://mapping/to-literal>(xsd:string, "\|σ\|:σv", v))` |
 | toRecordBNode(m, p) | `<internal://rml-algebra/toRecordBNode>(m, p)` | `<internal://blank>(<internal://mapping/to-literal>(xsd:string, "\|σ\|:σr", p, " ", m))` |
 
@@ -206,7 +208,7 @@ Take a subject map with `rml:reference "url"` and a record whose url contains a 
   Its test cases mark such mappings as "Error expected", such as RMLTC0019b (an invalid IRI) and RMLTC0015b (an invalid language tag).
 
 This implementation follows RML-Core:
-an invalid IRI, a relative IRI without a base IRI, an ill-formed language tag, or `rdf:langString` as datatype stops the run.
+an IRI that is invalid, also after its base IRI, an ill-formed language tag, or `rdf:langString` as datatype stops the run.
 
 What remains of the claim is this:
 
@@ -224,6 +226,7 @@ A data error there goes unnoticed, which changes no output, as such a tuple give
   This implementation does not rewrite the mapping graph. It applies the same steps to its typed model of the mapping:
   * reading takes steps 1 to 4: classes become `rdf:type` quad maps, constant shortcuts become constant term maps, each predicate map is combined with each object map, and a referencing object map without join conditions takes the parent's subject map;
   * the rule `normalizeTriplesMap` takes steps 5 and 6: one normalized triples map per predicate-object combination and graph map.
+    The thesis splits step 6 in two (its steps 6 and 7): the graph maps of a predicate-object map move to the subject map, and each triples map keeps one graph map.
 
   The result is the set of normalized triples maps that Algorithm 1 iterates over.
   A copied triples map shares its logical source and subject map with the original, and a referencing object map holds the logical source and subject map of its parent.
@@ -232,13 +235,14 @@ A data error there goes unnoticed, which changes no output, as such a tuple give
 * **Translation** (step 1). [The README](./README.md#the-rml-algebra) lists the other changes for RML-Core, and what is not covered yet.
 * **Algebra:**
   * A source operator can bind the position of each record, which `toRecordBNode` uses for a blank node map without expression (sections 2 and 5).
+  * A constant relation is an operator (section 3), and a union has at least one operand.
   * The functions accept literals of any datatype.
-  * `toIRI` resolves against the base IRI instead of prepending it, and checks IRIs pragmatically, while `toUnsafeIRI` does not check them (README).
+  * `toIRI` checks IRIs pragmatically, and `toUnsafeIRI` does not check them. Both prepend the base IRI, as in Appendix B, to a value that is no IRI by itself.
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
 * **Lowering** (step 2): none. Its costs, such as each relation being evaluated twice (section 4), and templates without constants for views to match on, are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 
-The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 75 of 76 pass, and RMLTC0002g is skipped (`yarn run spec` in [`engines/materialize-rml`](../../engines/materialize-rml)).
+The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 81 of 82 pass, and RMLTC0002g is skipped (`yarn run spec` in [`engines/materialize-rml`](../../engines/materialize-rml)).
 
 ## Numbering in the thesis
 
@@ -251,4 +255,5 @@ The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/tes
 | Propositions 1 and 2 | Propositions 5.7.1 and 5.7.2 |
 | Corollary 1 | Corollary 5.7.3 |
 | Propositions 3–6 | Propositions 5.7.4–5.7.7 |
+| Normalization steps 1–5 and 6 | Normalization steps 1–5, and 6 and 7 |
 | Appendices A, B and C | Appendices A.1, A.2 and A.3 |

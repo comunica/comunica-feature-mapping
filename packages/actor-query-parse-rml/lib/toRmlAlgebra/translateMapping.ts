@@ -12,13 +12,19 @@ import { createFreshAttribute, translateSource } from './translateSources';
 /**
  * Translate the triples maps of a mapping into the RML algebra, following Algorithm 1.
  * @param triplesMaps The triples maps, as read by {@link readMapping}.
- * @return The union of a relation with the quad attributes per normalized triples map.
+ * @return The union of a relation with the quad attributes per normalized triples map, or the empty relation with the
+ * quad attributes that Algorithm 1 starts from (line 2) if there is none.
  */
-export const translateMapping: RmlTranslateIndir<'translateMapping', RmlAlgebra.Union, [RmlTriplesMap[]]> = {
+export const translateMapping: RmlTranslateIndir<'translateMapping', RmlAlgebra.Operation, [RmlTriplesMap[]]> = {
   name: 'translateMapping',
-  fun: ({ SUBRULE }) => ({ algebraFactory }, triplesMaps) => algebraFactory.createUnion(triplesMaps
-    .flatMap(triplesMap => SUBRULE(normalizeTriplesMap, triplesMap))
-    .map(normalizedTriplesMap => SUBRULE(translateNormalizedTriplesMap, normalizedTriplesMap))),
+  fun: ({ SUBRULE }) => ({ algebraFactory }, triplesMaps) => {
+    const relations = triplesMaps
+      .flatMap(triplesMap => SUBRULE(normalizeTriplesMap, triplesMap))
+      .map(normalizedTriplesMap => SUBRULE(translateNormalizedTriplesMap, normalizedTriplesMap));
+    return relations.length === 0 ?
+      algebraFactory.createRelation([ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ], []) :
+      algebraFactory.createUnion(relations);
+  },
 };
 
 /**

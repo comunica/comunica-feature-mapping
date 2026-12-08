@@ -1,0 +1,8 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Having no logical source is not the same logical source as having one.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:knows ; rml:objectMap [ rml:parentTriplesMap ex:ConstantMap ] ] .
+ex:ConstantMap rml:subject ex:Gaston .

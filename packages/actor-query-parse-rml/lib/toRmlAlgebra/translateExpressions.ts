@@ -23,24 +23,37 @@ export type RmlValueEncoding = RmlAlgebra.Functions.IRI_SAFE | RmlAlgebra.Functi
 /**
  * Create the extend expression of the terms of a term map, following Algorithm 3 (CreateExtExpr).
  * @param termMap The term map.
- * @param attributes The attribute of each reference of the source operator the term map is evaluated on.
+ * @param attributes The attributes that the source operator the term map is evaluated on gives its references.
  * @return The extend expression.
  */
 export const translateTermMap:
 RmlTranslateIndir<'translateTermMap', RmlAlgebra.Expression, [RmlTermMap, RmlSourceAttributes]> = {
   name: 'translateTermMap',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, termMap, attributes) => {
+    const createFunction = (name: RmlAlgebra.Functions, ...args: RmlAlgebra.Expression[]): RmlAlgebra.Expression =>
+      algebraFactory.createFunctionExpression(name, args);
+    // A datatype or language map gives the literals of the term map its datatype or language tag (line 14)
+    const { literalMap } = termMap;
+    const withLiteralMap = (value: RmlAlgebra.Expression): RmlAlgebra.Expression => literalMap ?
+      createFunction(
+        literalMap.position === 'datatype' ? RmlAlgebra.Functions.TO_LITERAL : RmlAlgebra.Functions.TO_LANG_LITERAL,
+        value,
+        SUBRULE(translateTermMap, literalMap.termMap, attributes),
+      ) :
+      value;
+
     // Line 1
     if (isConstantMap(termMap)) {
-      return algebraFactory.createTermExpression(termMap.constant);
+      return withLiteralMap(algebraFactory.createTermExpression(termMap.constant));
     }
 
     // A blank node map without expression gives a fresh blank node per record
     if (isRecordBlankNodeMap(termMap)) {
-      return algebraFactory.createFunctionExpression(RmlAlgebra.Functions.TO_RECORD_BNODE, [
+      return createFunction(
+        RmlAlgebra.Functions.TO_RECORD_BNODE,
         algebraFactory.createTermExpression(dataFactory.literal(termMap.recordBlankNodeOf)),
         algebraFactory.createAttributeExpression(attributes.record!),
-      ]);
+      );
     }
 
     // Lines 2 to 12
@@ -50,27 +63,24 @@ RmlTranslateIndir<'translateTermMap', RmlAlgebra.Expression, [RmlTermMap, RmlSou
     // Lines 13 to 17
     switch (termType) {
       case RmlVocabulary.BlankNode:
-        return algebraFactory.createFunctionExpression(RmlAlgebra.Functions.TO_BNODE, [ value ]);
-      case RmlVocabulary.Literal: {
-        const { literalMap } = termMap;
-        if (literalMap) {
-          return algebraFactory.createFunctionExpression(
-            literalMap.position === 'datatype' ? RmlAlgebra.Functions.TO_LITERAL : RmlAlgebra.Functions.TO_LANG_LITERAL,
-            [ value, SUBRULE(translateTermMap, literalMap.termMap, attributes) ],
-          );
-        }
-        // A referenced value keeps its natural datatype
-        return isReferenceMap(termMap) ?
-          value :
-          algebraFactory.createFunctionExpression(
+        return createFunction(RmlAlgebra.Functions.TO_BNODE, value);
+      case RmlVocabulary.Literal:
+        // A referenced value keeps its natural datatype, unlike on line 16
+        return literalMap !== undefined || isReferenceMap(termMap) ?
+          withLiteralMap(value) :
+          createFunction(
             RmlAlgebra.Functions.TO_LITERAL,
-            [ value, algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)) ],
+            value,
+            algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)),
           );
-      }
       default:
-        return algebraFactory.createFunctionExpression(
-          termType === RmlVocabulary.UnsafeIRI ? RmlAlgebra.Functions.TO_UNSAFE_IRI : RmlAlgebra.Functions.TO_IRI,
-          [ value, algebraFactory.createTermExpression(dataFactory.literal(termMap.baseIRI)) ],
+        // An unsafe IRI or URI is not checked, and its template is not encoded
+        return createFunction(
+          termType === RmlVocabulary.IRI || termType === RmlVocabulary.URI ?
+            RmlAlgebra.Functions.TO_IRI :
+            RmlAlgebra.Functions.TO_UNSAFE_IRI,
+          value,
+          algebraFactory.createTermExpression(dataFactory.literal(termMap.baseIRI)),
         );
     }
   },
@@ -79,7 +89,7 @@ RmlTranslateIndir<'translateTermMap', RmlAlgebra.Expression, [RmlTermMap, RmlSou
 /**
  * Create the extend expression of the value of a reference or template (lines 2 to 12 of Algorithm 3).
  * @param expressionMap The reference or template.
- * @param attributes The attribute of each reference of the source operator.
+ * @param attributes The attributes that the source operator gives the references of each map.
  * @param encoding The function that encodes the referenced values of a template, if any.
  * @return The attribute of the reference, or the concatenation of the parts of the template.
  */
@@ -90,8 +100,9 @@ export const translateValue: RmlTranslateIndir<
 > = {
   name: 'translateValue',
   fun: () => ({ algebraFactory, dataFactory }, expressionMap, attributes, encoding) => {
+    const references = attributes.references.get(expressionMap)!;
     const createAttribute = (reference: string): RmlAlgebra.Expression =>
-      algebraFactory.createAttributeExpression(attributes.references.get(reference)!);
+      algebraFactory.createAttributeExpression(references.get(reference)!);
     if (isReferenceMap(expressionMap)) {
       return createAttribute(expressionMap.reference);
     }
@@ -110,7 +121,7 @@ export const translateValue: RmlTranslateIndir<
 /**
  * Create the extend expression of the string value of the child or parent map of a join condition.
  * @param expressionMap The child or parent map.
- * @param attributes The attribute of each reference of the source operator it is evaluated on.
+ * @param attributes The attributes that the source operator it is evaluated on gives its references.
  * @return The string value of the constant, or the concatenation of the reference or the parts of the template.
  */
 export const translateJoinValue:

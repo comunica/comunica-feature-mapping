@@ -49,6 +49,7 @@ export type RmlTermType =
   | typeof RmlVocabulary.IRI
   | typeof RmlVocabulary.URI
   | typeof RmlVocabulary.UnsafeIRI
+  | typeof RmlVocabulary.UnsafeURI
   | typeof RmlVocabulary.BlankNode
   | typeof RmlVocabulary.Literal;
 
@@ -60,22 +61,24 @@ export type RmlTermMap = RmlPlainTermMap | RmlLiteralTermMap;
 /**
  * A term map without a literal map, such as the map of the subjects, or of the datatypes of an object map.
  */
-export type RmlPlainTermMap = RmlExpressionMapConst | RmlRecordBlankNodeMap | RmlRecordTermMap & { literalMap?: never };
+export type RmlPlainTermMap =
+  (RmlExpressionMapConst | RmlRecordBlankNodeMap | RmlRecordTermMap) & { literalMap?: never };
 /**
  * A term map generating a term per record from its values, with the term type of those terms.
  */
 type RmlRecordTermMap = (RmlExpressionMapRef | RmlExpressionMapTemplate) & {
   termType: RmlTermType;
   /**
-   * The IRI that relative IRIs are resolved against.
+   * The IRI that generated relative IRIs follow.
    */
   baseIRI: string;
 };
 /**
- * A term map generating literals, with a map generating their datatype or language.
+ * A term map generating literals, or a constant literal, with a map generating their datatype or language.
  */
-export type RmlLiteralTermMap = RmlRecordTermMap & {
-  termType: typeof RmlVocabulary.Literal;
+export type RmlLiteralTermMap = (
+  { constant: RDF.Literal } | RmlRecordTermMap & { termType: typeof RmlVocabulary.Literal }
+) & {
   /**
    * The map generating the datatype or the language of the literals, as a literal has at most one of both.
    */
@@ -111,7 +114,10 @@ export type RmlJoinCondition = {
  * join condition.
  */
 export type RmlReferencingObjectMap = {
-  parentLogicalSource: MappingLogicalSource;
+  /**
+   * The logical source of the parent triples map, if it has one.
+   */
+  parentLogicalSource?: MappingLogicalSource;
   parentSubjectMap: RmlPlainTermMap;
   joinConditions: RmlJoinCondition[];
 };
@@ -134,7 +140,11 @@ export type RmlQuadMap = {
  * A triples map, read from the mapping graph.
  */
 export type RmlTriplesMap = {
-  logicalSource: MappingLogicalSource;
+  /**
+   * The logical source, which a triples map can only do without if none of its maps has a reference or template,
+   * as it then has a single iteration without values.
+   */
+  logicalSource?: MappingLogicalSource;
   /**
    * The map generating the subjects. Its classes and graph maps are part of the quad maps.
    */

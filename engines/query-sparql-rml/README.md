@@ -38,7 +38,7 @@ bindingsStream.on('data', bindings => console.log(bindings.toString()));
 
 A mapping source has two optional entries:
 
-* `baseIRI`: The IRI to resolve generated relative IRIs against, which is the URL of the mapping by default.
+* `baseIRI`: The IRI that generated relative IRIs follow, which is the directory of the URL of the mapping by default.
 * `blankNodeScope`: The scope of the generated blank nodes, which is the URL of the mapping by default.
   Mappings with the same scope generate the same blank node for the same value.
 

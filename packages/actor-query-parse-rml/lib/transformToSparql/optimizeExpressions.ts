@@ -71,7 +71,7 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
 
   // The variable that a part encodes for an IRI, with the encoding of the to-iri function
   const getEncodedVariable = (part: Algebra.Expression):
-  { encoding: IriValueEncoding; variable: Algebra.Expression } | undefined => {
+  { encoding: 'iri' | 'uri'; variable: Algebra.Expression } | undefined => {
     if (isKnownSubType(part, AlgebraTypes.ExpressionTypes.NAMED) && part.name.value === FUNCTION_MAPPING_IRI_SAFE) {
       return isVariableExpression(part.args[0]) ? { encoding: 'iri', variable: part.args[0] } : undefined;
     }
@@ -84,6 +84,10 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
     }
   };
 
+  const createToIri = (base: Algebra.Expression, encoding: IriValueEncoding, parts: Algebra.Expression[]):
+  Algebra.Expression =>
+    createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal(encoding)), ...parts ]);
+
   // The to-iri function encodes exactly its parts that are variables, with one encoding, or with none
   const rewriteToIri: ExpressionRewrite = ([ value, base ]) => {
     const parts = getStringParts(value);
@@ -91,9 +95,9 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
     const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded.encoding ] : []));
     const isEncodable = encodings.size === 1 &&
       parts.every((part, index) => encodedVariables[index] ?? !isVariableExpression(part));
-    const encoding: IriValueEncoding = isEncodable ? [ ...encodings ][0] : 'none';
-    const encodedParts = isEncodable ? parts.map((part, index) => encodedVariables[index]?.variable ?? part) : parts;
-    return createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal(encoding)), ...encodedParts ]);
+    return isEncodable ?
+      createToIri(base, [ ...encodings ][0], parts.map((part, index) => encodedVariables[index]?.variable ?? part)) :
+      createToIri(base, 'none', parts);
   };
 
   // The function S2B of a scope prefixes a value with the scope and its length, which keeps it injective and apart
@@ -109,8 +113,7 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
     [RmlAlgebra.Functions.URI_SAFE]: ([ value ]) =>
       createOperator('encode_for_uri', [ createOperator('str', [ value ]) ]),
     [RmlAlgebra.Functions.TO_IRI]: rewriteToIri,
-    // IRI resolves against the base IRI of the query instead of the given one (#12)
-    [RmlAlgebra.Functions.TO_UNSAFE_IRI]: ([ value ]) => createOperator('iri', [ createOperator('str', [ value ]) ]),
+    [RmlAlgebra.Functions.TO_UNSAFE_IRI]: ([ value, base ]) => createToIri(base, 'unsafe', getStringParts(value)),
     [RmlAlgebra.Functions.TO_BNODE]: ([ value ]) =>
       createBlankNode([ createTerm(dataFactory.literal(`${blankNodePrefix}v`)), ...getStringParts(value) ]),
     // The position of a record has only digits, so a space separates it from the identity of the term map

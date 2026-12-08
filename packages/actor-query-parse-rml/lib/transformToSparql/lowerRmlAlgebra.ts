@@ -46,10 +46,14 @@ export function lowerRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLo
  * Get the relations of nested unions, as Definition 3 takes each tuple on its own, so the dataset of a union is the
  * union of their datasets.
  * @param operation The relation.
- * @return The inputs of the unions in it, or else the relation itself.
+ * @return The inputs of the unions in it, or else the relation itself, unless it is a constant relation without
+ * tuples, which gives no quads.
  */
 function getUnionInputs(operation: RmlAlgebra.Operation): RmlAlgebra.Operation[] {
-  return operation.type === RmlAlgebra.Types.UNION ? operation.input.flatMap(getUnionInputs) : [ operation ];
+  if (operation.type === RmlAlgebra.Types.UNION) {
+    return operation.input.flatMap(getUnionInputs);
+  }
+  return operation.type === RmlAlgebra.Types.RELATION && operation.tuples.length === 0 ? [] : [ operation ];
 }
 
 /**
@@ -109,6 +113,11 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
       .map(variable => algebraFactory.createOperatorExpression('bound', [ createTerm(variable) ])));
 
   const operationCallbacks = {
+    // A constant relation is the VALUES of its tuples
+    [RmlAlgebra.Types.RELATION]: {
+      transform: (_: unknown, { attributes, tuples }: RmlAlgebra.Relation) => algebraFactory
+        .createValues(attributes.map(toVariable), tuples),
+    },
     // The SOURCE operation gives a solution per record and combination of the values of its references
     [RmlAlgebra.Types.SOURCE]: {
       transform: (_: unknown, { logicalSource, queries, recordAttribute }: RmlAlgebra.Source) => algebraFactory
@@ -151,13 +160,9 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
         return algebraFactory.createJoin([ filterBound(left, boundVariables), filterBound(right, boundVariables) ]);
       },
     },
-    // Without relations, the union is the empty relation over the quad attributes
     [RmlAlgebra.Types.UNION]: {
       transform: (copy: { input: unknown }) => {
         const inputs = <Algebra.Operation[]> copy.input;
-        if (inputs.length === 0) {
-          return algebraFactory.createValues(RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(toVariable), []);
-        }
         return inputs.length === 1 ? inputs[0] : algebraFactory.createUnion(inputs, false);
       },
     },

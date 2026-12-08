@@ -450,6 +450,10 @@
                     {
                       "variable": "?a3",
                       "reference": "id"
+                    },
+                    {
+                      "variable": "?a4",
+                      "reference": "id"
                     }
                   ]
                 },
@@ -481,7 +485,7 @@
               "\"http://base.org/\"",
               "\"iri\"",
               "\"http://example.org/graph/\"",
-              "?a3"
+              "?a4"
             ]
           }
         },
@@ -528,6 +532,10 @@
                     {
                       "variable": "?a3",
                       "reference": "id"
+                    },
+                    {
+                      "variable": "?a4",
+                      "reference": "id"
                     }
                   ]
                 },
@@ -559,7 +567,7 @@
               "\"http://base.org/\"",
               "\"iri\"",
               "\"http://example.org/graph/\"",
-              "?a3"
+              "?a4"
             ]
           }
         },

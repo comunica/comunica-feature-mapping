@@ -7,9 +7,22 @@ import { ExpressionTypes, Types } from './RmlAlgebra';
  */
 export class RmlAlgebraFactory {
   /**
+   * Create the constant relation (A, I).
+   * @param attributes The schema A.
+   * @param tuples The tuples I, with a term per attribute.
+   * @return The constant relation.
+   */
+  public createRelation(
+    attributes: RmlAlgebra.Attribute[],
+    tuples: Record<RmlAlgebra.Attribute, RmlAlgebra.ConstantTerm>[],
+  ): RmlAlgebra.Relation {
+    return { type: Types.RELATION, attributes, tuples };
+  }
+
+  /**
    * Create Source^(s,q,ℙ).
    * @param logicalSource The data source and the query selecting its records.
-   * @param queries The function ℙ from attributes to the references giving their values.
+   * @param queries The function ℙ from attributes to the references giving their values, which need not be injective.
    * @param recordAttribute The attribute of the position of each record, if any.
    * @return The source operator.
    */
@@ -63,7 +76,7 @@ export class RmlAlgebraFactory {
 
   /**
    * Create Union(r₁, …, rₙ).
-   * @param input The relations, with the same attributes.
+   * @param input The relations, at least one, with the same attributes.
    * @return The union operator.
    */
   public createUnion(input: RmlAlgebra.Operation[]): RmlAlgebra.Union {

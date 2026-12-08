@@ -27,6 +27,7 @@ const RML_IRI_TERM_TYPES: readonly RmlTermType[] = [
   RmlVocabulary.IRI,
   RmlVocabulary.URI,
   RmlVocabulary.UnsafeIRI,
+  RmlVocabulary.UnsafeURI,
 ];
 
 /**
@@ -114,6 +115,15 @@ export function isReferenceMap<T extends RmlMap>(map: T): map is Extract<T, RmlE
 }
 
 /**
+ * Check if a map only generates terms from the values of a record, so that it needs a logical source.
+ * @param map An expression map, or a term map.
+ * @return If it has a reference or template, as a template without references needs a logical source too.
+ */
+export function isRecordValueMap(map: RmlMap): boolean {
+  return !isConstantMap(map) && !isRecordBlankNodeMap(map);
+}
+
+/**
  * Check if an object map takes the subjects of another triples map as objects.
  * @param objectMap The object map.
  * @return If the object map refers to a parent triples map.
@@ -124,11 +134,14 @@ export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is Rm
 
 /**
  * Check if two logical sources read the same records.
- * @param left A logical source.
- * @param right Another logical source.
- * @return If they have the same source, reference formulation and iterator.
+ * @param left A logical source, if any.
+ * @param right Another logical source, if any.
+ * @return If they have the same source, reference formulation and iterator, or if there is neither.
  */
-export function isSameLogicalSource(left: MappingLogicalSource, right: MappingLogicalSource): boolean {
+export function isSameLogicalSource(left?: MappingLogicalSource, right?: MappingLogicalSource): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
   return getLogicalSourceKey(left) === getLogicalSourceKey(right) && left.iterator === right.iterator;
 }
 

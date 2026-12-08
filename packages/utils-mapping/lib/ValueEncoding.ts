@@ -59,11 +59,13 @@ export function encodeForUri(value: string): string {
 
 /**
  * The encoders of referenced values in an IRI, by the name of the encoding that the to-iri function takes.
+ * Neither none nor unsafe encodes, and the to-iri function does not check an IRI with unsafe values either.
  */
 export const IRI_VALUE_ENCODERS = {
   iri: encodeForIri,
   uri: encodeForUri,
   none: undefined,
+  unsafe: undefined,
 };
 
 /**

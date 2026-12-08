@@ -1,0 +1,24 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# A triples map of which no map has a reference or template needs no logical source: it has a single iteration.
+ex:ConstantMap rml:subject ex:Gaston ;
+  rml:predicateObjectMap [
+    rml:predicate ex:name ;
+    rml:objectMap [ rml:constant "Gaston Lagaffe" ; rml:language "fr-BE" ] ;
+    rml:objectMap [ rml:parentTriplesMap ex:BlankNodeMap ] ;
+  ] .
+
+# Its blank node map without expression gives a single fresh blank node, which the triples map above refers to.
+ex:BlankNodeMap rml:subjectMap [ rml:termType rml:BlankNode ; rml:class ex:Person ] .
+
+# A triples map with a logical source joins with it on constants.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:knows ;
+    rml:objectMap [
+      rml:parentTriplesMap ex:ConstantMap ;
+      rml:joinCondition [ rml:child "id" ; rml:parentMap [ rml:constant "1" ] ] ;
+    ] ;
+  ] .

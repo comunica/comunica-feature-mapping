@@ -1,0 +1,237 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-eqjoin",
+            "input": [
+              {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-extend",
+                  "input": {
+                    "type": "rml-extend",
+                    "input": {
+                      "type": "rml-source",
+                      "logicalSource": {
+                        "sourceUrl": "people.csv",
+                        "referenceFormulation": "http://w3id.org/rml/CSV"
+                      },
+                      "queries": {
+                        "a0": "id",
+                        "a1": "id"
+                      }
+                    },
+                    "attribute": "subject",
+                    "expression": {
+                      "function": "toIRI",
+                      "args": [
+                        {
+                          "function": "concat",
+                          "args": [
+                            "\"http://example.org/person/\"",
+                            {
+                              "function": "iriSafe",
+                              "args": [
+                                {
+                                  "attribute": "a0"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "\"http://base.org/\""
+                      ]
+                    }
+                  },
+                  "attribute": "predicate",
+                  "expression": "http://example.org/knows"
+                },
+                "attribute": "a2",
+                "expression": {
+                  "function": "concat",
+                  "args": [
+                    {
+                      "attribute": "a1"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-relation",
+                  "attributes": [],
+                  "tuples": [
+                    {}
+                  ]
+                },
+                "attribute": "a3",
+                "expression": "\"1\""
+              }
+            ],
+            "conditions": [
+              [
+                "a2",
+                "a3"
+              ]
+            ]
+          },
+          "attribute": "object",
+          "expression": "http://example.org/Gaston"
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-relation",
+                "attributes": [
+                  "a4"
+                ],
+                "tuples": [
+                  {
+                    "a4": "\"0\"^^http://www.w3.org/2001/XMLSchema#integer"
+                  }
+                ]
+              },
+              "attribute": "subject",
+              "expression": {
+                "function": "toRecordBNode",
+                "args": [
+                  "\" http://example.org/BlankNodeMap _:df_3\"",
+                  {
+                    "attribute": "a4"
+                  }
+                ]
+              }
+            },
+            "attribute": "predicate",
+            "expression": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+          },
+          "attribute": "object",
+          "expression": "http://example.org/Person"
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-relation",
+                "attributes": [],
+                "tuples": [
+                  {}
+                ]
+              },
+              "attribute": "subject",
+              "expression": "http://example.org/Gaston"
+            },
+            "attribute": "predicate",
+            "expression": "http://example.org/name"
+          },
+          "attribute": "object",
+          "expression": {
+            "function": "toLangLiteral",
+            "args": [
+              "\"Gaston Lagaffe\"",
+              "\"fr-BE\""
+            ]
+          }
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-relation",
+                "attributes": [
+                  "a5"
+                ],
+                "tuples": [
+                  {
+                    "a5": "\"0\"^^http://www.w3.org/2001/XMLSchema#integer"
+                  }
+                ]
+              },
+              "attribute": "subject",
+              "expression": "http://example.org/Gaston"
+            },
+            "attribute": "predicate",
+            "expression": "http://example.org/name"
+          },
+          "attribute": "object",
+          "expression": {
+            "function": "toRecordBNode",
+            "args": [
+              "\" http://example.org/BlankNodeMap _:df_3\"",
+              {
+                "attribute": "a5"
+              }
+            ]
+          }
+        },
+        "attribute": "graph",
+        "expression": "http://w3id.org/rml/defaultGraph"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

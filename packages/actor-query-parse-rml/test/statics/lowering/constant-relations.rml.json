@@ -1,0 +1,60 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-relation",
+          "attributes": [
+            "subject",
+            "predicate",
+            "graph",
+            "a0"
+          ],
+          "tuples": [
+            {
+              "subject": "http://example.org/s",
+              "predicate": "http://example.org/p",
+              "graph": "http://w3id.org/rml/defaultGraph",
+              "a0": "\"0\"^^http://www.w3.org/2001/XMLSchema#integer"
+            },
+            {
+              "subject": "http://example.org/s",
+              "predicate": "http://example.org/p",
+              "graph": "http://example.org/g",
+              "a0": "\"1\"^^http://www.w3.org/2001/XMLSchema#integer"
+            }
+          ]
+        },
+        "attribute": "object",
+        "expression": {
+          "function": "toRecordBNode",
+          "args": [
+            "\"map\"",
+            {
+              "attribute": "a0"
+            }
+          ]
+        }
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-relation",
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ],
+      "tuples": []
+    }
+  ]
+}

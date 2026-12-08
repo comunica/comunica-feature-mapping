@@ -19,6 +19,7 @@ ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
     rml:objectMap [ rml:template "http://example.org/{id}" ; rml:termType rml:URI ] ;
     rml:objectMap [ rml:reference "homepage" ; rml:termType rml:UnsafeIRI ] ;
     rml:objectMap [ rml:template "{homepage}" ; rml:termType rml:UnsafeIRI ] ;
+    rml:objectMap [ rml:template "{homepage}" ; rml:termType rml:UnsafeURI ] ;
     rml:objectMap [ rml:reference "age" ; rml:datatypeMap [ rml:template "http://example.org/{type}" ] ] ;
     rml:objectMap [ rml:reference "name" ; rml:languageMap [ rml:reference "language" ] ] ;
   ] .

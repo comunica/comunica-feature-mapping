@@ -7,6 +7,7 @@ import { Types } from './RmlAlgebra';
  * and keeps no state between transformations.
  */
 export const rmlAlgebraTransformer = new TransformerSubTyped<RmlAlgebra.Node>({}, visitOnlyKnownKeys<RmlAlgebra.Node>({
+  [Types.RELATION]: { attributes: false, tuples: false },
   [Types.SOURCE]: { logicalSource: false, queries: false },
   [Types.EXTEND]: { input: true, expression: true },
   [Types.PROJECT]: { input: true, attributes: false },

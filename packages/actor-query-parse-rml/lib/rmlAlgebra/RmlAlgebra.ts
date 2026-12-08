@@ -4,12 +4,13 @@ import type * as RDF from '@rdfjs/types';
 // The RML algebra of Min Oo and Hartig (https://arxiv.org/abs/2503.10385), with the changes for RML-Core that the
 // README of this package lists.
 export type Node = Operation | Expression;
-export type Operation = Source | Extend | Project | EqJoin | Union;
+export type Operation = Relation | Source | Extend | Project | EqJoin | Union;
 
 /**
  * The types of the operators and extend expressions, which differ from those of the SPARQL algebra.
  */
 export enum Types {
+  RELATION = 'rml-relation',
   SOURCE = 'rml-source',
   EXTEND = 'rml-extend',
   PROJECT = 'rml-project',
@@ -44,11 +45,13 @@ export enum Functions {
    */
   URI_SAFE = 'uriSafe',
   /**
-   * Function toIRI(v, base): the IRI of the lexical form of v resolved against base, or a data error if invalid.
+   * Function toIRI(v, base): the IRI of the lexical form of v, or of base followed by it if it is not a valid IRI by
+   * itself, or a data error if that is not a valid IRI either.
    */
   TO_IRI = 'toIRI',
   /**
-   * Function toUnsafeIRI(v, base): the IRI of the lexical form of v resolved against base, also if invalid.
+   * Function toUnsafeIRI(v, base): the IRI of the lexical form of v, or of base followed by it if it has no scheme,
+   * also if that is not a valid IRI.
    */
   TO_UNSAFE_IRI = 'toUnsafeIRI',
   /**
@@ -98,13 +101,35 @@ export const QUAD_ATTRIBUTE_LIST: readonly Attribute[] = Object.values(QUAD_ATTR
 export type Term = RDF.NamedNode | RDF.BlankNode | RDF.Literal;
 
 /**
+ * An RDF term that a tuple of a constant relation can have: an IRI or a literal, as only toBNode gives blank nodes.
+ */
+export type ConstantTerm = RDF.NamedNode | RDF.Literal;
+
+/**
+ * A constant mapping relation (A, I) (Definition 2), such as the empty relation over the quad attributes that
+ * Algorithm 1 starts from, or the relation of the single iteration of a triples map without logical source.
+ */
+export interface Relation {
+  type: Types.RELATION;
+  /**
+   * The schema A, which can be empty.
+   */
+  attributes: Attribute[];
+  /**
+   * The tuples I, with a term per attribute.
+   */
+  tuples: Record<Attribute, ConstantTerm>[];
+}
+
+/**
  * Source^(s,q,ℙ) (Definition 6): a tuple per record and combination of the values of its references.
  */
 export interface Source {
   type: Types.SOURCE;
   logicalSource: MappingLogicalSource;
   /**
-   * The function ℙ from attributes to references.
+   * The function ℙ from attributes to references. It need not be injective: attributes with the same reference take
+   * their values independently, as the product X_d of Definition 6 has a factor per attribute.
    */
   queries: Record<Attribute, string>;
   /**
@@ -145,7 +170,7 @@ export interface EqJoin {
 }
 
 /**
- * Union(r₁, …, rₙ) (Definition 13): the tuples of all relations, or none over the quad attributes for n = 0.
+ * Union(r₁, …, rₙ) (Definition 13): the tuples of all relations, of which there is at least one.
  */
 export interface Union {
   type: Types.UNION;

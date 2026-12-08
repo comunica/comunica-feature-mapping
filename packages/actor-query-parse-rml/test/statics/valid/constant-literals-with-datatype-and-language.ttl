@@ -1,0 +1,12 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# A constant literal takes the datatype or language of its datatype or language map, instead of its own.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:age ;
+    rml:objectMap [ rml:constant "5" ; rml:datatype xsd:integer ] ;
+    rml:objectMap [ rml:constant "five"@en ; rml:languageMap [ rml:reference "language" ] ] ;
+  ] .

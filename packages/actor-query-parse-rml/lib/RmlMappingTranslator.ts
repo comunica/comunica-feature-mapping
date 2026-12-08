@@ -38,9 +38,9 @@ export class RmlMappingTranslator {
    * Read the quads of a mapping, and translate them into the RML algebra.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI and the entries of KeysQueryParseMapping.
-   * @return The union of a relation per normalized triples map.
+   * @return The union of a relation per normalized triples map, or the empty relation if there is none.
    */
-  private translateToRmlAlgebra(mappingQuads: RDF.Quad[], context: IActionContext): RmlAlgebra.Union {
+  private translateToRmlAlgebra(mappingQuads: RDF.Quad[], context: IActionContext): RmlAlgebra.Operation {
     return this.translator.readAndTranslateMapping(createRmlAlgebraContext({
       mappingQuads,
       dataFactory: context.getSafe(KeysInitQuery.dataFactory),

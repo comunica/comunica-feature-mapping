@@ -38,6 +38,10 @@
                               {
                                 "variable": "?a2",
                                 "reference": "country"
+                              },
+                              {
+                                "variable": "?a3",
+                                "reference": "id"
                               }
                             ]
                           },
@@ -57,7 +61,7 @@
                         "variable": "?predicate",
                         "expression": "http://example.org/livesIn"
                       },
-                      "variable": "?a5",
+                      "variable": "?a7",
                       "expression": {
                         "type": "expression",
                         "subType": "named",
@@ -68,7 +72,7 @@
                         ]
                       }
                     },
-                    "variable": "?a7",
+                    "variable": "?a9",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
@@ -77,7 +81,7 @@
                         "http://www.w3.org/2001/XMLSchema#string",
                         "?a2",
                         "\"-\"",
-                        "?a0"
+                        "?a3"
                       ]
                     }
                   },
@@ -91,7 +95,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a7"
                         ]
                       },
                       {
@@ -99,7 +103,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a7"
+                          "?a9"
                         ]
                       }
                     ]
@@ -121,34 +125,38 @@
                             "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
-                                "variable": "?a3",
+                                "variable": "?a4",
                                 "reference": "name"
                               },
                               {
-                                "variable": "?a4",
+                                "variable": "?a5",
                                 "reference": "population"
+                              },
+                              {
+                                "variable": "?a6",
+                                "reference": "name"
                               }
                             ]
                           },
-                          "variable": "?a6",
+                          "variable": "?a8",
                           "expression": {
                             "type": "expression",
                             "subType": "named",
                             "name": "internal://mapping/to-literal",
                             "args": [
                               "http://www.w3.org/2001/XMLSchema#string",
-                              "?a3"
+                              "?a6"
                             ]
                           }
                         },
-                        "variable": "?a8",
+                        "variable": "?a10",
                         "expression": "\"BE-1\""
                       },
-                      "variable": "?a5",
-                      "expression": "?a6"
+                      "variable": "?a7",
+                      "expression": "?a8"
                     },
-                    "variable": "?a7",
-                    "expression": "?a8"
+                    "variable": "?a9",
+                    "expression": "?a10"
                   },
                   "expression": {
                     "type": "expression",
@@ -160,7 +168,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a7"
                         ]
                       },
                       {
@@ -168,7 +176,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a7"
+                          "?a9"
                         ]
                       }
                     ]
@@ -185,9 +193,9 @@
                 "\"http://base.org/\"",
                 "\"iri\"",
                 "\"http://example.org/\"",
-                "?a3",
+                "?a4",
                 "\"/\"",
-                "?a4"
+                "?a5"
               ]
             }
           },
@@ -254,6 +262,10 @@
                               {
                                 "variable": "?a2",
                                 "reference": "country"
+                              },
+                              {
+                                "variable": "?a3",
+                                "reference": "id"
                               }
                             ]
                           },
@@ -273,7 +285,7 @@
                         "variable": "?predicate",
                         "expression": "http://example.org/livesIn"
                       },
-                      "variable": "?a5",
+                      "variable": "?a7",
                       "expression": {
                         "type": "expression",
                         "subType": "named",
@@ -284,7 +296,7 @@
                         ]
                       }
                     },
-                    "variable": "?a7",
+                    "variable": "?a9",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
@@ -293,7 +305,7 @@
                         "http://www.w3.org/2001/XMLSchema#string",
                         "?a2",
                         "\"-\"",
-                        "?a0"
+                        "?a3"
                       ]
                     }
                   },
@@ -307,7 +319,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a7"
                         ]
                       },
                       {
@@ -315,7 +327,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a7"
+                          "?a9"
                         ]
                       }
                     ]
@@ -337,34 +349,38 @@
                             "referenceFormulation": "http://w3id.org/rml/CSV",
                             "references": [
                               {
-                                "variable": "?a3",
+                                "variable": "?a4",
                                 "reference": "name"
                               },
                               {
-                                "variable": "?a4",
+                                "variable": "?a5",
                                 "reference": "population"
+                              },
+                              {
+                                "variable": "?a6",
+                                "reference": "name"
                               }
                             ]
                           },
-                          "variable": "?a6",
+                          "variable": "?a8",
                           "expression": {
                             "type": "expression",
                             "subType": "named",
                             "name": "internal://mapping/to-literal",
                             "args": [
                               "http://www.w3.org/2001/XMLSchema#string",
-                              "?a3"
+                              "?a6"
                             ]
                           }
                         },
-                        "variable": "?a8",
+                        "variable": "?a10",
                         "expression": "\"BE-1\""
                       },
-                      "variable": "?a5",
-                      "expression": "?a6"
+                      "variable": "?a7",
+                      "expression": "?a8"
                     },
-                    "variable": "?a7",
-                    "expression": "?a8"
+                    "variable": "?a9",
+                    "expression": "?a10"
                   },
                   "expression": {
                     "type": "expression",
@@ -376,7 +392,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a7"
                         ]
                       },
                       {
@@ -384,7 +400,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a7"
+                          "?a9"
                         ]
                       }
                     ]
@@ -401,9 +417,9 @@
                 "\"http://base.org/\"",
                 "\"iri\"",
                 "\"http://example.org/\"",
-                "?a3",
+                "?a4",
                 "\"/\"",
-                "?a4"
+                "?a5"
               ]
             }
           },

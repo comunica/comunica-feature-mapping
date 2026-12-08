@@ -33,6 +33,7 @@ export const RmlVocabulary = <const> {
   IRI: `${RML_NAMESPACE}IRI`,
   URI: `${RML_NAMESPACE}URI`,
   UnsafeIRI: `${RML_NAMESPACE}UnsafeIRI`,
+  UnsafeURI: `${RML_NAMESPACE}UnsafeURI`,
   BlankNode: `${RML_NAMESPACE}BlankNode`,
   Literal: `${RML_NAMESPACE}Literal`,
   datatype: `${RML_NAMESPACE}datatype`,
@@ -49,6 +50,12 @@ export const RmlVocabulary = <const> {
   parentMap: `${RML_NAMESPACE}parentMap`,
 };
 
+/**
+ * The base IRI that RML-Core requires if neither the triples map nor the environment gives one.
+ */
+export const RML_DEFAULT_BASE_IRI = 'http://example.org/';
+
 export const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 export const RDF_LANG_STRING = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';
 export const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
+export const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';

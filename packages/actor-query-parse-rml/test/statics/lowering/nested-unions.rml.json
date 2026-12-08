@@ -101,19 +101,6 @@
         "object",
         "graph"
       ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-union",
-        "input": []
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
     }
   ]
 }

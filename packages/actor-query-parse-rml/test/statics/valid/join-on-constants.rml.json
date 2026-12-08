@@ -54,10 +54,10 @@
                     "attribute": "predicate",
                     "expression": "http://example.org/livesIn"
                   },
-                  "attribute": "a3",
+                  "attribute": "a4",
                   "expression": "\"1\""
                 },
-                "attribute": "a5",
+                "attribute": "a6",
                 "expression": {
                   "function": "concat",
                   "args": [
@@ -78,31 +78,32 @@
                       "referenceFormulation": "http://w3id.org/rml/CSV"
                     },
                     "queries": {
-                      "a2": "id"
+                      "a2": "id",
+                      "a3": "id"
                     }
                   },
-                  "attribute": "a4",
+                  "attribute": "a5",
                   "expression": {
                     "function": "concat",
                     "args": [
                       {
-                        "attribute": "a2"
+                        "attribute": "a3"
                       }
                     ]
                   }
                 },
-                "attribute": "a6",
+                "attribute": "a7",
                 "expression": "\"http://example.org/Ghent\""
               }
             ],
             "conditions": [
               [
-                "a3",
-                "a4"
+                "a4",
+                "a5"
               ],
               [
-                "a5",
-                "a6"
+                "a6",
+                "a7"
               ]
             ]
           },

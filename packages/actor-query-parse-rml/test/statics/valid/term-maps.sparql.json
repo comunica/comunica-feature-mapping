@@ -515,17 +515,12 @@
             "variable": "?object",
             "expression": {
               "type": "expression",
-              "subType": "operator",
-              "operator": "iri",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "operator",
-                  "operator": "str",
-                  "args": [
-                    "?a5"
-                  ]
-                }
+                "\"http://base.org/\"",
+                "\"unsafe\"",
+                "?a5"
               ]
             }
           },
@@ -600,17 +595,12 @@
             "variable": "?object",
             "expression": {
               "type": "expression",
-              "subType": "operator",
-              "operator": "iri",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "operator",
-                  "operator": "str",
-                  "args": [
-                    "?a5"
-                  ]
-                }
+                "\"http://base.org/\"",
+                "\"unsafe\"",
+                "?a5"
               ]
             }
           },
@@ -692,25 +682,12 @@
             "variable": "?object",
             "expression": {
               "type": "expression",
-              "subType": "operator",
-              "operator": "iri",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "operator",
-                  "operator": "str",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "?a7"
-                      ]
-                    }
-                  ]
-                }
+                "\"http://base.org/\"",
+                "\"unsafe\"",
+                "?a7"
               ]
             }
           },
@@ -785,25 +762,12 @@
             "variable": "?object",
             "expression": {
               "type": "expression",
-              "subType": "operator",
-              "operator": "iri",
+              "subType": "named",
+              "name": "internal://mapping/to-iri",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "operator",
-                  "operator": "str",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "?a7"
-                      ]
-                    }
-                  ]
-                }
+                "\"http://base.org/\"",
+                "\"unsafe\"",
+                "?a7"
               ]
             }
           },
@@ -863,11 +827,7 @@
                     },
                     {
                       "variable": "?a9",
-                      "reference": "age"
-                    },
-                    {
-                      "variable": "?a10",
-                      "reference": "type"
+                      "reference": "homepage"
                     }
                   ]
                 },
@@ -890,19 +850,10 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-literal",
+              "name": "internal://mapping/to-iri",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a10"
-                  ]
-                },
+                "\"http://base.org/\"",
+                "\"unsafe\"",
                 "?a9"
               ]
             }
@@ -956,11 +907,7 @@
                     },
                     {
                       "variable": "?a9",
-                      "reference": "age"
-                    },
-                    {
-                      "variable": "?a10",
-                      "reference": "type"
+                      "reference": "homepage"
                     }
                   ]
                 },
@@ -983,19 +930,10 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-literal",
+              "name": "internal://mapping/to-iri",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a10"
-                  ]
-                },
+                "\"http://base.org/\"",
+                "\"unsafe\"",
                 "?a9"
               ]
             }
@@ -1051,16 +989,16 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a11",
+                      "variable": "?a10",
                       "reference": "property"
                     },
                     {
-                      "variable": "?a12",
-                      "reference": "name"
+                      "variable": "?a11",
+                      "reference": "age"
                     },
                     {
-                      "variable": "?a13",
-                      "reference": "language"
+                      "variable": "?a12",
+                      "reference": "type"
                     }
                   ]
                 },
@@ -1075,7 +1013,7 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a11"
+                  "?a10"
                 ]
               }
             },
@@ -1083,10 +1021,20 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-langstr",
+              "name": "internal://mapping/to-literal",
               "args": [
-                "?a13",
-                "?a12"
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-iri",
+                  "args": [
+                    "\"http://base.org/\"",
+                    "\"iri\"",
+                    "\"http://example.org/\"",
+                    "?a12"
+                  ]
+                },
+                "?a11"
               ]
             }
           },
@@ -1134,16 +1082,16 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a11",
+                      "variable": "?a10",
                       "reference": "property"
                     },
                     {
-                      "variable": "?a12",
-                      "reference": "name"
+                      "variable": "?a11",
+                      "reference": "age"
                     },
                     {
-                      "variable": "?a13",
-                      "reference": "language"
+                      "variable": "?a12",
+                      "reference": "type"
                     }
                   ]
                 },
@@ -1158,7 +1106,7 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a11"
+                  "?a10"
                 ]
               }
             },
@@ -1166,10 +1114,20 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-langstr",
+              "name": "internal://mapping/to-literal",
               "args": [
-                "?a13",
-                "?a12"
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-iri",
+                  "args": [
+                    "\"http://base.org/\"",
+                    "\"iri\"",
+                    "\"http://example.org/\"",
+                    "?a12"
+                  ]
+                },
+                "?a11"
               ]
             }
           },
@@ -1224,8 +1182,16 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a14",
+                      "variable": "?a13",
                       "reference": "property"
+                    },
+                    {
+                      "variable": "?a14",
+                      "reference": "name"
+                    },
+                    {
+                      "variable": "?a15",
+                      "reference": "language"
                     }
                   ]
                 },
@@ -1240,12 +1206,20 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a14"
+                  "?a13"
                 ]
               }
             },
             "variable": "?object",
-            "expression": "\"constant\""
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-langstr",
+              "args": [
+                "?a15",
+                "?a14"
+              ]
+            }
           },
           "variable": "?graph",
           "expression": "http://w3id.org/rml/defaultGraph"
@@ -1291,8 +1265,16 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a14",
+                      "variable": "?a13",
                       "reference": "property"
+                    },
+                    {
+                      "variable": "?a14",
+                      "reference": "name"
+                    },
+                    {
+                      "variable": "?a15",
+                      "reference": "language"
                     }
                   ]
                 },
@@ -1307,12 +1289,20 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a14"
+                  "?a13"
                 ]
               }
             },
             "variable": "?object",
-            "expression": "\"constant\""
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://mapping/to-langstr",
+              "args": [
+                "?a15",
+                "?a14"
+              ]
+            }
           },
           "variable": "?graph",
           "expression": "http://w3id.org/rml/defaultGraph"
@@ -1365,12 +1355,8 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a15",
-                      "reference": "property"
-                    },
-                    {
                       "variable": "?a16",
-                      "reference": "age"
+                      "reference": "property"
                     }
                   ]
                 },
@@ -1385,12 +1371,12 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a15"
+                  "?a16"
                 ]
               }
             },
             "variable": "?object",
-            "expression": "?a16"
+            "expression": "\"constant\""
           },
           "variable": "?graph",
           "expression": "http://w3id.org/rml/defaultGraph"
@@ -1436,12 +1422,8 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a15",
-                      "reference": "property"
-                    },
-                    {
                       "variable": "?a16",
-                      "reference": "age"
+                      "reference": "property"
                     }
                   ]
                 },
@@ -1456,12 +1438,12 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a15"
+                  "?a16"
                 ]
               }
             },
             "variable": "?object",
-            "expression": "?a16"
+            "expression": "\"constant\""
           },
           "variable": "?graph",
           "expression": "http://w3id.org/rml/defaultGraph"
@@ -1539,15 +1521,7 @@
               }
             },
             "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#integer",
-                "?a18"
-              ]
-            }
+            "expression": "?a18"
           },
           "variable": "?graph",
           "expression": "http://w3id.org/rml/defaultGraph"
@@ -1618,98 +1592,90 @@
               }
             },
             "variable": "?object",
+            "expression": "?a18"
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
+                  "references": [
+                    {
+                      "variable": "?a19",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a20",
+                      "reference": "age"
+                    }
+                  ]
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a19"
+                ]
+              }
+            },
+            "variable": "?object",
             "expression": {
               "type": "expression",
               "subType": "named",
               "name": "internal://mapping/to-literal",
               "args": [
                 "http://www.w3.org/2001/XMLSchema#integer",
-                "?a18"
-              ]
-            }
-          },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
-        },
-        "variables": [
-          "?subject",
-          "?predicate",
-          "?object",
-          "?graph"
-        ]
-      },
-      "expression": {
-        "type": "expression",
-        "subType": "operator",
-        "operator": "!",
-        "args": [
-          {
-            "type": "expression",
-            "subType": "operator",
-            "operator": "sameterm",
-            "args": [
-              "?graph",
-              "http://w3id.org/rml/defaultGraph"
-            ]
-          }
-        ]
-      }
-    },
-    "template": [
-      "<<?subject ?predicate ?object ?graph>>"
-    ]
-  },
-  {
-    "type": "construct",
-    "input": {
-      "type": "filter",
-      "input": {
-        "type": "project",
-        "input": {
-          "type": "extend",
-          "input": {
-            "type": "extend",
-            "input": {
-              "type": "extend",
-              "input": {
-                "type": "extend",
-                "input": {
-                  "type": "mappingsource",
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV",
-                  "references": [
-                    {
-                      "variable": "?a19",
-                      "reference": "property"
-                    },
-                    {
-                      "variable": "?a20",
-                      "reference": "name"
-                    }
-                  ]
-                },
-                "variable": "?subject",
-                "expression": "http://example.org/subject"
-              },
-              "variable": "?predicate",
-              "expression": {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://mapping/to-iri",
-                "args": [
-                  "\"http://base.org/\"",
-                  "\"none\"",
-                  "?a19"
-                ]
-              }
-            },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-langstr",
-              "args": [
-                "\"en\"",
                 "?a20"
               ]
             }
@@ -1763,7 +1729,7 @@
                     },
                     {
                       "variable": "?a20",
-                      "reference": "name"
+                      "reference": "age"
                     }
                   ]
                 },
@@ -1786,9 +1752,9 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-langstr",
+              "name": "internal://mapping/to-literal",
               "args": [
-                "\"en\"",
+                "http://www.w3.org/2001/XMLSchema#integer",
                 "?a20"
               ]
             }
@@ -1849,10 +1815,6 @@
                     },
                     {
                       "variable": "?a22",
-                      "reference": "id"
-                    },
-                    {
-                      "variable": "?a23",
                       "reference": "name"
                     }
                   ]
@@ -1876,12 +1838,10 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-literal",
+              "name": "internal://mapping/to-langstr",
               "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "?a22",
-                "\" \"",
-                "?a23"
+                "\"en\"",
+                "?a22"
               ]
             }
           },
@@ -1934,10 +1894,6 @@
                     },
                     {
                       "variable": "?a22",
-                      "reference": "id"
-                    },
-                    {
-                      "variable": "?a23",
                       "reference": "name"
                     }
                   ]
@@ -1961,12 +1917,10 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://mapping/to-literal",
+              "name": "internal://mapping/to-langstr",
               "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "?a22",
-                "\" \"",
-                "?a23"
+                "\"en\"",
+                "?a22"
               ]
             }
           },
@@ -2021,12 +1975,16 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a24",
+                      "variable": "?a23",
                       "reference": "property"
                     },
                     {
-                      "variable": "?a25",
+                      "variable": "?a24",
                       "reference": "id"
+                    },
+                    {
+                      "variable": "?a25",
+                      "reference": "name"
                     }
                   ]
                 },
@@ -2041,7 +1999,7 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a24"
+                  "?a23"
                 ]
               }
             },
@@ -2049,19 +2007,12 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://blank",
+              "name": "internal://mapping/to-literal",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-literal",
-                  "args": [
-                    "http://www.w3.org/2001/XMLSchema#string",
-                    "\"0:v\"",
-                    "\"address \"",
-                    "?a25"
-                  ]
-                }
+                "http://www.w3.org/2001/XMLSchema#string",
+                "?a24",
+                "\" \"",
+                "?a25"
               ]
             }
           },
@@ -2109,12 +2060,16 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV",
                   "references": [
                     {
-                      "variable": "?a24",
+                      "variable": "?a23",
                       "reference": "property"
                     },
                     {
-                      "variable": "?a25",
+                      "variable": "?a24",
                       "reference": "id"
+                    },
+                    {
+                      "variable": "?a25",
+                      "reference": "name"
                     }
                   ]
                 },
@@ -2129,7 +2084,7 @@
                 "args": [
                   "\"http://base.org/\"",
                   "\"none\"",
-                  "?a24"
+                  "?a23"
                 ]
               }
             },
@@ -2137,19 +2092,12 @@
             "expression": {
               "type": "expression",
               "subType": "named",
-              "name": "internal://blank",
+              "name": "internal://mapping/to-literal",
               "args": [
-                {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-literal",
-                  "args": [
-                    "http://www.w3.org/2001/XMLSchema#string",
-                    "\"0:v\"",
-                    "\"address \"",
-                    "?a25"
-                  ]
-                }
+                "http://www.w3.org/2001/XMLSchema#string",
+                "?a24",
+                "\" \"",
+                "?a25"
               ]
             }
           },
@@ -2241,6 +2189,7 @@
                   "args": [
                     "http://www.w3.org/2001/XMLSchema#string",
                     "\"0:v\"",
+                    "\"address \"",
                     "?a27"
                   ]
                 }
@@ -2328,7 +2277,189 @@
                   "args": [
                     "http://www.w3.org/2001/XMLSchema#string",
                     "\"0:v\"",
+                    "\"address \"",
                     "?a27"
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "!",
+        "args": [
+          {
+            "type": "expression",
+            "subType": "operator",
+            "operator": "sameterm",
+            "args": [
+              "?graph",
+              "http://w3id.org/rml/defaultGraph"
+            ]
+          }
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object ?graph>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
+                  "references": [
+                    {
+                      "variable": "?a28",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a29",
+                      "reference": "id"
+                    }
+                  ]
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a28"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://blank",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-literal",
+                  "args": [
+                    "http://www.w3.org/2001/XMLSchema#string",
+                    "\"0:v\"",
+                    "?a29"
+                  ]
+                }
+              ]
+            }
+          },
+          "variable": "?graph",
+          "expression": "http://w3id.org/rml/defaultGraph"
+        },
+        "variables": [
+          "?subject",
+          "?predicate",
+          "?object",
+          "?graph"
+        ]
+      },
+      "expression": {
+        "type": "expression",
+        "subType": "operator",
+        "operator": "sameterm",
+        "args": [
+          "?graph",
+          "http://w3id.org/rml/defaultGraph"
+        ]
+      }
+    },
+    "template": [
+      "<<?subject ?predicate ?object>>"
+    ]
+  },
+  {
+    "type": "construct",
+    "input": {
+      "type": "filter",
+      "input": {
+        "type": "project",
+        "input": {
+          "type": "extend",
+          "input": {
+            "type": "extend",
+            "input": {
+              "type": "extend",
+              "input": {
+                "type": "extend",
+                "input": {
+                  "type": "mappingsource",
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV",
+                  "references": [
+                    {
+                      "variable": "?a28",
+                      "reference": "property"
+                    },
+                    {
+                      "variable": "?a29",
+                      "reference": "id"
+                    }
+                  ]
+                },
+                "variable": "?subject",
+                "expression": "http://example.org/subject"
+              },
+              "variable": "?predicate",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"none\"",
+                  "?a28"
+                ]
+              }
+            },
+            "variable": "?object",
+            "expression": {
+              "type": "expression",
+              "subType": "named",
+              "name": "internal://blank",
+              "args": [
+                {
+                  "type": "expression",
+                  "subType": "named",
+                  "name": "internal://mapping/to-literal",
+                  "args": [
+                    "http://www.w3.org/2001/XMLSchema#string",
+                    "\"0:v\"",
+                    "?a29"
                   ]
                 }
               ]

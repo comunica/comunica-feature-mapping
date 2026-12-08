@@ -1,0 +1,11 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# The child map of a join condition is evaluated on the iteration of the triples map, which has no values.
+ex:ConstantMap rml:subject ex:Gaston ;
+  rml:predicateObjectMap [
+    rml:predicate ex:knows ;
+    rml:objectMap [ rml:parentTriplesMap ex:PersonMap ; rml:joinCondition [ rml:child "id" ; rml:parent "id" ] ] ;
+  ] .
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] .

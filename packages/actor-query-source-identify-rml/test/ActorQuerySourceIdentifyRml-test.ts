@@ -138,8 +138,8 @@ describe('ActorQuerySourceIdentifyRml', () => {
       'Variable',
     ]);
 
-    // Generated IRIs and the paths of sources are resolved against the URL of the mapping
-    expect(serializedView).toContain('"value":"http://example.org/mappings/mapping.ttl"');
+    // Generated relative IRIs follow the directory of the mapping, against which the paths of sources are resolved
+    expect(serializedView).toContain('"value":"http://example.org/mappings/"');
     expect(logicalSources.map(({ value }) => value))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
   });
@@ -192,10 +192,10 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(logicalSources[0].value).toBe('http://example.org/mappings/people.csv');
   });
 
-  it('should resolve generated IRIs against the base IRI of the source', async() => {
+  it('should prepend the base IRI of the source to generated relative IRIs', async() => {
     const { serializedView } = await identifyView({ baseIRI: 'http://base.org/' });
     expect(serializedView).toContain('"value":"http://base.org/"');
-    expect(serializedView).not.toContain('"value":"http://example.org/mappings/mapping.ttl"');
+    expect(serializedView).not.toContain('"value":"http://example.org/mappings/"');
   });
 
   it('should scope generated blank nodes by the URL of the mapping, or by the scope of the source', async() => {

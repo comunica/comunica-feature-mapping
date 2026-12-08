@@ -98,6 +98,10 @@ function readStaticOperation(path: string): RmlAlgebra.Operation {
     if (value?.attribute && !value.type) {
       return factory.createAttributeExpression(value.attribute);
     }
+    if (key === 'tuples') {
+      return value.map((tuple: Record<string, string>) => Object.fromEntries(Object.entries(tuple)
+        .map(([ attribute, term ]) => [ attribute, stringToTerm(term, DF) ])));
+    }
     return key === 'expression' ? toExpression(value) : value;
   });
 }
@@ -178,7 +182,7 @@ describe('ActorQueryParseRml', () => {
    * @param action The action with the mapping.
    * @return The RML algebra of the mapping.
    */
-  async function translateToRmlAlgebra(action: IActionQueryParse): Promise<RmlAlgebra.Union> {
+  async function translateToRmlAlgebra(action: IActionQueryParse): Promise<RmlAlgebra.Operation> {
     return rmlToAlgebraBuilder.build().readAndTranslateMapping(createRmlAlgebraContext({
       mappingQuads: await actor.parseMapping(action),
       dataFactory: DF,
@@ -266,10 +270,10 @@ describe('ActorQueryParseRml', () => {
      */
     async function translateSourceUrl(): Promise<string> {
       let operation: RmlAlgebra.Operation = await translateToRmlAlgebra(createAction(mapping));
-      while (operation.type !== RmlAlgebra.Types.SOURCE) {
+      while ('input' in operation) {
         operation = Array.isArray(operation.input) ? operation.input[0] : operation.input;
       }
-      return operation.logicalSource.sourceUrl;
+      return (<RmlAlgebra.Source> operation).logicalSource.sourceUrl;
     }
 
     it('should keep source paths in the mapping directory without a mapping directory', async() => {
@@ -427,7 +431,21 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
       const constructs = lowerRmlDataset(relation, lowerContext);
       expect(lowerRmlDataset(factory.createUnion([ relation, relation ]), lowerContext))
         .toEqual([ ...constructs, ...constructs ]);
-      expect(lowerRmlDataset(factory.createUnion([]), lowerContext)).toEqual([]);
+    });
+
+    it('should lower a constant relation without tuples into no constructs', () => {
+      const factory = new RmlAlgebraFactory();
+      expect(lowerRmlDataset(factory.createRelation([ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ], []), lowerContext))
+        .toEqual([]);
+    });
+
+    it('should lower a constant relation into its values', () => {
+      const factory = new RmlAlgebraFactory();
+      const tuples = [{ a: DF.literal('1') }, { a: DF.namedNode('http://example.org/a') }];
+      expect(lowerRmlOperation(factory.createRelation([ 'a' ], tuples), lowerContext))
+        .toEqual(lowerContext.algebraFactory.createValues([ DF.variable('a') ], tuples));
+      expect(lowerRmlOperation(factory.createRelation([], [{}]), lowerContext))
+        .toEqual(lowerContext.algebraFactory.createValues([], [{}]));
     });
 
     describe('with operators that are not defined on their operands', () => {
@@ -462,6 +480,26 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
           'an equijoin on missing attributes',
           factory.createEqJoin(source, otherSource, [[ 'b', 'a' ]]),
           'An equijoin can not join on \'b\' and \'a\', which are not attributes of its left and right operand',
+        ],
+        [
+          'a constant relation with a tuple that lacks an attribute',
+          factory.createRelation([ 'a', 'b' ], [{ a: DF.literal('1') }]),
+          'The tuples of a constant relation must have a term for each of its attributes, once',
+        ],
+        [
+          'a constant relation with a tuple with another attribute',
+          factory.createRelation([ 'a' ], [{ b: DF.literal('1') }]),
+          'The tuples of a constant relation must have a term for each of its attributes, once',
+        ],
+        [
+          'a constant relation with a repeated attribute',
+          factory.createRelation([ 'a', 'a' ], [{ a: DF.literal('1') }]),
+          'The tuples of a constant relation must have a term for each of its attributes, once',
+        ],
+        [
+          'a union without operands',
+          factory.createUnion([]),
+          'A union needs at least one operand',
         ],
         [
           'a union of operands with other attributes',

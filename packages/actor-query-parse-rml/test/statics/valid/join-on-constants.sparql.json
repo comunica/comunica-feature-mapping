@@ -53,10 +53,10 @@
                         "variable": "?predicate",
                         "expression": "http://example.org/livesIn"
                       },
-                      "variable": "?a3",
+                      "variable": "?a4",
                       "expression": "\"1\""
                     },
-                    "variable": "?a5",
+                    "variable": "?a6",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
@@ -77,7 +77,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a3"
+                          "?a4"
                         ]
                       },
                       {
@@ -85,7 +85,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a6"
                         ]
                       }
                     ]
@@ -109,28 +109,32 @@
                               {
                                 "variable": "?a2",
                                 "reference": "id"
+                              },
+                              {
+                                "variable": "?a3",
+                                "reference": "id"
                               }
                             ]
                           },
-                          "variable": "?a4",
+                          "variable": "?a5",
                           "expression": {
                             "type": "expression",
                             "subType": "named",
                             "name": "internal://mapping/to-literal",
                             "args": [
                               "http://www.w3.org/2001/XMLSchema#string",
-                              "?a2"
+                              "?a3"
                             ]
                           }
                         },
-                        "variable": "?a6",
+                        "variable": "?a7",
                         "expression": "\"http://example.org/Ghent\""
                       },
-                      "variable": "?a3",
-                      "expression": "?a4"
+                      "variable": "?a4",
+                      "expression": "?a5"
                     },
-                    "variable": "?a5",
-                    "expression": "?a6"
+                    "variable": "?a6",
+                    "expression": "?a7"
                   },
                   "expression": {
                     "type": "expression",
@@ -142,7 +146,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a3"
+                          "?a4"
                         ]
                       },
                       {
@@ -150,7 +154,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a6"
                         ]
                       }
                     ]
@@ -249,10 +253,10 @@
                         "variable": "?predicate",
                         "expression": "http://example.org/livesIn"
                       },
-                      "variable": "?a3",
+                      "variable": "?a4",
                       "expression": "\"1\""
                     },
-                    "variable": "?a5",
+                    "variable": "?a6",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
@@ -273,7 +277,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a3"
+                          "?a4"
                         ]
                       },
                       {
@@ -281,7 +285,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a6"
                         ]
                       }
                     ]
@@ -305,28 +309,32 @@
                               {
                                 "variable": "?a2",
                                 "reference": "id"
+                              },
+                              {
+                                "variable": "?a3",
+                                "reference": "id"
                               }
                             ]
                           },
-                          "variable": "?a4",
+                          "variable": "?a5",
                           "expression": {
                             "type": "expression",
                             "subType": "named",
                             "name": "internal://mapping/to-literal",
                             "args": [
                               "http://www.w3.org/2001/XMLSchema#string",
-                              "?a2"
+                              "?a3"
                             ]
                           }
                         },
-                        "variable": "?a6",
+                        "variable": "?a7",
                         "expression": "\"http://example.org/Ghent\""
                       },
-                      "variable": "?a3",
-                      "expression": "?a4"
+                      "variable": "?a4",
+                      "expression": "?a5"
                     },
-                    "variable": "?a5",
-                    "expression": "?a6"
+                    "variable": "?a6",
+                    "expression": "?a7"
                   },
                   "expression": {
                     "type": "expression",
@@ -338,7 +346,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a3"
+                          "?a4"
                         ]
                       },
                       {
@@ -346,7 +354,7 @@
                         "subType": "operator",
                         "operator": "bound",
                         "args": [
-                          "?a5"
+                          "?a6"
                         ]
                       }
                     ]

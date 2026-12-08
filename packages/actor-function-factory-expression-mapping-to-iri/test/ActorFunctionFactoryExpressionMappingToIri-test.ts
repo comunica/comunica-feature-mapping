@@ -62,13 +62,21 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
   it('should fail the query on an unknown encoding, also one that objects inherit', async() => {
     for (const encoding of [ 'IRI', 'toString' ]) {
       await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding))
-        .rejects.toThrow(`The IRI encoding '${encoding}' is not iri, uri or none`);
+        .rejects.toThrow(`The IRI encoding '${encoding}' is not iri, uri, none or unsafe`);
     }
   });
 
-  it('should resolve a relative IRI against the base IRI', async() => {
+  it('should prepend the base IRI to a relative IRI', async() => {
     await expect(apply([ new StringLiteral('http://base.org/'), new StringLiteral('person') ]))
       .resolves.toEqual(new NamedNode('http://base.org/person'));
+  });
+
+  it('should neither encode nor check the values of references with the unsafe encoding', async() => {
+    await expect(apply([
+      new StringLiteral('http://base.org/'),
+      new StringLiteral('person/'),
+      new Variable('?id'),
+    ], exprEval, 'unsafe')).resolves.toEqual(new NamedNode('http://base.org/person/a b/é'));
   });
 
   it('should evaluate the parts with an evaluator that can not read terms and variables directly', async() => {
@@ -111,8 +119,23 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     });
 
     it('should fail the query on a relative IRI without base IRI', () => {
-      expect(() => ExpressionFunctionMappingToIri.toIri('a', ''))
-        .toThrow(`The mapping generates the relative IRI 'a', which requires a base IRI`);
+      expect(() => ExpressionFunctionMappingToIri.toIri('a', '')).toThrow(`The mapping generates the invalid IRI 'a'`);
+    });
+
+    it('should prepend the base IRI to a relative IRI, instead of resolving it', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('../a', 'http://base.org/b/')).toBe('http://base.org/b/../a');
+      expect(ExpressionFunctionMappingToIri.toIri('/a', 'http://base.org/b/')).toBe('http://base.org/b//a');
+    });
+
+    it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
+      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/'))
+        .toThrow(`The mapping generates the invalid IRI 'http://base.org/http://example.org/a b'`);
+    });
+
+    it('should keep an unchecked value with a scheme, and prepend the base IRI to one without', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', false))
+        .toBe('http://example.org/a b');
+      expect(ExpressionFunctionMappingToIri.toIri('a b', 'http://base.org/', false)).toBe('http://base.org/a b');
     });
   });
 });

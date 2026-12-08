@@ -39,7 +39,7 @@ export const rmlTranslateBuilder = IndirBuilder
  * Read an RML mapping into the model and translate it into the RML algebra.
  * @return The RML algebra of the mapping.
  */
-export const readAndTranslateMapping: RmlAlgebraIndir<'readAndTranslateMapping', RmlAlgebra.Union, []> = {
+export const readAndTranslateMapping: RmlAlgebraIndir<'readAndTranslateMapping', RmlAlgebra.Operation, []> = {
   name: 'readAndTranslateMapping',
   fun: ({ SUBRULE }) => () => SUBRULE(translateMapping, SUBRULE(readMapping)),
 };

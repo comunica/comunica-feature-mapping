@@ -1,1 +1,1 @@
-The RML mapping has no triples map with a <http://w3id.org/rml/logicalSource>
+The RML mapping has no triples map

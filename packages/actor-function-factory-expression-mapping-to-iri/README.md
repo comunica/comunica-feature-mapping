@@ -8,8 +8,10 @@ that constructs the function `<internal://mapping/to-iri>`, with which [RML](htt
 Its first argument is the base IRI, its second the encoding of referenced values, and the next ones are the parts of the value in order.
 A part that is a variable is a referenced value, and any other part, such as the fixed text of a template, is inserted as is.
 The encoding is `iri` for `rml:IRI` templates (percent-encodes but keeps non-ASCII characters),
-`uri` for `rml:URI` templates (as `ENCODE_FOR_URI`), or `none` for a reference, of which the value is an IRI itself.
-The result is resolved against the base IRI, and the query fails if it is not a valid IRI.
+`uri` for `rml:URI` templates (as `ENCODE_FOR_URI`), `none` for a reference, of which the value is an IRI itself,
+or `unsafe` for `rml:UnsafeIRI` and `rml:UnsafeURI`, which does not encode either.
+A value that is not a valid IRI by itself is prepended with the base IRI, as [RML-Core](https://w3id.org/rml/core/spec) generates IRIs, which is not IRI resolution.
+The query fails if the result is not a valid IRI, unless the encoding is `unsafe`: an unsafe value is not checked, and is prepended with the base IRI if it has no scheme.
 
 It is the toIRI function of the [RML algebra](https://arxiv.org/abs/2503.10385), which can be fused with the concatenation and encoding of the parts of a template.
 Both encoders, `encodeForIri` and `encodeForUri`, are in [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).

@@ -192,7 +192,8 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
                 "queries": {
-                  "a3": "id"
+                  "a3": "id",
+                  "a4": "id"
                 }
               },
               "attribute": "subject",
@@ -235,7 +236,7 @@
                   "function": "iriSafe",
                   "args": [
                     {
-                      "attribute": "a3"
+                      "attribute": "a4"
                     }
                   ]
                 }

@@ -40,7 +40,6 @@
     "@comunica/bus-function-factory": "^5.5.0",
     "@comunica/utils-expression-evaluator": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",
-    "relative-to-absolute-iri": "^1.0.7",
     "validate-iri": "^1.0.0"
   }
 }

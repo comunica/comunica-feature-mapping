@@ -1,6 +1,7 @@
 import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
+import { termToString } from 'rdf-string';
 import { resolve } from 'relative-to-absolute-iri';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
@@ -11,8 +12,9 @@ import type {
   RmlExpressionMap,
   RmlObjectMap,
   RmlPlainTermMap,
+  RmlTermMap,
 } from './model';
-import { describeMappingTerm, isSameLogicalSource } from './modelUtils';
+import { describeMappingTerm, isRecordValueMap, isReferencingObjectMap, isSameLogicalSource } from './modelUtils';
 import {
   LITERAL_PROPERTIES,
   readConstantTermMap,
@@ -24,6 +26,11 @@ import {
 // Reading the triples maps of the mapping graph into the model.
 
 const SUPPORTED_PROPERTIES: ReadonlySet<string> = new Set(Object.values(RmlVocabulary));
+
+/**
+ * The properties that only a triples map has, of which it needs no logical source if its maps have no references.
+ */
+const TRIPLES_MAP_PROPERTIES = [ RmlVocabulary.logicalSource, RmlVocabulary.subjectMap, RmlVocabulary.subject ];
 
 /**
  * The properties of a term map, which a referencing object map does not have.
@@ -74,7 +81,7 @@ export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
 
 /**
  * Read the triples maps of the active graph of the mapping.
- * @return The triples maps, which are the resources with a logical source.
+ * @return The triples maps, which are the resources with a logical source or a subject map.
  * @throws Error if the graph uses RML features that are not supported, or RML properties without a triples map.
  */
 export const readActiveGraph: RmlReadIndir<'readActiveGraph', RmlTriplesMap[], []> = {
@@ -88,11 +95,13 @@ export const readActiveGraph: RmlReadIndir<'readActiveGraph', RmlTriplesMap[], [
     }
 
     // RML triples need a triples map in their own graph, so they would be dropped silently
-    const triplesMaps = mapping.getSubjects(RmlVocabulary.logicalSource);
-    if (triplesMaps.length === 0 && rmlProperties.length > 0) {
+    const triplesMaps = new Map(TRIPLES_MAP_PROPERTIES
+      .flatMap(property => mapping.getSubjects(property))
+      .map(triplesMap => [ termToString(triplesMap), triplesMap ]));
+    if (triplesMaps.size === 0 && rmlProperties.length > 0) {
       throw createNoTriplesMapError();
     }
-    return triplesMaps.map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
+    return [ ...triplesMaps.values() ].map(triplesMap => SUBRULE(readTriplesMap, triplesMap));
   },
 };
 
@@ -101,7 +110,7 @@ export const readActiveGraph: RmlReadIndir<'readActiveGraph', RmlTriplesMap[], [
  * @return The error.
  */
 function createNoTriplesMapError(): Error {
-  return new Error(`The RML mapping has no triples map with a <${RmlVocabulary.logicalSource}>`);
+  return new Error('The RML mapping has no triples map');
 }
 
 /**
@@ -165,18 +174,40 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
           ({ predicateMap, objectMap, graphMaps })));
       });
 
-    return {
-      logicalSource,
-      subjectMap: subjectMap.termMap,
-      quadMaps: [ ...classQuadMaps, ...predicateObjectQuadMaps ],
-    };
+    const quadMaps = [ ...classQuadMaps, ...predicateObjectQuadMaps ];
+    if (!logicalSource) {
+      expectNoRecordValues(triplesMap, [
+        subjectMap.termMap,
+        ...quadMaps.flatMap(({ predicateMap, objectMap, graphMaps }) => [
+          predicateMap,
+          ...isReferencingObjectMap(objectMap) ? objectMap.joinConditions.map(({ child }) => child) : [ objectMap ],
+          ...graphMaps,
+        ]),
+      ]);
+    }
+    return { logicalSource, subjectMap: subjectMap.termMap, quadMaps };
   },
 };
 
 /**
+ * Check that the maps evaluated on the single iteration of a triples map without logical source need no values.
+ * @param triplesMap The triples map without logical source.
+ * @param maps The maps evaluated on its iteration.
+ * @throws Error if a map, or its datatype or language map, has a reference or a template.
+ */
+function expectNoRecordValues(triplesMap: RDF.Term, maps: (RmlTermMap | RmlExpressionMap)[]): void {
+  const needsValues = (map: RmlTermMap | RmlExpressionMap): boolean =>
+    isRecordValueMap(map) || Boolean('literalMap' in map && map.literalMap && needsValues(map.literalMap.termMap));
+  if (maps.some(needsValues)) {
+    throw new Error(`Expected a <${RmlVocabulary.logicalSource}> on the RML triples map ${
+      triplesMap.value}, as it has a map with a reference or template`);
+  }
+}
+
+/**
  * Read the logical source of a triples map.
  * @param triplesMap The triples map.
- * @return The logical source, with CSV as default reference formulation.
+ * @return The logical source, with CSV as default reference formulation, if the triples map has one.
  * @throws Error if the root of the source is not the current working directory, the mapping directory or a path.
  * @example triplesMap
  * ```turtle
@@ -187,10 +218,14 @@ export const readTriplesMap: RmlReadIndir<'readTriplesMap', RmlTriplesMap, [RDF.
  * ] .
  * ```
  */
-export const readLogicalSource: RmlReadIndir<'readLogicalSource', MappingLogicalSource, [RDF.Term]> = {
+export const readLogicalSource:
+RmlReadIndir<'readLogicalSource', MappingLogicalSource | undefined, [RDF.Term]> = {
   name: 'readLogicalSource',
   fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
-    const logicalSource = mapping.getRequiredObject(triplesMap, RmlVocabulary.logicalSource);
+    const logicalSource = mapping.getOptionalObject(triplesMap, RmlVocabulary.logicalSource);
+    if (!logicalSource) {
+      return;
+    }
 
     // The source is either a path itself, or a resource with a path and the root to resolve it against
     const source = mapping.getRequiredObject(logicalSource, RmlVocabulary.source);
@@ -289,10 +324,11 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  * Read the object maps of a predicate-object map, including those that refer to a parent triples map.
  * @param predicateObjectMap The predicate-object map.
  * @param triplesMap The triples map of the predicate-object map.
- * @param logicalSource The logical source of the triples map.
+ * @param logicalSource The logical source of the triples map, if any.
  * @return The object maps, with the parent subject map for a referencing object map without join conditions.
- * @throws Error if a referencing object map has term map properties, or lacks join conditions for another logical
- * source, or if another object map has join conditions.
+ * @throws Error if a referencing object map has term map properties, lacks join conditions for another logical
+ * source, or has a parent without logical source of which a map needs values, or if another object map has join
+ * conditions.
  * @example predicateObjectMap
  * ```turtle
  * <#PersonMapping> rml:predicateObjectMap [            # ← this term
@@ -307,7 +343,7 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  * ```
  */
 export const readObjectMaps:
-RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, RDF.Term, MappingLogicalSource]> = {
+RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, RDF.Term, MappingLogicalSource | undefined]> = {
   name: 'readObjectMaps',
   fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, triplesMap, logicalSource) => {
     const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object).map(constant =>
@@ -339,6 +375,9 @@ RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, RDF.Term, MappingLogic
           parent: SUBRULE(readJoinExpressionMap, joinCondition, RmlVocabulary.parentMap, RmlVocabulary.parent),
         }));
       const parentLogicalSource = SUBRULE(readLogicalSource, parentTriplesMap);
+      if (!parentLogicalSource) {
+        expectNoRecordValues(parentTriplesMap, [ parentSubjectMap, ...joinConditions.map(({ parent }) => parent) ]);
+      }
       if (joinConditions.length > 0) {
         return { parentLogicalSource, parentSubjectMap, joinConditions };
       }
