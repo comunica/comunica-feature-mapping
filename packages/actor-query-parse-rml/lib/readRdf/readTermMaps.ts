@@ -14,7 +14,7 @@ import type {
 } from './model';
 import {
   describeMappingTerm,
-  getConstantTermTypes,
+  getConstantTermType,
   isAllowedTermType,
   isConstantMap,
   isMappingConstant,
@@ -119,8 +119,9 @@ export const readTermMap: RmlReadIndir<'readTermMap', RmlPlainTermMap, [RDF.Term
       return { recordBlankNodeOf: identity };
     }
 
+    // The term type of a constant is that of its term, so a declared one has no effect
     if (isConstantMap(expressionMap)) {
-      return SUBRULE(readConstantTermMap, expressionMap.constant, position, declaredTermType);
+      return SUBRULE(readConstantTermMap, expressionMap.constant, position);
     }
 
     // Objects are literals by default, unless they are templated
@@ -164,12 +165,11 @@ export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [R
     if (otherLiteralMaps.length > 0) {
       throw new Error(`Expected at most one datatype or language on the RML term map ${objectMap.value}`);
     }
-    const declaredTermType = mapping.getOptionalObject(objectMap, RmlVocabulary.termType)?.value;
 
     // A constant literal takes the datatype or language instead of its own, and other constants would drop it silently
     const expressionMap = SUBRULE(readExpressionMap, objectMap);
     if (isConstantMap(expressionMap)) {
-      const { constant } = SUBRULE(readConstantTermMap, expressionMap.constant, 'object', declaredTermType);
+      const { constant } = SUBRULE(readConstantTermMap, expressionMap.constant, 'object');
       if (constant.termType !== 'Literal') {
         throw createLiteralPropertyError(literalProperty, objectMap, 'constant term');
       }
@@ -177,6 +177,7 @@ export const readObjectTermMap: RmlReadIndir<'readObjectTermMap', RmlTermMap, [R
     }
 
     // Objects with a datatype or language are literals by default, and other term types would drop it silently
+    const declaredTermType = mapping.getOptionalObject(objectMap, RmlVocabulary.termType)?.value;
     const termType = getTermType('object', declaredTermType, true);
     if (termType !== RmlVocabulary.Literal) {
       throw new Error(`Expected no datatype or language on the RML term map ${objectMap.value} of term type <${
@@ -222,9 +223,8 @@ function getTermType(
  * Create the term map of a constant term.
  * @param constant The constant term.
  * @param position The position of the term.
- * @param declaredTermType The IRI of the term type that the term map declares, if any.
  * @return The term map.
- * @throws Error if the constant is not allowed in its position, or does not have the declared term type.
+ * @throws Error if the constant is not allowed in its position.
  * @example constant
  * ```turtle
  * _:termMap rml:constant ex:Person .                   # ← ex:Person is this term
@@ -232,22 +232,12 @@ function getTermType(
  * ```
  */
 export const readConstantTermMap:
-RmlReadIndir<'readConstantTermMap', RmlExpressionMapConst, [RDF.Term, RmlTermPosition, string?]> = {
+RmlReadIndir<'readConstantTermMap', RmlExpressionMapConst, [RDF.Term, RmlTermPosition]> = {
   name: 'readConstantTermMap',
-  fun: () => (_, constant, position, declaredTermType) => {
-    const createNotAllowedError = (): Error => new Error(
-        `The constant ${describeMappingTerm(constant)} is not allowed as RML ${declaredTermType ? `<${declaredTermType}> ` : ''}${position}`,
-    );
-
+  fun: () => (_, constant, position) => {
     // A variable or a triple term cannot be generated as is
-    if (!isMappingConstant(constant)) {
-      throw createNotAllowedError();
-    }
-    const termTypes: readonly string[] = getConstantTermTypes(constant);
-    const isAllowedInPosition = termTypes.some(termType => isAllowedTermType(position, termType));
-    const matchesDeclaredTermType = declaredTermType === undefined || termTypes.includes(declaredTermType);
-    if (!isAllowedInPosition || !matchesDeclaredTermType) {
-      throw createNotAllowedError();
+    if (!isMappingConstant(constant) || !isAllowedTermType(position, getConstantTermType(constant))) {
+      throw new Error(`The constant ${describeMappingTerm(constant)} is not allowed as RML ${position}`);
     }
 
     if (position === 'language' && !WELL_FORMED_LANGUAGE_TAG.test(constant.value)) {

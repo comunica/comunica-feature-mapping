@@ -138,8 +138,9 @@ describe('ActorQuerySourceIdentifyRml', () => {
       'Variable',
     ]);
 
-    // Generated relative IRIs follow the directory of the mapping, against which the paths of sources are resolved
-    expect(serializedView).toContain('"value":"http://example.org/mappings/"');
+    // Generated relative IRIs follow the default base IRI of RML-Core
+    expect(serializedView).toContain('"value":"http://example.org/"');
+    // The paths of sources are resolved against the directory of the mapping
     expect(logicalSources.map(({ value }) => value))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
   });
@@ -195,15 +196,22 @@ describe('ActorQuerySourceIdentifyRml', () => {
   it('should prepend the base IRI of the source to generated relative IRIs', async() => {
     const { serializedView } = await identifyView({ baseIRI: 'http://base.org/' });
     expect(serializedView).toContain('"value":"http://base.org/"');
-    expect(serializedView).not.toContain('"value":"http://example.org/mappings/"');
+    expect(serializedView).not.toContain('"value":"http://example.org/"');
+  });
+
+  it('should not prepend the base IRI of the query to generated relative IRIs', async() => {
+    context = context.set(KeysInitQuery.baseIRI, 'http://query.org/');
+    const { serializedView } = await identifyView();
+    expect(serializedView).toContain('"value":"http://example.org/"');
+    expect(serializedView).not.toContain('"value":"http://query.org/"');
   });
 
   it('should scope generated blank nodes by the URL of the mapping, or by the scope of the source', async() => {
     const { serializedView } = await identifyView();
-    expect(serializedView).toContain('"39:http://example.org/mappings/mapping.ttlv"');
+    expect(serializedView).toContain('"value":"http://example.org/mappings/mapping.ttl"');
 
     const { serializedView: scopedView } = await identifyView({ blankNodeScope: 'scope' });
-    expect(scopedView).toContain('"5:scopev"');
-    expect(scopedView).not.toContain('"39:http://example.org/mappings/mapping.ttlv"');
+    expect(scopedView).toContain('"value":"scope"');
+    expect(scopedView).not.toContain('"value":"http://example.org/mappings/mapping.ttl"');
   });
 });

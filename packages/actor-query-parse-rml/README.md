@@ -15,7 +15,7 @@ That entry is also the base IRI of the terms that triples maps without `rml:base
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, except for what [the RML algebra](#the-rml-algebra) lists as not covered yet.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, with the two choices that [the RML algebra](#the-rml-algebra) ends with.
 A generated graph `rml:defaultGraph` is the default graph.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
@@ -73,20 +73,24 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
   ℙ is thus not injective, which Definition 6 allows. The references of one template still share their attribute, as its reference expressions are a set.
 * An equijoin matches no ϵ, not even another ϵ, as an error matches nothing in RML-Core. The relations of a mapping have no ϵ in join attributes, so this changes none of their datasets.
 * The extension functions also cover encoded templates (`iriSafe`, `uriSafe`), datatype and language maps (`toLiteral`, `toLangLiteral`), which a constant literal can have too,
+  `rml:URI` (`toURI`, which checks for a valid URI of RFC 3986 where `toIRI` checks for a valid IRI of RFC 3987),
   and `rml:UnsafeIRI` and `rml:UnsafeURI` (`toUnsafeIRI`, which prepends the base IRI to a value without scheme, and checks nothing).
-  They take literals of any datatype, as values have natural datatypes, and an invalid term is a data error that aborts the mapping, instead of ϵ.
+  They take literals of any datatype, as values have natural datatypes, and an invalid term is a data error that aborts the mapping, instead of ϵ:
+  an invalid IRI or URI, an ill-formed language tag, or an ill-typed literal of a datatype map, for the datatypes that RML-Core validates.
 * A reference-valued literal keeps its natural datatype (line 16 of Algorithm 3).
 * A source operator only reads the references of the maps evaluated on its records (Algorithm 2 reads more, which drops records).
 * Each side of a join is extended with the string value of its child or parent map, so that templates, constants and values of different datatypes join.
-* A blank node map without expression gives `toRecordBNode(m, p)`, a fresh blank node per term map *m* and record position *p*,
+* A blank node map without expression gives `toRecordBNode(m, p, g)`, a fresh blank node per term map *m* and record position *p*,
   for which a source operator can bind an attribute to the position of each record. The identity *m* includes the triples map and the graph of the mapping, so triples maps that share the term map get blank nodes of their own.
+* RML-Core scopes a blank node to its graph, so `toBNode(v, g)` and `toRecordBNode(m, p, g)` also take the graph *g* of the quad:
+  a value or record has another blank node in each graph. The graph is therefore extended first, and not last as on lines 23 to 27 of Algorithm 1.
+  A blank node that is a graph itself takes no graph, and is the blank node of no subject or object.
 
-Not covered yet:
-* `toBNode` takes no graph, so two graphs share the blank node of a value, while RML-Core scopes blank nodes to the graph they are generated in.
-  It needs a blank node function over the generated graph, which the unfolding of views has to follow.
-* `rml:URI` terms are checked as IRIs (RFC 3987) instead of URIs (RFC 3986), so a non-ASCII character in an unencoded part is not a data error.
-* A value that is not in the lexical space of its `rml:datatype` is not a data error.
-* A constant with an `rml:termType` of another kind is rejected, while that term type has no effect in RML-Core.
+Where RML-Core leaves a choice:
+* An `rml:UnsafeIRI` or `rml:UnsafeURI` term is not checked. The term generation rules of RML-Core ask for a valid IRI or URI,
+  but its test case RMLTC0027b expects `<http://example.com/Person/Emily Smith>`.
+* A constant blank node is generated as is, while RML-Core only allows constant IRIs and literals.
+  The `rml:termType` of a constant has no effect, as in RML-Core, also if it is not a term type.
 
 ## The lowering into SPARQL
 

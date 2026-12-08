@@ -21,42 +21,42 @@
                   "a0": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a0"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/age"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a0"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toLiteral",
-            "args": [
-              "\"5\"",
-              "http://www.w3.org/2001/XMLSchema#integer"
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/age"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLiteral",
+          "args": [
+            "\"5\"",
+            "http://www.w3.org/2001/XMLSchema#integer"
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -86,44 +86,44 @@
                   "a2": "language"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a1"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/age"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a1"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toLangLiteral",
-            "args": [
-              "\"five\"@en",
-              {
-                "attribute": "a2"
-              }
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/age"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLangLiteral",
+          "args": [
+            "\"five\"@en",
+            {
+              "attribute": "a2"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",

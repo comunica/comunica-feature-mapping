@@ -6,11 +6,11 @@
       "input": {
         "type": "rml-extend",
         "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-eqjoin",
-            "input": [
-              {
+          "type": "rml-eqjoin",
+          "input": [
+            {
+              "type": "rml-extend",
+              "input": {
                 "type": "rml-extend",
                 "input": {
                   "type": "rml-extend",
@@ -31,129 +31,129 @@
                           "a3": "id"
                         }
                       },
-                      "attribute": "subject",
-                      "expression": {
-                        "function": "toIRI",
-                        "args": [
-                          {
-                            "function": "concat",
-                            "args": [
-                              "\"http://example.org/person/\"",
-                              {
-                                "function": "iriSafe",
-                                "args": [
-                                  {
-                                    "attribute": "a0"
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          "\"http://base.org/\""
-                        ]
-                      }
+                      "attribute": "graph",
+                      "expression": "http://w3id.org/rml/defaultGraph"
                     },
-                    "attribute": "predicate",
-                    "expression": "http://example.org/livesIn"
+                    "attribute": "subject",
+                    "expression": {
+                      "function": "toIRI",
+                      "args": [
+                        {
+                          "function": "concat",
+                          "args": [
+                            "\"http://example.org/person/\"",
+                            {
+                              "function": "iriSafe",
+                              "args": [
+                                {
+                                  "attribute": "a0"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "\"http://base.org/\""
+                      ]
+                    }
                   },
-                  "attribute": "a7",
-                  "expression": {
-                    "function": "concat",
-                    "args": [
-                      {
-                        "attribute": "a1"
-                      }
-                    ]
-                  }
+                  "attribute": "predicate",
+                  "expression": "http://example.org/livesIn"
                 },
-                "attribute": "a9",
+                "attribute": "a7",
                 "expression": {
                   "function": "concat",
                   "args": [
                     {
-                      "attribute": "a2"
-                    },
-                    "\"-\"",
-                    {
-                      "attribute": "a3"
+                      "attribute": "a1"
                     }
                   ]
                 }
               },
-              {
-                "type": "rml-extend",
-                "input": {
-                  "type": "rml-extend",
-                  "input": {
-                    "type": "rml-source",
-                    "logicalSource": {
-                      "sourceUrl": "cities.csv",
-                      "referenceFormulation": "http://w3id.org/rml/CSV"
-                    },
-                    "queries": {
-                      "a4": "name",
-                      "a5": "population",
-                      "a6": "name"
-                    }
-                  },
-                  "attribute": "a8",
-                  "expression": {
-                    "function": "concat",
-                    "args": [
-                      {
-                        "attribute": "a6"
-                      }
-                    ]
-                  }
-                },
-                "attribute": "a10",
-                "expression": "\"BE-1\""
-              }
-            ],
-            "conditions": [
-              [
-                "a7",
-                "a8"
-              ],
-              [
-                "a9",
-                "a10"
-              ]
-            ]
-          },
-          "attribute": "object",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
+              "attribute": "a9",
+              "expression": {
                 "function": "concat",
                 "args": [
-                  "\"http://example.org/\"",
                   {
-                    "function": "iriSafe",
-                    "args": [
-                      {
-                        "attribute": "a4"
-                      }
-                    ]
+                    "attribute": "a2"
                   },
-                  "\"/\"",
+                  "\"-\"",
                   {
-                    "function": "iriSafe",
-                    "args": [
-                      {
-                        "attribute": "a5"
-                      }
-                    ]
+                    "attribute": "a3"
                   }
                 ]
+              }
+            },
+            {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-source",
+                  "logicalSource": {
+                    "sourceUrl": "cities.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                  },
+                  "queries": {
+                    "a4": "name",
+                    "a5": "population",
+                    "a6": "name"
+                  }
+                },
+                "attribute": "a8",
+                "expression": {
+                  "function": "concat",
+                  "args": [
+                    {
+                      "attribute": "a6"
+                    }
+                  ]
+                }
               },
-              "\"http://base.org/\""
+              "attribute": "a10",
+              "expression": "\"BE-1\""
+            }
+          ],
+          "conditions": [
+            [
+              "a7",
+              "a8"
+            ],
+            [
+              "a9",
+              "a10"
             ]
-          }
+          ]
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"http://example.org/\"",
+                {
+                  "function": "iriSafe",
+                  "args": [
+                    {
+                      "attribute": "a4"
+                    }
+                  ]
+                },
+                "\"/\"",
+                {
+                  "function": "iriSafe",
+                  "args": [
+                    {
+                      "attribute": "a5"
+                    }
+                  ]
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",

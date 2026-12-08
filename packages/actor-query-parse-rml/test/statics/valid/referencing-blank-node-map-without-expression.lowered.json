@@ -25,48 +25,49 @@
                   ],
                   "recordVariable": "?a1"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toIRI",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/concat",
-                      "args": [
-                        "\"card/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://rml-algebra/iriSafe",
-                          "args": [
-                            "?a0"
-                          ]
-                        }
-                      ]
-                    },
-                    "\"http://base.org/\""
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/holder"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toIRI",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
+                    "args": [
+                      "\"card/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://rml-algebra/iriSafe",
+                        "args": [
+                          "?a0"
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toRecordBNode",
-              "args": [
-                "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
-                "?a1"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/holder"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toRecordBNode",
+            "args": [
+              "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+              "?a1",
+              "?graph"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -115,48 +116,49 @@
                   ],
                   "recordVariable": "?a1"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toIRI",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/concat",
-                      "args": [
-                        "\"card/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://rml-algebra/iriSafe",
-                          "args": [
-                            "?a0"
-                          ]
-                        }
-                      ]
-                    },
-                    "\"http://base.org/\""
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/holder"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toIRI",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
+                    "args": [
+                      "\"card/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://rml-algebra/iriSafe",
+                        "args": [
+                          "?a0"
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toRecordBNode",
-              "args": [
-                "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
-                "?a1"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/holder"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toRecordBNode",
+            "args": [
+              "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+              "?a1",
+              "?graph"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -212,25 +214,26 @@
                   ],
                   "recordVariable": "?a3"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toRecordBNode",
-                  "args": [
-                    "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
-                    "?a3"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toRecordBNode",
+                "args": [
+                  "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                  "?a3",
+                  "?graph"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "?a2"
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "?a2"
         },
         "variables": [
           "?subject",
@@ -279,25 +282,26 @@
                   ],
                   "recordVariable": "?a3"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toRecordBNode",
-                  "args": [
-                    "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
-                    "?a3"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toRecordBNode",
+                "args": [
+                  "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                  "?a3",
+                  "?graph"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "?a2"
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "?a2"
         },
         "variables": [
           "?subject",

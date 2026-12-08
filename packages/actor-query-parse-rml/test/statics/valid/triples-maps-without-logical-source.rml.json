@@ -6,11 +6,11 @@
       "input": {
         "type": "rml-extend",
         "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-eqjoin",
-            "input": [
-              {
+          "type": "rml-eqjoin",
+          "input": [
+            {
+              "type": "rml-extend",
+              "input": {
                 "type": "rml-extend",
                 "input": {
                   "type": "rml-extend",
@@ -27,66 +27,66 @@
                         "a1": "id"
                       }
                     },
-                    "attribute": "subject",
-                    "expression": {
-                      "function": "toIRI",
-                      "args": [
-                        {
-                          "function": "concat",
-                          "args": [
-                            "\"http://example.org/person/\"",
-                            {
-                              "function": "iriSafe",
-                              "args": [
-                                {
-                                  "attribute": "a0"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        "\"http://base.org/\""
-                      ]
-                    }
+                    "attribute": "graph",
+                    "expression": "http://w3id.org/rml/defaultGraph"
                   },
-                  "attribute": "predicate",
-                  "expression": "http://example.org/knows"
+                  "attribute": "subject",
+                  "expression": {
+                    "function": "toIRI",
+                    "args": [
+                      {
+                        "function": "concat",
+                        "args": [
+                          "\"http://example.org/person/\"",
+                          {
+                            "function": "iriSafe",
+                            "args": [
+                              {
+                                "attribute": "a0"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "\"http://base.org/\""
+                    ]
+                  }
                 },
-                "attribute": "a2",
-                "expression": {
-                  "function": "concat",
-                  "args": [
-                    {
-                      "attribute": "a1"
-                    }
-                  ]
-                }
+                "attribute": "predicate",
+                "expression": "http://example.org/knows"
               },
-              {
-                "type": "rml-extend",
-                "input": {
-                  "type": "rml-relation",
-                  "attributes": [],
-                  "tuples": [
-                    {}
-                  ]
-                },
-                "attribute": "a3",
-                "expression": "\"1\""
+              "attribute": "a2",
+              "expression": {
+                "function": "concat",
+                "args": [
+                  {
+                    "attribute": "a1"
+                  }
+                ]
               }
-            ],
-            "conditions": [
-              [
-                "a2",
-                "a3"
-              ]
+            },
+            {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-relation",
+                "attributes": [],
+                "tuples": [
+                  {}
+                ]
+              },
+              "attribute": "a3",
+              "expression": "\"1\""
+            }
+          ],
+          "conditions": [
+            [
+              "a2",
+              "a3"
             ]
-          },
-          "attribute": "object",
-          "expression": "http://example.org/Gaston"
+          ]
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/Gaston"
       },
       "attributes": [
         "subject",
@@ -116,25 +116,28 @@
                   }
                 ]
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toRecordBNode",
-                "args": [
-                  "\" http://example.org/BlankNodeMap _:df_3\"",
-                  {
-                    "attribute": "a4"
-                  }
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+            "attribute": "subject",
+            "expression": {
+              "function": "toRecordBNode",
+              "args": [
+                "\" http://example.org/BlankNodeMap _:df_3\"",
+                {
+                  "attribute": "a4"
+                },
+                {
+                  "attribute": "graph"
+                }
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": "http://example.org/Person"
+          "attribute": "predicate",
+          "expression": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/Person"
       },
       "attributes": [
         "subject",
@@ -160,23 +163,23 @@
                   {}
                 ]
               },
-              "attribute": "subject",
-              "expression": "http://example.org/Gaston"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/name"
+            "attribute": "subject",
+            "expression": "http://example.org/Gaston"
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toLangLiteral",
-            "args": [
-              "\"Gaston Lagaffe\"",
-              "\"fr-BE\""
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/name"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLangLiteral",
+          "args": [
+            "\"Gaston Lagaffe\"",
+            "\"fr-BE\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -206,25 +209,28 @@
                   }
                 ]
               },
-              "attribute": "subject",
-              "expression": "http://example.org/Gaston"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/name"
+            "attribute": "subject",
+            "expression": "http://example.org/Gaston"
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toRecordBNode",
-            "args": [
-              "\" http://example.org/BlankNodeMap _:df_3\"",
-              {
-                "attribute": "a5"
-              }
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/name"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toRecordBNode",
+          "args": [
+            "\" http://example.org/BlankNodeMap _:df_3\"",
+            {
+              "attribute": "a5"
+            },
+            {
+              "attribute": "graph"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",

@@ -24,27 +24,27 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "http://example.org/b"
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "http://example.org/b"
         },
         "variables": [
           "?subject",
@@ -92,27 +92,27 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "http://example.org/b"
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "http://example.org/b"
         },
         "variables": [
           "?subject",
@@ -167,27 +167,27 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/city/\"",
-                    "?a1"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/city/\"",
+                  "?a1"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "http://example.org/b"
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "http://example.org/b"
         },
         "variables": [
           "?subject",
@@ -235,27 +235,27 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/city/\"",
-                    "?a1"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/city/\"",
+                  "?a1"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "http://example.org/b"
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "http://example.org/b"
         },
         "variables": [
           "?subject",

@@ -61,16 +61,19 @@ RmlTranslateIndir<'translateNormalizedTriplesMap', RmlAlgebra.Project, [RmlNorma
       isJoining ? objectMap.joinConditions.map(({ child }) => child) : [],
     );
 
-    // Lines 5 to 22
+    // Lines 23 to 27, where every triples map has a graph map, rml:defaultGraph if the mapping gives none.
+    // The graph comes first, as it scopes the blank nodes of the subject and object.
     let operation: RmlAlgebra.Operation = source;
-    operation = algebraFactory.createExtend(operation, subject, SUBRULE(translateTermMap, subjectMap, attributes));
+    operation = algebraFactory.createExtend(operation, graph, SUBRULE(translateTermMap, graphMap, attributes));
+    const quadGraph = algebraFactory.createAttributeExpression(graph);
+
+    // Lines 5 to 22
+    operation = algebraFactory
+      .createExtend(operation, subject, SUBRULE(translateTermMap, subjectMap, attributes, quadGraph));
     operation = algebraFactory.createExtend(operation, predicate, SUBRULE(translateTermMap, predicateMap, attributes));
     operation = isJoining ?
-      SUBRULE(translateReferencingObjectMap, operation, attributes, objectMap) :
-      algebraFactory.createExtend(operation, object, SUBRULE(translateTermMap, objectMap, attributes));
-
-    // Lines 23 to 27, where every triples map has a graph map, rml:defaultGraph if the mapping gives none
-    operation = algebraFactory.createExtend(operation, graph, SUBRULE(translateTermMap, graphMap, attributes));
+      SUBRULE(translateReferencingObjectMap, operation, attributes, objectMap, quadGraph) :
+      algebraFactory.createExtend(operation, object, SUBRULE(translateTermMap, objectMap, attributes, quadGraph));
     return algebraFactory.createProject(operation, [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ]);
   },
 };
@@ -81,15 +84,16 @@ RmlTranslateIndir<'translateNormalizedTriplesMap', RmlAlgebra.Project, [RmlNorma
  * @param operation The relation of the records of the triples map.
  * @param attributes The attribute of each reference of the source operator of the triples map.
  * @param objectMap The referencing object map.
+ * @param quadGraph The expression of the graph of the quads, which scopes the blank nodes of the objects.
  * @return The extended join.
  */
 export const translateReferencingObjectMap: RmlTranslateIndir<
   'translateReferencingObjectMap',
   RmlAlgebra.Operation,
-  [RmlAlgebra.Operation, RmlSourceAttributes, RmlReferencingObjectMap]
+  [RmlAlgebra.Operation, RmlSourceAttributes, RmlReferencingObjectMap, RmlAlgebra.Expression]
 > = {
   name: 'translateReferencingObjectMap',
-  fun: ({ SUBRULE }) => ({ algebraFactory }, operation, attributes, objectMap) => {
+  fun: ({ SUBRULE }) => ({ algebraFactory }, operation, attributes, objectMap, quadGraph) => {
     const { joinConditions, parentLogicalSource, parentSubjectMap } = objectMap;
     const parent = SUBRULE(
       translateSource,
@@ -115,7 +119,7 @@ export const translateReferencingObjectMap: RmlTranslateIndir<
     return algebraFactory.createExtend(
       algebraFactory.createEqJoin(childOperation, parentOperation, conditions),
       RmlAlgebra.QUAD_ATTRIBUTES.object,
-      SUBRULE(translateTermMap, parentSubjectMap, parent.attributes),
+      SUBRULE(translateTermMap, parentSubjectMap, parent.attributes, quadGraph),
     );
   },
 };

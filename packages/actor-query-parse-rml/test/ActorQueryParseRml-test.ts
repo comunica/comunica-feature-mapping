@@ -317,12 +317,13 @@ ex:PersonMap rml:logicalSource ex:Source ; rml:subjectMap ex:SubjectMap ; rml:pr
 ex:Source rml:source "people.csv" .
 ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
 ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
-      // The string that identifies a blank node starts with the length of its scope and the scope
+      // The first argument of the blank node function is the scope
       const translateBlankNodeParts = async(): Promise<string> =>
         toStaticJson((await actor.run(createAction(blankNodeMapping))).operation).replaceAll(/\s+/gu, ' ');
-      await expect(translateBlankNodeParts()).resolves.toContain('"\\"0:v\\"", "\\"person \\"", "?a0"');
+      await expect(translateBlankNodeParts()).resolves.toContain('"name": "internal://blank", "args": [ "\\"\\"", {');
       context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
-      await expect(translateBlankNodeParts()).resolves.toContain('"\\"5:scopev\\"", "\\"person \\"", "?a0"');
+      await expect(translateBlankNodeParts()).resolves
+        .toContain('"name": "internal://blank", "args": [ "\\"scope\\"", {');
     });
 
     it('should translate a mapping into constructs per normalized triples map, with SOURCE operations', async() => {

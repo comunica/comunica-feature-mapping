@@ -1,1 +1,0 @@
-The constant Literal "School" is not allowed as RML <http://w3id.org/rml/BlankNode> subject

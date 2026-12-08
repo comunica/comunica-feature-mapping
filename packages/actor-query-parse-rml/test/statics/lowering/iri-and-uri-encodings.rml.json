@@ -1,0 +1,104 @@
+{
+  "type": "rml-project",
+  "input": {
+    "type": "rml-extend",
+    "input": {
+      "type": "rml-extend",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-source",
+            "logicalSource": {
+              "sourceUrl": "people.csv",
+              "referenceFormulation": "http://w3id.org/rml/CSV"
+            },
+            "queries": {
+              "a0": "id"
+            }
+          },
+          "attribute": "subject",
+          "expression": {
+            "function": "toURI",
+            "args": [
+              {
+                "function": "concat",
+                "args": [
+                  "\"http://example.org/\"",
+                  {
+                    "function": "uriSafe",
+                    "args": [
+                      {
+                        "attribute": "a0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "\"http://base.org/\""
+            ]
+          }
+        },
+        "attribute": "predicate",
+        "expression": {
+          "function": "toURI",
+          "args": [
+            {
+              "attribute": "a0"
+            },
+            "\"http://base.org/\""
+          ]
+        }
+      },
+      "attribute": "object",
+      "expression": {
+        "function": "toURI",
+        "args": [
+          {
+            "function": "concat",
+            "args": [
+              "\"http://example.org/\"",
+              {
+                "function": "iriSafe",
+                "args": [
+                  {
+                    "attribute": "a0"
+                  }
+                ]
+              }
+            ]
+          },
+          "\"http://base.org/\""
+        ]
+      }
+    },
+    "attribute": "graph",
+    "expression": {
+      "function": "toIRI",
+      "args": [
+        {
+          "function": "concat",
+          "args": [
+            "\"http://example.org/\"",
+            {
+              "function": "uriSafe",
+              "args": [
+                {
+                  "attribute": "a0"
+                }
+              ]
+            }
+          ]
+        },
+        "\"http://base.org/\""
+      ]
+    }
+  },
+  "attributes": [
+    "subject",
+    "predicate",
+    "object",
+    "graph"
+  ]
+}

@@ -25,35 +25,27 @@
                   ],
                   "recordVariable": "?a1"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://blank",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"0:r\"",
-                        "?a1",
-                        "\" \"",
-                        "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\""
-                      ]
-                    }
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://blank",
+                "args": [
+                  "\"\"",
+                  "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                  "?a1",
+                  "?graph"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "?a0"
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "?a0"
         },
         "variables": [
           "?subject",
@@ -102,35 +94,27 @@
                   ],
                   "recordVariable": "?a1"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://blank",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"0:r\"",
-                        "?a1",
-                        "\" \"",
-                        "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\""
-                      ]
-                    }
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://blank",
+                "args": [
+                  "\"\"",
+                  "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                  "?a1",
+                  "?graph"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "?a0"
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "?a0"
         },
         "variables": [
           "?subject",
@@ -186,35 +170,27 @@
                   ],
                   "recordVariable": "?a3"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://blank",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"0:r\"",
-                        "?a3",
-                        "\" \"",
-                        "\" http://example.org/PetMap http://example.org/FreshSubjectMap\""
-                      ]
-                    }
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://blank",
+                "args": [
+                  "\"\"",
+                  "\" http://example.org/PetMap http://example.org/FreshSubjectMap\"",
+                  "?a3",
+                  "?graph"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "?a2"
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "?a2"
         },
         "variables": [
           "?subject",
@@ -263,35 +239,27 @@
                   ],
                   "recordVariable": "?a3"
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://blank",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://mapping/to-literal",
-                      "args": [
-                        "http://www.w3.org/2001/XMLSchema#string",
-                        "\"0:r\"",
-                        "?a3",
-                        "\" \"",
-                        "\" http://example.org/PetMap http://example.org/FreshSubjectMap\""
-                      ]
-                    }
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://blank",
+                "args": [
+                  "\"\"",
+                  "\" http://example.org/PetMap http://example.org/FreshSubjectMap\"",
+                  "?a3",
+                  "?graph"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": "?a2"
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": "?a2"
         },
         "variables": [
           "?subject",

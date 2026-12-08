@@ -21,36 +21,36 @@
                   "a0": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a0"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://example.org/subjectGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a0"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": "http://example.org/Person"
+          "attribute": "predicate",
+          "expression": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
         },
-        "attribute": "graph",
-        "expression": "http://example.org/subjectGraph"
+        "attribute": "object",
+        "expression": "http://example.org/Person"
       },
       "attributes": [
         "subject",
@@ -79,36 +79,36 @@
                   "a1": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a1"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://example.org/subjectGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a1"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://example.org/subjectGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
@@ -137,36 +137,36 @@
                   "a2": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a2"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a2"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
@@ -196,19 +196,19 @@
                   "a4": "id"
                 }
               },
-              "attribute": "subject",
+              "attribute": "graph",
               "expression": {
                 "function": "toIRI",
                 "args": [
                   {
                     "function": "concat",
                     "args": [
-                      "\"http://example.org/person/\"",
+                      "\"http://example.org/graph/\"",
                       {
                         "function": "iriSafe",
                         "args": [
                           {
-                            "attribute": "a3"
+                            "attribute": "a4"
                           }
                         ]
                       }
@@ -218,33 +218,33 @@
                 ]
               }
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
-          },
-          "attribute": "object",
-          "expression": "http://example.org/b"
-        },
-        "attribute": "graph",
-        "expression": {
-          "function": "toIRI",
-          "args": [
-            {
-              "function": "concat",
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
               "args": [
-                "\"http://example.org/graph/\"",
                 {
-                  "function": "iriSafe",
+                  "function": "concat",
                   "args": [
+                    "\"http://example.org/person/\"",
                     {
-                      "attribute": "a4"
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a3"
+                        }
+                      ]
                     }
                   ]
-                }
+                },
+                "\"http://base.org/\""
               ]
-            },
-            "\"http://base.org/\""
-          ]
-        }
+            }
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",

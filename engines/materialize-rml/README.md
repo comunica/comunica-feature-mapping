@@ -22,7 +22,7 @@ $ yarn add @comunica/materialize-rml
 import { RmlEngine } from '@comunica/materialize-rml';
 
 const quads = await new RmlEngine().materialize(mappingInTurtle, {
-  // Generated relative IRIs are resolved against the base IRI
+  // Generated relative IRIs follow the base IRI, which is http://example.org/ by default, as in RML-Core
   baseIRI: 'http://example.org/',
   // Source paths with rml:root rml:MappingDirectory are resolved against the mapping directory
   mappingDirectory: 'file:///path/to/mappings/',

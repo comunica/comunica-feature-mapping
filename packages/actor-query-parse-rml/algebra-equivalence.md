@@ -178,25 +178,30 @@ The lowering gives each function f of the RML algebra the IRI `<internal://rml-a
 | uriSafe(v) | `<internal://rml-algebra/uriSafe>(v)` | `ENCODE_FOR_URI(STR(v))` |
 | toLiteral(v, dt) | `<internal://rml-algebra/toLiteral>(v, dt)` | `<internal://mapping/to-literal>(dt, v)` |
 | toLangLiteral(v, l) | `<internal://rml-algebra/toLangLiteral>(v, l)` | `<internal://mapping/to-langstr>(l, v)` |
-| toIRI(v, b) | `<internal://rml-algebra/toIRI>(v, b)` | `<internal://mapping/to-iri>(b, e, v)`, which also encodes the references of a template with encoding e when exactly those parts are encoded, all with one encoding |
+| toIRI(v, b) | `<internal://rml-algebra/toIRI>(v, b)` | `<internal://mapping/to-iri>(b, "iri", v)`, which also encodes the references of a template with iriSafe when exactly those parts are encoded, all with iriSafe; otherwise `<internal://mapping/to-iri>(b, "unencoded-iri", v)` |
+| toURI(v, b) | `<internal://rml-algebra/toURI>(v, b)` | `<internal://mapping/to-iri>(b, "uri", v)`, which also encodes the references of a template with uriSafe when exactly those parts are encoded, all with uriSafe; otherwise `<internal://mapping/to-iri>(b, "unencoded-uri", v)` |
 | toUnsafeIRI(v, b) | `<internal://rml-algebra/toUnsafeIRI>(v, b)` | `<internal://mapping/to-iri>(b, "unsafe", v)`, which neither encodes nor checks |
-| toBNode(v) | `<internal://rml-algebra/toBNode>(v)` | `<internal://blank>(<internal://mapping/to-literal>(xsd:string, "\|σ\|:σv", v))` |
-| toRecordBNode(m, p) | `<internal://rml-algebra/toRecordBNode>(m, p)` | `<internal://blank>(<internal://mapping/to-literal>(xsd:string, "\|σ\|:σr", p, " ", m))` |
+| toBNode(v, g) | `<internal://rml-algebra/toBNode>(v, g)` | `<internal://blank>("σ", v, g)` |
+| toRecordBNode(m, p, g) | `<internal://rml-algebra/toRecordBNode>(m, p, g)` | `<internal://blank>("σ", m, p, g)` |
 
-A value v that is itself a concatenation is passed as its parts.
+A value v that is itself a concatenation is passed as its parts, except to `<internal://blank>`, which takes it as one argument.
 `<internal://blank>` is the blank node function that view unfolding also uses.
 
 **Blank nodes.** Algorithm 1 takes an injective function S2B from strings to blank nodes as input, and `toBNode` applies it.
-Here, toBNode(x) = `<internal://blank>`("|σ|:σ" ∘ "v" ∘ x), where σ is the `blankNodeScope` context entry.
-A blank node map without expression has no value, so `toRecordBNode`(m, p) = `<internal://blank>`("|σ|:σ" ∘ "r" ∘ p ∘ " " ∘ m) uses the position p of the record and the identity m of the term map, its triples map and the graph of the mapping.
-Both are injective, and never give the same blank node:
+RML-Core scopes a blank node to its graph, so S2B is here an injective function of the scope σ of the mapping, which is the `blankNodeScope` context entry,
+of the value, and of the graph g of the quad: toBNode(v, g) = `<internal://blank>`(σ, v, g).
+A blank node map without expression has no value, so `toRecordBNode`(m, p, g) = `<internal://blank>`(σ, m, p, g) uses the position p of the record and the identity m of the term map, its triples map and the graph of the mapping.
+Both leave out g for a blank node that is a graph itself.
+They are injective, and never give the same blank node:
 
-* `<internal://blank>` keeps letters and digits and encodes every other character, `_` included, as `_hex_`, so it can be decoded.
-* The prefix "|σ|:σ" can be read back from the label: first the length |σ|, then σ itself.
-* The tag after it tells the blank nodes of values (v) and of records (r) apart.
-* A position has only digits, so the first space after it ends it.
+* `<internal://blank>` writes each argument as the first letter of its term type, the length of its value and its value, so the arguments can be read back from their concatenation.
+  Literals with the same lexical form are the same argument, as RML identifies a blank node by a string.
+* It then keeps letters and digits and encodes every other character, `_` included, as `_hex_`, so the label can be decoded.
+* The number of arguments tells the calls apart, except toBNode(v, g) and toRecordBNode(m, p), which both have three:
+  there the last argument is an IRI or a blank node for the graph g, and a literal for the position p.
+  A tuple with a literal as graph gives no quad (section 4), so its blank nodes are in no dataset.
 
-So two scopes never share a blank node, which keeps apart the blank nodes of two mappings in one query.
+So two scopes never share a blank node, which keeps apart the blank nodes of two mappings in one query, and neither do two graphs.
 
 ## 6. Errors that stop the mapping
 
@@ -208,7 +213,8 @@ Take a subject map with `rml:reference "url"` and a record whose url contains a 
   Its test cases mark such mappings as "Error expected", such as RMLTC0019b (an invalid IRI) and RMLTC0015b (an invalid language tag).
 
 This implementation follows RML-Core:
-an IRI that is invalid, also after its base IRI, an ill-formed language tag, or `rdf:langString` as datatype stops the run.
+an IRI or URI that is invalid, also after its base IRI, an ill-formed language tag, `rdf:langString` as datatype,
+or a literal of a datatype map that is ill-typed, for the datatypes that RML-Core validates (`xsd:hexBinary`, `xsd:decimal`, `xsd:integer`, `xsd:double`, `xsd:boolean`, `xsd:date`, `xsd:time` and `xsd:dateTime`), stops the run.
 
 What remains of the claim is this:
 
@@ -232,12 +238,15 @@ A data error there goes unnoticed, which changes no output, as such a tuple give
   A copied triples map shares its logical source and subject map with the original, and a referencing object map holds the logical source and subject map of its parent.
   Apart from the narrower source operators that the README lists, it gives the same relations as on the normalized graph.
   (In the paper's normalized graph, Query 5 even removes both from a parent with predicate-object maps.)
-* **Translation** (step 1). [The README](./README.md#the-rml-algebra) lists the other changes for RML-Core, and what is not covered yet.
+* **Translation** (step 1). [The README](./README.md#the-rml-algebra) lists the other changes for RML-Core, and the choices it leaves.
 * **Algebra:**
   * A source operator can bind the position of each record, which `toRecordBNode` uses for a blank node map without expression (sections 2 and 5).
+  * `toBNode` and `toRecordBNode` take the graph of the quad, which is extended first, as RML-Core scopes a blank node to its graph (section 5).
   * A constant relation is an operator (section 3), and a union has at least one operand.
   * The functions accept literals of any datatype.
-  * `toIRI` checks IRIs pragmatically, and `toUnsafeIRI` does not check them. Both prepend the base IRI, as in Appendix B, to a value that is no IRI by itself.
+  * `toURI` is added for `rml:URI`, which RML-Core checks for a valid URI (RFC 3986), where `toIRI` checks for a valid IRI (RFC 3987).
+  * `toIRI` checks IRIs pragmatically, `toURI` checks the same and that all characters are ASCII, and `toUnsafeIRI` does not check them.
+    All prepend the base IRI, as in Appendix B, to a value that is not valid by itself.
   * Data errors abort the run (section 6).
   * EqJoin does not match ϵ (section 3), which is not observable.
 * **Lowering** (step 2): none. Its costs, such as each relation being evaluated twice (section 4), and templates without constants for views to match on, are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).

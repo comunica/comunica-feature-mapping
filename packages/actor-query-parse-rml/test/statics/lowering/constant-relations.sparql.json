@@ -36,18 +36,9 @@
             "subType": "named",
             "name": "internal://blank",
             "args": [
-              {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://mapping/to-literal",
-                "args": [
-                  "http://www.w3.org/2001/XMLSchema#string",
-                  "\"0:r\"",
-                  "?a0",
-                  "\" \"",
-                  "\"map\""
-                ]
-              }
+              "\"\"",
+              "\"map\"",
+              "?a0"
             ]
           }
         },
@@ -109,18 +100,9 @@
             "subType": "named",
             "name": "internal://blank",
             "args": [
-              {
-                "type": "expression",
-                "subType": "named",
-                "name": "internal://mapping/to-literal",
-                "args": [
-                  "http://www.w3.org/2001/XMLSchema#string",
-                  "\"0:r\"",
-                  "?a0",
-                  "\" \"",
-                  "\"map\""
-                ]
-              }
+              "\"\"",
+              "\"map\"",
+              "?a0"
             ]
           }
         },

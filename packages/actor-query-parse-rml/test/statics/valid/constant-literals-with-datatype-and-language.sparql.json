@@ -24,35 +24,35 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#integer",
-                "\"5\""
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#integer",
+              "\"5\""
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -100,35 +100,35 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#integer",
-                "\"5\""
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#integer",
+              "\"5\""
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -187,35 +187,35 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a1"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a1"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-langstr",
-              "args": [
-                "?a2",
-                "\"five\"@en"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-langstr",
+            "args": [
+              "?a2",
+              "\"five\"@en"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -267,35 +267,35 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a1"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a1"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-langstr",
-              "args": [
-                "?a2",
-                "\"five\"@en"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-langstr",
+            "args": [
+              "?a2",
+              "\"five\"@en"
+            ]
+          }
         },
         "variables": [
           "?subject",

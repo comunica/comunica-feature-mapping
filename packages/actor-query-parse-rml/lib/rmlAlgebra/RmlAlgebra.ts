@@ -50,21 +50,28 @@ export enum Functions {
    */
   TO_IRI = 'toIRI',
   /**
+   * Function toURI(v, base): the IRI of the lexical form of v, or of base followed by it if it is not a valid URI by
+   * itself, or a data error if that is not a valid URI either.
+   */
+  TO_URI = 'toURI',
+  /**
    * Function toUnsafeIRI(v, base): the IRI of the lexical form of v, or of base followed by it if it has no scheme,
    * also if that is not a valid IRI.
    */
   TO_UNSAFE_IRI = 'toUnsafeIRI',
   /**
-   * Function toBNode(v): the blank node of the lexical form of v, by an injective function S2B.
+   * Function toBNode(v, g): the blank node of the lexical form of v in the graph g, by an injective function S2B, as
+   * RML-Core scopes a blank node to the graph of its quad. Without g, it is the blank node of a graph itself.
    */
   TO_BNODE = 'toBNode',
   /**
-   * Function toRecordBNode(m, p): the fresh blank node of term map m for the record at position p, which RML-Core gives
-   * a blank node map without expression.
+   * Function toRecordBNode(m, p, g): the fresh blank node of term map m for the record at position p in the graph g,
+   * which RML-Core gives a blank node map without expression. Without g, it is the blank node of a graph itself.
    */
   TO_RECORD_BNODE = 'toRecordBNode',
   /**
-   * Function toLiteral(v, dt): the literal of the lexical form of v with datatype dt.
+   * Function toLiteral(v, dt): the literal of the lexical form of v with datatype dt, or a data error if it is
+   * ill-typed, for the datatypes that RML-Core validates.
    */
   TO_LITERAL = 'toLiteral',
   /**

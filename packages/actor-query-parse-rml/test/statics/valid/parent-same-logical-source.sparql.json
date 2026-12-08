@@ -28,37 +28,37 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/livesIn"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-iri",
-              "args": [
-                "\"http://base.org/\"",
-                "\"iri\"",
-                "\"http://example.org/city/\"",
-                "?a1"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/livesIn"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-iri",
+            "args": [
+              "\"http://base.org/\"",
+              "\"iri\"",
+              "\"http://example.org/city/\"",
+              "?a1"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -110,37 +110,37 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/livesIn"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-iri",
-              "args": [
-                "\"http://base.org/\"",
-                "\"iri\"",
-                "\"http://example.org/city/\"",
-                "?a1"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/livesIn"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-iri",
+            "args": [
+              "\"http://base.org/\"",
+              "\"iri\"",
+              "\"http://example.org/city/\"",
+              "?a1"
+            ]
+          }
         },
         "variables": [
           "?subject",

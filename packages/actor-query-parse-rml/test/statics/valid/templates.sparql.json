@@ -28,37 +28,37 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "\"a{b}\\\"",
-                "?a1",
-                "\"\\\""
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string",
+              "\"a{b}\\\"",
+              "?a1",
+              "\"\\\""
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -110,37 +110,37 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a0"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "\"a{b}\\\"",
-                "?a1",
-                "\"\\\""
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string",
+              "\"a{b}\\\"",
+              "?a1",
+              "\"\\\""
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -199,36 +199,36 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a2"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/\"",
+                  "?a2"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "\"a\"",
-                "?a3"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string",
+              "\"a\"",
+              "?a3"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -280,36 +280,36 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a2"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/\"",
+                  "?a2"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#string",
-                "\"a\"",
-                "?a3"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string",
+              "\"a\"",
+              "?a3"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -364,34 +364,34 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a4"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/\"",
+                  "?a4"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#string"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -439,34 +439,34 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://mapping/to-iri",
-                  "args": [
-                    "\"http://base.org/\"",
-                    "\"iri\"",
-                    "\"http://example.org/\"",
-                    "?a4"
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/a"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/\"",
+                  "?a4"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-literal",
-              "args": [
-                "http://www.w3.org/2001/XMLSchema#string"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/a"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string"
+            ]
+          }
         },
         "variables": [
           "?subject",

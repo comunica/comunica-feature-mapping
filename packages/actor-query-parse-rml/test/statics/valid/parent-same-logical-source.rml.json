@@ -22,55 +22,55 @@
                   "a1": "city"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a0"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/livesIn"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a0"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "function": "concat",
-                "args": [
-                  "\"http://example.org/city/\"",
-                  {
-                    "function": "iriSafe",
-                    "args": [
-                      {
-                        "attribute": "a1"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "\"http://base.org/\""
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/livesIn"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"http://example.org/city/\"",
+                {
+                  "function": "iriSafe",
+                  "args": [
+                    {
+                      "attribute": "a1"
+                    }
+                  ]
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",

@@ -88,23 +88,25 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
   Algebra.Expression =>
     createNamed(FUNCTION_MAPPING_TO_IRI, [ base, createTerm(dataFactory.literal(encoding)), ...parts ]);
 
-  // The to-iri function encodes exactly its parts that are variables, with one encoding, or with none
-  const rewriteToIri: ExpressionRewrite = ([ value, base ]) => {
-    const parts = getStringParts(value);
-    const encodedVariables = parts.map(getEncodedVariable);
-    const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded.encoding ] : []));
-    const isEncodable = encodings.size === 1 &&
-      parts.every((part, index) => encodedVariables[index] ?? !isVariableExpression(part));
-    return isEncodable ?
-      createToIri(base, [ ...encodings ][0], parts.map((part, index) => encodedVariables[index]?.variable ?? part)) :
-      createToIri(base, 'none', parts);
-  };
+  // The to-iri function encodes exactly its parts that are variables, all with the encoding of the term type it
+  // checks, or none of them
+  const createToIriRewrite = (encoding: 'iri' | 'uri', unencoded: IriValueEncoding): ExpressionRewrite =>
+    ([ value, base ]) => {
+      const parts = getStringParts(value);
+      const encodedVariables = parts.map(getEncodedVariable);
+      const encodings = new Set(encodedVariables.flatMap(encoded => encoded ? [ encoded.encoding ] : []));
+      const isEncodable = encodings.size === 1 && encodings.has(encoding) &&
+        parts.every((part, index) => encodedVariables[index] ?? !isVariableExpression(part));
+      return isEncodable ?
+        createToIri(base, encoding, parts.map((part, index) => encodedVariables[index]?.variable ?? part)) :
+        createToIri(base, unencoded, parts);
+    };
 
-  // The function S2B of a scope prefixes a value with the scope and its length, which keeps it injective and apart
-  // from other scopes, and with a tag that keeps the blank nodes of values (v) apart from those of records (r)
-  const blankNodePrefix = `${blankNodeScope.length}:${blankNodeScope}`;
-  const createBlankNode = (parts: Algebra.Expression[]): Algebra.Expression =>
-    createNamed(FUNCTION_INTERNAL_BLANK_NODE, [ createNamed(FUNCTION_MAPPING_TO_LITERAL, [ xsdString, ...parts ]) ]);
+  // The function S2B of a scope: the blank node function is injective on its arguments, of which the scope keeps the
+  // blank nodes of mappings apart. A graph is an IRI or blank node and the position of a record a literal, which keeps
+  // the blank node of a value in a graph apart from that of a graph for a record.
+  const createBlankNode: ExpressionRewrite = args =>
+    createNamed(FUNCTION_INTERNAL_BLANK_NODE, [ createTerm(dataFactory.literal(blankNodeScope)), ...args ]);
 
   const rewrites: Record<RmlAlgebra.Functions, ExpressionRewrite> = {
     [RmlAlgebra.Functions.CONCAT]: args =>
@@ -112,17 +114,11 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
     [RmlAlgebra.Functions.IRI_SAFE]: args => createNamed(FUNCTION_MAPPING_IRI_SAFE, args),
     [RmlAlgebra.Functions.URI_SAFE]: ([ value ]) =>
       createOperator('encode_for_uri', [ createOperator('str', [ value ]) ]),
-    [RmlAlgebra.Functions.TO_IRI]: rewriteToIri,
+    [RmlAlgebra.Functions.TO_IRI]: createToIriRewrite('iri', 'unencoded-iri'),
+    [RmlAlgebra.Functions.TO_URI]: createToIriRewrite('uri', 'unencoded-uri'),
     [RmlAlgebra.Functions.TO_UNSAFE_IRI]: ([ value, base ]) => createToIri(base, 'unsafe', getStringParts(value)),
-    [RmlAlgebra.Functions.TO_BNODE]: ([ value ]) =>
-      createBlankNode([ createTerm(dataFactory.literal(`${blankNodePrefix}v`)), ...getStringParts(value) ]),
-    // The position of a record has only digits, so a space separates it from the identity of the term map
-    [RmlAlgebra.Functions.TO_RECORD_BNODE]: ([ termMap, position ]) => createBlankNode([
-      createTerm(dataFactory.literal(`${blankNodePrefix}r`)),
-      position,
-      createTerm(dataFactory.literal(' ')),
-      termMap,
-    ]),
+    [RmlAlgebra.Functions.TO_BNODE]: createBlankNode,
+    [RmlAlgebra.Functions.TO_RECORD_BNODE]: createBlankNode,
     [RmlAlgebra.Functions.TO_LITERAL]: ([ value, datatype ]) =>
       createNamed(FUNCTION_MAPPING_TO_LITERAL, [ datatype, ...getStringParts(value) ]),
     [RmlAlgebra.Functions.TO_LANG_LITERAL]: ([ value, language ]) =>

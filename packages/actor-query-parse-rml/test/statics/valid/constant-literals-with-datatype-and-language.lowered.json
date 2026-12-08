@@ -24,48 +24,48 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toIRI",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/concat",
-                      "args": [
-                        "\"http://example.org/person/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://rml-algebra/iriSafe",
-                          "args": [
-                            "?a0"
-                          ]
-                        }
-                      ]
-                    },
-                    "\"http://base.org/\""
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toIRI",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
+                    "args": [
+                      "\"http://example.org/person/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://rml-algebra/iriSafe",
+                        "args": [
+                          "?a0"
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toLiteral",
-              "args": [
-                "\"5\"",
-                "http://www.w3.org/2001/XMLSchema#integer"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toLiteral",
+            "args": [
+              "\"5\"",
+              "http://www.w3.org/2001/XMLSchema#integer"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -113,48 +113,48 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toIRI",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/concat",
-                      "args": [
-                        "\"http://example.org/person/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://rml-algebra/iriSafe",
-                          "args": [
-                            "?a0"
-                          ]
-                        }
-                      ]
-                    },
-                    "\"http://base.org/\""
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toIRI",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
+                    "args": [
+                      "\"http://example.org/person/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://rml-algebra/iriSafe",
+                        "args": [
+                          "?a0"
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toLiteral",
-              "args": [
-                "\"5\"",
-                "http://www.w3.org/2001/XMLSchema#integer"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toLiteral",
+            "args": [
+              "\"5\"",
+              "http://www.w3.org/2001/XMLSchema#integer"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -213,48 +213,48 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toIRI",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/concat",
-                      "args": [
-                        "\"http://example.org/person/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://rml-algebra/iriSafe",
-                          "args": [
-                            "?a1"
-                          ]
-                        }
-                      ]
-                    },
-                    "\"http://base.org/\""
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toIRI",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
+                    "args": [
+                      "\"http://example.org/person/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://rml-algebra/iriSafe",
+                        "args": [
+                          "?a1"
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toLangLiteral",
-              "args": [
-                "\"five\"@en",
-                "?a2"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toLangLiteral",
+            "args": [
+              "\"five\"@en",
+              "?a2"
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -306,48 +306,48 @@
                     }
                   ]
                 },
-                "variable": "?subject",
-                "expression": {
-                  "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/toIRI",
-                  "args": [
-                    {
-                      "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/concat",
-                      "args": [
-                        "\"http://example.org/person/\"",
-                        {
-                          "type": "expression",
-                          "subType": "named",
-                          "name": "internal://rml-algebra/iriSafe",
-                          "args": [
-                            "?a1"
-                          ]
-                        }
-                      ]
-                    },
-                    "\"http://base.org/\""
-                  ]
-                }
+                "variable": "?graph",
+                "expression": "http://w3id.org/rml/defaultGraph"
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/age"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/toIRI",
+                "args": [
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
+                    "args": [
+                      "\"http://example.org/person/\"",
+                      {
+                        "type": "expression",
+                        "subType": "named",
+                        "name": "internal://rml-algebra/iriSafe",
+                        "args": [
+                          "?a1"
+                        ]
+                      }
+                    ]
+                  },
+                  "\"http://base.org/\""
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toLangLiteral",
-              "args": [
-                "\"five\"@en",
-                "?a2"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/age"
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toLangLiteral",
+            "args": [
+              "\"five\"@en",
+              "?a2"
+            ]
+          }
         },
         "variables": [
           "?subject",

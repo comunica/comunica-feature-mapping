@@ -1,10 +1,10 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
-import type { IriValueEncoding } from '@comunica/utils-mapping';
+import type { IIriValueEncoding, IriValueEncoding } from '@comunica/utils-mapping';
 import {
   concatenateMappingArguments,
-  IRI_VALUE_ENCODERS,
+  IRI_VALUE_ENCODINGS,
   FUNCTION_MAPPING_TO_IRI,
 } from '@comunica/utils-mapping';
 import { IriValidationStrategy, validateIri } from 'validate-iri';
@@ -15,16 +15,22 @@ import { IriValidationStrategy, validateIri } from 'validate-iri';
 const IRI_SCHEME = /^[a-z][\d+.a-z-]*:/iu;
 
 /**
+ * The characters of a URI, which are those of an IRI without the non-ASCII ucschar and iprivate of RFC 3987.
+ */
+const URI_CHARACTERS = /^[!-~]*$/u;
+
+/**
  * A function that generates an IRI from the parts of its value, and fails the query if the result is not a valid IRI.
- * Its first argument is the base IRI, its second the encoding of referenced values (iri, uri, none or unsafe),
+ * Its first argument is the base IRI, its second the encoding (iri, uri, unencoded-iri, unencoded-uri or unsafe),
  * and the next ones are the parts in order.
  * A part that is a variable is a referenced value, which is encoded; any other part, such as the fixed text
  * of a template, is inserted as is.
- * The iri encoding keeps non-ASCII characters, as for rml:IRI templates; uri encodes as ENCODE_FOR_URI,
- * as for rml:URI templates; none inserts the value as is, as for a reference; and so does unsafe, which also leaves
- * the IRI unchecked, as for rml:UnsafeIRI.
- * It is the toIRI function of the RML algebra (https://arxiv.org/abs/2503.10385), fused with the concatenation
- * and encoding of the parts of a template, so that a template needs a single function call.
+ * The iri encoding keeps non-ASCII characters, as for rml:IRI templates, and checks the result to be an IRI;
+ * uri encodes as ENCODE_FOR_URI, as for rml:URI templates, and checks the result to be a URI;
+ * unencoded-iri and unencoded-uri insert the value as is, as for a reference, and check the result likewise;
+ * and unsafe inserts the value as is and leaves the result unchecked, as for rml:UnsafeIRI and rml:UnsafeURI.
+ * It is the toIRI and toURI function of the RML algebra (https://arxiv.org/abs/2503.10385), fused with the
+ * concatenation and encoding of the parts of a template, so that a template needs a single function call.
  */
 export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_IRI;
@@ -35,38 +41,41 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
       operator: ExpressionFunctionMappingToIri.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
         const encoding = (<TermExpression> args[1]).str();
-        // The encoders are an object, of which the inherited members are no encoders
-        if (!Object.hasOwn(IRI_VALUE_ENCODERS, encoding)) {
-          throw new Error(`The IRI encoding '${encoding}' is not iri, uri, none or unsafe`);
+        // The encodings are an object, of which the inherited members are no encodings
+        if (!Object.hasOwn(IRI_VALUE_ENCODINGS, encoding)) {
+          throw new Error(`The IRI encoding '${encoding}' is not iri, uri, unencoded-iri, unencoded-uri or unsafe`);
         }
-        const encode = IRI_VALUE_ENCODERS[<IriValueEncoding> encoding];
+        const { encode, checkAs }: IIriValueEncoding = IRI_VALUE_ENCODINGS[<IriValueEncoding> encoding];
         const value = await concatenateMappingArguments(args, 2, mapping, exprEval, encode);
         const baseIRI = (<TermExpression> args[0]).str();
-        return new NamedNode(ExpressionFunctionMappingToIri.toIri(value, baseIRI, encoding !== 'unsafe'));
+        return new NamedNode(ExpressionFunctionMappingToIri.toIri(value, baseIRI, checkAs));
       },
     });
   }
 
   /**
-   * Make a value an absolute IRI, as the toIRI function of the RML algebra and the term generation rules of RML-Core:
-   * a value that is not a valid IRI by itself is prepended with the base IRI, which is not IRI resolution.
+   * Make a value an absolute IRI, as the toIRI and toURI functions of the RML algebra and the term generation rules of
+   * RML-Core: a value that is not valid by itself is prepended with the base IRI, which is not IRI resolution.
    * @param value An absolute or relative IRI.
    * @param baseIRI The IRI to prepend to a relative IRI.
-   * @param isChecked If the result must be a valid IRI. If not, a value without scheme is taken to be relative.
+   * @param checkAs If the result must be a valid absolute IRI or URI. If neither, a value without scheme is taken to
+   *   be relative.
    * @return The absolute IRI.
-   * @throws Error if the result is not a valid IRI, which is not an expression error, so that it fails the query.
+   * @throws Error if the result is not valid, which is not an expression error, so that it fails the query.
    */
-  public static toIri(value: string, baseIRI: string, isChecked = true): string {
-    if (!isChecked) {
+  public static toIri(value: string, baseIRI: string, checkAs: IIriValueEncoding['checkAs']): string {
+    if (!checkAs) {
       return IRI_SCHEME.test(value) ? value : `${baseIRI}${value}`;
     }
-    const isValid = (iri: string): boolean => validateIri(iri, IriValidationStrategy.Pragmatic) === undefined;
+    // A URI is an IRI of ASCII characters only
+    const isValid = (iri: string): boolean => validateIri(iri, IriValidationStrategy.Pragmatic) === undefined &&
+      (checkAs === 'IRI' || URI_CHARACTERS.test(iri));
     if (isValid(value)) {
       return value;
     }
     const iri = `${baseIRI}${value}`;
     if (!isValid(iri)) {
-      throw new Error(`The mapping generates the invalid IRI '${iri}'`);
+      throw new Error(`The mapping generates the invalid ${checkAs} '${iri}'`);
     }
     return iri;
   }

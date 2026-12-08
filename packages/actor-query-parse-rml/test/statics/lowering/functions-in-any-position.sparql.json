@@ -31,7 +31,7 @@
                   "name": "internal://mapping/to-iri",
                   "args": [
                     "\"http://base.org/\"",
-                    "\"none\"",
+                    "\"unencoded-iri\"",
                     "\"http://example.org/\"",
                     {
                       "type": "expression",
@@ -161,7 +161,7 @@
                   "name": "internal://mapping/to-iri",
                   "args": [
                     "\"http://base.org/\"",
-                    "\"none\"",
+                    "\"unencoded-iri\"",
                     "\"http://example.org/\"",
                     {
                       "type": "expression",

@@ -22,27 +22,30 @@
                 },
                 "recordAttribute": "a1"
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toRecordBNode",
-                "args": [
-                  "\" http://example.org/PersonMap _:df_1\"",
-                  {
-                    "attribute": "a1"
-                  }
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/name"
+            "attribute": "subject",
+            "expression": {
+              "function": "toRecordBNode",
+              "args": [
+                "\" http://example.org/PersonMap _:df_1\"",
+                {
+                  "attribute": "a1"
+                },
+                {
+                  "attribute": "graph"
+                }
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "attribute": "a0"
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/name"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "attribute": "a0"
+        }
       },
       "attributes": [
         "subject",
@@ -70,33 +73,39 @@
                 "queries": {},
                 "recordAttribute": "a2"
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toRecordBNode",
-                "args": [
-                  "\" http://example.org/PersonMap _:df_1\"",
-                  {
-                    "attribute": "a2"
-                  }
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/account"
+            "attribute": "subject",
+            "expression": {
+              "function": "toRecordBNode",
+              "args": [
+                "\" http://example.org/PersonMap _:df_1\"",
+                {
+                  "attribute": "a2"
+                },
+                {
+                  "attribute": "graph"
+                }
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toRecordBNode",
-            "args": [
-              "\" http://example.org/PersonMap _:df_5\"",
-              {
-                "attribute": "a2"
-              }
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/account"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toRecordBNode",
+          "args": [
+            "\" http://example.org/PersonMap _:df_5\"",
+            {
+              "attribute": "a2"
+            },
+            {
+              "attribute": "graph"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -110,11 +119,11 @@
       "input": {
         "type": "rml-extend",
         "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-eqjoin",
-            "input": [
-              {
+          "type": "rml-eqjoin",
+          "input": [
+            {
+              "type": "rml-extend",
+              "input": {
                 "type": "rml-extend",
                 "input": {
                   "type": "rml-extend",
@@ -131,85 +140,88 @@
                         "a4": "owner"
                       }
                     },
-                    "attribute": "subject",
-                    "expression": {
-                      "function": "toIRI",
-                      "args": [
-                        {
-                          "function": "concat",
-                          "args": [
-                            "\"http://example.org/pet/\"",
-                            {
-                              "function": "iriSafe",
-                              "args": [
-                                {
-                                  "attribute": "a3"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        "\"http://base.org/\""
-                      ]
-                    }
+                    "attribute": "graph",
+                    "expression": "http://w3id.org/rml/defaultGraph"
                   },
-                  "attribute": "predicate",
-                  "expression": "http://example.org/owner"
+                  "attribute": "subject",
+                  "expression": {
+                    "function": "toIRI",
+                    "args": [
+                      {
+                        "function": "concat",
+                        "args": [
+                          "\"http://example.org/pet/\"",
+                          {
+                            "function": "iriSafe",
+                            "args": [
+                              {
+                                "attribute": "a3"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "\"http://base.org/\""
+                    ]
+                  }
                 },
-                "attribute": "a7",
-                "expression": {
-                  "function": "concat",
-                  "args": [
-                    {
-                      "attribute": "a4"
-                    }
-                  ]
-                }
+                "attribute": "predicate",
+                "expression": "http://example.org/owner"
               },
-              {
-                "type": "rml-extend",
-                "input": {
-                  "type": "rml-source",
-                  "logicalSource": {
-                    "sourceUrl": "people.csv",
-                    "referenceFormulation": "http://w3id.org/rml/CSV"
-                  },
-                  "queries": {
-                    "a5": "name"
-                  },
-                  "recordAttribute": "a6"
+              "attribute": "a7",
+              "expression": {
+                "function": "concat",
+                "args": [
+                  {
+                    "attribute": "a4"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
-                "attribute": "a8",
-                "expression": {
-                  "function": "concat",
-                  "args": [
-                    {
-                      "attribute": "a5"
-                    }
-                  ]
-                }
+                "queries": {
+                  "a5": "name"
+                },
+                "recordAttribute": "a6"
+              },
+              "attribute": "a8",
+              "expression": {
+                "function": "concat",
+                "args": [
+                  {
+                    "attribute": "a5"
+                  }
+                ]
               }
-            ],
-            "conditions": [
-              [
-                "a7",
-                "a8"
-              ]
+            }
+          ],
+          "conditions": [
+            [
+              "a7",
+              "a8"
             ]
-          },
-          "attribute": "object",
-          "expression": {
-            "function": "toRecordBNode",
-            "args": [
-              "\" http://example.org/PersonMap _:df_1\"",
-              {
-                "attribute": "a6"
-              }
-            ]
-          }
+          ]
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toRecordBNode",
+          "args": [
+            "\" http://example.org/PersonMap _:df_1\"",
+            {
+              "attribute": "a6"
+            },
+            {
+              "attribute": "graph"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",

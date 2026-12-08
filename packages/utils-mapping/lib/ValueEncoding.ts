@@ -58,17 +58,33 @@ export function encodeForUri(value: string): string {
 }
 
 /**
- * The encoders of referenced values in an IRI, by the name of the encoding that the to-iri function takes.
- * Neither none nor unsafe encodes, and the to-iri function does not check an IRI with unsafe values either.
+ * An encoding of the to-iri function: how it encodes referenced values, and what it checks the result to be.
  */
-export const IRI_VALUE_ENCODERS = {
-  iri: encodeForIri,
-  uri: encodeForUri,
-  none: undefined,
-  unsafe: undefined,
-};
+export interface IIriValueEncoding {
+  /**
+   * Encodes a referenced value, if the encoding does.
+   */
+  encode?: (value: string) => string;
+  /**
+   * If the result must be a valid absolute IRI (RFC 3987) or URI (RFC 3986), or neither, as for an unsafe IRI.
+   */
+  checkAs?: 'IRI' | 'URI';
+}
 
 /**
- * The name of an encoding of referenced values in an IRI.
+ * The name of an encoding of the to-iri function.
  */
-export type IriValueEncoding = keyof typeof IRI_VALUE_ENCODERS;
+export type IriValueEncoding = 'iri' | 'uri' | 'unencoded-iri' | 'unencoded-uri' | 'unsafe';
+
+/**
+ * The encodings of the to-iri function by name: iri and uri encode the referenced values of an rml:IRI or rml:URI
+ * template, unencoded-iri and unencoded-uri insert them as is, as for a reference, and unsafe neither encodes nor
+ * checks, as for the unsafe term types.
+ */
+export const IRI_VALUE_ENCODINGS: Record<IriValueEncoding, IIriValueEncoding> = {
+  iri: { encode: encodeForIri, checkAs: 'IRI' },
+  uri: { encode: encodeForUri, checkAs: 'URI' },
+  'unencoded-iri': { checkAs: 'IRI' },
+  'unencoded-uri': { checkAs: 'URI' },
+  unsafe: {},
+};

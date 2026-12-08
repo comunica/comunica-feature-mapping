@@ -37,7 +37,7 @@
                     }
                   ]
                 },
-                "variable": "?subject",
+                "variable": "?graph",
                 "expression": {
                   "type": "expression",
                   "subType": "named",
@@ -45,37 +45,37 @@
                   "args": [
                     "\"http://base.org/\"",
                     "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0",
-                    "\"/\"",
-                    "?a0"
+                    "\"http://example.org/graph/\"",
+                    "?a3"
                   ]
                 }
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0",
+                  "\"/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-langstr",
-              "args": [
-                "?a2",
-                "?a1"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
+          "variable": "?object",
           "expression": {
             "type": "expression",
             "subType": "named",
-            "name": "internal://mapping/to-iri",
+            "name": "internal://mapping/to-langstr",
             "args": [
-              "\"http://base.org/\"",
-              "\"iri\"",
-              "\"http://example.org/graph/\"",
-              "?a3"
+              "?a2",
+              "?a1"
             ]
           }
         },
@@ -138,7 +138,7 @@
                     }
                   ]
                 },
-                "variable": "?subject",
+                "variable": "?graph",
                 "expression": {
                   "type": "expression",
                   "subType": "named",
@@ -146,37 +146,37 @@
                   "args": [
                     "\"http://base.org/\"",
                     "\"iri\"",
-                    "\"http://example.org/person/\"",
-                    "?a0",
-                    "\"/\"",
-                    "?a0"
+                    "\"http://example.org/graph/\"",
+                    "?a3"
                   ]
                 }
               },
-              "variable": "?predicate",
-              "expression": "http://example.org/name"
+              "variable": "?subject",
+              "expression": {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://mapping/to-iri",
+                "args": [
+                  "\"http://base.org/\"",
+                  "\"iri\"",
+                  "\"http://example.org/person/\"",
+                  "?a0",
+                  "\"/\"",
+                  "?a0"
+                ]
+              }
             },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://mapping/to-langstr",
-              "args": [
-                "?a2",
-                "?a1"
-              ]
-            }
+            "variable": "?predicate",
+            "expression": "http://example.org/name"
           },
-          "variable": "?graph",
+          "variable": "?object",
           "expression": {
             "type": "expression",
             "subType": "named",
-            "name": "internal://mapping/to-iri",
+            "name": "internal://mapping/to-langstr",
             "args": [
-              "\"http://base.org/\"",
-              "\"iri\"",
-              "\"http://example.org/graph/\"",
-              "?a3"
+              "?a2",
+              "?a1"
             ]
           }
         },

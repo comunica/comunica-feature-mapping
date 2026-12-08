@@ -21,36 +21,36 @@
                   "a0": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/person/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a0"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/person/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a0"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": "_:constant"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "_:constant"
       },
       "attributes": [
         "subject",

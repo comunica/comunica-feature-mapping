@@ -50,19 +50,39 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     ], exprEval, 'uri')).resolves.toEqual(new NamedNode('http://example.org/person/a%20b%2F%C3%A9'));
   });
 
-  it('should insert the values of references as is with the none encoding', async() => {
-    const noneMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
-    await expect(templateIri.apply({
-      args: [ new StringLiteral(''), new StringLiteral('none'), new Variable('?id') ],
-      mapping: noneMapping,
+  it('should fail the query on a non-ASCII fixed text with the uri encoding', async() => {
+    const parts = [ new StringLiteral(''), new StringLiteral('http://example.org/é/'), new Variable('?id') ];
+    await expect(apply(parts, exprEval, 'uri'))
+      .rejects.toThrow(`The mapping generates the invalid URI 'http://example.org/é/a%20b%2F%C3%A9'`);
+  });
+
+  it('should insert the values of references as is with the unencoded encodings', async() => {
+    const unencodedMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
+    for (const encoding of [ 'unencoded-iri', 'unencoded-uri' ]) {
+      await expect(templateIri.apply({
+        args: [ new StringLiteral(''), new StringLiteral(encoding), new Variable('?id') ],
+        mapping: unencodedMapping,
+        exprEval,
+      })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
+    }
+  });
+
+  it('should check the result as an IRI with unencoded-iri, and as a URI with unencoded-uri', async() => {
+    const unencodedMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/Zoë') ]]);
+    const applyUnencoded = (encoding: string): Promise<Expression> => templateIri.apply({
+      args: [ new StringLiteral('http://base.org/'), new StringLiteral(encoding), new Variable('?id') ],
+      mapping: unencodedMapping,
       exprEval,
-    })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
+    });
+    await expect(applyUnencoded('unencoded-iri')).resolves.toEqual(new NamedNode('http://example.org/Zoë'));
+    await expect(applyUnencoded('unencoded-uri'))
+      .rejects.toThrow(`The mapping generates the invalid URI 'http://base.org/http://example.org/Zoë'`);
   });
 
   it('should fail the query on an unknown encoding, also one that objects inherit', async() => {
-    for (const encoding of [ 'IRI', 'toString' ]) {
+    for (const encoding of [ 'IRI', 'none', 'toString' ]) {
       await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding))
-        .rejects.toThrow(`The IRI encoding '${encoding}' is not iri, uri, none or unsafe`);
+        .rejects.toThrow(`The IRI encoding '${encoding}' is not iri, uri, unencoded-iri, unencoded-uri or unsafe`);
     }
   });
 
@@ -115,27 +135,42 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
 
   describe('toIri', () => {
     it('should keep an absolute IRI', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a', 'http://base.org/')).toBe('http://example.org/a');
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a', 'http://base.org/', 'IRI')).toBe('http://example.org/a');
     });
 
     it('should fail the query on a relative IRI without base IRI', () => {
-      expect(() => ExpressionFunctionMappingToIri.toIri('a', '')).toThrow(`The mapping generates the invalid IRI 'a'`);
+      expect(() => ExpressionFunctionMappingToIri.toIri('a', '', 'IRI')).toThrow(`The mapping generates the invalid IRI 'a'`);
     });
 
     it('should prepend the base IRI to a relative IRI, instead of resolving it', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('../a', 'http://base.org/b/')).toBe('http://base.org/b/../a');
-      expect(ExpressionFunctionMappingToIri.toIri('/a', 'http://base.org/b/')).toBe('http://base.org/b//a');
+      expect(ExpressionFunctionMappingToIri.toIri('../a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b/../a');
+      expect(ExpressionFunctionMappingToIri.toIri('/a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b//a');
     });
 
     it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
-      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/'))
+      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', 'IRI'))
         .toThrow(`The mapping generates the invalid IRI 'http://base.org/http://example.org/a b'`);
     });
 
+    it('should keep a valid URI, and prepend the base IRI to a relative one', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a%C3%A9?b#c', 'http://base.org/', 'URI'))
+        .toBe('http://example.org/a%C3%A9?b#c');
+      expect(ExpressionFunctionMappingToIri.toIri('a', 'http://base.org/', 'URI')).toBe('http://base.org/a');
+    });
+
+    it('should fail the query on a valid IRI that is not a valid URI, with the base IRI either', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'IRI'))
+        .toBe('http://example.org/Zoë');
+      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://base.org/http://example.org/Zoë'`);
+      expect(() => ExpressionFunctionMappingToIri.toIri('Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://base.org/Zoë'`);
+    });
+
     it('should keep an unchecked value with a scheme, and prepend the base IRI to one without', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', false))
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', undefined))
         .toBe('http://example.org/a b');
-      expect(ExpressionFunctionMappingToIri.toIri('a b', 'http://base.org/', false)).toBe('http://base.org/a b');
+      expect(ExpressionFunctionMappingToIri.toIri('a b', 'http://base.org/', undefined)).toBe('http://base.org/a b');
     });
   });
 });

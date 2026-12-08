@@ -22,44 +22,47 @@
                 },
                 "recordAttribute": "a1"
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"card/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a0"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/holder"
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "function": "concat",
+                  "args": [
+                    "\"card/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a0"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "\"http://base.org/\""
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "function": "toRecordBNode",
-            "args": [
-              "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
-              {
-                "attribute": "a1"
-              }
-            ]
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/holder"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toRecordBNode",
+          "args": [
+            "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+            {
+              "attribute": "a1"
+            },
+            {
+              "attribute": "graph"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -89,27 +92,30 @@
                 },
                 "recordAttribute": "a3"
               },
-              "attribute": "subject",
-              "expression": {
-                "function": "toRecordBNode",
-                "args": [
-                  "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
-                  {
-                    "attribute": "a3"
-                  }
-                ]
-              }
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/name"
+            "attribute": "subject",
+            "expression": {
+              "function": "toRecordBNode",
+              "args": [
+                "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                {
+                  "attribute": "a3"
+                },
+                {
+                  "attribute": "graph"
+                }
+              ]
+            }
           },
-          "attribute": "object",
-          "expression": {
-            "attribute": "a2"
-          }
+          "attribute": "predicate",
+          "expression": "http://example.org/name"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "attribute": "a2"
+        }
       },
       "attributes": [
         "subject",

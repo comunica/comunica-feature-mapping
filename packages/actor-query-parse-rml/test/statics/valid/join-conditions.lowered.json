@@ -8,12 +8,12 @@
         "input": {
           "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "join",
-              "input": [
-                {
-                  "type": "filter",
+            "type": "join",
+            "input": [
+              {
+                "type": "filter",
+                "input": {
+                  "type": "extend",
                   "input": {
                     "type": "extend",
                     "input": {
@@ -45,83 +45,88 @@
                               }
                             ]
                           },
-                          "variable": "?subject",
-                          "expression": {
-                            "type": "expression",
-                            "subType": "named",
-                            "name": "internal://rml-algebra/toIRI",
-                            "args": [
-                              {
-                                "type": "expression",
-                                "subType": "named",
-                                "name": "internal://rml-algebra/concat",
-                                "args": [
-                                  "\"http://example.org/person/\"",
-                                  {
-                                    "type": "expression",
-                                    "subType": "named",
-                                    "name": "internal://rml-algebra/iriSafe",
-                                    "args": [
-                                      "?a0"
-                                    ]
-                                  }
-                                ]
-                              },
-                              "\"http://base.org/\""
-                            ]
-                          }
+                          "variable": "?graph",
+                          "expression": "http://w3id.org/rml/defaultGraph"
                         },
-                        "variable": "?predicate",
-                        "expression": "http://example.org/livesIn"
+                        "variable": "?subject",
+                        "expression": {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/toIRI",
+                          "args": [
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://rml-algebra/concat",
+                              "args": [
+                                "\"http://example.org/person/\"",
+                                {
+                                  "type": "expression",
+                                  "subType": "named",
+                                  "name": "internal://rml-algebra/iriSafe",
+                                  "args": [
+                                    "?a0"
+                                  ]
+                                }
+                              ]
+                            },
+                            "\"http://base.org/\""
+                          ]
+                        }
                       },
-                      "variable": "?a7",
-                      "expression": {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/concat",
-                        "args": [
-                          "?a1"
-                        ]
-                      }
+                      "variable": "?predicate",
+                      "expression": "http://example.org/livesIn"
                     },
-                    "variable": "?a9",
+                    "variable": "?a7",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
                       "name": "internal://rml-algebra/concat",
                       "args": [
-                        "?a2",
-                        "\"-\"",
-                        "?a3"
+                        "?a1"
                       ]
                     }
                   },
+                  "variable": "?a9",
                   "expression": {
                     "type": "expression",
-                    "subType": "operator",
-                    "operator": "&&",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
                     "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a7"
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a9"
-                        ]
-                      }
+                      "?a2",
+                      "\"-\"",
+                      "?a3"
                     ]
                   }
                 },
-                {
-                  "type": "filter",
+                "expression": {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "&&",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "bound",
+                      "args": [
+                        "?a7"
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "bound",
+                      "args": [
+                        "?a9"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "filter",
+                "input": {
+                  "type": "extend",
                   "input": {
                     "type": "extend",
                     "input": {
@@ -129,108 +134,103 @@
                       "input": {
                         "type": "extend",
                         "input": {
-                          "type": "extend",
-                          "input": {
-                            "type": "mappingsource",
-                            "sourceUrl": "cities.csv",
-                            "referenceFormulation": "http://w3id.org/rml/CSV",
-                            "references": [
-                              {
-                                "variable": "?a4",
-                                "reference": "name"
-                              },
-                              {
-                                "variable": "?a5",
-                                "reference": "population"
-                              },
-                              {
-                                "variable": "?a6",
-                                "reference": "name"
-                              }
-                            ]
-                          },
-                          "variable": "?a8",
-                          "expression": {
-                            "type": "expression",
-                            "subType": "named",
-                            "name": "internal://rml-algebra/concat",
-                            "args": [
-                              "?a6"
-                            ]
-                          }
+                          "type": "mappingsource",
+                          "sourceUrl": "cities.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV",
+                          "references": [
+                            {
+                              "variable": "?a4",
+                              "reference": "name"
+                            },
+                            {
+                              "variable": "?a5",
+                              "reference": "population"
+                            },
+                            {
+                              "variable": "?a6",
+                              "reference": "name"
+                            }
+                          ]
                         },
-                        "variable": "?a10",
-                        "expression": "\"BE-1\""
+                        "variable": "?a8",
+                        "expression": {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/concat",
+                          "args": [
+                            "?a6"
+                          ]
+                        }
                       },
-                      "variable": "?a7",
-                      "expression": "?a8"
+                      "variable": "?a10",
+                      "expression": "\"BE-1\""
                     },
-                    "variable": "?a9",
-                    "expression": "?a10"
+                    "variable": "?a7",
+                    "expression": "?a8"
                   },
-                  "expression": {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "&&",
-                    "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a7"
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a9"
-                        ]
-                      }
-                    ]
-                  }
-                }
-              ]
-            },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toIRI",
-              "args": [
-                {
+                  "variable": "?a9",
+                  "expression": "?a10"
+                },
+                "expression": {
                   "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/concat",
+                  "subType": "operator",
+                  "operator": "&&",
                   "args": [
-                    "\"http://example.org/\"",
                     {
                       "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/iriSafe",
+                      "subType": "operator",
+                      "operator": "bound",
                       "args": [
-                        "?a4"
+                        "?a7"
                       ]
                     },
-                    "\"/\"",
                     {
                       "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/iriSafe",
+                      "subType": "operator",
+                      "operator": "bound",
                       "args": [
-                        "?a5"
+                        "?a9"
                       ]
                     }
                   ]
-                },
-                "\"http://base.org/\""
-              ]
-            }
+                }
+              }
+            ]
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toIRI",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/concat",
+                "args": [
+                  "\"http://example.org/\"",
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/iriSafe",
+                    "args": [
+                      "?a4"
+                    ]
+                  },
+                  "\"/\"",
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/iriSafe",
+                    "args": [
+                      "?a5"
+                    ]
+                  }
+                ]
+              },
+              "\"http://base.org/\""
+            ]
+          }
         },
         "variables": [
           "?subject",
@@ -262,12 +262,12 @@
         "input": {
           "type": "extend",
           "input": {
-            "type": "extend",
-            "input": {
-              "type": "join",
-              "input": [
-                {
-                  "type": "filter",
+            "type": "join",
+            "input": [
+              {
+                "type": "filter",
+                "input": {
+                  "type": "extend",
                   "input": {
                     "type": "extend",
                     "input": {
@@ -299,83 +299,88 @@
                               }
                             ]
                           },
-                          "variable": "?subject",
-                          "expression": {
-                            "type": "expression",
-                            "subType": "named",
-                            "name": "internal://rml-algebra/toIRI",
-                            "args": [
-                              {
-                                "type": "expression",
-                                "subType": "named",
-                                "name": "internal://rml-algebra/concat",
-                                "args": [
-                                  "\"http://example.org/person/\"",
-                                  {
-                                    "type": "expression",
-                                    "subType": "named",
-                                    "name": "internal://rml-algebra/iriSafe",
-                                    "args": [
-                                      "?a0"
-                                    ]
-                                  }
-                                ]
-                              },
-                              "\"http://base.org/\""
-                            ]
-                          }
+                          "variable": "?graph",
+                          "expression": "http://w3id.org/rml/defaultGraph"
                         },
-                        "variable": "?predicate",
-                        "expression": "http://example.org/livesIn"
+                        "variable": "?subject",
+                        "expression": {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/toIRI",
+                          "args": [
+                            {
+                              "type": "expression",
+                              "subType": "named",
+                              "name": "internal://rml-algebra/concat",
+                              "args": [
+                                "\"http://example.org/person/\"",
+                                {
+                                  "type": "expression",
+                                  "subType": "named",
+                                  "name": "internal://rml-algebra/iriSafe",
+                                  "args": [
+                                    "?a0"
+                                  ]
+                                }
+                              ]
+                            },
+                            "\"http://base.org/\""
+                          ]
+                        }
                       },
-                      "variable": "?a7",
-                      "expression": {
-                        "type": "expression",
-                        "subType": "named",
-                        "name": "internal://rml-algebra/concat",
-                        "args": [
-                          "?a1"
-                        ]
-                      }
+                      "variable": "?predicate",
+                      "expression": "http://example.org/livesIn"
                     },
-                    "variable": "?a9",
+                    "variable": "?a7",
                     "expression": {
                       "type": "expression",
                       "subType": "named",
                       "name": "internal://rml-algebra/concat",
                       "args": [
-                        "?a2",
-                        "\"-\"",
-                        "?a3"
+                        "?a1"
                       ]
                     }
                   },
+                  "variable": "?a9",
                   "expression": {
                     "type": "expression",
-                    "subType": "operator",
-                    "operator": "&&",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/concat",
                     "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a7"
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a9"
-                        ]
-                      }
+                      "?a2",
+                      "\"-\"",
+                      "?a3"
                     ]
                   }
                 },
-                {
-                  "type": "filter",
+                "expression": {
+                  "type": "expression",
+                  "subType": "operator",
+                  "operator": "&&",
+                  "args": [
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "bound",
+                      "args": [
+                        "?a7"
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "subType": "operator",
+                      "operator": "bound",
+                      "args": [
+                        "?a9"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "filter",
+                "input": {
+                  "type": "extend",
                   "input": {
                     "type": "extend",
                     "input": {
@@ -383,108 +388,103 @@
                       "input": {
                         "type": "extend",
                         "input": {
-                          "type": "extend",
-                          "input": {
-                            "type": "mappingsource",
-                            "sourceUrl": "cities.csv",
-                            "referenceFormulation": "http://w3id.org/rml/CSV",
-                            "references": [
-                              {
-                                "variable": "?a4",
-                                "reference": "name"
-                              },
-                              {
-                                "variable": "?a5",
-                                "reference": "population"
-                              },
-                              {
-                                "variable": "?a6",
-                                "reference": "name"
-                              }
-                            ]
-                          },
-                          "variable": "?a8",
-                          "expression": {
-                            "type": "expression",
-                            "subType": "named",
-                            "name": "internal://rml-algebra/concat",
-                            "args": [
-                              "?a6"
-                            ]
-                          }
+                          "type": "mappingsource",
+                          "sourceUrl": "cities.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV",
+                          "references": [
+                            {
+                              "variable": "?a4",
+                              "reference": "name"
+                            },
+                            {
+                              "variable": "?a5",
+                              "reference": "population"
+                            },
+                            {
+                              "variable": "?a6",
+                              "reference": "name"
+                            }
+                          ]
                         },
-                        "variable": "?a10",
-                        "expression": "\"BE-1\""
+                        "variable": "?a8",
+                        "expression": {
+                          "type": "expression",
+                          "subType": "named",
+                          "name": "internal://rml-algebra/concat",
+                          "args": [
+                            "?a6"
+                          ]
+                        }
                       },
-                      "variable": "?a7",
-                      "expression": "?a8"
+                      "variable": "?a10",
+                      "expression": "\"BE-1\""
                     },
-                    "variable": "?a9",
-                    "expression": "?a10"
+                    "variable": "?a7",
+                    "expression": "?a8"
                   },
-                  "expression": {
-                    "type": "expression",
-                    "subType": "operator",
-                    "operator": "&&",
-                    "args": [
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a7"
-                        ]
-                      },
-                      {
-                        "type": "expression",
-                        "subType": "operator",
-                        "operator": "bound",
-                        "args": [
-                          "?a9"
-                        ]
-                      }
-                    ]
-                  }
-                }
-              ]
-            },
-            "variable": "?object",
-            "expression": {
-              "type": "expression",
-              "subType": "named",
-              "name": "internal://rml-algebra/toIRI",
-              "args": [
-                {
+                  "variable": "?a9",
+                  "expression": "?a10"
+                },
+                "expression": {
                   "type": "expression",
-                  "subType": "named",
-                  "name": "internal://rml-algebra/concat",
+                  "subType": "operator",
+                  "operator": "&&",
                   "args": [
-                    "\"http://example.org/\"",
                     {
                       "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/iriSafe",
+                      "subType": "operator",
+                      "operator": "bound",
                       "args": [
-                        "?a4"
+                        "?a7"
                       ]
                     },
-                    "\"/\"",
                     {
                       "type": "expression",
-                      "subType": "named",
-                      "name": "internal://rml-algebra/iriSafe",
+                      "subType": "operator",
+                      "operator": "bound",
                       "args": [
-                        "?a5"
+                        "?a9"
                       ]
                     }
                   ]
-                },
-                "\"http://base.org/\""
-              ]
-            }
+                }
+              }
+            ]
           },
-          "variable": "?graph",
-          "expression": "http://w3id.org/rml/defaultGraph"
+          "variable": "?object",
+          "expression": {
+            "type": "expression",
+            "subType": "named",
+            "name": "internal://rml-algebra/toIRI",
+            "args": [
+              {
+                "type": "expression",
+                "subType": "named",
+                "name": "internal://rml-algebra/concat",
+                "args": [
+                  "\"http://example.org/\"",
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/iriSafe",
+                    "args": [
+                      "?a4"
+                    ]
+                  },
+                  "\"/\"",
+                  {
+                    "type": "expression",
+                    "subType": "named",
+                    "name": "internal://rml-algebra/iriSafe",
+                    "args": [
+                      "?a5"
+                    ]
+                  }
+                ]
+              },
+              "\"http://base.org/\""
+            ]
+          }
         },
         "variables": [
           "?subject",

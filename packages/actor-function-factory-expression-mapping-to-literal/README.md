@@ -8,6 +8,9 @@ that constructs the function `<internal://mapping/to-literal>`, with which [RML]
 Its first argument is the datatype IRI, and the next ones are the parts of the value in order,
 such as the fixed text and the referenced values of a template, of which the string values are concatenated.
 It replaces `STRDT` over a `CONCAT` of `STR` calls, so that a literal needs a single function call.
+The query fails on an ill-typed literal, of which the value is not in the lexical space of its datatype,
+for the datatypes that [RML-Core](https://w3id.org/rml/core/spec) validates:
+`xsd:hexBinary`, `xsd:decimal`, `xsd:integer`, `xsd:double`, `xsd:boolean`, `xsd:date`, `xsd:time` and `xsd:dateTime`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

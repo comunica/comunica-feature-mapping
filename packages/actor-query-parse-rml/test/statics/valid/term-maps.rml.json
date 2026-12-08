@@ -21,25 +21,25 @@
                   "a0": "property"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a0"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
-          "expression": "http://example.org/shortcut"
+          "attribute": "predicate",
+          "expression": {
+            "function": "toIRI",
+            "args": [
+              {
+                "attribute": "a0"
+              },
+              "\"http://base.org/\""
+            ]
+          }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/shortcut"
       },
       "attributes": [
         "subject",
@@ -68,36 +68,36 @@
                   "a1": "property"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a1"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
             "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  "\"http://example.org/static\""
-                ]
+                "attribute": "a1"
               },
               "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"http://example.org/static\""
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -127,44 +127,44 @@
                   "a3": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a2"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
             "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  "\"http://example.org/\"",
-                  {
-                    "function": "uriSafe",
-                    "args": [
-                      {
-                        "attribute": "a3"
-                      }
-                    ]
-                  }
-                ]
+                "attribute": "a2"
               },
               "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toURI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"http://example.org/\"",
+                {
+                  "function": "uriSafe",
+                  "args": [
+                    {
+                      "attribute": "a3"
+                    }
+                  ]
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -194,33 +194,33 @@
                   "a5": "homepage"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a4"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toUnsafeIRI",
+            "function": "toIRI",
             "args": [
               {
-                "attribute": "a5"
+                "attribute": "a4"
               },
               "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toUnsafeIRI",
+          "args": [
+            {
+              "attribute": "a5"
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -250,38 +250,38 @@
                   "a7": "homepage"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a6"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toUnsafeIRI",
+            "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  {
-                    "attribute": "a7"
-                  }
-                ]
+                "attribute": "a6"
               },
               "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toUnsafeIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                {
+                  "attribute": "a7"
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -311,38 +311,38 @@
                   "a9": "homepage"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a8"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toUnsafeIRI",
+            "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  {
-                    "attribute": "a9"
-                  }
-                ]
+                "attribute": "a8"
               },
               "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toUnsafeIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                {
+                  "attribute": "a9"
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -373,52 +373,52 @@
                   "a12": "type"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
+          },
+          "attribute": "predicate",
+          "expression": {
+            "function": "toIRI",
+            "args": [
+              {
+                "attribute": "a10"
+              },
+              "\"http://base.org/\""
+            ]
+          }
+        },
+        "attribute": "object",
+        "expression": {
+          "function": "toLiteral",
+          "args": [
+            {
+              "attribute": "a11"
+            },
+            {
               "function": "toIRI",
               "args": [
                 {
-                  "attribute": "a10"
+                  "function": "concat",
+                  "args": [
+                    "\"http://example.org/\"",
+                    {
+                      "function": "iriSafe",
+                      "args": [
+                        {
+                          "attribute": "a12"
+                        }
+                      ]
+                    }
+                  ]
                 },
                 "\"http://base.org/\""
               ]
             }
-          },
-          "attribute": "object",
-          "expression": {
-            "function": "toLiteral",
-            "args": [
-              {
-                "attribute": "a11"
-              },
-              {
-                "function": "toIRI",
-                "args": [
-                  {
-                    "function": "concat",
-                    "args": [
-                      "\"http://example.org/\"",
-                      {
-                        "function": "iriSafe",
-                        "args": [
-                          {
-                            "attribute": "a12"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "\"http://base.org/\""
-                ]
-              }
-            ]
-          }
-        },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -449,35 +449,35 @@
                   "a15": "language"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a13"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toLangLiteral",
+            "function": "toIRI",
             "args": [
               {
-                "attribute": "a14"
+                "attribute": "a13"
               },
-              {
-                "attribute": "a15"
-              }
+              "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLangLiteral",
+          "args": [
+            {
+              "attribute": "a14"
+            },
+            {
+              "attribute": "a15"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -506,25 +506,25 @@
                   "a16": "property"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a16"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
-          "expression": "\"constant\""
+          "attribute": "predicate",
+          "expression": {
+            "function": "toIRI",
+            "args": [
+              {
+                "attribute": "a16"
+              },
+              "\"http://base.org/\""
+            ]
+          }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "\"constant\""
       },
       "attributes": [
         "subject",
@@ -554,27 +554,27 @@
                   "a18": "age"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a17"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "attribute": "a18"
+            "function": "toIRI",
+            "args": [
+              {
+                "attribute": "a17"
+              },
+              "\"http://base.org/\""
+            ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "attribute": "a18"
+        }
       },
       "attributes": [
         "subject",
@@ -604,33 +604,33 @@
                   "a20": "age"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a19"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toLiteral",
+            "function": "toIRI",
             "args": [
               {
-                "attribute": "a20"
+                "attribute": "a19"
               },
-              "http://www.w3.org/2001/XMLSchema#integer"
+              "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLiteral",
+          "args": [
+            {
+              "attribute": "a20"
+            },
+            "http://www.w3.org/2001/XMLSchema#integer"
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -660,38 +660,38 @@
                   "a22": "name"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a21"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toLangLiteral",
+            "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  {
-                    "attribute": "a22"
-                  }
-                ]
+                "attribute": "a21"
               },
-              "\"en\""
+              "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLangLiteral",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                {
+                  "attribute": "a22"
+                }
+              ]
+            },
+            "\"en\""
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -722,42 +722,42 @@
                   "a25": "name"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a23"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toLiteral",
+            "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  {
-                    "attribute": "a24"
-                  },
-                  "\" \"",
-                  {
-                    "attribute": "a25"
-                  }
-                ]
+                "attribute": "a23"
               },
-              "http://www.w3.org/2001/XMLSchema#string"
+              "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toLiteral",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                {
+                  "attribute": "a24"
+                },
+                "\" \"",
+                {
+                  "attribute": "a25"
+                }
+              ]
+            },
+            "http://www.w3.org/2001/XMLSchema#string"
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -787,38 +787,41 @@
                   "a27": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a26"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toBNode",
+            "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  "\"address \"",
-                  {
-                    "attribute": "a27"
-                  }
-                ]
-              }
+                "attribute": "a26"
+              },
+              "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toBNode",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"address \"",
+                {
+                  "attribute": "a27"
+                }
+              ]
+            },
+            {
+              "attribute": "graph"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",
@@ -848,37 +851,40 @@
                   "a29": "id"
                 }
               },
-              "attribute": "subject",
-              "expression": "http://example.org/subject"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": {
-              "function": "toIRI",
-              "args": [
-                {
-                  "attribute": "a28"
-                },
-                "\"http://base.org/\""
-              ]
-            }
+            "attribute": "subject",
+            "expression": "http://example.org/subject"
           },
-          "attribute": "object",
+          "attribute": "predicate",
           "expression": {
-            "function": "toBNode",
+            "function": "toIRI",
             "args": [
               {
-                "function": "concat",
-                "args": [
-                  {
-                    "attribute": "a29"
-                  }
-                ]
-              }
+                "attribute": "a28"
+              },
+              "\"http://base.org/\""
             ]
           }
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": {
+          "function": "toBNode",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                {
+                  "attribute": "a29"
+                }
+              ]
+            },
+            {
+              "attribute": "graph"
+            }
+          ]
+        }
       },
       "attributes": [
         "subject",

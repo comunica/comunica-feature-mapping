@@ -53,15 +53,12 @@ export function isAllowedTermType(position: RmlTermPosition, termType: string): 
 }
 
 /**
- * Get the term types that a constant matches.
+ * Get the term type of a constant, which is that of its term, whichever term type its term map declares.
  * @param constant The constant.
- * @return The IRI term types for a named node, or else the term type of the constant.
+ * @return The term type.
  */
-export function getConstantTermTypes(constant: RmlConstant): readonly RmlTermType[] {
-  if (constant.termType === 'NamedNode') {
-    return RML_IRI_TERM_TYPES;
-  }
-  return [ constant.termType === 'BlankNode' ? RmlVocabulary.BlankNode : RmlVocabulary.Literal ];
+export function getConstantTermType(constant: RmlConstant): RmlTermType {
+  return RmlVocabulary[constant.termType === 'NamedNode' ? 'IRI' : constant.termType];
 }
 
 /**

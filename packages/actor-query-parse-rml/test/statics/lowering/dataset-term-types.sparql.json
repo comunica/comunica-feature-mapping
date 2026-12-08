@@ -54,7 +54,7 @@
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://w3id.org/rml/\"",
-              "\"none\"",
+              "\"unencoded-iri\"",
               "?a1"
             ]
           }
@@ -135,7 +135,7 @@
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://w3id.org/rml/\"",
-              "\"none\"",
+              "\"unencoded-iri\"",
               "?a1"
             ]
           }
@@ -218,13 +218,13 @@
             "subType": "named",
             "name": "internal://blank",
             "args": [
+              "\"\"",
               {
                 "type": "expression",
                 "subType": "named",
                 "name": "internal://mapping/to-literal",
                 "args": [
                   "http://www.w3.org/2001/XMLSchema#string",
-                  "\"0:v\"",
                   "?a2"
                 ]
               }
@@ -302,13 +302,13 @@
             "subType": "named",
             "name": "internal://blank",
             "args": [
+              "\"\"",
               {
                 "type": "expression",
                 "subType": "named",
                 "name": "internal://mapping/to-literal",
                 "args": [
                   "http://www.w3.org/2001/XMLSchema#string",
-                  "\"0:v\"",
                   "?a2"
                 ]
               }

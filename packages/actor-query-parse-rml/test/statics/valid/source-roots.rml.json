@@ -19,17 +19,17 @@
                 },
                 "queries": {}
               },
-              "attribute": "subject",
-              "expression": "http://example.org/city"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": "http://example.org/city"
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
@@ -56,17 +56,17 @@
                 },
                 "queries": {}
               },
-              "attribute": "subject",
-              "expression": "http://example.org/country"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": "http://example.org/country"
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
@@ -93,17 +93,17 @@
                 },
                 "queries": {}
               },
-              "attribute": "subject",
-              "expression": "http://example.org/county"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": "http://example.org/county"
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
@@ -130,17 +130,17 @@
                 },
                 "queries": {}
               },
-              "attribute": "subject",
-              "expression": "http://example.org/person"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": "http://example.org/person"
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
@@ -167,17 +167,17 @@
                 },
                 "queries": {}
               },
-              "attribute": "subject",
-              "expression": "http://example.org/region"
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
             },
-            "attribute": "predicate",
-            "expression": "http://example.org/a"
+            "attribute": "subject",
+            "expression": "http://example.org/region"
           },
-          "attribute": "object",
-          "expression": "http://example.org/b"
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
         },
-        "attribute": "graph",
-        "expression": "http://w3id.org/rml/defaultGraph"
+        "attribute": "object",
+        "expression": "http://example.org/b"
       },
       "attributes": [
         "subject",
