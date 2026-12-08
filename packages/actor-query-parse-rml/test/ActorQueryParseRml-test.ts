@@ -12,12 +12,17 @@ import type {
   IActorOutputRdfParseHandle,
   MediatorRdfParseHandle,
 } from '@comunica/bus-rdf-parse';
+import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
-import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
+import {
+  KeysQueryParseMapping,
+  MappingAlgebraFactory,
+  WELL_FORMED_LANGUAGE_TAG as MAPPING_LANGUAGE_TAG,
+} from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -26,6 +31,7 @@ import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import { identifyMappingSources } from '../lib/identifyMappingSources';
 import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
+import { RmlVocabulary, WELL_FORMED_LANGUAGE_TAG } from '../lib/RmlVocabulary';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
 import type { IRmlOptimizeContext } from '../lib/transformToSparql';
 import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
@@ -534,5 +540,11 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`;
           .toThrow('The relation of an RDF dataset lacks the attributes subject, predicate, object, graph');
       });
     });
+  });
+
+  // The translation into the RML algebra does not import Comunica, so it has its own copies of what both need
+  it('should share its default reference formulation and its language tags with the engine', () => {
+    expect(RmlVocabulary.CSV).toBe(RML_REFERENCE_FORMULATION_CSV);
+    expect(WELL_FORMED_LANGUAGE_TAG).toEqual(MAPPING_LANGUAGE_TAG);
   });
 });

@@ -1,7 +1,6 @@
-import type { MappingLogicalSource } from '@comunica/utils-mapping';
-import { getLogicalSourceKey } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
+import type { RmlAlgebra } from '../rmlAlgebra';
 import { RmlVocabulary } from '../RmlVocabulary';
 import type {
   RmlConstant,
@@ -137,11 +136,12 @@ export function isReferencingObjectMap(objectMap: RmlObjectMap): objectMap is Rm
  * @param right Another logical source, if any.
  * @return If they have the same source, reference formulation and iterator, or if there is neither.
  */
-export function isSameLogicalSource(left?: MappingLogicalSource, right?: MappingLogicalSource): boolean {
+export function isSameLogicalSource(left?: RmlAlgebra.LogicalSource, right?: RmlAlgebra.LogicalSource): boolean {
   if (!left || !right) {
     return left === right;
   }
-  return getLogicalSourceKey(left) === getLogicalSourceKey(right) && left.iterator === right.iterator;
+  return left.sourceUrl === right.sourceUrl && left.referenceFormulation === right.referenceFormulation &&
+    left.iterator === right.iterator;
 }
 
 /**

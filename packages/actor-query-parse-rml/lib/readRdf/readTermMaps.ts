@@ -1,7 +1,6 @@
-import { WELL_FORMED_LANGUAGE_TAG } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
-import { RDF_LANG_STRING, RML_DEFAULT_BASE_IRI, RmlVocabulary } from '../RmlVocabulary';
+import { RDF_LANG_STRING, RML_DEFAULT_BASE_IRI, RmlVocabulary, WELL_FORMED_LANGUAGE_TAG } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
   RmlLiteralMap,

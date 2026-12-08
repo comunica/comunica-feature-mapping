@@ -1,8 +1,7 @@
-import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
-import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
 import { resolve } from 'relative-to-absolute-iri';
+import type { RmlAlgebra } from '../rmlAlgebra';
 import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
@@ -219,7 +218,7 @@ function expectNoRecordValues(triplesMap: RDF.Term, maps: (RmlTermMap | RmlExpre
  * ```
  */
 export const readLogicalSource:
-RmlReadIndir<'readLogicalSource', MappingLogicalSource | undefined, [RDF.Term]> = {
+RmlReadIndir<'readLogicalSource', RmlAlgebra.LogicalSource | undefined, [RDF.Term]> = {
   name: 'readLogicalSource',
   fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
     const logicalSource = mapping.getOptionalObject(triplesMap, RmlVocabulary.logicalSource);
@@ -237,7 +236,7 @@ RmlReadIndir<'readLogicalSource', MappingLogicalSource | undefined, [RDF.Term]> 
     return {
       sourceUrl: resolveSourcePath(sourcePath, root, mappingDirectory),
       referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
-          RML_REFERENCE_FORMULATION_CSV,
+          RmlVocabulary.CSV,
       iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value,
     };
   },
@@ -343,7 +342,7 @@ export const readSubjectMap: RmlReadIndir<'readSubjectMap', RmlSubjectMap, [RDF.
  * ```
  */
 export const readObjectMaps:
-RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, RDF.Term, MappingLogicalSource | undefined]> = {
+RmlReadIndir<'readObjectMaps', RmlObjectMap[], [RDF.Term, RDF.Term, RmlAlgebra.LogicalSource | undefined]> = {
   name: 'readObjectMaps',
   fun: ({ SUBRULE }) => ({ mapping }, predicateObjectMap, triplesMap, logicalSource) => {
     const constantObjectMaps = mapping.getObjects(predicateObjectMap, RmlVocabulary.object).map(constant =>

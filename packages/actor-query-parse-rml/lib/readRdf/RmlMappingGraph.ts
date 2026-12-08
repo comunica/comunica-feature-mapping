@@ -1,4 +1,3 @@
-import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import {
   RdfStore,
@@ -16,7 +15,7 @@ export class RmlMappingGraph extends RdfStore<number> {
    * @param quads The quads of the mapping.
    * @param dataFactory The factory of the terms of the mapping.
    */
-  public constructor(quads: Iterable<RDF.Quad>, dataFactory: ComunicaDataFactory) {
+  public constructor(quads: Iterable<RDF.Quad>, dataFactory: RDF.DataFactory) {
     super({
       indexCombinations: [
         [ 'subject', 'predicate', 'object', 'graph' ],

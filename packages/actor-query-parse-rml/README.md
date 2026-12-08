@@ -34,6 +34,8 @@ The code has a directory per step:
 [`lib/toRmlAlgebra`](./lib/toRmlAlgebra) translates that model into the operators of [`lib/rmlAlgebra`](./lib/rmlAlgebra),
 and [`lib/transformToSparql`](./lib/transformToSparql) lowers those into the SPARQL algebra with `rmlAlgebraTransformer`,
 a `TransformerSubTyped` of `@traqula/core`, and optimizes its expressions.
+`lib/readRdf`, `lib/toRmlAlgebra`, `lib/rmlAlgebra` and `lib/RmlVocabulary.ts` do not import Comunica, which a lint rule checks, as they are to become a package of [Traqula](https://github.com/comunica/traqula):
+they only need `@rdfjs/types`, `@traqula/core`, `rdf-stores`, `rdf-string` and `relative-to-absolute-iri`.
 `RmlMappingTranslator` runs these steps: it gives the constructs of a mapping (`translateConstructs`), which together give its quads,
 with `SOURCE` operations that name their logical source.
 `identifyMappingSources` then identifies those logical sources as query sources, once per reference formulation and source,

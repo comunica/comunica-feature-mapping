@@ -1,4 +1,3 @@
-import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RmlAlgebra from './RmlAlgebra';
 import { ExpressionTypes, Types } from './RmlAlgebra';
 
@@ -27,7 +26,7 @@ export class RmlAlgebraFactory {
    * @return The source operator.
    */
   public createSource(
-    logicalSource: MappingLogicalSource,
+    logicalSource: RmlAlgebra.LogicalSource,
     queries: Record<RmlAlgebra.Attribute, string>,
     recordAttribute?: RmlAlgebra.Attribute,
   ): RmlAlgebra.Source {

@@ -1,4 +1,3 @@
-import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 
 // The RML algebra of Min Oo and Hartig (https://arxiv.org/abs/2503.10385), with the changes for RML-Core that the
@@ -132,11 +131,32 @@ export interface Relation {
 }
 
 /**
+ * A logical source: the data source s and the query q of a source operator (Definition 6).
+ */
+export interface LogicalSource {
+  /**
+   * The URL or path of the data.
+   */
+  sourceUrl: string;
+  /**
+   * The IRI of the reference formulation: the language of the iterator and the references, which is the type of the
+   * data source (Definition 4).
+   */
+  referenceFormulation: string;
+  /**
+   * The query q, an expression in the reference formulation that selects the records in the data.
+   * Reference formulations with a fixed notion of records, such as the rows of CSV, need none.
+   * @example `$.people[*]` for JSONPath.
+   */
+  iterator?: string;
+}
+
+/**
  * Source^(s,q,ℙ) (Definition 6): a tuple per record and combination of the values of its references.
  */
 export interface Source {
   type: Types.SOURCE;
-  logicalSource: MappingLogicalSource;
+  logicalSource: LogicalSource;
   /**
    * The function ℙ from attributes to references. It need not be injective: attributes with the same reference take
    * their values independently, as the product X_d of Definition 6 has a factor per attribute.

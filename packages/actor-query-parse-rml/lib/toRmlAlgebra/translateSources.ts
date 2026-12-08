@@ -1,4 +1,3 @@
-import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type { RmlExpressionMap, RmlTermMap } from '../readRdf';
 import { isConstantMap, isRecordBlankNodeMap, isReferenceMap, isTemplateText } from '../readRdf';
 import type { RmlAlgebra } from '../rmlAlgebra';
@@ -55,7 +54,7 @@ export const createFreshAttribute: RmlTranslateIndir<'createFreshAttribute', Rml
 export const translateSource: RmlTranslateIndir<
   'translateSource',
   RmlTranslatedSource,
-  [MappingLogicalSource | undefined, RmlTermMap[], RmlExpressionMap[]]
+  [RmlAlgebra.LogicalSource | undefined, RmlTermMap[], RmlExpressionMap[]]
 > = {
   name: 'translateSource',
   fun: ({ SUBRULE }) => ({ algebraFactory, dataFactory }, logicalSource, termMaps, joinMaps) => {

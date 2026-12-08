@@ -1,4 +1,4 @@
-import type { ComunicaDataFactory } from '@comunica/types';
+import type * as RDF from '@rdfjs/types';
 import type { IndirDef } from '@traqula/core';
 import type { RmlMappingGraph } from './RmlMappingGraph';
 
@@ -9,7 +9,7 @@ export type RmlReadContext = {
   /**
    * The factory to create terms with.
    */
-  dataFactory: ComunicaDataFactory;
+  dataFactory: RDF.DataFactory;
   /**
    * The mapping that is being read.
    */

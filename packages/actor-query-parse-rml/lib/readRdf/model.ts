@@ -1,4 +1,3 @@
-import type { MappingLogicalSource } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { RmlAlgebra } from '../rmlAlgebra';
 import type { RmlVocabulary } from '../RmlVocabulary';
@@ -117,7 +116,7 @@ export type RmlReferencingObjectMap = {
   /**
    * The logical source of the parent triples map, if it has one.
    */
-  parentLogicalSource?: MappingLogicalSource;
+  parentLogicalSource?: RmlAlgebra.LogicalSource;
   parentSubjectMap: RmlPlainTermMap;
   joinConditions: RmlJoinCondition[];
 };
@@ -144,7 +143,7 @@ export type RmlTriplesMap = {
    * The logical source, which a triples map can only do without if none of its maps has a reference or template,
    * as it then has a single iteration without values.
    */
-  logicalSource?: MappingLogicalSource;
+  logicalSource?: RmlAlgebra.LogicalSource;
   /**
    * The map generating the subjects. Its classes and graph maps are part of the quad maps.
    */

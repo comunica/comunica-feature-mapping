@@ -12,6 +12,7 @@ export const RmlVocabulary = <const> {
   CurrentWorkingDirectory: `${RML_NAMESPACE}CurrentWorkingDirectory`,
   MappingDirectory: `${RML_NAMESPACE}MappingDirectory`,
   referenceFormulation: `${RML_NAMESPACE}referenceFormulation`,
+  CSV: `${RML_NAMESPACE}CSV`,
   iterator: `${RML_NAMESPACE}iterator`,
 
   subject: `${RML_NAMESPACE}subject`,
@@ -54,6 +55,12 @@ export const RmlVocabulary = <const> {
  * The base IRI that RML-Core requires if neither the triples map nor the environment gives one.
  */
 export const RML_DEFAULT_BASE_IRI = 'http://example.org/';
+
+/**
+ * A well-formed language tag, as RML accepts it for a language map.
+ * An engine has to check the language tags that a mapping generates against it as well.
+ */
+export const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}(?:-[a-z\d]{1,8})*|[ix](?:-[a-z\d]{1,8})+)$/iu;
 
 export const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 export const RDF_LANG_STRING = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';

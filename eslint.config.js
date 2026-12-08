@@ -63,6 +63,30 @@ module.exports = config([
     },
   },
   {
+    // The RML algebra, and the reading and translation of a mapping into it, are to become a package of Traqula
+    files: [
+      'packages/actor-query-parse-rml/lib/{readRdf,rmlAlgebra,toRmlAlgebra}/**/*.ts',
+      'packages/actor-query-parse-rml/lib/RmlVocabulary.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [ 'error', {
+        patterns: [
+          ...noDeepImports()[1].patterns,
+          {
+            group: [
+              '@comunica/*',
+              '**/transformToSparql',
+              '**/identifyMappingSources',
+              '**/RmlMappingTranslator',
+              '**/ActorQueryParseRml',
+            ],
+            message: 'The RML algebra and its translation of mappings must not depend on Comunica.',
+          },
+        ],
+      }],
+    },
+  },
+  {
     // Specific rules for NodeJS-specific files
     files: [
       '**/test/**/*.ts',
