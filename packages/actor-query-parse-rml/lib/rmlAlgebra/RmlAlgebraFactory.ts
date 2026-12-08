@@ -14,7 +14,7 @@ export class RmlAlgebraFactory {
    */
   public createRelation(
     attributes: RmlAlgebra.Attribute[],
-    tuples: Record<RmlAlgebra.Attribute, RmlAlgebra.ConstantTerm>[],
+    tuples: Record<RmlAlgebra.Attribute, RmlAlgebra.Term>[],
   ): RmlAlgebra.Relation {
     return { type: Types.RELATION, attributes, tuples };
   }

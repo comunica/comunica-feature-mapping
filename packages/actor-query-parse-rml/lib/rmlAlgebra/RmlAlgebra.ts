@@ -110,14 +110,10 @@ export const QUAD_ATTRIBUTES = <const> {
 export const QUAD_ATTRIBUTE_LIST: readonly Attribute[] = Object.values(QUAD_ATTRIBUTES);
 
 /**
- * An RDF term that an extend expression can give, as a constant.
+ * A constant RDF term, of an extend expression or of a tuple of a constant relation: an IRI or a literal, as only
+ * toBNode and toRecordBNode give blank nodes.
  */
-export type Term = RDF.NamedNode | RDF.BlankNode | RDF.Literal;
-
-/**
- * An RDF term that a tuple of a constant relation can have: an IRI or a literal, as only toBNode gives blank nodes.
- */
-export type ConstantTerm = RDF.NamedNode | RDF.Literal;
+export type Term = RDF.NamedNode | RDF.Literal;
 
 /**
  * A constant mapping relation (A, I) (Definition 2), such as the empty relation over the quad attributes that
@@ -132,7 +128,7 @@ export interface Relation {
   /**
    * The tuples I, with a term per attribute.
    */
-  tuples: Record<Attribute, ConstantTerm>[];
+  tuples: Record<Attribute, Term>[];
 }
 
 /**

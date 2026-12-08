@@ -27,8 +27,7 @@ export type RmlExpressionMap =
     | RmlExpressionMapTemplate;
 export type RmlExpressionMapConst = { constant: RmlConstant };
 /**
- * A term that a mapping can generate as is: not a variable or a triple term.
- * A blank node is an extension of RML-Core: see isMappingConstant.
+ * A term that a mapping can generate as is: an IRI or a literal, and not a blank node, variable or triple term.
  * The default graph is the IRI rml:defaultGraph, as in the RML algebra.
  */
 export type RmlConstant = RmlAlgebra.Term;

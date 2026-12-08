@@ -58,7 +58,7 @@ export function isAllowedTermType(position: RmlTermPosition, termType: string): 
  * @return The term type.
  */
 export function getConstantTermType(constant: RmlConstant): RmlTermType {
-  return RmlVocabulary[constant.termType === 'NamedNode' ? 'IRI' : constant.termType];
+  return constant.termType === 'NamedNode' ? RmlVocabulary.IRI : RmlVocabulary.Literal;
 }
 
 /**
@@ -72,17 +72,13 @@ export function isTemplateText(part: RmlTemplatePart): part is Extract<RmlTempla
 
 /**
  * Check if a term of the mapping can be generated as is, as an {@link RmlConstant}.
- *
- * Accepting a blank node deviates from RML-Core, which only allows a constant to be an IRI or a literal
- * (the last note of https://w3id.org/rml/core/spec#explicitly-defined-term-types): the label of a blank node of the
- * mapping document is not portable to the output. It is accepted as an extension, which changes no conforming
- * mapping: every record gets the blank node of the mapping, also in different graphs, unlike a generated blank node
- * (https://w3id.org/rml/core/spec#scope-of-blank-nodes).
+ * RML-Core only allows a constant to be an IRI or a literal, as the label of a blank node of the mapping document
+ * is not portable to the output (the last note of https://w3id.org/rml/core/spec#explicitly-defined-term-types).
  * @param term A term of the mapping.
- * @return If the term is a named node, blank node or literal.
+ * @return If the term is a named node or literal.
  */
 export function isMappingConstant(term: RDF.Term): term is RmlConstant {
-  return term.termType === 'NamedNode' || term.termType === 'BlankNode' || term.termType === 'Literal';
+  return term.termType === 'NamedNode' || term.termType === 'Literal';
 }
 
 /**

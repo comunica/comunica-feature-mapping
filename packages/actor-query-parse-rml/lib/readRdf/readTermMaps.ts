@@ -235,7 +235,7 @@ export const readConstantTermMap:
 RmlReadIndir<'readConstantTermMap', RmlExpressionMapConst, [RDF.Term, RmlTermPosition]> = {
   name: 'readConstantTermMap',
   fun: () => (_, constant, position) => {
-    // A variable or a triple term cannot be generated as is
+    // A blank node, variable or triple term cannot be generated as is
     if (!isMappingConstant(constant) || !isAllowedTermType(position, getConstantTermType(constant))) {
       throw new Error(`The constant ${describeMappingTerm(constant)} is not allowed as RML ${position}`);
     }
@@ -278,7 +278,7 @@ export const readExpressionMap: RmlReadIndir<'readExpressionMap', RmlExpressionM
     }
 
     if (constant) {
-      // A variable or a triple term cannot be generated as is
+      // A blank node, variable or triple term cannot be generated as is
       if (!isMappingConstant(constant)) {
         throw new Error(
             `The constant ${describeMappingTerm(constant)} is not supported on the RML map ${expressionMap.value}`,

@@ -15,7 +15,7 @@ That entry is also the base IRI of the terms that triples maps without `rml:base
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, with the two choices that [the RML algebra](#the-rml-algebra) ends with.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [the RML algebra](#the-rml-algebra) ends with.
 A generated graph `rml:defaultGraph` is the default graph.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
@@ -89,8 +89,7 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
 Where RML-Core leaves a choice:
 * An `rml:UnsafeIRI` or `rml:UnsafeURI` term is not checked. The [term generation rules](https://w3id.org/rml/core/spec#generated-rdf-term-of-a-term-map) of RML-Core ask for a valid IRI or URI,
   but its test case [RMLTC0027b](https://github.com/kg-construct/rml-core/tree/main/test-cases/RMLTC0027b-JSON) expects `<http://example.com/Person/Emily Smith>`.
-* A constant blank node is generated as is, while RML-Core [only allows constant IRIs and literals](https://w3id.org/rml/core/spec#explicitly-defined-term-types).
-  The `rml:termType` of a constant has no effect, as in RML-Core, also if it is not a term type.
+* The `rml:termType` of a constant has no effect, as in RML-Core, also if it is not a term type.
 
 ## The lowering into SPARQL
 
