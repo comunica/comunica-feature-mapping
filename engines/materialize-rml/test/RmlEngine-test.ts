@@ -117,7 +117,7 @@ describe('System test: RmlEngine', () => {
     }).then(quads => quads.toArray());
     await expect(materialize('rml:IRI')).resolves.toBeRdfIsomorphic([ DF.quad(ex('Zoë'), ex('a'), ex('b')) ]);
     await expect(materialize('rml:URI')).rejects
-      .toThrow(`The mapping generates the invalid URI 'http://example.org/http://example.org/Zoë'`);
+      .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
   });
 
   it('should reject a referenced value that is not in the lexical space of its datatype', async() => {

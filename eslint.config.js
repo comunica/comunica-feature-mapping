@@ -77,6 +77,8 @@ module.exports = config([
     ],
     rules: {
       'no-restricted-imports': [ 'error', {
+        // The index of the package exports its actor
+        paths: [ '..', '../index' ].map(name => ({ name, message: 'Import from the directory of the step instead.' })),
         patterns: [
           ...deepImportPatterns(),
           {

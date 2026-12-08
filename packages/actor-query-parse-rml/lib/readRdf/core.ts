@@ -15,7 +15,8 @@ export type RmlReadContext = {
    */
   mapping: RmlMappingGraph;
   /**
-   * The IRI to resolve generated relative IRIs against, unless a triples map defines its own.
+   * The IRI that generated relative IRIs follow, unless a triples map defines its own. RML prepends it instead of
+   * resolving against it, so it should end in a slash. Without it, it is the default base IRI of RML-Core.
    */
   baseIRI?: string;
   /**

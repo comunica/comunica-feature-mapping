@@ -5,6 +5,6 @@
 ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ] .
 
-ex:PredicateObjectGraph {
-  ex:PersonMap rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+ex:TermMapGraph {
+  ex:TermMap rml:template "http://example.org/person/{id}" .
 }

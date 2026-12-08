@@ -71,7 +71,7 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
       apply([ new StringLiteral('http://base.org/'), new Variable('?id') ], exprEval, encoding, unencodedMapping);
     await expect(applyUnencoded('unencoded-iri')).resolves.toEqual(new NamedNode('http://example.org/Zoë'));
     await expect(applyUnencoded('unencoded-uri'))
-      .rejects.toThrow(`The mapping generates the invalid URI 'http://base.org/http://example.org/Zoë'`);
+      .rejects.toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
   });
 
   it('should fail the query on an unknown encoding, also one that objects inherit', async() => {
@@ -144,7 +144,7 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
 
     it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
       expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', 'IRI'))
-        .toThrow(`The mapping generates the invalid IRI 'http://base.org/http://example.org/a b'`);
+        .toThrow(`The mapping generates the invalid IRI 'http://example.org/a b'`);
     });
 
     it('should keep a valid URI, and prepend the base IRI to a relative one', () => {
@@ -157,7 +157,7 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
       expect(ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'IRI'))
         .toBe('http://example.org/Zoë');
       expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'URI'))
-        .toThrow(`The mapping generates the invalid URI 'http://base.org/http://example.org/Zoë'`);
+        .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
       expect(() => ExpressionFunctionMappingToIri.toIri('Zoë', 'http://base.org/', 'URI'))
         .toThrow(`The mapping generates the invalid URI 'http://base.org/Zoë'`);
     });

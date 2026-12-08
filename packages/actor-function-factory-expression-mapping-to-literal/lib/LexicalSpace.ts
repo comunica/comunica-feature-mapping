@@ -9,16 +9,16 @@ const TIME_ZONE = String.raw`(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?`;
 /**
  * The lexical space of each validatable datatype of RML, which are those of Table 1 of RML-Core.
  */
-const LEXICAL_SPACES: Record<string, RegExp> = {
-  'http://www.w3.org/2001/XMLSchema#hexBinary': /^(?:[\dA-Fa-f]{2})*$/u,
-  [TypeURL.XSD_DECIMAL]: new RegExp(`^${DECIMAL}$`, 'u'),
-  [TypeURL.XSD_INTEGER]: /^[+-]?\d+$/u,
-  [TypeURL.XSD_DOUBLE]: new RegExp(String.raw`^(?:${DECIMAL}(?:[Ee][+-]?\d+)?|[+-]?INF|NaN)$`, 'u'),
-  [TypeURL.XSD_BOOLEAN]: /^(?:true|false|1|0)$/u,
-  [TypeURL.XSD_DATE]: new RegExp(`^${DATE}${TIME_ZONE}$`, 'u'),
-  [TypeURL.XSD_TIME]: new RegExp(`^${TIME}${TIME_ZONE}$`, 'u'),
-  [TypeURL.XSD_DATE_TIME]: new RegExp(`^${DATE}T${TIME}${TIME_ZONE}$`, 'u'),
-};
+const LEXICAL_SPACES = new Map<string, RegExp>([
+  [ 'http://www.w3.org/2001/XMLSchema#hexBinary', /^(?:[\dA-Fa-f]{2})*$/u ],
+  [ TypeURL.XSD_DECIMAL, new RegExp(`^${DECIMAL}$`, 'u') ],
+  [ TypeURL.XSD_INTEGER, /^[+-]?\d+$/u ],
+  [ TypeURL.XSD_DOUBLE, new RegExp(String.raw`^(?:${DECIMAL}(?:[Ee][+-]?\d+)?|[+-]?INF|NaN)$`, 'u') ],
+  [ TypeURL.XSD_BOOLEAN, /^(?:true|false|1|0)$/u ],
+  [ TypeURL.XSD_DATE, new RegExp(`^${DATE}${TIME_ZONE}$`, 'u') ],
+  [ TypeURL.XSD_TIME, new RegExp(`^${TIME}${TIME_ZONE}$`, 'u') ],
+  [ TypeURL.XSD_DATE_TIME, new RegExp(`^${DATE}T${TIME}${TIME_ZONE}$`, 'u') ],
+]);
 
 /**
  * Check if a literal is well-typed, as RML-Core asks of a literal with a datatype that overrides its natural one.
@@ -27,7 +27,7 @@ const LEXICAL_SPACES: Record<string, RegExp> = {
  * @return If the lexical form is in the lexical space of the datatype, or the datatype is not validatable.
  */
 export function isWellTyped(value: string, datatype: string): boolean {
-  const match = LEXICAL_SPACES[datatype]?.exec(value);
+  const match = LEXICAL_SPACES.get(datatype)?.exec(value);
   if (match === undefined) {
     return true;
   }

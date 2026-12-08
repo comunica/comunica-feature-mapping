@@ -100,6 +100,9 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
   it('should not check a datatype that RML does not validate', async() => {
     await expect(apply([ new NamedNode(`${XSD}int`), new StringLiteral('X') ]))
       .resolves.toEqual(new Literal('X', `${XSD}int`));
+    // Nor one that is named as a member of every object
+    await expect(apply([ new NamedNode('constructor'), new StringLiteral('X') ]))
+      .resolves.toEqual(new Literal('X', 'constructor'));
   });
 
   it('should give an expression error on a reference without value', async() => {

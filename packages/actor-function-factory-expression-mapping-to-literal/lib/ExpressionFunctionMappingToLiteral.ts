@@ -27,6 +27,9 @@ export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase {
           throw new Error(`The mapping generates the datatype <${datatype}>, which requires a language tag`);
         }
         const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
+        // The value is the natural lexical form of the source, which RML-Core does not convert to the datatype
+        // (https://w3id.org/rml/core/spec#datatype-override-mapping-of-source-values): a JSON number 1.5 is the
+        // xsd:double 1.5E0, which is thus ill-typed as an xsd:decimal
         if (!isWellTyped(value, datatype)) {
           throw new Error(`The mapping generates the ill-typed literal "${value}"^^<${datatype}>`);
         }

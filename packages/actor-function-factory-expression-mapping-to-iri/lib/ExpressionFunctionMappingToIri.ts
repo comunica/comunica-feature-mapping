@@ -83,7 +83,8 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
     }
     const iri = `${baseIRI}${value}`;
     if (checkAs && !isValid(iri, checkAs)) {
-      throw new Error(`The mapping generates the invalid ${checkAs} '${iri}'`);
+      // A value with a scheme is not valid by itself, whatever its base IRI is
+      throw new Error(`The mapping generates the invalid ${checkAs} '${hasScheme ? value : iri}'`);
     }
     return iri;
   }

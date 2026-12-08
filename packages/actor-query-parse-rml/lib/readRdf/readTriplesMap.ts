@@ -29,7 +29,12 @@ const SUPPORTED_PROPERTIES: ReadonlySet<string> = new Set(Object.values(RmlVocab
 /**
  * The properties that only a triples map has, of which it needs no logical source if its maps have no references.
  */
-const TRIPLES_MAP_PROPERTIES = [ RmlVocabulary.logicalSource, RmlVocabulary.subjectMap, RmlVocabulary.subject ];
+const TRIPLES_MAP_PROPERTIES = [
+  RmlVocabulary.logicalSource,
+  RmlVocabulary.subjectMap,
+  RmlVocabulary.subject,
+  RmlVocabulary.predicateObjectMap,
+];
 
 /**
  * The properties of a term map, which a referencing object map does not have.
@@ -80,7 +85,7 @@ export const readMapping: RmlReadIndir<'readMapping', RmlTriplesMap[], []> = {
 
 /**
  * Read the triples maps of the active graph of the mapping.
- * @return The triples maps, which are the resources with a logical source or a subject map.
+ * @return The triples maps, which are the resources with a logical source, a subject map or a predicate-object map.
  * @throws Error if the graph uses RML features that are not supported, or RML properties without a triples map.
  */
 export const readActiveGraph: RmlReadIndir<'readActiveGraph', RmlTriplesMap[], []> = {
