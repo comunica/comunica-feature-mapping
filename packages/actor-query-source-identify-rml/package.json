@@ -37,7 +37,6 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
-    "@comunica/actor-query-source-identify-logical-source": "^0.0.0",
     "@comunica/bus-dereference-rdf": "^5.5.0",
     "@comunica/bus-query-operation": "^5.5.0",
     "@comunica/bus-query-source-identify": "^5.5.0",

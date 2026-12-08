@@ -25,9 +25,10 @@ The generated plan uses the functions of
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node) and
 [`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
-`RmlMappingTranslator` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-translation-of-rml-mappings) gives the constructs of the mapping,
-and `identifyMappingSources` of [`@comunica/actor-query-source-identify-logical-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-logical-source) identifies their logical sources as query sources.
-This actor combines the constructs into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
+`RmlMappingTranslator` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-translation-of-rml-mappings) gives the constructs of the mapping.
+This actor combines them into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
+Their `SOURCE` operations name their logical source, and are evaluated by
+[`@comunica/actor-query-operation-mapping-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-mapping-source).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
@@ -54,8 +55,7 @@ After installing, this package can be added to your engine's configuration as fo
     {
       "@id": "urn:comunica:default:query-parse/actors#rml",
       "@type": "ActorQueryParseRml",
-      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" },
-      "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" }
+      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" }
     }
   ]
 }
@@ -64,4 +64,3 @@ After installing, this package can be added to your engine's configuration as fo
 ### Config Parameters
 
 * `mediatorRdfParse`: A mediator over the [RDF Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-rdf-parse).
-* `mediatorQuerySourceIdentify`: A mediator over the [Query Source Identify bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify).

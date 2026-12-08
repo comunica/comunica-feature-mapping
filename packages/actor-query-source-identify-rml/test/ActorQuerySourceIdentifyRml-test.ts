@@ -4,16 +4,11 @@ import type {
   MediatorDereferenceRdf,
 } from '@comunica/bus-dereference-rdf';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
-import type {
-  IActionQuerySourceIdentify,
-  IActorQuerySourceIdentifyOutput,
-  MediatorQuerySourceIdentify,
-} from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysHttp, KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext, IQuerySource, QuerySourceUnidentifiedExpanded } from '@comunica/types';
-import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import type { IActionContext } from '@comunica/types';
+import { KeysQueryParseMapping, mapMappingSources } from '@comunica/utils-mapping';
 import { Parser, Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
@@ -40,7 +35,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
   let actor: ActorQuerySourceIdentifyRml;
   let context: IActionContext;
   let mediateDereferenceRdf: jest.Mock<Promise<IActorDereferenceRdfOutput>, [IActionDereferenceRdf]>;
-  let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
   let mediatorQueryOperation: Pick<MediatorQueryOperation, 'mediate'>;
 
   /**
@@ -55,12 +49,13 @@ describe('ActorQuerySourceIdentifyRml', () => {
   /**
    * Identify a mapping, and get its view.
    * @param options The options of the source of the mapping.
-   * @return The view, its serialization, and the logical sources that were identified, by descending URL.
+   * @return The view, its serialization, and the logical sources that its SOURCE operations name, with the context
+   * to read each with, by descending URL.
    */
   async function identifyView(options: Partial<IQuerySourceUnidentifiedRml> = {}): Promise<{
     view: QuerySourceRml;
     serializedView: string;
-    logicalSources: QuerySourceUnidentifiedExpanded[];
+    logicalSources: { value: string; context?: IActionContext }[];
   }> {
     const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value: 'mapping.ttl', ...options };
     const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
@@ -71,9 +66,16 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
     expect(querySource.context).toBe(options.context);
 
-    const logicalSources = mediateQuerySourceIdentify.mock.calls
-      .map(([ action ]) => action.querySourceUnidentified)
-      .sort((left, right) => String(right.value).localeCompare(String(left.value)));
+    const contexts = new Map<string, IActionContext | undefined>();
+    for (const { body } of view.viewDefinitions) {
+      mapMappingSources(body, (mappingSource) => {
+        contexts.set(mappingSource.sourceUrl, mappingSource.metadata?.sourceContext);
+        return mappingSource;
+      });
+    }
+    const logicalSources = [ ...contexts ]
+      .map(([ value, sourceContext ]) => ({ value, context: sourceContext }))
+      .sort((left, right) => right.value.localeCompare(left.value));
 
     return { view, serializedView: JSON.stringify(view.viewDefinitions), logicalSources };
   }
@@ -82,23 +84,13 @@ describe('ActorQuerySourceIdentifyRml', () => {
     mediateDereferenceRdf = jest.fn<Promise<IActorDereferenceRdfOutput>, [IActionDereferenceRdf]>(
       async() => createMappingOutput('http://example.org/mappings/mapping.ttl'),
     );
-    // An identified logical source is only described by its URL
-    mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
-      async({ querySourceUnidentified: { value, context: sourceContext }}) => {
-        const source: Pick<IQuerySource, 'referenceValue'> = { referenceValue: String(value) };
-        return { querySource: { source: <IQuerySource> source, context: sourceContext }};
-      },
-    );
     const mediatorDereferenceRdf: Pick<MediatorDereferenceRdf, 'mediate'> = { mediate: mediateDereferenceRdf };
-    const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
-      { mediate: mediateQuerySourceIdentify };
     mediatorQueryOperation = { mediate: jest.fn() };
 
     actor = new ActorQuerySourceIdentifyRml({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorDereferenceRdf: <MediatorDereferenceRdf> mediatorDereferenceRdf,
-      mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> mediatorQuerySourceIdentify,
       mediatorQueryOperation: <MediatorQueryOperation> mediatorQueryOperation,
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });

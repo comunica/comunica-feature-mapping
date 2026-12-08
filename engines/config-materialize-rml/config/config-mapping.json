@@ -8,6 +8,7 @@
     "ccmr:config/function-factory/actors-mapping-to-iri.json",
     "ccmr:config/function-factory/actors-mapping-to-langstr.json",
     "ccmr:config/function-factory/actors-mapping-to-literal.json",
+    "ccmr:config/query-operation/actors-mapping-source.json",
     "ccmr:config/query-parse/actors.json",
     "ccmr:config/query-source-identify/actors.json",
     "ccmr:config/resolve-mapping-source/actors.json",

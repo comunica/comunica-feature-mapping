@@ -1,10 +1,6 @@
 import type { IActionQueryParse } from '@comunica/bus-query-parse';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
-import type {
-  IActionQuerySourceIdentify,
-  IActorQuerySourceIdentifyOutput,
-  MediatorQuerySourceIdentify,
-} from '@comunica/bus-query-source-identify';
+
 import type {
   IActionRdfParseHandle,
   IActorOutputRdfParseHandle,
@@ -12,9 +8,8 @@ import type {
 } from '@comunica/bus-rdf-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext, IQuerySource, IQuerySourceWrapper } from '@comunica/types';
+import type { IActionContext } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
@@ -25,20 +20,9 @@ import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 
-/**
- * Describe an identified logical source by what it was identified from.
- * @param value The URL or path of its data.
- * @param referenceFormulation The IRI of its reference formulation.
- * @return The query source.
- */
-function describeQuerySource(value: string, referenceFormulation: string): IQuerySourceWrapper {
-  return { source: <IQuerySource> <unknown> { referenceValue: value, referenceFormulation }};
-}
-
 describe('ActorQueryParseRml', () => {
   let actor: ActorQueryParseRml;
   let mediateRdfParse: jest.Mock<Promise<IActorOutputRdfParseHandle>, [IActionRdfParseHandle]>;
-  let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
   let context: IActionContext;
 
   /**
@@ -63,22 +47,12 @@ describe('ActorQueryParseRml', () => {
       });
       return { handle: { data: Readable.from(parser.parse(turtle)) }};
     });
-    // An identified logical source is only described by what it was identified from
-    mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
-      async(action) => {
-        const { value, referenceFormulation } = <IQuerySourceUnidentifiedLogicalSource> action.querySourceUnidentified;
-        return { querySource: describeQuerySource(value, referenceFormulation) };
-      },
-    );
     const mediatorRdfParse: Pick<MediatorRdfParseHandle, 'mediate'> = { mediate: mediateRdfParse };
-    const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
-      { mediate: mediateQuerySourceIdentify };
 
     actor = new ActorQueryParseRml({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
-      mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> mediatorQuerySourceIdentify,
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -124,33 +98,12 @@ describe('ActorQueryParseRml', () => {
       }));
     });
 
-    it('should identify logical sources that read the same data once', async() => {
-      await actor.run(createAction(`
-@prefix rml: <http://w3id.org/rml/> .
-<http://example.org/PersonMap>
-  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.a[*]" ] ;
-  rml:subject <http://example.org/person> ;
-  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
-<http://example.org/OtherPersonMap>
-  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.b[*]" ] ;
-  rml:subject <http://example.org/person> ;
-  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/c> ] .`));
-      expect(mediateQuerySourceIdentify).toHaveBeenCalledTimes(1);
-      expect(mediateQuerySourceIdentify).toHaveBeenCalledWith({
-        querySourceUnidentified: {
-          type: 'logicalSource',
-          value: 'people.json',
-          referenceFormulation: 'http://w3id.org/rml/JSONPath',
-          context: undefined,
-        },
-        context,
-      });
-    });
-
-    it('should give the distinct quads of the constructs of the mapping, with identified logical sources', async() => {
+    it('should give the distinct quads of the constructs, with SOURCE operations without query source', async() => {
       const { operation } = await actor.run(createAction(mapping));
       expect(operation.type).toBe(Algebra.Types.DISTINCT);
-      expect(JSON.stringify(operation)).toContain('"scopedSource":{"source":{"referenceValue":"people.csv"');
+      const serialized = JSON.stringify(operation);
+      expect(serialized).toContain('"sourceUrl":"people.csv"');
+      expect(serialized).not.toContain('scopedSource');
     });
 
     it('should reject a mapping that is not valid', async() => {

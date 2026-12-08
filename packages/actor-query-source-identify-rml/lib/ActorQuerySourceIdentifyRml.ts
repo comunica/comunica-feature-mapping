@@ -1,18 +1,16 @@
-import { identifyMappingSources } from '@comunica/actor-query-source-identify-logical-source';
 import type { MediatorDereferenceRdf } from '@comunica/bus-dereference-rdf';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type {
   IActionQuerySourceIdentify,
   IActorQuerySourceIdentifyArgs,
   IActorQuerySourceIdentifyOutput,
-  MediatorQuerySourceIdentify,
 } from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { KeysQueryParseMapping, RmlMappingTranslator } from '@comunica/utils-mapping';
+import { KeysQueryParseMapping, mapMappingSources, RmlMappingTranslator } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { QuerySourceRml } from './QuerySourceRml';
@@ -25,14 +23,12 @@ import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySour
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
   public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
-  public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
   private readonly mappingTranslator = new RmlMappingTranslator();
 
   public constructor(args: IActorQuerySourceIdentifyRmlArgs) {
     super(args);
     this.mediatorDereferenceRdf = args.mediatorDereferenceRdf;
-    this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
   }
 
@@ -60,12 +56,16 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     context = context
       .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
-    const constructs = await identifyMappingSources(
-      this.mappingTranslator.translateConstructs(mappingQuads, context),
-      this.mediatorQuerySourceIdentify,
-      context,
-      sourceUrl => ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, url, sourceContext),
-    );
+    // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
+    const constructs = this.mappingTranslator.translateConstructs(mappingQuads, context)
+      .map(construct => mapMappingSources(construct, mappingSource => ({
+        ...mappingSource,
+        metadata: {
+          ...mappingSource.metadata,
+          sourceContext: ActorQuerySourceIdentifyRml
+            .getLogicalSourceContext(mappingSource.sourceUrl, url, sourceContext),
+        },
+      })));
 
     return {
       querySource: {
@@ -112,10 +112,6 @@ export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdent
    * The mediator to fetch and parse the mapping with.
    */
   mediatorDereferenceRdf: MediatorDereferenceRdf;
-  /**
-   * The mediator to identify the logical sources of the mapping with.
-   */
-  mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   /**
    * The mediator to evaluate the quad patterns that are not unfolded while optimizing with.
    */

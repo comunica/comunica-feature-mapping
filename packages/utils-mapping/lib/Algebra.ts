@@ -1,4 +1,6 @@
+import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
+import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { RmlAlgebra } from './rml/rmlAlgebra';
 import { TypesMapping } from './TypesMapping';
@@ -26,7 +28,7 @@ export type MappingLogicalSource = RmlAlgebra.LogicalSource;
 /**
  * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
  * algebra-equivalence.md of this package.
- * It names its logical source, and the query source identified for that logical source evaluates it, once assigned.
+ * It names its logical source, and the query source identified for that logical source evaluates it.
  */
 export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLogicalSource {
   type: TypesMapping.MAPPING_SOURCE;
@@ -39,6 +41,13 @@ export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLog
    * reference formulation keeps the same in every read.
    */
   recordVariable?: RDF.Variable;
+  metadata?: Record<string, unknown> & {
+    /**
+     * The context to read the logical source with, if it needs one of its own, such as that of the mapping that names
+     * it. It is in the metadata, which a transformation of the operation keeps as it is, like its query source.
+     */
+    sourceContext?: IActionContext;
+  };
 }
 export type MappingSource = Algebra.Opened<MappingSourceUnopened>;
 
@@ -52,10 +61,19 @@ export function isMappingSource(object: object): object is MappingSource {
 }
 
 /**
- * Get the key of the data that a logical source reads, which logical sources with other iterators share.
- * @param logicalSource A logical source.
- * @return A key of the reference formulation and the URL of the data.
+ * Replace the SOURCE operations within an operation.
+ * @param operation An operation.
+ * @param transform Gives the operation to replace a SOURCE operation with.
+ * @return A copy of the operation with the replaced SOURCE operations.
  */
-export function getLogicalSourceKey(logicalSource: MappingLogicalSource): string {
-  return `${logicalSource.referenceFormulation} ${logicalSource.sourceUrl}`;
+export function mapMappingSources<T extends Algebra.Operation>(
+  operation: T,
+  transform: (mappingSource: MappingSource) => Algebra.Operation,
+): T {
+  return <T> algebraUtils.transformer.transformObject(
+    operation,
+    copy => isMappingSource(copy) ? transform(copy) : copy,
+    // Terms hold no operations, and are kept as they are
+    original => 'termType' in original ? { continue: false, copy: false } : {},
+  );
 }

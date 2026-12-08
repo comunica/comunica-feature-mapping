@@ -1,7 +1,5 @@
-import { identifyMappingSources } from '@comunica/actor-query-source-identify-logical-source';
 import type { IActionQueryParse, IActorQueryParseArgs, IActorQueryParseOutput } from '@comunica/bus-query-parse';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
-import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
@@ -16,17 +14,16 @@ import { Readable } from 'readable-stream';
 /**
  * A comunica RML Query Parse Actor.
  * It parses an RML mapping in any RDF serialization (Turtle by default)
- * into an operation that constructs the quads the mapping generates.
+ * into an operation that constructs the quads the mapping generates, with SOURCE operations that name their logical
+ * source.
  */
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
-  public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mappingTranslator: RmlMappingTranslator;
 
   public constructor(args: IActorQueryParseRmlArgs) {
     super(args);
     this.mediatorRdfParse = args.mediatorRdfParse;
-    this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
     this.mappingTranslator = new RmlMappingTranslator();
   }
 
@@ -39,13 +36,8 @@ export class ActorQueryParseRml extends ActorQueryParse {
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
     const constructs = this.mappingTranslator.translateConstructs(await this.parseMapping(action), action.context);
-    const identifiedConstructs = await identifyMappingSources(
-      constructs,
-      this.mediatorQuerySourceIdentify,
-      action.context,
-    );
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
-    return { operation: ActorQueryParseRml.createDistinctQuads(identifiedConstructs, algebraFactory) };
+    return { operation: ActorQueryParseRml.createDistinctQuads(constructs, algebraFactory) };
   }
 
   /**
@@ -87,8 +79,4 @@ export interface IActorQueryParseRmlArgs extends IActorQueryParseArgs {
    * The mediator to parse the RML mapping with.
    */
   mediatorRdfParse: MediatorRdfParseHandle;
-  /**
-   * The mediator to identify the logical sources of the mapping with.
-   */
-  mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
 }

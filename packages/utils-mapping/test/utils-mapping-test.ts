@@ -21,7 +21,7 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
-  getLogicalSourceKey,
+  mapMappingSources,
   isMappingSource,
   isQuerySourceView,
   KeysQueryParseMapping,
@@ -109,15 +109,17 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('getLogicalSourceKey', () => {
-    it('should give logical sources of the same data the same key, whatever their iterator', () => {
-      const logicalSource = { sourceUrl: 'data.json', referenceFormulation: 'ex:JSONPath' };
-      expect(getLogicalSourceKey({ ...logicalSource, iterator: '$.a[*]' }))
-        .toBe(getLogicalSourceKey({ ...logicalSource, iterator: '$.b[*]' }));
-      expect(getLogicalSourceKey(logicalSource))
-        .not.toBe(getLogicalSourceKey({ ...logicalSource, referenceFormulation: 'ex:CSV' }));
-      expect(getLogicalSourceKey(logicalSource))
-        .not.toBe(getLogicalSourceKey({ ...logicalSource, sourceUrl: 'other.json' }));
+  describe('mapMappingSources', () => {
+    it('should replace the SOURCE operations within an operation, and keep the rest', () => {
+      const source = RAF.createMappingSource({ sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' }, []);
+      const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+      const operation = RAF.createJoin([ RAF.createProject(source, []), pattern ]);
+      const mapped = mapMappingSources(operation, mappingSource => <MappingSource> { ...mappingSource, iterator: '$' });
+      const replaced = <MappingSource> { ...source, iterator: '$' };
+      expect(mapped).toEqual(RAF.createJoin([ RAF.createProject(replaced, []), pattern ]));
+      // The operation itself is not changed, and its terms are not copied
+      expect(source.iterator).toBeUndefined();
+      expect((<typeof pattern> mapped.input[1]).predicate).toBe(pattern.predicate);
     });
   });
 

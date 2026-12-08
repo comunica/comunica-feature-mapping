@@ -149,6 +149,7 @@
     "@comunica/actor-query-operation-extend": "^5.5.0",
     "@comunica/actor-query-operation-filter": "^5.5.0",
     "@comunica/actor-query-operation-join": "^5.5.0",
+    "@comunica/actor-query-operation-mapping-source": "^0.0.0",
     "@comunica/actor-query-operation-project": "^5.5.0",
     "@comunica/actor-query-operation-source": "^5.5.0",
     "@comunica/actor-query-operation-union": "^5.5.0",

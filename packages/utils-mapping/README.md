@@ -6,7 +6,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 
 * `TypesMapping`: The types of the algebra operations that are specific to mappings.
 * `MappingSource`, `MappingLogicalSource`, `MappingSourceReference`: The interfaces of the mapping source operation, the `SOURCE` operation of [`algebra-equivalence.md`](./algebra-equivalence.md#2-the-source-operation), which names its logical source.
-* `isMappingSource`, `getLogicalSourceKey`: Recognizing a mapping source operation, and the key of the data that its logical source reads.
+* `isMappingSource`, `mapMappingSources`: Recognizing the mapping source operations within an operation, and replacing them.
 * `MappingAlgebraFactory`: A factory for the mapping source operation, and for filters on several conditions.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a mapping source operation is assigned to.
@@ -39,10 +39,10 @@ They start from the rules `readMapping` and `translateMapping`.
 
 `RmlMappingTranslator` runs these steps: it gives the constructs of a mapping (`translateConstructs`),
 with `SOURCE` operations that name their logical source.
-`identifyMappingSources` of [`@comunica/actor-query-source-identify-logical-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-logical-source)
-then identifies those logical sources as query sources, and assigns each `SOURCE` operation to its query source.
-[`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml) does both for a mapping that is a query,
-and [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) for a mapping that is a query source.
+[`@comunica/actor-query-operation-mapping-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-mapping-source)
+evaluates such an operation: it has the logical source identified as a query source.
+[`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml) translates a mapping that is a query,
+and [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) a mapping that is a query source.
 
 ## The RML algebra
 

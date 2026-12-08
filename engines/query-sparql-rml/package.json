@@ -200,6 +200,7 @@
     "@comunica/actor-query-operation-group": "^5.5.0",
     "@comunica/actor-query-operation-join": "^5.5.0",
     "@comunica/actor-query-operation-leftjoin": "^5.5.0",
+    "@comunica/actor-query-operation-mapping-source": "^0.0.0",
     "@comunica/actor-query-operation-minus": "^5.5.0",
     "@comunica/actor-query-operation-nodes": "^5.5.0",
     "@comunica/actor-query-operation-nop": "^5.5.0",
