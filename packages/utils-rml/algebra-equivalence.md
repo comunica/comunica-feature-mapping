@@ -95,7 +95,11 @@ The sides only share ?a, so the join gives the one solution { ?x ↦ `:s1`, ?a �
 
 One case differs from Definition 12: two ϵ values match in the paper, but not here, as the `bound` filters drop them.
 A translated mapping never has ϵ in a join attribute, so this never shows.
-An optimizer has to keep those filters and extends below the join, on their own operand, as they are the join condition.
+
+> **For optimizations.** The lowered join only equals EqJoin because of the `bound` filters and of the extends that copy the right attributes.
+> An optimization has to keep each filter below the join, on its own operand, unless it proves that the operand always binds the variable.
+> It may not project away the join variables or those extends below the join, pull the extends above it, or rename the variables on one side only.
+> Reordering joins is fine as long as every operand keeps its filters and extends.
 
 ## 4. From the relation to the RDF dataset
 
