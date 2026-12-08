@@ -57,6 +57,13 @@ export enum Functions {
   /**
    * Function toUnsafeIRI(v, base): the IRI of the lexical form of v, or of base followed by it if it has no scheme,
    * also if that is not a valid IRI.
+   *
+   * This deviates from the text of RML-Core: its term generation rules
+   * (https://w3id.org/rml/core/spec#generated-rdf-term-of-a-term-map) raise a data error for an rml:UnsafeIRI or
+   * rml:UnsafeURI term that is not a valid absolute IRI or URI, like for rml:IRI and rml:URI. Its test case RMLTC0027b
+   * (https://github.com/kg-construct/rml-core/tree/main/test-cases/RMLTC0027b-JSON) expects the invalid IRI
+   * <http://example.com/Person/Emily Smith> however, as does its example of an unsafe template
+   * (https://w3id.org/rml/core/spec#iri-encoding), so the test case is followed.
    */
   TO_UNSAFE_IRI = 'toUnsafeIRI',
   /**

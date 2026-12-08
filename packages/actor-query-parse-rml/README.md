@@ -87,9 +87,9 @@ The translation follows the normalization (Appendix A) and Algorithms 1 to 3 of 
   A blank node that is a graph itself takes no graph, and is the blank node of no subject or object.
 
 Where RML-Core leaves a choice:
-* An `rml:UnsafeIRI` or `rml:UnsafeURI` term is not checked. The term generation rules of RML-Core ask for a valid IRI or URI,
-  but its test case RMLTC0027b expects `<http://example.com/Person/Emily Smith>`.
-* A constant blank node is generated as is, while RML-Core only allows constant IRIs and literals.
+* An `rml:UnsafeIRI` or `rml:UnsafeURI` term is not checked. The [term generation rules](https://w3id.org/rml/core/spec#generated-rdf-term-of-a-term-map) of RML-Core ask for a valid IRI or URI,
+  but its test case [RMLTC0027b](https://github.com/kg-construct/rml-core/tree/main/test-cases/RMLTC0027b-JSON) expects `<http://example.com/Person/Emily Smith>`.
+* A constant blank node is generated as is, while RML-Core [only allows constant IRIs and literals](https://w3id.org/rml/core/spec#explicitly-defined-term-types).
   The `rml:termType` of a constant has no effect, as in RML-Core, also if it is not a term type.
 
 ## The lowering into SPARQL

@@ -90,7 +90,8 @@ export const translateTermMap: RmlTranslateIndir<
             algebraFactory.createTermExpression(dataFactory.namedNode(XSD_STRING)),
           );
       default:
-        // An unsafe IRI or URI is not checked, and its template is not encoded
+        // An unsafe IRI or URI is not checked, and its template is not encoded. Not checking it follows the test
+        // cases of RML-Core instead of its term generation rules: see RmlAlgebra.Functions.TO_UNSAFE_IRI.
         return createFunction(
           IRI_FUNCTIONS[termType] ?? RmlAlgebra.Functions.TO_UNSAFE_IRI,
           value,
