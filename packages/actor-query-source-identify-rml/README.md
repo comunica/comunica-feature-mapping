@@ -9,7 +9,7 @@ that generate the matching quads, over the logical sources of the mapping.
 
 It handles the query sources of type `rml`, with the URL of a mapping as value: `{ type: 'rml', value: 'https://example.org/mapping.ttl' }`.
 The mapping is fetched as any RDF document, with the context of the source, and translated by
-[`@comunica/utils-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-rml).
+[`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-translation-of-rml-mappings).
 The directory of its URL is its mapping directory.
 `IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI`, which generated relative IRIs follow
 and which is `http://example.org/` by default, as in RML-Core, and its `blankNodeScope`, which is its URL by default.

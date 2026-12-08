@@ -9,6 +9,8 @@ which binds the referenced values of each record to variables.
 
 It handles the query sources of type `logicalSource`, with a `referenceFormulation`,
 see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
+`identifyMappingSources` identifies the logical sources that the `SOURCE` operations of a mapping name, once per reference formulation and source,
+and assigns each operation to its query source.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

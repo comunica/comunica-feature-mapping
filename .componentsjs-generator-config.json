@@ -3,8 +3,7 @@
   "ignorePackagePaths": [
     "engines/materialize-rml",
     "engines/query-sparql-rml",
-    "packages/utils-mapping",
-    "packages/utils-rml"
+    "packages/utils-mapping"
   ],
   "ignoreComponents": [
     "ExpressionFunctionBase",

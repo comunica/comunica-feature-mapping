@@ -1,8 +1,9 @@
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
+import { KeysQueryParseMapping } from '../KeysQueryParseMapping';
+import { MappingAlgebraFactory } from '../MappingAlgebraFactory';
 import type { RmlAlgebra } from './rmlAlgebra';
 import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toRmlAlgebra';
 import { lowerRmlDataset, optimizeExpressions } from './transformToSparql';

@@ -1,5 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
+import type { RmlAlgebra } from './rml/rmlAlgebra';
 import { TypesMapping } from './TypesMapping';
 
 /**
@@ -18,28 +19,13 @@ export interface MappingSourceReference {
 }
 
 /**
- * The data of a logical source, and the iterator that selects its records.
+ * The data of a logical source, and the iterator that selects its records: the logical source of the RML algebra.
  */
-export interface MappingLogicalSource {
-  /**
-   * The URL or path of the data.
-   */
-  sourceUrl: string;
-  /**
-   * The IRI of the language of the iterator and the references.
-   */
-  referenceFormulation: string;
-  /**
-   * An expression in the reference formulation that selects the records in the data.
-   * Reference formulations with a fixed notion of records, such as the rows of CSV, need none.
-   * @example `$.people[*]` for JSONPath.
-   */
-  iterator?: string;
-}
+export type MappingLogicalSource = RmlAlgebra.LogicalSource;
 
 /**
  * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
- * algebra-equivalence.md of @comunica/utils-rml.
+ * algebra-equivalence.md of this package.
  * It names its logical source, and the query source identified for that logical source evaluates it, once assigned.
  */
 export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLogicalSource {

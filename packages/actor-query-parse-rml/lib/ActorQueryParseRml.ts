@@ -1,3 +1,4 @@
+import { identifyMappingSources } from '@comunica/actor-query-source-identify-logical-source';
 import type { IActionQueryParse, IActorQueryParseArgs, IActorQueryParseOutput } from '@comunica/bus-query-parse';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
@@ -7,8 +8,7 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping } from '@comunica/utils-mapping';
-import { identifyMappingSources, RmlMappingTranslator } from '@comunica/utils-rml';
+import { KeysQueryParseMapping, RmlMappingTranslator } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';

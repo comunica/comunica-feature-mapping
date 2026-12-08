@@ -1,14 +1,14 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils, isKnownSubType } from '@comunica/utils-algebra';
-import type { IriValueEncoding } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
-} from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
+} from '../../MappingFunctionNames';
+import type { IriValueEncoding } from '../../ValueEncoding';
 import { RmlAlgebra } from '../rmlAlgebra';
 import { XSD_STRING } from '../RmlVocabulary';
 import type { IRmlLoweringContext } from './lowerRmlAlgebra';

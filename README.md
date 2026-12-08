@@ -5,7 +5,7 @@ which define RDF quads over non-RDF data, such as CSV and JSON files.
 It materializes those quads, or answers SPARQL queries over them without materializing them.
 A mapping is translated into a plan following the [RML algebra](https://arxiv.org/abs/2503.10385),
 which is evaluated by the same actors that evaluate SPARQL queries.
-[`algebra-equivalence.md`](./packages/utils-rml/algebra-equivalence.md) argues why that plan is faithful to the RML algebra.
+[`algebra-equivalence.md`](./packages/utils-mapping/algebra-equivalence.md) argues why that plan is faithful to the RML algebra.
 
 This repository depends on the published [`@comunica/*` packages](https://github.com/comunica/comunica),
 and requires no changes to them.
@@ -37,8 +37,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.
 * [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
 * [`@comunica/actor-function-factory-term-mapping-iri-safe`](./packages/actor-function-factory-term-mapping-iri-safe): The function that encodes values for IRIs.
-* [`@comunica/utils-mapping`](./packages/utils-mapping): The `SOURCE` operation, the types of its sources, context keys and function names.
-* [`@comunica/utils-rml`](./packages/utils-rml): Translates an RML mapping into the RML algebra, and that into the SPARQL algebra.
+* [`@comunica/utils-mapping`](./packages/utils-mapping): The translation of RML mappings into the RML algebra and into SPARQL algebra, the `SOURCE` operation, the types of its sources, context keys and function names.
 
 ## Usage
 
@@ -104,7 +103,7 @@ Useful commands:
 
 ## Conformance
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@comunica/utils-rml`](./packages/utils-rml#the-rml-algebra) lists.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@comunica/utils-mapping`](./packages/utils-mapping#the-rml-algebra) lists.
 A mapping that uses any other property of the RML vocabulary is rejected.
 
 ## License

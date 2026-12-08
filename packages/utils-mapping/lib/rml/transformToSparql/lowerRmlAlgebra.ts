@@ -1,7 +1,7 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import type { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
+import type { MappingAlgebraFactory } from '../../MappingAlgebraFactory';
 import { getRmlSchema, RmlAlgebra, rmlAlgebraTransformer } from '../rmlAlgebra';
 import { RmlVocabulary } from '../RmlVocabulary';
 

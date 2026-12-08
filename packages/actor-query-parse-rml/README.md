@@ -15,7 +15,7 @@ That entry is also the base IRI of the terms that triples maps without `rml:base
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@comunica/utils-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-rml#the-rml-algebra) lists.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-rml-algebra) lists.
 A generated graph `rml:defaultGraph` is the default graph.
 A mapping that uses any other property of the RML vocabulary is rejected.
 The generated plan uses the functions of
@@ -25,8 +25,8 @@ The generated plan uses the functions of
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node) and
 [`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
-The mapping is translated by [`@comunica/utils-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-rml):
-`RmlMappingTranslator` gives the constructs of the mapping, and `identifyMappingSources` identifies their logical sources as query sources.
+`RmlMappingTranslator` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-translation-of-rml-mappings) gives the constructs of the mapping,
+and `identifyMappingSources` of [`@comunica/actor-query-source-identify-logical-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-logical-source) identifies their logical sources as query sources.
 This actor combines the constructs into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

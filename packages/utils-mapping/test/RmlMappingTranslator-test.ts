@@ -1,32 +1,22 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import type {
-  IActionQuerySourceIdentify,
-  IActorQuerySourceIdentifyOutput,
-  MediatorQuerySourceIdentify,
-} from '@comunica/bus-query-source-identify';
 import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
-import type { IActionContext, IQuerySource } from '@comunica/types';
+import type { IActionContext } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
-import {
-  KeysQueryParseMapping,
-  MappingAlgebraFactory,
-  WELL_FORMED_LANGUAGE_TAG as MAPPING_LANGUAGE_TAG,
-} from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
-import { identifyMappingSources } from '../lib/identifyMappingSources';
-import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rmlAlgebra';
-import { RmlMappingTranslator } from '../lib/RmlMappingTranslator';
-import { RmlVocabulary, WELL_FORMED_LANGUAGE_TAG } from '../lib/RmlVocabulary';
-import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/toRmlAlgebra';
-import type { IRmlOptimizeContext } from '../lib/transformToSparql';
-import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/transformToSparql';
+import { KeysQueryParseMapping } from '../lib/KeysQueryParseMapping';
+import { MappingAlgebraFactory } from '../lib/MappingAlgebraFactory';
+import { getRmlSchema, RmlAlgebra, RmlAlgebraFactory } from '../lib/rml/rmlAlgebra';
+import { RmlMappingTranslator } from '../lib/rml/RmlMappingTranslator';
+import { RmlVocabulary } from '../lib/rml/RmlVocabulary';
+import { createRmlAlgebraContext, rmlToAlgebraBuilder } from '../lib/rml/toRmlAlgebra';
+import type { IRmlOptimizeContext } from '../lib/rml/transformToSparql';
+import { lowerRmlDataset, lowerRmlOperation, optimizeExpressions } from '../lib/rml/transformToSparql';
 
 const DF = new DataFactory();
 
@@ -247,68 +237,6 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       expect(serialized).toContain('"sourceUrl":"people.csv"');
       expect(serialized).not.toContain('scopedSource');
     });
-
-    describe('with identified logical sources', () => {
-      let mediateQuerySourceIdentify:
-      jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
-      let mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
-
-      beforeEach(() => {
-        // An identified logical source is only described by what it was identified from
-        mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
-          async(action) => {
-            const { value, referenceFormulation } =
-              <IQuerySourceUnidentifiedLogicalSource> action.querySourceUnidentified;
-            return { querySource: {
-              source: <IQuerySource> <unknown> { referenceValue: value, referenceFormulation },
-            }};
-          },
-        );
-        mediatorQuerySourceIdentify = <MediatorQuerySourceIdentify> <unknown> { mediate: mediateQuerySourceIdentify };
-      });
-
-      it('should identify logical sources that read the same data once', async() => {
-        const constructs = translator.translateConstructs(parseMapping(`
-@prefix rml: <http://w3id.org/rml/> .
-<http://example.org/PersonMap>
-  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.a[*]" ] ;
-  rml:subject <http://example.org/person> ;
-  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .
-<http://example.org/OtherPersonMap>
-  rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$.b[*]" ] ;
-  rml:subject <http://example.org/person> ;
-  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/c> ] .`), context);
-        await identifyMappingSources(constructs, mediatorQuerySourceIdentify, context);
-        expect(mediateQuerySourceIdentify).toHaveBeenCalledTimes(1);
-        expect(mediateQuerySourceIdentify).toHaveBeenCalledWith({
-          querySourceUnidentified: {
-            type: 'logicalSource',
-            value: 'people.json',
-            referenceFormulation: 'http://w3id.org/rml/JSONPath',
-            context: undefined,
-          },
-          context,
-        });
-      });
-
-      it('should identify the logical sources of constructs, with the context of each', async() => {
-        const constructs = translator.translateConstructs(parseMapping(mapping), context);
-        const identified = await identifyMappingSources(
-          constructs,
-          mediatorQuerySourceIdentify,
-          context,
-          sourceUrl => context.set(KeysQueryParseMapping.mappingDirectory, sourceUrl),
-        );
-        expect(mediateQuerySourceIdentify).toHaveBeenCalledWith(expect.objectContaining({
-          querySourceUnidentified: expect.objectContaining({
-            context: context.set(KeysQueryParseMapping.mappingDirectory, 'people.csv'),
-          }),
-        }));
-        expect(JSON.stringify(identified)).toContain('"scopedSource":{"source":{"referenceValue":"people.csv"');
-        expect(identified.map(construct => construct.template))
-          .toEqual(constructs.map(construct => construct.template));
-      });
-    });
   });
 
   describe('on the static tests', () => {
@@ -470,9 +398,8 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
     });
   });
 
-  // The translation into the RML algebra does not import Comunica, so it has its own copies of what both need
-  it('should share its default reference formulation and its language tags with the engine', () => {
+  // The translation into the RML algebra does not import Comunica, so it has its own default reference formulation
+  it('should share its default reference formulation with the reference formulation actors', () => {
     expect(RmlVocabulary.CSV).toBe(RML_REFERENCE_FORMULATION_CSV);
-    expect(WELL_FORMED_LANGUAGE_TAG).toEqual(MAPPING_LANGUAGE_TAG);
   });
 });

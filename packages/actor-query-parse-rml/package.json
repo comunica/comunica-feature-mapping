@@ -37,6 +37,7 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
+    "@comunica/actor-query-source-identify-logical-source": "^0.0.0",
     "@comunica/bus-query-parse": "^5.5.0",
     "@comunica/bus-query-source-identify": "^5.5.0",
     "@comunica/bus-rdf-parse": "^5.5.0",
@@ -44,7 +45,6 @@
     "@comunica/core": "^5.5.0",
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",
-    "@comunica/utils-rml": "^0.0.0",
     "@rdfjs/types": "*",
     "arrayify-stream": "^2.0.1",
     "readable-stream": "^4.8.0"
