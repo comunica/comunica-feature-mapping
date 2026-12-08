@@ -8,11 +8,10 @@ import { failTest, passTestVoid } from '@comunica/core';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { identifyMappingSources, RmlMappingTranslator } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import { identifyMappingSources } from './identifyMappingSources';
-import { RmlMappingTranslator } from './RmlMappingTranslator';
 
 /**
  * A comunica RML Query Parse Actor.

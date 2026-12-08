@@ -81,7 +81,7 @@ export type IriValueEncoding = 'iri' | 'uri' | 'unencoded-iri' | 'unencoded-uri'
  * template, unencoded-iri and unencoded-uri insert them as is, as for a reference, and unsafe neither encodes nor
  * checks, as for the unsafe term types.
  * Not checking an unsafe IRI follows the test cases of RML-Core instead of its term generation rules, as the function
- * toUnsafeIRI of the RML algebra in @comunica/actor-query-parse-rml explains.
+ * toUnsafeIRI of the RML algebra in @comunica/utils-rml explains.
  */
 export const IRI_VALUE_ENCODINGS: Record<IriValueEncoding, IIriValueEncoding> = {
   iri: { encode: encodeForIri, checkAs: 'IRI' },

@@ -39,7 +39,7 @@ export interface MappingLogicalSource {
 
 /**
  * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
- * algebra-equivalence.md of @comunica/actor-query-parse-rml.
+ * algebra-equivalence.md of @comunica/utils-rml.
  * It names its logical source, and the query source identified for that logical source evaluates it, once assigned.
  */
 export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLogicalSource {

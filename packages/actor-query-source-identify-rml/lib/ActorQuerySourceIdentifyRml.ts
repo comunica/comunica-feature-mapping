@@ -1,4 +1,3 @@
-import { identifyMappingSources, RmlMappingTranslator } from '@comunica/actor-query-parse-rml';
 import type { MediatorDereferenceRdf } from '@comunica/bus-dereference-rdf';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type {
@@ -13,6 +12,7 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { identifyMappingSources, RmlMappingTranslator } from '@comunica/utils-rml';
 import type * as RDF from '@rdfjs/types';
 import arrayifyStream from 'arrayify-stream';
 import { QuerySourceRml } from './QuerySourceRml';

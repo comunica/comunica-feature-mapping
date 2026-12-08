@@ -10,26 +10,19 @@ const config = require('@rubensworks/eslint-config');
  * @returns An ESLint configuration for the 'no-restricted-imports' rule.
  */
 function noDeepImports(...allowed) {
-  return [ 'error', { patterns: deepImportPatterns(...allowed) }];
-}
-
-/**
- * The import patterns that {@link noDeepImports} restricts.
- * @param allowed - The subpaths that are allowed.
- * @returns The patterns of the 'no-restricted-imports' rule.
- */
-function deepImportPatterns(...allowed) {
   const message = 'Import from the package root instead of its internal files.';
   const exceptions = scoped => allowed
     .filter(entry => entry.startsWith('@') === scoped)
     .map(entry => `!${entry}`);
-  return [
-    // Unscoped packages, ignoring relative imports.
-    // Scoped ones are excluded here, and handled by the group below.
-    { group: [ '*/*', '!./**', '!../**', '!@*/**', ...exceptions(false) ], message },
-    // Scoped packages
-    { group: [ '@*/*/*', ...exceptions(true) ], message },
-  ];
+  return [ 'error', {
+    patterns: [
+      // Unscoped packages, ignoring relative imports.
+      // Scoped ones are excluded here, and handled by the group below.
+      { group: [ '*/*', '!./**', '!../**', '!@*/**', ...exceptions(false) ], message },
+      // Scoped packages
+      { group: [ '@*/*/*', ...exceptions(true) ], message },
+    ],
+  }];
 }
 
 module.exports = config([
@@ -67,32 +60,6 @@ module.exports = config([
       'ts/no-unsafe-return': 'off',
       'ts/no-unsafe-argument': 'off',
       'ts/no-unsafe-assignment': 'off',
-    },
-  },
-  {
-    // The RML algebra, and the reading and translation of a mapping into it, are to become a package of Traqula
-    files: [
-      'packages/actor-query-parse-rml/lib/{readRdf,rmlAlgebra,toRmlAlgebra}/**/*.ts',
-      'packages/actor-query-parse-rml/lib/RmlVocabulary.ts',
-    ],
-    rules: {
-      'no-restricted-imports': [ 'error', {
-        // The index of the package exports its actor
-        paths: [ '..', '../index' ].map(name => ({ name, message: 'Import from the directory of the step instead.' })),
-        patterns: [
-          ...deepImportPatterns(),
-          {
-            group: [
-              '@comunica/*',
-              '**/transformToSparql',
-              '**/identifyMappingSources',
-              '**/RmlMappingTranslator',
-              '**/ActorQueryParseRml',
-            ],
-            message: 'The RML algebra and its translation of mappings must not depend on Comunica.',
-          },
-        ],
-      }],
     },
   },
   {
