@@ -251,7 +251,7 @@ A data error there goes unnoticed, which changes no output, as such a tuple give
   * EqJoin does not match ϵ (section 3), which is not observable.
 * **Lowering** (step 2): none. Its costs, such as each relation being evaluated twice (section 4), and templates without constants for views to match on, are tracked in [#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26).
 
-The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: 81 of 82 pass, and RMLTC0002g is skipped (`yarn run spec` in [`engines/materialize-rml`](../../engines/materialize-rml)).
+The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) check the composition of both steps: all 82 pass (`yarn run spec` in [`engines/materialize-rml`](../../engines/materialize-rml)).
 
 ## Numbering in the thesis
 

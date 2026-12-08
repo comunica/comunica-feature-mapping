@@ -88,17 +88,28 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-    const action: IActionResolveMappingSource = {
-      referenceFormulation: this.referenceFormulation,
-      data,
-      dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
-      iterator,
-      references: [ ...new Set(references.map(({ reference }) => reference)) ],
-      context,
-    };
-    // The actors on the bus have no side data
-    // eslint-disable-next-line unicorn/no-useless-undefined
-    const records = await this.referenceFormulationActor.runObservable(action, undefined);
+    let records: IActorResolveMappingSourceOutput;
+    try {
+      const action: IActionResolveMappingSource = {
+        referenceFormulation: this.referenceFormulation,
+        data,
+        dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
+        iterator,
+        references: [ ...new Set(references.map(({ reference }) => reference)) ],
+        context,
+      };
+      // The actors on the bus have no side data
+      // eslint-disable-next-line unicorn/no-useless-undefined
+      records = await this.referenceFormulationActor.runObservable(action, undefined);
+    } catch (error: unknown) {
+      // The actor may have left the data unread
+      try {
+        await data.close?.();
+      } catch {
+        // The error of the actor is more useful than an error of closing the data
+      }
+      throw error;
+    }
 
     let recordPosition = 0;
     return {

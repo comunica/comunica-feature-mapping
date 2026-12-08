@@ -37,7 +37,7 @@
     "build": "yarn run build:ts",
     "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
     "prepare": "comunica-compile-config config/config-default.json urn:comunica:default:init/actors#rml > engine-default.js",
-    "spec:rml-core": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-core#304871a73f1f578f9489b350d8ee8af50c39dcb2:test-cases \"RMLTC0002g\"",
+    "spec:rml-core": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-core#304871a73f1f578f9489b350d8ee8af50c39dcb2:test-cases",
     "spec": "yarn run spec:rml-core"
   },
   "dependencies": {
