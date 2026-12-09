@@ -26,6 +26,7 @@ import {
   STATICS_DIRECTORY,
   STATICS_MAPPING_DIRECTORY,
   STATICS_MAPPING_EXTENSIONS,
+  withExpectedResult,
 } from './staticsUtil';
 
 const DF = new DataFactory();
@@ -83,13 +84,18 @@ describe('the translation of an RML mapping', () => {
   describe('on the static tests', () => {
     const options = { baseIRI: STATICS_BASE_IRI, mappingDirectory: STATICS_MAPPING_DIRECTORY };
 
-    it.each(listStatics('valid', STATICS_MAPPING_EXTENSIONS))('should translate and lower %s', (
+    const validStatics = listStatics('valid', STATICS_MAPPING_EXTENSIONS);
+
+    it.each(validStatics)('should translate %s', (_, path, expectedPath) => {
+      expectStaticJson(translateToRmlAlgebra(parseStaticMapping(path), options), `${expectedPath}.rml.json`);
+    });
+
+    it.each(withExpectedResult(validStatics, '.lowered.json'))('should lower the translation of %s', (
       _,
       path,
       expectedPath,
     ) => {
       const rmlAlgebra = translateToRmlAlgebra(parseStaticMapping(path), options);
-      expectStaticJson(rmlAlgebra, `${expectedPath}.rml.json`);
       expectStaticJson(lowerRmlDataset(rmlAlgebra, lowerContext), `${expectedPath}.lowered.json`);
     });
 
@@ -106,7 +112,11 @@ describe('the translation of an RML mapping', () => {
 });
 
 describe('the lowering of the RML algebra', () => {
-  it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
+  it.each(withExpectedResult(listStatics('lowering', [ '.rml.json' ]), '.lowered.json'))('should lower %s', (
+    _,
+    path,
+    expectedPath,
+  ) => {
     expectStaticJson(lowerRmlDataset(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
   });
 

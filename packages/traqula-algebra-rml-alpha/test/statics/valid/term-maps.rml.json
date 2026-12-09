@@ -18,7 +18,8 @@
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
                 "queries": {
-                  "a0": "property"
+                  "a0": "property",
+                  "a1": "age"
                 }
               },
               "attribute": "graph",
@@ -39,63 +40,13 @@
           }
         },
         "attribute": "object",
-        "expression": "http://example.org/shortcut"
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a1": "property"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a1"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
         "expression": {
-          "function": "toIRI",
+          "function": "toLiteral",
           "args": [
             {
-              "function": "concat",
-              "args": [
-                "\"http://example.org/static\""
-              ]
+              "attribute": "a1"
             },
-            "\"http://base.org/\""
+            "http://www.w3.org/2001/XMLSchema#integer"
           ]
         }
       },
@@ -124,7 +75,7 @@
                 },
                 "queries": {
                   "a2": "property",
-                  "a3": "id"
+                  "a3": "name"
                 }
               },
               "attribute": "graph",
@@ -146,23 +97,17 @@
         },
         "attribute": "object",
         "expression": {
-          "function": "toURI",
+          "function": "toLangLiteral",
           "args": [
             {
               "function": "concat",
               "args": [
-                "\"http://example.org/\"",
                 {
-                  "function": "uriSafe",
-                  "args": [
-                    {
-                      "attribute": "a3"
-                    }
-                  ]
+                  "attribute": "a3"
                 }
               ]
             },
-            "\"http://base.org/\""
+            "\"en\""
           ]
         }
       },
@@ -191,7 +136,7 @@
                 },
                 "queries": {
                   "a4": "property",
-                  "a5": "homepage"
+                  "a5": "id"
                 }
               },
               "attribute": "graph",
@@ -213,12 +158,20 @@
         },
         "attribute": "object",
         "expression": {
-          "function": "toUnsafeIRI",
+          "function": "toBNode",
           "args": [
             {
-              "attribute": "a5"
+              "function": "concat",
+              "args": [
+                "\"address \"",
+                {
+                  "attribute": "a5"
+                }
+              ]
             },
-            "\"http://base.org/\""
+            {
+              "attribute": "graph"
+            }
           ]
         }
       },
@@ -247,7 +200,7 @@
                 },
                 "queries": {
                   "a6": "property",
-                  "a7": "homepage"
+                  "a7": "id"
                 }
               },
               "attribute": "graph",
@@ -269,13 +222,19 @@
         },
         "attribute": "object",
         "expression": {
-          "function": "toUnsafeIRI",
+          "function": "toURI",
           "args": [
             {
               "function": "concat",
               "args": [
+                "\"http://example.org/\"",
                 {
-                  "attribute": "a7"
+                  "function": "uriSafe",
+                  "args": [
+                    {
+                      "attribute": "a7"
+                    }
+                  ]
                 }
               ]
             },
@@ -416,472 +375,6 @@
                 },
                 "\"http://base.org/\""
               ]
-            }
-          ]
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a13": "property",
-                  "a14": "name",
-                  "a15": "language"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a13"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "function": "toLangLiteral",
-          "args": [
-            {
-              "attribute": "a14"
-            },
-            {
-              "attribute": "a15"
-            }
-          ]
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a16": "property"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a16"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": "\"constant\""
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a17": "property",
-                  "a18": "age"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a17"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "attribute": "a18"
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a19": "property",
-                  "a20": "age"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a19"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "function": "toLiteral",
-          "args": [
-            {
-              "attribute": "a20"
-            },
-            "http://www.w3.org/2001/XMLSchema#integer"
-          ]
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a21": "property",
-                  "a22": "name"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a21"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "function": "toLangLiteral",
-          "args": [
-            {
-              "function": "concat",
-              "args": [
-                {
-                  "attribute": "a22"
-                }
-              ]
-            },
-            "\"en\""
-          ]
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a23": "property",
-                  "a24": "id",
-                  "a25": "name"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a23"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "function": "toLiteral",
-          "args": [
-            {
-              "function": "concat",
-              "args": [
-                {
-                  "attribute": "a24"
-                },
-                "\" \"",
-                {
-                  "attribute": "a25"
-                }
-              ]
-            },
-            "http://www.w3.org/2001/XMLSchema#string"
-          ]
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a26": "property",
-                  "a27": "id"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a26"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "function": "toBNode",
-          "args": [
-            {
-              "function": "concat",
-              "args": [
-                "\"address \"",
-                {
-                  "attribute": "a27"
-                }
-              ]
-            },
-            {
-              "attribute": "graph"
-            }
-          ]
-        }
-      },
-      "attributes": [
-        "subject",
-        "predicate",
-        "object",
-        "graph"
-      ]
-    },
-    {
-      "type": "rml-project",
-      "input": {
-        "type": "rml-extend",
-        "input": {
-          "type": "rml-extend",
-          "input": {
-            "type": "rml-extend",
-            "input": {
-              "type": "rml-extend",
-              "input": {
-                "type": "rml-source",
-                "logicalSource": {
-                  "sourceUrl": "people.csv",
-                  "referenceFormulation": "http://w3id.org/rml/CSV"
-                },
-                "queries": {
-                  "a28": "property",
-                  "a29": "id"
-                }
-              },
-              "attribute": "graph",
-              "expression": "http://w3id.org/rml/defaultGraph"
-            },
-            "attribute": "subject",
-            "expression": "http://example.org/subject"
-          },
-          "attribute": "predicate",
-          "expression": {
-            "function": "toIRI",
-            "args": [
-              {
-                "attribute": "a28"
-              },
-              "\"http://base.org/\""
-            ]
-          }
-        },
-        "attribute": "object",
-        "expression": {
-          "function": "toBNode",
-          "args": [
-            {
-              "function": "concat",
-              "args": [
-                {
-                  "attribute": "a29"
-                }
-              ]
-            },
-            {
-              "attribute": "graph"
             }
           ]
         }

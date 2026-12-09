@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -43,6 +43,20 @@ export function listStatics(
     const name = file.slice(0, -extension.length);
     return [[ name, join(STATICS_DIRECTORY, directory, file), join(expectedDirectory, directory, name) ]];
   });
+}
+
+/**
+ * Keep the static tests that have an expected result with the given extension, as a static test only checks the steps
+ * of which it has an expected result.
+ * @param statics The static tests, as listed by {@link listStatics}.
+ * @param extension The extension of the expected result, such as `.lowered.json`.
+ * @return The static tests with that expected result.
+ */
+export function withExpectedResult(
+  statics: [name: string, path: string, expectedPath: string][],
+  extension: string,
+): [name: string, path: string, expectedPath: string][] {
+  return statics.filter(([ ,, expectedPath ]) => existsSync(`${expectedPath}${extension}`));
 }
 
 /**

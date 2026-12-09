@@ -17,6 +17,7 @@ import {
   STATICS_MAPPING_DIRECTORY,
   STATICS_MAPPING_EXTENSIONS,
   toStaticJson,
+  withExpectedResult,
 } from '../../traqula-algebra-rml-alpha/test/staticsUtil';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
@@ -99,7 +100,10 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
         .toContain('"sourceUrl":"file:///mappings/people.csv"');
     });
 
-    it.each(listStatics('valid', STATICS_MAPPING_EXTENSIONS, STATICS_DIRECTORY))('should translate %s', (
+    it.each(withExpectedResult(
+      listStatics('valid', STATICS_MAPPING_EXTENSIONS, STATICS_DIRECTORY),
+      '.sparql.json',
+    ))('should translate %s', (
       _,
       path,
       expectedPath,
@@ -118,7 +122,10 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
 });
 
 describe('optimizeExpressions', () => {
-  it.each(listStatics('lowering', [ '.rml.json' ], STATICS_DIRECTORY))('should rewrite the functions of %s', (
+  it.each(withExpectedResult(
+    listStatics('lowering', [ '.rml.json' ], STATICS_DIRECTORY),
+    '.sparql.json',
+  ))('should rewrite the functions of %s', (
     _,
     path,
     expectedPath,
