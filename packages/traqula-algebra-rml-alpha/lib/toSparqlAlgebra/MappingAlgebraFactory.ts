@@ -48,6 +48,8 @@ export function createConjunctiveFilter(
   if (conditions.length === 0) {
     return input;
   }
-  return algebraFactory.createFilter(input, conditions
-    .reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ])));
+  return algebraFactory.createFilter(
+    input,
+    conditions.reduce((left, right) => algebraFactory.createOperatorExpression('&&', [ left, right ])),
+  );
 }
