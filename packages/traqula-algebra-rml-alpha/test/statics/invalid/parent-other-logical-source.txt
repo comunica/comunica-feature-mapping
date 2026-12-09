@@ -1,0 +1,1 @@
+Expected a <http://w3id.org/rml/joinCondition> on the RML referencing object map http://example.org/CityObjectMap, as the logical source of its parent triples map is not the same

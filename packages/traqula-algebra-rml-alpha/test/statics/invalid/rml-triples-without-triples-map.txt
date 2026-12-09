@@ -1,0 +1,1 @@
+The RML mapping has no triples map, in the graph NamedNode http://example.org/TermMapGraph

@@ -1,8 +1,0 @@
-@prefix rml: <http://w3id.org/rml/> .
-@prefix ex: <http://example.org/> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-
-ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
-  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
-  rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ; rml:languageMap ex:LanguageMap ] ] .
-ex:LanguageMap rml:reference "language" ; rml:datatype xsd:string .

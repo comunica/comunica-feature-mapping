@@ -1,0 +1,45 @@
+{
+  "name": "@traqula/algebra-rml-alpha",
+  "version": "0.0.0",
+  "description": "The RML algebra: translating RML mappings into it, and lowering it into SPARQL algebra",
+  "license": "MIT",
+  "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
+    "directory": "packages/traqula-algebra-rml-alpha"
+  },
+  "bugs": {
+    "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
+  },
+  "keywords": [
+    "traqula",
+    "rml",
+    "algebra",
+    "sparql",
+    "mapping"
+  ],
+  "sideEffects": false,
+  "main": "lib/index.js",
+  "typings": "lib/index",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "lib/**/*.d.ts",
+    "lib/**/*.js",
+    "lib/**/*.js.map"
+  ],
+  "scripts": {
+    "build": "yarn run build:ts",
+    "build:ts": "node \"../../node_modules/typescript/bin/tsc\""
+  },
+  "dependencies": {
+    "@rdfjs/types": "*",
+    "@traqula/algebra-transformations-1-2": "^1.5.0",
+    "@traqula/core": "^1.5.0",
+    "rdf-stores": "^2.10.3",
+    "rdf-string": "^2.0.1",
+    "relative-to-absolute-iri": "^1.0.7"
+  }
+}

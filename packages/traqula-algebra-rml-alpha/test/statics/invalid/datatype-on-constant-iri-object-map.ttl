@@ -1,0 +1,9 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Only a constant literal can take a datatype or language, so a constant IRI would drop it silently.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:age ; rml:objectMap ex:AgeMap ] .
+ex:AgeMap rml:constant ex:five ; rml:datatype xsd:integer .

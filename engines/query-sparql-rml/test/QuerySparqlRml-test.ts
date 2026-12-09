@@ -127,14 +127,12 @@ describe('System test: QuerySparqlRml', () => {
     const getSource = (options: Partial<IQuerySourceUnidentifiedRml>): IQuerySourceUnidentifiedRml =>
       ({ type: 'rml', value, ...options });
 
-    it('should resolve generated IRIs against the URL of the mapping, and match each quad once', async() => {
-      await expect(querySolutions(query, [ getSource({}) ])).resolves.toEqual([
-        `person=${new URL('person/1', value).href}`,
-        `person=${new URL('person/2', value).href}`,
-      ]);
+    it('should prepend the default base IRI of RML-Core to relative IRIs, and match each quad once', async() => {
+      await expect(querySolutions(query, [ getSource({}) ])).resolves
+        .toEqual([ 'person=http://example.org/person/1', 'person=http://example.org/person/2' ]);
     });
 
-    it('should resolve generated IRIs against the base IRI of the source', async() => {
+    it('should prepend the base IRI of the source to generated relative IRIs', async() => {
       await expect(querySolutions(query, [ getSource({ baseIRI: 'http://base.org/' }) ])).resolves
         .toEqual([ 'person=http://base.org/person/1', 'person=http://base.org/person/2' ]);
     });

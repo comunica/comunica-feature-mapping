@@ -3,12 +3,12 @@
   "ignorePackagePaths": [
     "engines/materialize-rml",
     "engines/query-sparql-rml",
+    "packages/traqula-algebra-rml-alpha",
     "packages/utils-mapping"
   ],
   "ignoreComponents": [
     "ExpressionFunctionBase",
     "TermFunctionBase",
-    "RmlMappingGraph",
     "IQuerySource",
     "IQuerySourceView",
     "QuerySourceBindingsOnly"

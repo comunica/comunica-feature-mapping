@@ -4,6 +4,9 @@
 
 A [Resolve Mapping Source](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source) actor
 that reads CSV data, where each row is a record and a reference is a column name.
+It gives the records in the order of the rows.
+The first row is the header, and a reference to a column that is not in it is an error.
+An empty cell is no value, and empty rows are skipped.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

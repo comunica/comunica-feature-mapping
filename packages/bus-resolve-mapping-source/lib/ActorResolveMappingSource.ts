@@ -44,9 +44,6 @@ export abstract class ActorResolveMappingSource<TS = undefined>
  * The values of a single record: for each reference, the values it selects in the record,
  * as literals with the natural datatype of the data.
  * A reference without a value, such as an empty CSV cell or a JSON null, has no entry; an empty array means the same.
- * The logical source operation leaves the variable of such a reference unbound, so that the terms that need it
- * are not generated. For a reference with several values, it creates one bindings object per value, and for
- * several such references one per combination of their values.
  * The records themselves are streamed, see IActorResolveMappingSourceOutput.referencedValues.
  * @example `{ name: [ "Alice" ], '$.tags[*]': [ "a", "b" ] }`
  */
@@ -80,7 +77,8 @@ export interface IActionResolveMappingSource extends IAction {
 
 export interface IActorResolveMappingSourceOutput extends IActorOutput {
   /**
-   * A stream with the referenced values of each record, in the order of the data.
+   * A stream with the referenced values of each record, also one without values, in the same order every time for the
+   * same data and iterator, as the position of a record identifies it (see the README of this bus).
    */
   referencedValues: AsyncIterator<MappingReferencedValues>;
   /**

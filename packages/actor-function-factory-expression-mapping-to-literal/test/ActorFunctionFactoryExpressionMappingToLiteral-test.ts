@@ -54,6 +54,57 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
     expect(isExpressionError(<Error> error)).toBe(false);
   });
 
+  it.each([
+    [ 'hexBinary', [ '', '5232524d4C' ], [ '5', '5g' ]],
+    [ 'decimal', [ '.224', '+001', '42.', '-5.9000' ], [ '', '.', '1e3', 'INF', ' 1' ]],
+    [ 'integer', [ '-05', '+333', '00' ], [ '', '1.0', '0x10', '1 ' ]],
+    [ 'double', [ '-5.90', '+01E+3', '.1e-2', '0', 'INF', '+INF', '-INF', 'NaN' ], [ '', 'e3', '1e', 'inf', '+NaN' ]],
+    [ 'boolean', [ 'true', 'false', '1', '0' ], [ 'TRUE', 'X', '' ]],
+    [ 'date', [ '2011-08-23', '2012-02-29Z', '2000-02-29', '-0044-03-15+14:00', '12011-08-31-05:30' ], [
+      '2011-8-23',
+      '2011-02-29',
+      '1900-02-29',
+      '2011-04-31',
+      '2011-13-01',
+      '2011-08-23T00:00:00',
+      '2011-08-23+14:01',
+      '02011-08-23',
+    ]],
+    [ 'time', [ '22:17:34.885+00:00', '22:17:34', '24:00:00.0', '00:00:00Z' ], [
+      '22:17',
+      '24:00:01',
+      '22:60:00',
+      '22:17:34.',
+    ]],
+    [ 'dateTime', [ '2011-08-23T22:17:34.885Z', '2012-02-29T24:00:00' ], [
+      '2011-08-23',
+      '2011-08-23 22:17:34',
+      '2011-02-30T22:17:34',
+      '2011-08-23ZT22:17:34',
+      '2011-08-23T22:17:34T',
+    ]],
+  ])('should fail the query on an ill-typed xsd:%s only', async(datatype, wellTyped, illTyped) => {
+    for (const value of wellTyped) {
+      await expect(apply([ new NamedNode(`${XSD}${datatype}`), new StringLiteral(value) ]))
+        .resolves.toEqual(new Literal(value, `${XSD}${datatype}`));
+    }
+    for (const value of illTyped) {
+      const error = await apply([ new NamedNode(`${XSD}${datatype}`), new StringLiteral(value) ])
+        .catch((thrown: Error) => thrown);
+      expect(error)
+        .toEqual(new Error(`The mapping generates the ill-typed literal "${value}"^^<${XSD}${datatype}>`));
+      expect(isExpressionError(<Error> error)).toBe(false);
+    }
+  });
+
+  it('should not check a datatype that RML does not validate', async() => {
+    await expect(apply([ new NamedNode(`${XSD}int`), new StringLiteral('X') ]))
+      .resolves.toEqual(new Literal('X', `${XSD}int`));
+    // Nor one that is named as a member of every object
+    await expect(apply([ new NamedNode('constructor'), new StringLiteral('X') ]))
+      .resolves.toEqual(new Literal('X', 'constructor'));
+  });
+
   it('should give an expression error on a reference without value', async() => {
     const error = await apply([ new NamedNode(`${XSD}string`), new Variable('?missing') ])
       .catch((thrown: Error) => thrown);

@@ -105,4 +105,73 @@ describe('System test: RmlEngine', () => {
     await expect(quads.toArray()).rejects
       .toThrow(`The mapping generates the invalid IRI 'http://example.org/Carol, PhD'`);
   });
+
+  it('should reject a non-ASCII referenced value as a URI, but not as an IRI', async() => {
+    const materialize = (termType: string): Promise<RDF.Quad[]> => engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PageMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "homepages.csv" ] ] ;
+  rml:subjectMap [ rml:reference "homepage" ; rml:termType ${termType} ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`, {
+      baseIRI: 'http://example.org/',
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+    }).then(quads => quads.toArray());
+    await expect(materialize('rml:IRI')).resolves.toBeRdfIsomorphic([ DF.quad(ex('Zoë'), ex('a'), ex('b')) ]);
+    await expect(materialize('rml:URI')).rejects
+      .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
+  });
+
+  it('should reject a referenced value that is not in the lexical space of its datatype', async() => {
+    const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+<http://example.org/PersonMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate <http://example.org/a> ;
+    rml:objectMap [ rml:reference "name" ; rml:datatype xsd:integer ]
+  ] .`, { mappingDirectory: `${pathToFileURL(assets).href}/` });
+    await expect(quads.toArray()).rejects
+      .toThrow(`The mapping generates the ill-typed literal "Alice"^^<http://www.w3.org/2001/XMLSchema#integer>`);
+  });
+
+  it('should scope generated blank nodes to the graph of their quads', async() => {
+    const quads = await (await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:PersonMap rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
+  rml:subjectMap [
+    rml:template "person {id}" ;
+    rml:termType rml:BlankNode ;
+    rml:graph rml:defaultGraph, ex:people ;
+    rml:graphMap [ rml:template "person {id}" ; rml:termType rml:BlankNode ]
+  ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:self ;
+    rml:objectMap [ rml:template "person {id}" ; rml:termType rml:BlankNode ]
+  ] ;
+  rml:predicateObjectMap [ rml:predicate ex:fresh ; rml:objectMap [ rml:termType rml:BlankNode ] ] .`, {
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+    })).toArray();
+
+    // Per predicate: the default graph, a named graph, and a blank node graph per person, for each of the 3 people
+    expect(quads).toHaveLength(2 * 3 * 3);
+    const selfQuads = quads.filter(quad => quad.predicate.equals(ex('self')));
+    const freshQuads = quads.filter(quad => quad.predicate.equals(ex('fresh')));
+    for (const { subject, object, graph } of selfQuads) {
+      expect(subject.termType).toBe('BlankNode');
+      // The same value gives the same blank node within a graph, which is no blank node of another graph
+      expect(object).toEqual(subject);
+      expect(selfQuads.filter(quad => quad.subject.equals(subject)).map(quad => quad.graph)).toEqual([ graph ]);
+      // A blank node map without expression gives the record one blank node in each graph too
+      expect(freshQuads.filter(quad => quad.subject.equals(subject))).toHaveLength(1);
+    }
+    expect(new Set(freshQuads.map(quad => quad.object.value)).size).toBe(freshQuads.length);
+    // A graph is in no graph, so its blank node is that of its value in the default graph, where quads can describe it
+    const blankGraphs = quads.map(quad => quad.graph).filter(graph => graph.termType === 'BlankNode');
+    expect(new Set(blankGraphs.map(graph => graph.value)).size).toBe(3);
+    for (const graph of blankGraphs) {
+      expect(selfQuads.filter(quad => quad.subject.equals(graph)).map(quad => quad.graph.termType))
+        .toEqual([ 'DefaultGraph' ]);
+    }
+  });
 });

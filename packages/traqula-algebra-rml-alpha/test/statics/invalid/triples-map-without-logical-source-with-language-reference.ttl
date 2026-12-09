@@ -1,0 +1,8 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+ex:PersonMap rml:subject ex:Gaston ;
+  rml:predicateObjectMap [
+    rml:predicate ex:name ;
+    rml:objectMap [ rml:constant "Gaston Lagaffe" ; rml:languageMap [ rml:reference "language" ] ] ;
+  ] .

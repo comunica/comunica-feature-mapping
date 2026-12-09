@@ -37,6 +37,7 @@ class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
 }
 
 describe('QuerySourceLogicalSource', () => {
+  const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
   let source: QuerySourceLogicalSource;
   let context: IActionContext;
   let data: Readable;
@@ -79,21 +80,21 @@ describe('QuerySourceLogicalSource', () => {
     });
   });
 
-  it('should bind every combination of the referenced values of each record', async() => {
-    const operation = RAF.createMappingSource({ source }, [
+  it('should bind every combination of the referenced values of each record that has them all', async() => {
+    const operation = RAF.createMappingSource({ ...logicalSource, iterator: 'rows' }, [
       { variable: DF.variable('id'), reference: 'id' },
       { variable: DF.variable('sameId'), reference: 'id' },
       { variable: DF.variable('tag'), reference: 'tag' },
-    ], 'rows');
+    ]);
     const run = jest.spyOn(referenceFormulationActor, 'run');
     const bindingsStream = source.queryBindings(operation, context);
 
     await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
       cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
       variables: [
-        { variable: DF.variable('id'), canBeUndef: true },
-        { variable: DF.variable('sameId'), canBeUndef: true },
-        { variable: DF.variable('tag'), canBeUndef: true },
+        { variable: DF.variable('id'), canBeUndef: false },
+        { variable: DF.variable('sameId'), canBeUndef: false },
+        { variable: DF.variable('tag'), canBeUndef: false },
       ],
     });
     expect(mediateDereference).toHaveBeenCalledWith({ url: 'data.csv', context });
@@ -117,20 +118,40 @@ describe('QuerySourceLogicalSource', () => {
         [ DF.variable('sameId'), DF.literal('1') ],
         [ DF.variable('tag'), DF.literal('b') ],
       ]),
-      BF.bindings([
-        [ DF.variable('id'), DF.literal('2') ],
-        [ DF.variable('sameId'), DF.literal('2') ],
-      ]),
-      BF.bindings([
-        [ DF.variable('id'), DF.literal('3') ],
-        [ DF.variable('sameId'), DF.literal('3') ],
-      ]),
     ]);
+  });
+
+  it('should bind the position of each record, also counting the records without bindings', async() => {
+    const operation = RAF.createMappingSource(
+      logicalSource,
+      [{ variable: DF.variable('tag'), reference: 'tag' }],
+      DF.variable('record'),
+    );
+    const bindingsStream = source.queryBindings(operation, context);
+
+    await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
+      variables: [
+        { variable: DF.variable('tag'), canBeUndef: false },
+        { variable: DF.variable('record'), canBeUndef: false },
+      ],
+    });
+    const position = DF.literal('0', DF.namedNode('http://www.w3.org/2001/XMLSchema#integer'));
+    await expect(bindingsStream).toEqualBindingsStream([
+      BF.bindings([[ DF.variable('record'), position ], [ DF.variable('tag'), DF.literal('a') ]]),
+      BF.bindings([[ DF.variable('record'), position ], [ DF.variable('tag'), DF.literal('b') ]]),
+    ]);
+  });
+
+  it('should bind the positions of records without references', async() => {
+    const operation = RAF.createMappingSource(logicalSource, [], DF.variable('record'));
+    const xsdInteger = DF.namedNode('http://www.w3.org/2001/XMLSchema#integer');
+    await expect(source.queryBindings(operation, context)).toEqualBindingsStream([ '0', '1', '2' ]
+      .map(position => BF.bindings([[ DF.variable('record'), DF.literal(position, xsdInteger) ]])));
   });
 
   it('should fail the bindings after their metadata if the data can not be read', async() => {
     mediateDereference.mockRejectedValue(new Error('data.csv does not exist'));
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY }});
     await expect(bindingsStream.toArray()).rejects.toThrow('data.csv does not exist');
@@ -140,7 +161,7 @@ describe('QuerySourceLogicalSource', () => {
     const close = jest.fn();
     data = Object.assign(Readable.from([]), { close });
     jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -149,7 +170,7 @@ describe('QuerySourceLogicalSource', () => {
     const close = jest.fn();
     data = Object.assign(Readable.from([]), { close });
     const getDataSize = jest.spyOn(QuerySourceLogicalSource, 'getDataSize').mockRejectedValue(new Error('No size'));
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('No size');
     expect(close).toHaveBeenCalledTimes(1);
     getDataSize.mockRestore();
@@ -158,7 +179,7 @@ describe('QuerySourceLogicalSource', () => {
   it('should keep the error of the reference formulation if closing the data fails', async() => {
     data = Object.assign(Readable.from([]), { close: jest.fn().mockRejectedValue(new Error('Can not close')) });
     jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
   });
 
@@ -167,7 +188,7 @@ describe('QuerySourceLogicalSource', () => {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
       estimatedRecordCount: records,
     };
-    const bindingsStream = source.queryBindings(RAF.createMappingSource({ source }, []), context);
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});
   });

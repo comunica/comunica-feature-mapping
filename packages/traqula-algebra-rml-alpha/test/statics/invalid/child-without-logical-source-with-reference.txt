@@ -1,0 +1,1 @@
+Expected a <http://w3id.org/rml/logicalSource> on the RML triples map http://example.org/ConstantMap, as it has a map with a reference or template

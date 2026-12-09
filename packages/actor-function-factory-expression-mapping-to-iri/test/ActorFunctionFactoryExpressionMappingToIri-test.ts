@@ -4,12 +4,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
 import { DataFactory } from 'rdf-data-factory';
-import {
-  ActorFunctionFactoryExpressionMappingToIri,
-  encodeForIri,
-  encodeForUri,
-  ExpressionFunctionMappingToIri,
-} from '../lib';
+import { ActorFunctionFactoryExpressionMappingToIri, ExpressionFunctionMappingToIri } from '../lib';
 
 const DF = new DataFactory();
 const BF = new BindingsFactory(DF);
@@ -23,9 +18,10 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     [ baseIRI, ...parts ]: Expression[],
     evaluator: IInternalEvaluator = exprEval,
     encoding = 'iri',
+    bindings = mapping,
   ): Promise<Expression> {
     const args = [ baseIRI, new StringLiteral(encoding), ...parts ];
-    return templateIri.apply({ args, mapping, exprEval: evaluator });
+    return templateIri.apply({ args, mapping: bindings, exprEval: evaluator });
   }
 
   beforeEach(async() => {
@@ -55,18 +51,47 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     ], exprEval, 'uri')).resolves.toEqual(new NamedNode('http://example.org/person/a%20b%2F%C3%A9'));
   });
 
-  it('should insert the values of references as is with the none encoding', async() => {
-    const noneMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
-    await expect(templateIri.apply({
-      args: [ new StringLiteral(''), new StringLiteral('none'), new Variable('?id') ],
-      mapping: noneMapping,
-      exprEval,
-    })).resolves.toEqual(new NamedNode('http://example.org/a/b'));
+  it('should fail the query on a non-ASCII fixed text with the uri encoding', async() => {
+    const parts = [ new StringLiteral(''), new StringLiteral('http://example.org/é/'), new Variable('?id') ];
+    await expect(apply(parts, exprEval, 'uri'))
+      .rejects.toThrow(`The mapping generates the invalid URI 'http://example.org/é/a%20b%2F%C3%A9'`);
   });
 
-  it('should resolve a relative IRI against the base IRI', async() => {
+  it('should insert the values of references as is with the unencoded encodings', async() => {
+    const unencodedMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/a/b') ]]);
+    for (const encoding of [ 'unencoded-iri', 'unencoded-uri' ]) {
+      await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding, unencodedMapping))
+        .resolves.toEqual(new NamedNode('http://example.org/a/b'));
+    }
+  });
+
+  it('should check the result as an IRI with unencoded-iri, and as a URI with unencoded-uri', async() => {
+    const unencodedMapping = BF.bindings([[ DF.variable('id'), DF.literal('http://example.org/Zoë') ]]);
+    const applyUnencoded = (encoding: string): Promise<Expression> =>
+      apply([ new StringLiteral('http://base.org/'), new Variable('?id') ], exprEval, encoding, unencodedMapping);
+    await expect(applyUnencoded('unencoded-iri')).resolves.toEqual(new NamedNode('http://example.org/Zoë'));
+    await expect(applyUnencoded('unencoded-uri'))
+      .rejects.toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
+  });
+
+  it('should fail the query on an unknown encoding, also one that objects inherit', async() => {
+    for (const encoding of [ 'IRI', 'none', 'toString' ]) {
+      await expect(apply([ new StringLiteral(''), new Variable('?id') ], exprEval, encoding))
+        .rejects.toThrow(`The IRI encoding '${encoding}' is not one of iri, uri, unencoded-iri, unencoded-uri, unsafe`);
+    }
+  });
+
+  it('should prepend the base IRI to a relative IRI', async() => {
     await expect(apply([ new StringLiteral('http://base.org/'), new StringLiteral('person') ]))
       .resolves.toEqual(new NamedNode('http://base.org/person'));
+  });
+
+  it('should neither encode nor check the values of references with the unsafe encoding', async() => {
+    await expect(apply([
+      new StringLiteral('http://base.org/'),
+      new StringLiteral('person/'),
+      new Variable('?id'),
+    ], exprEval, 'unsafe')).resolves.toEqual(new NamedNode('http://base.org/person/a b/é'));
   });
 
   it('should evaluate the parts with an evaluator that can not read terms and variables directly', async() => {
@@ -105,30 +130,42 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
 
   describe('toIri', () => {
     it('should keep an absolute IRI', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a', 'http://base.org/')).toBe('http://example.org/a');
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a', 'http://base.org/', 'IRI')).toBe('http://example.org/a');
     });
 
     it('should fail the query on a relative IRI without base IRI', () => {
-      expect(() => ExpressionFunctionMappingToIri.toIri('a', ''))
-        .toThrow(`The mapping generates the relative IRI 'a', which requires a base IRI`);
-    });
-  });
-
-  describe('encodeForIri', () => {
-    it('should percent-encode reserved characters, and keep unreserved and non-ASCII characters', () => {
-      expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
-      expect(encodeForIri('a b c')).toBe('a%20b%20c');
-    });
-  });
-
-  describe('encodeForUri', () => {
-    it('should percent-encode everything but unreserved ASCII characters', () => {
-      expect(encodeForUri('Zoë a/b!\'()*-_.~')).toBe('Zo%C3%AB%20a%2Fb%21%27%28%29%2A-_.~');
+      expect(() => ExpressionFunctionMappingToIri.toIri('a', '', 'IRI')).toThrow(`The mapping generates the invalid IRI 'a'`);
     });
 
-    it('should encode a lone surrogate as the replacement character, as encodeForIri does', () => {
-      expect(encodeForUri('a\uD800')).toBe('a%EF%BF%BD');
-      expect(encodeForIri('a\uD800')).toBe('a%EF%BF%BD');
+    it('should prepend the base IRI to a relative IRI, instead of resolving it', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('../a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b/../a');
+      expect(ExpressionFunctionMappingToIri.toIri('/a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b//a');
+    });
+
+    it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
+      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', 'IRI'))
+        .toThrow(`The mapping generates the invalid IRI 'http://example.org/a b'`);
+    });
+
+    it('should keep a valid URI, and prepend the base IRI to a relative one', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a%C3%A9?b#c', 'http://base.org/', 'URI'))
+        .toBe('http://example.org/a%C3%A9?b#c');
+      expect(ExpressionFunctionMappingToIri.toIri('a', 'http://base.org/', 'URI')).toBe('http://base.org/a');
+    });
+
+    it('should fail the query on a valid IRI that is not a valid URI, with the base IRI either', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'IRI'))
+        .toBe('http://example.org/Zoë');
+      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
+      expect(() => ExpressionFunctionMappingToIri.toIri('Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://base.org/Zoë'`);
+    });
+
+    it('should keep an unchecked value with a scheme, and prepend the base IRI to one without', () => {
+      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', undefined))
+        .toBe('http://example.org/a b');
+      expect(ExpressionFunctionMappingToIri.toIri('a b', 'http://base.org/', undefined)).toBe('http://base.org/a b');
     });
   });
 });

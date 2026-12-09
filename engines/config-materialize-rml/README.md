@@ -7,13 +7,13 @@ They configure only the actors that evaluate the plan of an RML mapping, reusing
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql) where possible.
 `config/config-mapping.json` holds the actors that are specific to mappings, for other engines to import.
 
-The mapping source operation can not be evaluated with bindings substituted into it,
-so `config/rdf-join/actors-inner.json` configures no bind join actors:
-only the hash, symmetric hash and nested loop joins, and the actors for joins of zero, one or many entries.
-The merge joins are left out too, as no operation of a plan reports the order of its results.
+Two files take the place of files of `@comunica/config-query-sparql`:
 
-The HTTP mediator of `config/http/mediators.json` mediates over the default HTTP bus,
-as the fallback bus of Comunica only has an actor for the Wayback Machine, which this engine does not use.
+* `config/rdf-join/actors-inner.json` only has the hash, symmetric hash and nested loop joins, and the actors for joins of zero, one or many entries.
+  It has no bind joins, as the `SOURCE` operation can not be evaluated with bindings substituted into it.
+  It has no merge joins, as no operation of a plan reports the order of its results.
+* `config/http/mediators.json` mediates over the default HTTP bus.
+  The fallback bus of Comunica only has an actor for the Wayback Machine, which this engine does not use.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

@@ -1,0 +1,6 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Only constants and blank node maps without expression need no logical source, so a template without references does.
+ex:PersonMap rml:subjectMap [ rml:template "http://example.org/Gaston" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:name ; rml:object "Gaston Lagaffe" ] .

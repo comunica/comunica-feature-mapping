@@ -1,0 +1,12 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# The term type of a constant is that of its term, so a declared term type has no effect
+ex:SchoolMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:constant ex:School ; rml:termType rml:BlankNode ] ;
+  rml:predicateObjectMap [
+    rml:predicateMap [ rml:constant ex:name ; rml:termType rml:Literal ] ;
+    rml:objectMap [ rml:constant "School" ; rml:termType rml:IRI ] ;
+    rml:objectMap [ rml:constant ex:School ; rml:termType ex:Unknown ] ;
+    rml:objectMap [ rml:constant "School" ; rml:termType rml:URI ; rml:language "en" ]
+  ] .

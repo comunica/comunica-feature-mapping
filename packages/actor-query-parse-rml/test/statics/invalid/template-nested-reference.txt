@@ -1,1 +1,0 @@
-Unexpected '{' at position 21 of the RML template 'http://example.org/{a{b}'

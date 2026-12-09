@@ -37,7 +37,7 @@
     "build": "yarn run build:ts",
     "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
     "prepare": "comunica-compile-config config/config-default.json urn:comunica:default:init/actors#rml > engine-default.js",
-    "spec:rml-core": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-core#82ab28d46803ba66a83c133f1db371a60116f84d:test-cases \"RMLTC0012e\"",
+    "spec:rml-core": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-core#304871a73f1f578f9489b350d8ee8af50c39dcb2:test-cases",
     "spec": "yarn run spec:rml-core"
   },
   "dependencies": {
@@ -88,6 +88,7 @@
     "@comunica/actor-function-factory-term-lcase": "^5.5.0",
     "@comunica/actor-function-factory-term-lesser-than": "^5.5.0",
     "@comunica/actor-function-factory-term-lesser-than-equal": "^5.5.0",
+    "@comunica/actor-function-factory-term-mapping-iri-safe": "^0.0.0",
     "@comunica/actor-function-factory-term-md5": "^5.5.0",
     "@comunica/actor-function-factory-term-minutes": "^5.5.0",
     "@comunica/actor-function-factory-term-month": "^5.5.0",
@@ -148,6 +149,7 @@
     "@comunica/actor-query-operation-extend": "^5.5.0",
     "@comunica/actor-query-operation-filter": "^5.5.0",
     "@comunica/actor-query-operation-join": "^5.5.0",
+    "@comunica/actor-query-operation-mapping-source": "^0.0.0",
     "@comunica/actor-query-operation-project": "^5.5.0",
     "@comunica/actor-query-operation-source": "^5.5.0",
     "@comunica/actor-query-operation-union": "^5.5.0",

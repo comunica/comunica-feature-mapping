@@ -1,0 +1,12 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# A referencing object map without join conditions takes the blank nodes of the subjects of its parent triples map
+ex:PersonMap rml:logicalSource ex:People ;
+  rml:subjectMap ex:FreshSubjectMap ;
+  rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .
+ex:FreshSubjectMap rml:termType rml:BlankNode .
+ex:CardMap rml:logicalSource ex:People ;
+  rml:subjectMap [ rml:template "card/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:holder ; rml:objectMap [ rml:parentTriplesMap ex:PersonMap ] ] .
+ex:People rml:source "people.csv" .

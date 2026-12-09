@@ -6,7 +6,8 @@ A [Function Factory](https://github.com/comunica/comunica/tree/master/packages/b
 that constructs the function `<internal://mapping/to-langstr>`, with which [RML](https://w3id.org/rml/portal) mappings generate language-tagged strings.
 
 Its first argument is the language tag, and the next ones are the parts of the value in order,
-such as the fixed text and the referenced values of a template, of which the string values are concatenated.
+such as the fixed text and the referenced values of a template.
+The string values of the parts are concatenated: `<internal://mapping/to-langstr>("en", "Hello ", ?name)` gives `"Hello Alice"@en` if `?name` is `"Alice"`.
 The query fails if the language tag is not well-formed.
 It replaces `STRLANG` over a `CONCAT` of `STR` calls, so that a literal needs a single function call.
 

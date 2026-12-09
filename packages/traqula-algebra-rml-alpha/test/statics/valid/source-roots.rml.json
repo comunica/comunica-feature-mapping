@@ -1,0 +1,190 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "file:///mappings/cities.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {}
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": "http://example.org/city"
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "countries.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {}
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": "http://example.org/country"
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "/data/counties.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {}
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": "http://example.org/county"
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {}
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": "http://example.org/person"
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "file:///mappings/regions %231 100%25%3F.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {}
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": "http://example.org/region"
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

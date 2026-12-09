@@ -1,7 +1,8 @@
 import { getVariables } from '@comunica/bus-query-source-identify';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import { createConjunctiveFilter } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
 import { toExpression } from './BodyValue';
@@ -35,7 +36,7 @@ interface IUnfoldViewDefinitionOptions {
   /**
    * The factory to create operations with.
    */
-  algebraFactory: MappingAlgebraFactory;
+  algebraFactory: AlgebraFactory;
 }
 
 /**
@@ -52,7 +53,7 @@ export function unfoldPattern(
   dataFactory: ComunicaDataFactory,
   options: IUnfoldPatternOptions = {},
 ): Algebra.Operation {
-  const algebraFactory = new MappingAlgebraFactory(dataFactory);
+  const algebraFactory = new AlgebraFactory(dataFactory);
   const patternVariables = getVariables(pattern);
   // The variables of the view definitions are named apart from those of the pattern, which is their whole scope
   const createVariable = createVariableSupply(dataFactory, patternVariables);
@@ -120,7 +121,7 @@ function unfoldViewDefinition(
   }
 
   // 3. Keep the solutions that generate a matching quad, and bind the pattern variables that the body does not
-  let operation = algebraFactory.createConjunctiveFilter(renaming.renameBody(body), unification.conditions);
+  let operation = createConjunctiveFilter(algebraFactory, renaming.renameBody(body), unification.conditions);
   for (const [ variable, value ] of unification.binds) {
     operation = algebraFactory.createExtend(operation, variable, value);
   }

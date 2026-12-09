@@ -12,7 +12,9 @@ const DF = new DataFactory();
 
 export interface IRmlMaterializeOptions {
   /**
-   * The IRI to resolve generated relative IRIs against, unless a triples map defines its own.
+   * The IRI that generated relative IRIs follow, unless a triples map defines its own, and the base IRI of the
+   * mapping document. RML prepends it to a generated relative IRI instead of resolving against it, so it should end
+   * in a slash. Without it, generated relative IRIs follow the default base IRI of RML-Core, http://example.org/.
    */
   baseIRI?: string;
   /**

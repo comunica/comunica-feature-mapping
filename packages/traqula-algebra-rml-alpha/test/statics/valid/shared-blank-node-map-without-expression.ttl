@@ -1,0 +1,11 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Triples maps that share a blank node map without expression each get blank nodes of their own
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap ex:FreshSubjectMap .
+ex:PetMap rml:logicalSource [ rml:source "pets.csv" ] ;
+  rml:subjectMap ex:FreshSubjectMap .
+ex:FreshSubjectMap rml:termType rml:BlankNode .
+ex:PersonMap rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .
+ex:PetMap rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .

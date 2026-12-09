@@ -1,0 +1,103 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "people.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {},
+                "recordAttribute": "a0"
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": {
+              "function": "toRecordBNode",
+              "args": [
+                "\" http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                {
+                  "attribute": "a0"
+                },
+                {
+                  "attribute": "graph"
+                }
+              ]
+            }
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceUrl": "pets.csv",
+                  "referenceFormulation": "http://w3id.org/rml/CSV"
+                },
+                "queries": {},
+                "recordAttribute": "a1"
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": {
+              "function": "toRecordBNode",
+              "args": [
+                "\"http://example.org/PetGraph http://example.org/PersonMap http://example.org/FreshSubjectMap\"",
+                {
+                  "attribute": "a1"
+                },
+                {
+                  "attribute": "graph"
+                }
+              ]
+            }
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

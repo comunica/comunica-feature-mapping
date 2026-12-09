@@ -38,8 +38,8 @@
     "@comunica/types": "^5.5.0",
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-metadata": "^5.5.0",
-    "@comunica/utils-query-operation": "^5.5.0",
     "@rdfjs/types": "*",
+    "@traqula/algebra-rml-alpha": "^0.0.0",
     "asynciterator": "^3.10.0"
   }
 }

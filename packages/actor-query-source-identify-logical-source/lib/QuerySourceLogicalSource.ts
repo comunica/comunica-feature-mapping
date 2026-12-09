@@ -21,6 +21,8 @@ import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import { getLocalFileSize } from './getLocalFileSize';
 
+const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
+
 /**
  * The actor that evaluates the iterator and references of a reference formulation.
  */
@@ -59,12 +61,10 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
-    const { iterator, references } = <MappingSource> operation;
+    const mappingSource = <MappingSource> operation;
+    const variables = QuerySourceLogicalSource.getVariables(mappingSource);
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
-    return wrapPromisedBindingsStream(
-      this.readBindings(references, iterator, context),
-      references.map(({ variable }) => variable),
-    );
+    return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
 
   public toString(): string {
@@ -73,18 +73,20 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
 
   /**
    * Fetch the data, and bind the referenced values that the actor of the reference formulation selects in its records.
-   * @param references The references to evaluate on each record, and the variables to bind their values to.
-   * @param iterator The expression selecting the records, if the reference formulation needs one.
+   * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
+   * @param variables The variables that the operation binds.
    * @param context The query context.
-   * @return The bindings, in which every variable can be unbound, as a record may lack any referenced value.
+   * @return The bindings, which bind every variable, as a record without a value for a reference gives none.
    */
   protected async readBindings(
-    references: MappingSourceReference[],
-    iterator: string | undefined,
+    mappingSource: MappingSource,
+    variables: RDF.Variable[],
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
-    const bindingsFactory = await BindingsFactory
-      .create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory));
+    const { iterator, references, recordVariable } = mappingSource;
+    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
+    const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
+    const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
     let records: IActorResolveMappingSourceOutput;
     try {
@@ -109,11 +111,17 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       throw error;
     }
 
+    let recordPosition = 0;
     return {
       bindingsStream: records.referencedValues.transform<Bindings>({
         autoStart: false,
         transform(recordValues, done, push) {
-          const recordBindings = QuerySourceLogicalSource.getRecordBindings(recordValues, references, bindingsFactory);
+          const recordEntries: [RDF.Variable, RDF.Term][] = recordVariable ?
+              [[ recordVariable, dataFactory.literal(String(recordPosition), xsdInteger) ]] :
+              [];
+          recordPosition++;
+          const recordBindings = QuerySourceLogicalSource
+            .getRecordBindings(recordValues, references, bindingsFactory, recordEntries);
           for (const bindings of recordBindings) {
             push(bindings);
           }
@@ -129,7 +137,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
           type: 'estimate',
           value: Math.max(1, records.estimatedRecordCount ?? Number.POSITIVE_INFINITY),
         },
-        variables: references.map(({ variable }) => ({ variable, canBeUndef: true })),
+        variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },
     };
   }
@@ -151,30 +159,44 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Create the bindings of a single record, as the Cartesian product of the values of each reference.
+   * Get the variables that a SOURCE operation binds.
+   * @param mappingSource The SOURCE operation.
+   * @return The variables of its references, and its record variable.
+   */
+  public static getVariables(mappingSource: MappingSource): RDF.Variable[] {
+    const { references, recordVariable } = mappingSource;
+    return [ ...references.map(({ variable }) => variable), ...recordVariable ? [ recordVariable ] : [] ];
+  }
+
+  /**
+   * Create the bindings of a single record, as the Cartesian product of the values of each reference,
+   * as the source operator of the RML algebra does (Definition 6 of https://arxiv.org/abs/2503.10385).
    * @param recordValues The referenced values of the record.
    * @param references The references and the variables to bind their values to.
    * @param bindingsFactory The factory to create bindings with.
-   * @return One bindings object per combination of values, where a reference without values stays unbound.
+   * @param recordEntries The entries that every bindings object of the record has, such as its position.
+   * @return One bindings object per combination of values, so none if a reference has no values, as the product X_d
+   *   of Definition 6 is then empty (section 2 of the algebra-equivalence.md of @traqula/algebra-rml-alpha).
    */
   public static getRecordBindings(
     recordValues: MappingReferencedValues,
     references: MappingSourceReference[],
     bindingsFactory: BindingsFactory,
+    recordEntries: [RDF.Variable, RDF.Term][],
   ): Bindings[] {
     // The entries of each bindings object are collected first, as adding to a bindings object copies it
-    let entryLists: [RDF.Variable, RDF.Term][][] = [[]];
+    let entryLists: [RDF.Variable, RDF.Term][][] = [[ ...recordEntries ]];
     for (const { variable, reference } of references) {
       const values = recordValues[reference];
-      if (!values) {
-        continue;
+      if (!values?.length) {
+        return [];
       }
 
       if (values.length === 1) {
         for (const entries of entryLists) {
           entries.push([ variable, values[0] ]);
         }
-      } else if (values.length > 1) {
+      } else {
         entryLists = entryLists.flatMap(entries => values
           .map<[RDF.Variable, RDF.Term][]>(value => [ ...entries, [ variable, value ]]));
       }

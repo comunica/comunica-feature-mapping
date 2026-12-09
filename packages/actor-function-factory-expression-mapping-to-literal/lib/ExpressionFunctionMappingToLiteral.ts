@@ -2,12 +2,14 @@ import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { Literal, StringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
 import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
+import { isWellTyped } from './LexicalSpace';
 
 /**
  * A function that generates a literal from its datatype and the parts of its value.
  * Its first argument is the datatype IRI, and the next ones are the parts in order, of which the string values
  * are concatenated, such as the fixed text and referenced values of a template.
- * Unlike STRDT, it does not parse the typed value, as RML only serializes the literals it generates.
+ * Unlike STRDT, it does not parse the typed value, as RML only serializes the literals it generates,
+ * but it fails the query on an ill-typed literal of a datatype that RML validates.
  * It replaces STRDT over a CONCAT of STR calls, so that a literal needs a single function call.
  */
 export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase {
@@ -25,6 +27,12 @@ export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase {
           throw new Error(`The mapping generates the datatype <${datatype}>, which requires a language tag`);
         }
         const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
+        // The value is the natural lexical form of the source, which RML-Core does not convert to the datatype
+        // (https://w3id.org/rml/core/spec#datatype-override-mapping-of-source-values): a JSON number 1.5 is the
+        // xsd:double 1.5E0, which is thus ill-typed as an xsd:decimal
+        if (!isWellTyped(value, datatype)) {
+          throw new Error(`The mapping generates the ill-typed literal "${value}"^^<${datatype}>`);
+        }
         // The value is only serialized, so it is not parsed into the typed value of its datatype
         return datatype === TypeURL.XSD_STRING ? new StringLiteral(value) : new Literal(value, datatype);
       },

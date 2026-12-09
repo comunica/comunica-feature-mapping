@@ -1,0 +1,8 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# A resource with only a predicate-object map is a triples map too, so it is not dropped silently
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] .
+
+ex:OtherMap rml:predicateObjectMap [ rml:predicate ex:a ; rml:object "b" ] .

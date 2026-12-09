@@ -13,8 +13,8 @@
         {
           "@id": "urn:comunica:default:query-source-identify/actors#rml",
           "@type": "ActorQuerySourceIdentifyRml",
-          "mediatorDereferenceRdf": { "@id": "urn:comunica:default:dereference-rdf/mediators#main" },
-          "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
+          "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
+          "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
           "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
           "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
         }

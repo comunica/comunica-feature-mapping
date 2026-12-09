@@ -1,0 +1,143 @@
+{
+  "type": "rml-union",
+  "input": [
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-eqjoin",
+          "input": [
+            {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-extend",
+                  "input": {
+                    "type": "rml-extend",
+                    "input": {
+                      "type": "rml-extend",
+                      "input": {
+                        "type": "rml-source",
+                        "logicalSource": {
+                          "sourceUrl": "people.csv",
+                          "referenceFormulation": "http://w3id.org/rml/CSV"
+                        },
+                        "queries": {
+                          "a0": "id",
+                          "a1": "city"
+                        }
+                      },
+                      "attribute": "graph",
+                      "expression": "http://w3id.org/rml/defaultGraph"
+                    },
+                    "attribute": "subject",
+                    "expression": {
+                      "function": "toIRI",
+                      "args": [
+                        {
+                          "function": "concat",
+                          "args": [
+                            "\"http://example.org/person/\"",
+                            {
+                              "function": "iriSafe",
+                              "args": [
+                                {
+                                  "attribute": "a0"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "\"http://base.org/\""
+                      ]
+                    }
+                  },
+                  "attribute": "predicate",
+                  "expression": "http://example.org/livesIn"
+                },
+                "attribute": "a4",
+                "expression": "\"1\""
+              },
+              "attribute": "a6",
+              "expression": {
+                "function": "concat",
+                "args": [
+                  {
+                    "attribute": "a1"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-extend",
+                "input": {
+                  "type": "rml-source",
+                  "logicalSource": {
+                    "sourceUrl": "cities.csv",
+                    "referenceFormulation": "http://w3id.org/rml/CSV"
+                  },
+                  "queries": {
+                    "a2": "id",
+                    "a3": "id"
+                  }
+                },
+                "attribute": "a5",
+                "expression": {
+                  "function": "concat",
+                  "args": [
+                    {
+                      "attribute": "a3"
+                    }
+                  ]
+                }
+              },
+              "attribute": "a7",
+              "expression": "\"http://example.org/Ghent\""
+            }
+          ],
+          "conditions": [
+            [
+              "a4",
+              "a5"
+            ],
+            [
+              "a6",
+              "a7"
+            ]
+          ]
+        },
+        "attribute": "object",
+        "expression": {
+          "function": "toIRI",
+          "args": [
+            {
+              "function": "concat",
+              "args": [
+                "\"http://example.org/city/\"",
+                {
+                  "function": "iriSafe",
+                  "args": [
+                    {
+                      "attribute": "a2"
+                    }
+                  ]
+                }
+              ]
+            },
+            "\"http://base.org/\""
+          ]
+        }
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    }
+  ]
+}

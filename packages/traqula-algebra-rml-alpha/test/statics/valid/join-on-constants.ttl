@@ -1,0 +1,13 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# A constant join map joins on its string value, like a reference or template, whatever its term type or datatype.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [
+    rml:parentTriplesMap ex:CityMap ;
+    rml:joinCondition [ rml:childMap [ rml:constant 1 ] ; rml:parent "id" ] ;
+    rml:joinCondition [ rml:child "city" ; rml:parentMap [ rml:constant <http://example.org/Ghent> ] ] ;
+  ] ] .
+ex:CityMap rml:logicalSource [ rml:source "cities.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/city/{id}" ] .

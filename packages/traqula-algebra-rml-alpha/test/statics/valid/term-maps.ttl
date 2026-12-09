@@ -1,0 +1,17 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# A term map of each term type, which the other statics do not have, and a datatype or language from a constant
+# or a map on a reference or template.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subject ex:subject ;
+  rml:predicateObjectMap [
+    rml:predicateMap [ rml:reference "property" ; rml:termType rml:IRI ] ;
+    rml:objectMap [ rml:reference "age" ; rml:datatype xsd:integer ] ;
+    rml:objectMap [ rml:template "{name}" ; rml:language "en" ] ;
+    rml:objectMap [ rml:template "address {id}" ; rml:termType rml:BlankNode ] ;
+    rml:objectMap [ rml:template "http://example.org/{id}" ; rml:termType rml:URI ] ;
+    rml:objectMap [ rml:template "{homepage}" ; rml:termType rml:UnsafeIRI ] ;
+    rml:objectMap [ rml:reference "age" ; rml:datatypeMap [ rml:template "http://example.org/{type}" ] ] ;
+  ] .

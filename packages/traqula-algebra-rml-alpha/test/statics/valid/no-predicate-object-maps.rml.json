@@ -1,0 +1,10 @@
+{
+  "type": "rml-relation",
+  "attributes": [
+    "subject",
+    "predicate",
+    "object",
+    "graph"
+  ],
+  "tuples": []
+}

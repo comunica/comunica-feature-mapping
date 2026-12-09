@@ -4,15 +4,19 @@
 
 A [function factory](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory) actor
 that constructs a [term function](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory/lib/ActorFunctionFactory.ts)
-capable of evaluating `<internal://blank>(?value)`, which gives the same blank node for the same argument.
+capable of evaluating `<internal://blank>(?a, ?b, …)`, which gives the same blank node for the same arguments.
 This is unlike `BNODE(?value)`, which gives a different blank node in every solution.
 
-The label is the string value of the argument, with the characters a label may not contain replaced,
-so equal strings give the same blank node, wherever the call is.
-The RML translation passes the string that a blank node map generates.
+The label is unique for the term type and the value of each argument, in order.
+So equal arguments give the same blank node, wherever the call is, and literals with the same lexical form are equal.
+A call gives no blank node if one of its arguments has no value.
+
+The RML translation passes the scope of the mapping, the string that a blank node map generates, and the graph of the generated quad,
+as [RML-Core](https://w3id.org/rml/core/spec/#scope-of-blank-nodes) scopes a blank node to its graph.
 RML identifies a blank node by that string, so two maps, or two records, that generate the same string
-give the same blank node, also in different triples maps.
+give the same blank node in the same graph, also in different triples maps.
 Those clashes are intended: see [kg-construct/rml-core#47](https://github.com/kg-construct/rml-core/issues/47#issuecomment-1123785592).
+A blank node map without expression generates no string: the translation passes the identity of the map and the position of the record instead.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

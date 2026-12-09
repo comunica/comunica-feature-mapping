@@ -59,6 +59,16 @@ describe('ActorResolveMappingSourceCsv', () => {
       ]);
     });
 
+    it('should give an entry for a row without referenced cells, so that the position of each row stays', async() => {
+      const { referencedValues } = await actor.run({
+        referenceFormulation: 'http://w3id.org/rml/CSV',
+        data: Readable.from([ 'id,city\n1,\n2,Ghent\n' ]),
+        references: [ 'city' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{}, { city: [ DF.literal('Ghent') ]}]);
+    });
+
     it('should estimate the number of records from the size of the data', async() => {
       const { estimatedRecordCount } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',

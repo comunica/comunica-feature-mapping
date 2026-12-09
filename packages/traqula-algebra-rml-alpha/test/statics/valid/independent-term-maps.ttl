@@ -1,0 +1,12 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Each map takes its own values of a reference: with several names in a record, each subject gets every name, in
+# every language, and not only its own. Only a reference that is repeated within a template takes one value.
+ex:PersonMap rml:logicalSource [ rml:source "people.json" ; rml:referenceFormulation rml:JSONPath ; rml:iterator "$[*]" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{$.names[*]}/{$.names[*]}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:name ;
+    rml:objectMap [ rml:reference "$.names[*]" ; rml:languageMap [ rml:reference "$.names[*]" ] ] ;
+    rml:graphMap [ rml:template "http://example.org/graph/{$.names[*]}" ] ;
+  ] .

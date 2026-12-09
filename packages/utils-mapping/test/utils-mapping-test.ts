@@ -16,8 +16,13 @@ import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
+  encodeForIri,
+  encodeForUri,
   FUNCTION_INTERNAL_BLANK_NODE,
+  FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  mapMappingSources,
+  isMappingSource,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
@@ -42,26 +47,21 @@ function createQuerySource(referenceValue: string): IQuerySource {
 }
 
 describe('utils-mapping', () => {
-  describe('MappingAlgebraFactory', () => {
-    const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+  describe('MappingSource', () => {
+    const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+    const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
 
-    it('should create a mapping source that is assigned to its logical source', () => {
-      const references = [{ variable: DF.variable('v'), reference: 'r' }];
-      const source = RAF.createMappingSource(logicalSource, references, '$.items[*]');
-      expect(source).toMatchObject({ type: TypesMapping.MAPPING_SOURCE, iterator: '$.items[*]', references });
-      expect(getOperationSource(source)).toBe(logicalSource);
-    });
-
-    it('should create a mapping source without an iterator', () => {
-      const source = RAF.createMappingSource(logicalSource, []);
-      expect(source.iterator).toBeUndefined();
-      expect(source.references).toEqual([]);
+    it('should not be assigned to a query source by its factory', () => {
+      expect(getOperationSource(RAF.createMappingSource(logicalSource, []))).toBeUndefined();
     });
 
     it('should be copied by the algebra transformer of Comunica without breaking its terms or metadata', () => {
       const AF = new AlgebraFactory(DF);
       const variable = DF.variable('v');
-      const source = RAF.createMappingSource(logicalSource, [{ variable, reference: 'r' }]);
+      const source = assignOperationSource(
+        RAF.createMappingSource(logicalSource, [{ variable, reference: 'r' }]),
+        querySource,
+      );
 
       const copy = <Algebra.Join> algebraUtils.mapOperation(AF.createJoin([ source, source ]), {});
       const sourceCopy = <MappingSource> copy.input[0];
@@ -69,17 +69,30 @@ describe('utils-mapping', () => {
       expect(sourceCopy.type).toBe(TypesMapping.MAPPING_SOURCE);
       expect(sourceCopy.references[0].reference).toBe('r');
       expect(sourceCopy.references[0].variable.equals(variable)).toBe(true);
-      expect(getOperationSource(sourceCopy)).toBe(logicalSource);
+      expect(getOperationSource(sourceCopy)).toBe(querySource);
     });
+  });
 
-    it('should filter on the conjunction of conditions, and not filter without conditions', () => {
-      const AF = new AlgebraFactory(DF);
-      const input = AF.createNop();
-      const [ first, second ] = [ 'a', 'b' ].map(name => AF.createTermExpression(DF.variable(name)));
-      expect(RAF.createConjunctiveFilter(input, [])).toBe(input);
-      expect(RAF.createConjunctiveFilter(input, [ first ])).toEqual(AF.createFilter(input, first));
-      expect(RAF.createConjunctiveFilter(input, [ first, second ]))
-        .toEqual(AF.createFilter(input, AF.createOperatorExpression('&&', [ first, second ])));
+  describe('isMappingSource', () => {
+    it('should only accept SOURCE operations', () => {
+      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+      expect(isMappingSource(RAF.createMappingSource(logicalSource, []))).toBe(true);
+      expect(isMappingSource(RAF.createNop())).toBe(false);
+      expect(isMappingSource(DF.variable('v'))).toBe(false);
+    });
+  });
+
+  describe('mapMappingSources', () => {
+    it('should replace the SOURCE operations within an operation, and keep the rest', () => {
+      const source = RAF.createMappingSource({ sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' }, []);
+      const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+      const operation = RAF.createJoin([ RAF.createProject(source, []), pattern ]);
+      const mapped = mapMappingSources(operation, mappingSource => <MappingSource> { ...mappingSource, iterator: '$' });
+      const replaced = <MappingSource> { ...source, iterator: '$' };
+      expect(mapped).toEqual(RAF.createJoin([ RAF.createProject(replaced, []), pattern ]));
+      // The operation itself is not changed, and its terms are not copied
+      expect(source.iterator).toBeUndefined();
+      expect((<typeof pattern> mapped.input[1]).predicate).toBe(pattern.predicate);
     });
   });
 
@@ -128,12 +141,16 @@ describe('utils-mapping', () => {
 
   describe('mapOperationVariables', () => {
     it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
-      const logicalSource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+      const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
+      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
       const AF = new AlgebraFactory(DF);
       const iri = DF.namedNode('ex:iri');
       const operation = AF.createExtend(
         AF.createJoin([
-          RAF.createMappingSource(logicalSource, [{ variable: DF.variable('a'), reference: 'r' }]),
+          assignOperationSource(
+            RAF.createMappingSource(logicalSource, [{ variable: DF.variable('a'), reference: 'r' }]),
+            querySource,
+          ),
           AF.createPattern(DF.variable('a'), iri, DF.quad(DF.variable('c'), iri, iri)),
         ]),
         DF.variable('b'),
@@ -161,7 +178,7 @@ describe('utils-mapping', () => {
       expect((<Algebra.TermExpression> (<Algebra.OperatorExpression> copy.expression).args[1]).term).toBe(iri);
       const expectedPattern = AF.createPattern(DF.variable('a2'), iri, DF.quad(DF.variable('c2'), iri, iri));
       expect((<Algebra.Pattern> patternCopy).equals(expectedPattern)).toBe(true);
-      expect(getOperationSource(sourceCopy)).toBe(logicalSource);
+      expect(getOperationSource(sourceCopy)).toBe(querySource);
       expect(operation.variable).toEqual(DF.variable('b'));
     });
   });
@@ -211,9 +228,33 @@ describe('utils-mapping', () => {
 
   describe('function names', () => {
     it('should be unique internal IRIs', () => {
-      const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_MAPPING_TO_IRI ];
-      expect(new Set(names).size).toBe(2);
+      const names = [ FUNCTION_INTERNAL_BLANK_NODE, FUNCTION_MAPPING_TO_IRI, FUNCTION_MAPPING_IRI_SAFE ];
+      expect(new Set(names).size).toBe(3);
       expect(names.every(name => name.startsWith('internal://'))).toBe(true);
+    });
+  });
+
+  describe('encodeForIri', () => {
+    it('should percent-encode reserved characters, and keep unreserved and non-ASCII characters', () => {
+      expect(encodeForIri('Zoë Krüger/a-b_c.d~e?(1)')).toBe('Zoë%20Krüger%2Fa-b_c.d~e%3F%281%29');
+      expect(encodeForIri('a b c')).toBe('a%20b%20c');
+    });
+
+    it('should percent-encode the characters outside ucschar, such as noncharacters and tags', () => {
+      expect(encodeForIri('a\u{1F600}\u{2A6D6}\u{E1000}')).toBe('a\u{1F600}\u{2A6D6}\u{E1000}');
+      expect(encodeForIri('\u{1FFFE}')).toBe('%F0%9F%BF%BE');
+      expect(encodeForIri('\u{E0001}')).toBe('%F3%A0%80%81');
+    });
+  });
+
+  describe('encodeForUri', () => {
+    it('should percent-encode everything but unreserved ASCII characters', () => {
+      expect(encodeForUri('Zoë a/b!\'()*-_.~')).toBe('Zo%C3%AB%20a%2Fb%21%27%28%29%2A-_.~');
+    });
+
+    it('should encode a lone surrogate as the replacement character, as encodeForIri does', () => {
+      expect(encodeForUri('a\uD800')).toBe('a%EF%BF%BD');
+      expect(encodeForIri('a\uD800')).toBe('a%EF%BF%BD');
     });
   });
 });

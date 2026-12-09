@@ -1,0 +1,15 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+# Each graph is a mapping of its own, so the same triples map in two graphs gets blank nodes of its own in each.
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap ex:FreshSubjectMap ;
+  rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+ex:FreshSubjectMap rml:termType rml:BlankNode .
+
+ex:PetGraph {
+  ex:PersonMap rml:logicalSource [ rml:source "pets.csv" ] ;
+    rml:subjectMap ex:FreshSubjectMap ;
+    rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
+  ex:FreshSubjectMap rml:termType rml:BlankNode .
+}

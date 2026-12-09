@@ -7,21 +7,39 @@ that identifies an [RML](https://w3id.org/rml/portal) mapping as a view with the
 The quads are not materialized: a quad pattern over the view is unfolded into the operations of the mapping
 that generate the matching quads, over the logical sources of the mapping.
 
-It handles the query sources of type `rml`, with the URL of a mapping as value: `{ type: 'rml', value: 'https://example.org/mapping.ttl' }`.
-The mapping is fetched as any RDF document, with the context of the source, and translated by
-[`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml).
-The directory of its URL is its mapping directory.
-`IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI` and `blankNodeScope`,
-which are its URL by default.
+It handles the query sources of type `rml`, with the URL or path of a mapping as value:
 
-Patterns are unfolded while optimizing by
-[`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
-and otherwise when they are evaluated, such as the patterns of recursive property paths.
-Non-recursive paths become patterns before that, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
-A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
-A mapping that is a local file is trusted: its logical sources are read with the context of its source, such as credentials, and can be local files.
-The logical sources of any other mapping can not be local files, and only those of the origin of the mapping are read with that context.
+```typescript
+{ type: 'rml', value: 'https://example.org/mapping.ttl' }
+```
+
+`IQuerySourceUnidentifiedRml` has the optional entries of such a source, `baseIRI` and `blankNodeScope`,
+which [`@comunica/query-sparql-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/query-sparql-rml#usage) describes.
+
+**Identifying.** The mapping is fetched as a document, with the context of the source.
+It is then parsed as a query in the language `rml` over the Query Parse bus.
+The RML query parse actor of the engine, such as [`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml), thus decides how a mapping is read and translated.
+The constructs of the operation that this gives define the view.
+The mapping is parsed in the media type it is fetched with, or else that of the extension of its URL.
+The directory of its URL is its mapping directory.
+
+**Unfolding.** The patterns of a query are unfolded while it is optimized, by
+[`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
+Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
+Non-recursive paths become patterns before the unfolding, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
+A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
+
+**Logical sources.** What a mapping can make the engine read depends on where the mapping is:
+
+* A mapping that is a local file is trusted.
+  Its logical sources can be local files, and are read with the context of its source, such as credentials.
+* The logical sources of any other mapping can not be local files.
+  Only those on the origin of the mapping are read with the context of its source.
+
+For example, the mapping `https://example.org/mapping.ttl`, with credentials in the context of its source,
+reads `https://example.org/people.csv` with those credentials, and `https://other.org/cities.csv` without them.
+It fails on `/data/people.csv`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
@@ -48,8 +66,8 @@ After installing, this package can be added to your engine's configuration as fo
     {
       "@id": "urn:comunica:default:query-source-identify/actors#rml",
       "@type": "ActorQuerySourceIdentifyRml",
-      "mediatorDereferenceRdf": { "@id": "urn:comunica:default:dereference-rdf/mediators#main" },
-      "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
+      "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
+      "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
       "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
       "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
@@ -59,7 +77,8 @@ After installing, this package can be added to your engine's configuration as fo
 
 ### Config Parameters
 
-* `mediatorDereferenceRdf`: A mediator over the [Dereference RDF bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference-rdf).
-* `mediatorQuerySourceIdentify`: A mediator over the [Query Source Identify bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify).
+* `mediatorDereference`: A mediator over the [Dereference bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference).
+* `mediatorQueryParse`: A mediator over the [Query Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-parse), with an actor that parses queries in the language `rml`.
+* `mediaMappings`: (optional) The media type per extension, for a mapping that is fetched without a media type, such as a file. By default, it has the extensions of the RDF serializations.
 * `mediatorQueryOperation`: A mediator over the [Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation).
 * `beforeActors`: The hypermedia actor accepts any URL, so this actor must come before it.

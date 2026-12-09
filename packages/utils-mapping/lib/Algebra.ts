@@ -1,39 +1,60 @@
+import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import type * as RDF from '@rdfjs/types';
-import type { TypesMapping } from './TypesMapping';
+import { algebraUtils } from '@comunica/utils-algebra';
+import type { MappingSource as MappingSourceBase } from '@traqula/algebra-rml-alpha';
+import { TypesMapping } from '@traqula/algebra-rml-alpha';
+
+// The SPARQL algebra of mappings is that of the RML algebra package, as that of Comunica is that of Traqula
+export {
+  createConjunctiveFilter,
+  MappingAlgebraFactory,
+  TypesMapping,
+  WELL_FORMED_LANGUAGE_TAG,
+} from '@traqula/algebra-rml-alpha';
+export type { MappingSourceReference } from '@traqula/algebra-rml-alpha';
 
 /**
- * A reference of a mapping source, and the variable its values are bound to.
+ * The SOURCE operation of the RML algebra package, with the metadata that Comunica gives it.
  */
-export interface MappingSourceReference {
-  /**
-   * The variable that the values of the reference are bound to.
-   */
-  variable: RDF.Variable;
-  /**
-   * An expression in the reference formulation of the logical source, which selects values within a record.
-   * @example `name` for a CSV column, or `$.address.city` for JSONPath.
-   */
-  reference: string;
+export interface MappingSourceUnopened extends MappingSourceBase {
+  metadata?: Record<string, unknown> & {
+    /**
+     * The context to read the logical source with, if it needs one of its own, such as that of the mapping that names
+     * it. It is in the metadata, which a transformation of the operation keeps as it is, like its query source.
+     */
+    sourceContext?: IActionContext;
+  };
 }
 
 /**
- * A non-standard operator to represent the source operator of the RML algebra.
- * It returns one solution per combination of referenced values, for each record the iterator selects
- * in the logical source that the operation is assigned to, see {@link MappingAlgebraFactory.createMappingSource}.
- * https://arxiv.org/abs/2503.10385
+ * The SOURCE operation as a Comunica operation, opened as Comunica opens the operations of the SPARQL algebra.
+ * It names its logical source, and the query source identified for that logical source evaluates it.
  */
-export interface MappingSourceUnopened extends Algebra.BaseOperation {
-  type: TypesMapping.MAPPING_SOURCE;
-  /**
-   * An expression in the reference formulation that selects the records in the data.
-   * Reference formulations with a fixed notion of records, such as the rows of CSV, need none.
-   * @example `$.people[*]` for JSONPath.
-   */
-  iterator?: string;
-  /**
-   * The references to evaluate on each record, with the variables that this operation binds their values to.
-   */
-  references: MappingSourceReference[];
-}
 export type MappingSource = Algebra.Opened<MappingSourceUnopened>;
+
+/**
+ * Check if an object within an operation is a SOURCE operation.
+ * @param object An object within an operation.
+ * @return If it has the type of SOURCE operations.
+ */
+export function isMappingSource(object: object): object is MappingSource {
+  return 'type' in object && object.type === TypesMapping.MAPPING_SOURCE;
+}
+
+/**
+ * Replace the SOURCE operations within an operation.
+ * @param operation An operation.
+ * @param transform Gives the operation to replace a SOURCE operation with.
+ * @return A copy of the operation with the replaced SOURCE operations.
+ */
+export function mapMappingSources<T extends Algebra.Operation>(
+  operation: T,
+  transform: (mappingSource: MappingSource) => Algebra.Operation,
+): T {
+  return <T> algebraUtils.transformer.transformObject(
+    operation,
+    copy => isMappingSource(copy) ? transform(copy) : copy,
+    // Terms hold no operations, and are kept as they are
+    original => 'termType' in original ? { continue: false, copy: false } : {},
+  );
+}
