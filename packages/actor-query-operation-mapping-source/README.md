@@ -7,8 +7,9 @@ that evaluates the `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://
 which reads the records of a logical source of a mapping.
 
 Such an operation only names its logical source.
-This actor has that logical source identified as a query source of type `logicalSource`, with the `sourceContext` in the metadata of the operation if it has one,
+This actor has that logical source identified as a query source of type `logicalSource`,
 assigns the operation to it, and has it evaluated as any operation with a query source.
+The `sourceContext` in the metadata of the operation, if it has one, is the context of that query source.
 It does not take a `SOURCE` operation that already has a query source.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

@@ -4,13 +4,21 @@
 
 A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify) actor
 that identifies the logical sources of mappings: non-RDF data, such as a CSV or JSON file.
-Such a source only evaluates the source operator of the [RML algebra](https://arxiv.org/abs/2503.10385),
-which binds the referenced values of each record to variables.
+Such a source only evaluates the `SOURCE` operation, which is the source operator of the [RML algebra](https://arxiv.org/abs/2503.10385):
+it binds the values that the references select in each record to variables
+([definition and example](https://github.com/jitsedesmet/comunica-feature-rml/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#2-the-source-operation)).
 
-It handles the query sources of type `logicalSource`, with a `referenceFormulation`,
-see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
+It handles the query sources of type `logicalSource`, with the URL or path of the data as value, and a `referenceFormulation`,
+see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping):
+
+```typescript
+{ type: 'logicalSource', value: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' }
+```
+
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-mapping-source)
 has them identified for the `SOURCE` operations that name them.
+An actor on the [Resolve Mapping Source bus](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source) reads the records, by reference formulation.
+A source with a reference formulation that no actor supports is rejected before its data is fetched.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

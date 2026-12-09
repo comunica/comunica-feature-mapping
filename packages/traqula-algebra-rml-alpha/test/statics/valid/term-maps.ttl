@@ -2,7 +2,7 @@
 @prefix ex: <http://example.org/> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-# Every kind of term map, generating all quads from a single read of the logical source.
+# Every kind of term map.
 ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
   rml:subject ex:subject ;
   rml:predicateObjectMap [

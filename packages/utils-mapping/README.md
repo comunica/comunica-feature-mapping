@@ -6,19 +6,21 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 
 * `MappingSource`: The `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha) as a Comunica operation, with metadata.
   `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory`, `createConjunctiveFilter` and `WELL_FORMED_LANGUAGE_TAG` are those of that package.
-* `isMappingSource`, `mapMappingSources`: Recognizing the mapping source operations within an operation, and replacing them.
+* `isMappingSource`, `mapMappingSources`: Recognize the `SOURCE` operations within an operation, and replace them.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
-  The description of the query source that a mapping source operation is assigned to.
+  The description of the query source that a `SOURCE` operation is assigned to.
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
-* `mapOperationVariables`: Renaming the variables of operations.
+* `mapOperationVariables`: Renames the variables of an operation.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
-* `KeysQueryParseMapping`: The context keys of the RML query parser.
+* `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:
-  The names of the dedicated functions that the expressions of a mapping call, which start with `FUNCTION_MAPPING_PREFIX`, except for the blank node function.
+  The names of the functions that the expressions of a mapping call.
+  They start with `FUNCTION_MAPPING_PREFIX`, which is `internal://mapping/`, except for the blank node function, `internal://blank`.
+* `concatenateMappingArguments`: Concatenates the string values of the arguments of such a function, which are the parts of a template or reference.
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
-* `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name: how each encodes referenced values,
-  and if it checks the result as an IRI or a URI.
+* `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:
+  how each encodes referenced values, and if it checks the result as an IRI or a URI.
 
 ## Install
 

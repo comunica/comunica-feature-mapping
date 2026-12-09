@@ -4,9 +4,8 @@
 
 A standalone engine that materializes [RML](https://w3id.org/rml/portal) mappings:
 it generates the RDF quads that a mapping defines over non-RDF data, such as CSV and JSON files.
-The mapping is translated following the [RML algebra](https://arxiv.org/abs/2503.10385),
-whose operators are then expressed in the SPARQL algebra, plus one source operator that SPARQL does not have.
-That plan is evaluated by the same actors that evaluate SPARQL queries, over the logical sources as query sources.
+The mapping is translated into the [RML algebra](https://arxiv.org/abs/2503.10385), and that into SPARQL algebra with one extra operation, which reads a logical source.
+The actors that evaluate SPARQL queries evaluate that plan.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica).
 
@@ -22,21 +21,56 @@ $ yarn add @comunica/materialize-rml
 import { RmlEngine } from '@comunica/materialize-rml';
 
 const quads = await new RmlEngine().materialize(mappingInTurtle, {
-  // Generated relative IRIs follow the base IRI, which is http://example.org/ by default, as in RML-Core
   baseIRI: 'http://example.org/',
-  // Source paths with rml:root rml:MappingDirectory are resolved against the mapping directory
   mappingDirectory: 'file:///path/to/mappings/',
-  // Mappings are parsed as Turtle, unless another RDF media type is given
   mappingMediaType: 'text/turtle',
 });
 quads.on('data', quad => console.log(quad));
 ```
 
 `materialize` returns a stream of [RDF/JS](https://rdf.js.org/) quads without duplicates.
+For example, take this mapping, and a file `people.csv` in the current working directory:
+
+```turtle
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+
+ex:PersonMap rml:logicalSource [ rml:source "people.csv" ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .
+```
+
+```csv
+id,name
+1,Alice
+2,Bob
+```
+
+The stream then has these quads:
+
+```turtle
+<http://example.org/person/1> <http://example.org/name> "Alice" .
+<http://example.org/person/2> <http://example.org/name> "Bob" .
+```
+
+The options are all optional:
+
+* `baseIRI`: The IRI that is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
+  It is `http://example.org/` by default, as in RML-Core.
+  RML does not resolve against it, so it should end in a slash.
+  It is also the base IRI of the mapping document.
+* `mappingDirectory`: The IRI of the directory that source paths with `rml:root rml:MappingDirectory` are resolved against.
+  Without it, those paths are relative to the current working directory,
+  like the other relative paths, including the shortcut `rml:source "people.csv"`.
+* `mappingMediaType`: The RDF media type of the mapping, which is `text/turtle` by default.
+* `context`: Additional context entries, such as a logger.
+
 Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
+A mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
 
 ## Conformance
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, except for blank nodes without template or reference.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that
+[`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
 A mapping that uses any other property of the RML vocabulary is rejected.
-The [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) are run by `yarn run spec`.
+`yarn run spec` in this package runs the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases).

@@ -5,9 +5,11 @@
 A [function factory](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory) actor
 that constructs a [term function](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory/lib/ActorFunctionFactory.ts)
 capable of evaluating `<internal://mapping/iri-safe>(?value)`, which computes the iriSafe function of the [RML algebra](https://arxiv.org/abs/2503.10385).
-It percent-encodes the string value of its argument, except the characters that an IRI allows unencoded (`iunreserved` in [RFC 3987](https://www.rfc-editor.org/rfc/rfc3987#section-2.2)): letters, digits, `-`, `.`, `_`, `~` and most non-ASCII characters.
 An `rml:IRI` template encodes its referenced values this way.
-Unlike `ENCODE_FOR_URI`, it keeps non-ASCII characters.
+
+It percent-encodes the string value of its argument, except the characters that an IRI allows unencoded (`iunreserved` in [RFC 3987](https://www.rfc-editor.org/rfc/rfc3987#section-2.2)):
+letters, digits, `-`, `.`, `_`, `~` and most non-ASCII characters.
+Unlike `ENCODE_FOR_URI`, it keeps non-ASCII characters: `"é a/b"` becomes `"é%20a%2Fb"`, where `ENCODE_FOR_URI` gives `"%C3%A9%20a%2Fb"`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

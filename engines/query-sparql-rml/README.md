@@ -9,7 +9,10 @@ so that the query and the mapping are optimized and planned as one.
 
 It is [Comunica SPARQL](https://github.com/comunica/comunica/tree/master/engines/query-sparql)
 with one more type of source, which can be combined with all others.
-It can also read local files. Logical sources can only read local files if their mapping is a local file itself.
+It can also read local files.
+A mapping that is not a local file itself can not make the engine read local files,
+and the context of its source, such as credentials, only goes to the logical sources on its own origin
+([details](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml)).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica).
 
@@ -36,9 +39,10 @@ const bindingsStream = await new QueryEngine().queryBindings(`
 bindingsStream.on('data', bindings => console.log(bindings.toString()));
 ```
 
-A mapping source has two optional entries:
+A source of type `rml` has the URL or path of a mapping as value, and two optional entries:
 
-* `baseIRI`: The IRI that generated relative IRIs follow, for triples maps without `rml:baseIRI`, which is `http://example.org/` by default, as in RML-Core.
+* `baseIRI`: The IRI that is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
+  It is `http://example.org/` by default, as in RML-Core, also if the query has a base IRI.
 * `blankNodeScope`: The scope of the generated blank nodes, which is the URL of the mapping by default.
   Mappings with the same scope generate the same blank node for the same value.
 
@@ -47,6 +51,8 @@ A mapping source has two optional entries:
 ```
 
 Source paths with `rml:root rml:MappingDirectory` are resolved against the directory of the URL of the mapping.
+
+## Conformance
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml),

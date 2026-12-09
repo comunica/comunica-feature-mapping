@@ -3,8 +3,10 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-init-rml.svg)](https://www.npmjs.com/package/@comunica/actor-init-rml)
 
 An [Init](https://github.com/comunica/comunica/tree/master/packages/bus-init) actor
-that exposes the mediators for materializing [RML](https://w3id.org/rml/portal) mappings.
-Its `RmlEngineBase` is the base of [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml).
+that holds the mediators to materialize [RML](https://w3id.org/rml/portal) mappings with.
+The actor is not run itself.
+`RmlEngineBase` parses a mapping and evaluates its operation with those mediators.
+It is the base class of [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
