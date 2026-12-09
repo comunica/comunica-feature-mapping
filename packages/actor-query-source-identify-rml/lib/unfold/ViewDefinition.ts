@@ -1,7 +1,7 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { algebraUtils } from '@comunica/utils-algebra';
-import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import { createConjunctiveFilter } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -37,7 +37,7 @@ export function createViewDefinitions(
   constructs: Algebra.Construct[],
   dataFactory: ComunicaDataFactory,
 ): IViewDefinition[] {
-  const algebraFactory = new MappingAlgebraFactory(dataFactory);
+  const algebraFactory = new AlgebraFactory(dataFactory);
   const viewDefinitions: IViewDefinition[] = [];
 
   for (const { template, input } of constructs) {
@@ -52,7 +52,7 @@ export function createViewDefinitions(
       // A head with a constant that its position does not admit generates no quads, so it defines nothing
       const validityConditions = createValidityConditions(head, algebraFactory, dataFactory);
       if (validityConditions) {
-        viewDefinitions.push({ head, body: algebraFactory.createConjunctiveFilter(input, validityConditions) });
+        viewDefinitions.push({ head, body: createConjunctiveFilter(algebraFactory, input, validityConditions) });
       }
     }
   }

@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-query-operation-mapping-source.svg)](https://www.npmjs.com/package/@comunica/actor-query-operation-mapping-source)
 
 A [Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation) actor
-that evaluates the `SOURCE` operation of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping),
+that evaluates the `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha#the-lowering-into-sparql),
 which reads the records of a logical source of a mapping.
 
 Such an operation only names its logical source.

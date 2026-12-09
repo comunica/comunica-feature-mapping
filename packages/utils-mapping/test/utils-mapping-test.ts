@@ -47,29 +47,12 @@ function createQuerySource(referenceValue: string): IQuerySource {
 }
 
 describe('utils-mapping', () => {
-  describe('MappingAlgebraFactory', () => {
+  describe('MappingSource', () => {
     const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
     const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
 
-    it('should create a mapping source that names its logical source, and that is not assigned yet', () => {
-      const references = [{ variable: DF.variable('v'), reference: 'r' }];
-      const iterator = '$.items[*]';
-      const source = RAF.createMappingSource({ ...logicalSource, iterator }, references, DF.variable('r'));
-      expect(source).toEqual({
-        type: TypesMapping.MAPPING_SOURCE,
-        ...logicalSource,
-        iterator: '$.items[*]',
-        references,
-        recordVariable: DF.variable('r'),
-      });
-      expect(getOperationSource(source)).toBeUndefined();
-    });
-
-    it('should create a mapping source without an iterator or record variable', () => {
-      const source = RAF.createMappingSource(logicalSource, []);
-      expect(source.iterator).toBeUndefined();
-      expect(source.recordVariable).toBeUndefined();
-      expect(source.references).toEqual([]);
+    it('should not be assigned to a query source by its factory', () => {
+      expect(getOperationSource(RAF.createMappingSource(logicalSource, []))).toBeUndefined();
     });
 
     it('should be copied by the algebra transformer of Comunica without breaking its terms or metadata', () => {
@@ -87,16 +70,6 @@ describe('utils-mapping', () => {
       expect(sourceCopy.references[0].reference).toBe('r');
       expect(sourceCopy.references[0].variable.equals(variable)).toBe(true);
       expect(getOperationSource(sourceCopy)).toBe(querySource);
-    });
-
-    it('should filter on the conjunction of conditions, and not filter without conditions', () => {
-      const AF = new AlgebraFactory(DF);
-      const input = AF.createNop();
-      const [ first, second ] = [ 'a', 'b' ].map(name => AF.createTermExpression(DF.variable(name)));
-      expect(RAF.createConjunctiveFilter(input, [])).toBe(input);
-      expect(RAF.createConjunctiveFilter(input, [ first ])).toEqual(AF.createFilter(input, first));
-      expect(RAF.createConjunctiveFilter(input, [ first, second ]))
-        .toEqual(AF.createFilter(input, AF.createOperatorExpression('&&', [ first, second ])));
     });
   });
 

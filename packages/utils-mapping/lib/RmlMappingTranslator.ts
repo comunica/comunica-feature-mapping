@@ -2,11 +2,15 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { KeysQueryParseMapping } from '../KeysQueryParseMapping';
-import { MappingAlgebraFactory } from '../MappingAlgebraFactory';
-import type { RmlAlgebra } from './rmlAlgebra';
-import { createRmlAlgebraContext, rmlToAlgebraBuilder } from './toRmlAlgebra';
-import { lowerRmlDataset, optimizeExpressions } from './transformToSparql';
+import type { RmlAlgebra } from '@traqula/algebra-rml-alpha';
+import {
+  createRmlAlgebraContext,
+  lowerRmlDataset,
+  MappingAlgebraFactory,
+  rmlToAlgebraBuilder,
+} from '@traqula/algebra-rml-alpha';
+import { KeysQueryParseMapping } from './KeysQueryParseMapping';
+import { optimizeExpressions } from './optimizeExpressions';
 
 /**
  * Translates an RML mapping into the RML algebra, and lowers that into constructs of SPARQL algebra, of which the

@@ -9,8 +9,8 @@ import type {
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping, MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -113,7 +113,7 @@ describe('ActorQueryParseRml', () => {
   });
 
   describe('createDistinctQuads', () => {
-    const algebraFactory = new MappingAlgebraFactory(DF);
+    const algebraFactory = new AlgebraFactory(DF);
     const construct = algebraFactory.createConstruct(algebraFactory.createValues([], [{}]), []);
 
     it('should give each quad of the constructs once', () => {

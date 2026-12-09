@@ -1,7 +1,7 @@
 {
   "name": "@comunica/utils-mapping",
   "version": "0.0.0",
-  "description": "Utilities for the Comunica mapping packages, with the translation of RML mappings",
+  "description": "Utilities for the Comunica mapping packages",
   "license": "MIT",
   "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
   "repository": {
@@ -40,10 +40,7 @@
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-metadata": "^5.5.0",
     "@rdfjs/types": "*",
-    "@traqula/core": "^1.5.0",
-    "asynciterator": "^3.10.0",
-    "rdf-stores": "^2.10.3",
-    "rdf-string": "^2.0.1",
-    "relative-to-absolute-iri": "^1.0.7"
+    "@traqula/algebra-rml-alpha": "^0.0.0",
+    "asynciterator": "^3.10.0"
   }
 }

@@ -10,7 +10,7 @@ An RML mapping becomes a plan in two steps:
 This document argues that step 2 preserves meaning:
 the constructs of the plan together give exactly the quads of the RDF dataset of the algebra expression of the mapping (Definition 3).
 Definitions and algorithms are numbered as in the paper.
-All [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) pass on the composition of both steps.
+All [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) pass on the composition of both steps, as [Comunica RML](https://github.com/jitsedesmet/comunica-feature-rml) evaluates it.
 
 ## 1. Relations as solutions
 
@@ -43,9 +43,8 @@ Neither produces ϵ, so every variable is bound.
 A record without a value for some reference has no combination, so it gives neither a tuple nor a solution.
 Two variables with the same reference each range over its values, which the translation relies on.
 
-The record variable is an addition to Definition 6, for a blank node map without expression, which needs the position of each record (section 5).
-It requires a reference formulation to give its records in the same order every time, as
-[the order of records](../bus-resolve-mapping-source/README.md#the-order-of-records) describes.
+The record variable is an addition to Definition 6, for a blank node map without expression, which needs the position of each record (`toRecordBNode` in [the README](./README.md#the-rml-algebra)).
+It requires whoever reads a logical source to give its records in the same order every time.
 
 ## 3. The other operators
 
@@ -103,39 +102,13 @@ The plan of a mapping is a list of constructs, of which the quads are combined:
    one with `FILTER(sameTerm(?graph, rml:defaultGraph))`, which puts its triples in the default graph,
    and one with the negated filter, which puts them in the graph `?graph`.
 
-## 5. The rewrites of the functions
-
-The functional forms of section 3 are then rewritten into functions that an engine implements, which error when an argument does.
-Such a rewrite is only correct for a strict function.
-The paper does not ask that of a function, but every function that a translated mapping uses happens to be strict:
-each gives ϵ unless its arguments are terms of the right kind.
-
-| RML algebra | Rewritten |
-|---|---|
-| concat(v₁, …, vₙ) | `<internal://mapping/to-literal>(xsd:string, v₁, …, vₙ)` |
-| iriSafe(v) | `<internal://mapping/iri-safe>(v)` |
-| uriSafe(v) | `ENCODE_FOR_URI(STR(v))` |
-| toLiteral(v, dt) | `<internal://mapping/to-literal>(dt, v)` |
-| toLangLiteral(v, l) | `<internal://mapping/to-langstr>(l, v)` |
-| toIRI(v, b) | `<internal://mapping/to-iri>(b, e, v)`, with e = `iri` if the references of v are all encoded with iriSafe, which it then does itself, and `unencoded-iri` otherwise |
-| toURI(v, b) | `<internal://mapping/to-iri>(b, e, v)`, with e = `uri` if the references of v are all encoded with uriSafe, and `unencoded-uri` otherwise |
-| toUnsafeIRI(v, b) | `<internal://mapping/to-iri>(b, "unsafe", v)` |
-| toBNode(v, g) | `<internal://blank>("σ", v, g)` |
-| toRecordBNode(m, p, g) | `<internal://blank>("σ", m, p, g)` |
-
-A value v that is itself a concatenation is passed as its parts, except to `<internal://blank>`.
-
-**Blank nodes.** Algorithm 1 takes an injective function from strings to blank nodes as input, which `toBNode` applies.
-Here that function is `<internal://blank>`, which is injective on all of its arguments:
-the scope σ of the mapping, which keeps apart the blank nodes of two mappings in one query,
-the value v, and the graph g of the quad, as RML-Core scopes a blank node to its graph.
-A blank node map without expression has no value, so `toRecordBNode` takes the identity m of the term map and the position p of the record instead.
-
-## 6. Errors that stop the mapping
+## 5. Errors that stop the mapping
 
 The paper and RML-Core disagree on what an invalid value does.
 In the paper, a function such as `toIRI` gives ϵ: that tuple gives no quad, and the mapping goes on.
 RML-Core calls this a **data error**, and its test cases expect the whole mapping to fail.
 
-This implementation follows RML-Core: a data error, such as an invalid IRI or an ill-formed language tag, stops the run.
-So a run that succeeds gives exactly the dataset of section 4, and a run with a data error fails, where the paper would only leave out the quads of that tuple.
+The lowering leaves that choice to the functions `<internal://rml-algebra/f>`:
+with functions that error, the plan gives the dataset of section 4 without the quads of that tuple, as in the paper.
+An engine that follows RML-Core makes such a function stop the run instead.
+A run that succeeds then gives exactly the dataset of section 4, and a run with a data error fails.

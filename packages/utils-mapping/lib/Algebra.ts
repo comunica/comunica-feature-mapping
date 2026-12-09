@@ -1,46 +1,22 @@
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils } from '@comunica/utils-algebra';
-import type * as RDF from '@rdfjs/types';
-import type { RmlAlgebra } from './rml/rmlAlgebra';
-import { TypesMapping } from './TypesMapping';
+import type { MappingSource as MappingSourceBase } from '@traqula/algebra-rml-alpha';
+import { TypesMapping } from '@traqula/algebra-rml-alpha';
+
+// The SPARQL algebra of mappings is that of the RML algebra package, as that of Comunica is that of Traqula
+export {
+  createConjunctiveFilter,
+  MappingAlgebraFactory,
+  TypesMapping,
+  WELL_FORMED_LANGUAGE_TAG,
+} from '@traqula/algebra-rml-alpha';
+export type { MappingSourceReference } from '@traqula/algebra-rml-alpha';
 
 /**
- * A reference of a mapping source, and the variable its values are bound to.
+ * The SOURCE operation of the RML algebra package, with the metadata that Comunica gives it.
  */
-export interface MappingSourceReference {
-  /**
-   * The variable that the values of the reference are bound to.
-   */
-  variable: RDF.Variable;
-  /**
-   * An expression in the reference formulation of the logical source, which selects values within a record.
-   * @example `name` for a CSV column, or `$.address.city` for JSONPath.
-   */
-  reference: string;
-}
-
-/**
- * The data of a logical source, and the iterator that selects its records: the logical source of the RML algebra.
- */
-export type MappingLogicalSource = RmlAlgebra.LogicalSource;
-
-/**
- * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
- * algebra-equivalence.md of this package.
- * It names its logical source, and the query source identified for that logical source evaluates it.
- */
-export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLogicalSource {
-  type: TypesMapping.MAPPING_SOURCE;
-  /**
-   * The references to evaluate on each record, with the variables that this operation binds their values to.
-   */
-  references: MappingSourceReference[];
-  /**
-   * The variable bound to the position of each record, an xsd:integer from 0, if any, which the order of records of the
-   * reference formulation keeps the same in every read.
-   */
-  recordVariable?: RDF.Variable;
+export interface MappingSourceUnopened extends MappingSourceBase {
   metadata?: Record<string, unknown> & {
     /**
      * The context to read the logical source with, if it needs one of its own, such as that of the mapping that names
@@ -49,6 +25,11 @@ export interface MappingSourceUnopened extends Algebra.BaseOperation, MappingLog
     sourceContext?: IActionContext;
   };
 }
+
+/**
+ * The SOURCE operation as a Comunica operation, opened as Comunica opens the operations of the SPARQL algebra.
+ * It names its logical source, and the query source identified for that logical source evaluates it.
+ */
 export type MappingSource = Algebra.Opened<MappingSourceUnopened>;
 
 /**

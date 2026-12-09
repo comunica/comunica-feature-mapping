@@ -1,23 +1,24 @@
-import type { ComunicaDataFactory } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import type { MappingAlgebraFactory } from '../../MappingAlgebraFactory';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { getRmlSchema, RmlAlgebra, rmlAlgebraTransformer } from '../rmlAlgebra';
 import { RmlVocabulary } from '../RmlVocabulary';
+import type { MappingAlgebraFactory } from './MappingAlgebraFactory';
+import { createConjunctiveFilter } from './MappingAlgebraFactory';
 
-// Lowering the RML algebra into the SPARQL algebra of Comunica, extended with the SOURCE operation.
+// Lowering the RML algebra into the SPARQL algebra, extended with the SOURCE operation.
 // The algebra-equivalence.md of this package argues why each step is faithful.
 
 /**
  * The factories of the SPARQL algebra.
  */
 export interface IRmlLoweringContext {
-  dataFactory: ComunicaDataFactory;
+  dataFactory: RDF.DataFactory & Required<Pick<RDF.DataFactory, 'variable'>>;
   algebraFactory: MappingAlgebraFactory;
 }
 
 /**
- * Get the IRI of the SPARQL function of an RML algebra function, which {@link optimizeExpressions} rewrites.
+ * Get the IRI of the SPARQL function of an RML algebra function, which an engine implements, or rewrites into the
+ * functions that it implements.
  * @param rmlFunction The RML algebra function, such as concat.
  * @return The IRI, such as internal://rml-algebra/concat.
  */
@@ -27,7 +28,7 @@ export function getRmlAlgebraFunctionIri(rmlFunction: string): string {
 
 /**
  * Lower the RDF dataset of Definition 3 into constructs per relation of a union, with a template of the quad
- * attributes; the engine or the unfolding of views prunes the quads that are not valid RDF.
+ * attributes; whoever uses the quads prunes those that are not valid RDF.
  * @param operation The relation, with the quad attributes.
  * @param context The factories of the SPARQL algebra.
  * @return The constructs, which together give the quads of the dataset.
@@ -67,9 +68,9 @@ function lowerValidRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLowe
   const lowered = lowerValidRmlOperation(operation, context);
   const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST
     .map(attribute => dataFactory.variable(attribute));
-  const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.Expression[]): Algebra.Construct =>
+  const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.BaseExpression[]): Algebra.Construct =>
     algebraFactory.createConstruct(
-      algebraFactory.createConjunctiveFilter(lowered, conditions),
+      createConjunctiveFilter(algebraFactory, lowered, conditions),
       [ algebraFactory.createPattern(subject, predicate, object, graphTerm) ],
     );
 
@@ -93,7 +94,10 @@ function lowerValidRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLowe
  * @return The SPARQL algebra that gives the relation of the operator.
  * @throws Error if an operator is not defined on its operands.
  */
-export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
+export function lowerRmlOperation(
+  operation: RmlAlgebra.Operation,
+  context: IRmlLoweringContext,
+): Algebra.BaseOperation {
   getRmlSchema(operation);
   return lowerValidRmlOperation(operation, context);
 }
@@ -104,12 +108,12 @@ export function lowerRmlOperation(operation: RmlAlgebra.Operation, context: IRml
  * @param context The factories of the SPARQL algebra.
  * @return The SPARQL algebra that gives the relation of the operator.
  */
-function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Operation {
+function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.BaseOperation {
   const { dataFactory, algebraFactory } = context;
-  const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
+  const createTerm = (term: RDF.Term): Algebra.BaseExpression => algebraFactory.createTermExpression(term);
   const toVariable = (attribute: RmlAlgebra.Attribute): RDF.Variable => dataFactory.variable(attribute);
-  const filterBound = (input: Algebra.Operation, variables: RDF.Variable[]): Algebra.Operation => algebraFactory
-    .createConjunctiveFilter(input, variables
+  const filterBound = (input: Algebra.BaseOperation, variables: RDF.Variable[]): Algebra.BaseOperation =>
+    createConjunctiveFilter(algebraFactory, input, variables
       .map(variable => algebraFactory.createOperatorExpression('bound', [ createTerm(variable) ])));
 
   const operationCallbacks = {
@@ -130,21 +134,21 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
     [RmlAlgebra.Types.EXTEND]: {
       transform: (copy: { input: unknown; expression: unknown }, orig: RmlAlgebra.Extend) => algebraFactory
         .createExtend(
-          <Algebra.Operation> copy.input,
+          <Algebra.BaseOperation> copy.input,
           toVariable(orig.attribute),
-          <Algebra.Expression> copy.expression,
+          <Algebra.BaseExpression> copy.expression,
         ),
     },
     [RmlAlgebra.Types.PROJECT]: {
       transform: (copy: { input: unknown }, orig: RmlAlgebra.Project) => algebraFactory
-        .createProject(<Algebra.Operation> copy.input, orig.attributes.map(toVariable)),
+        .createProject(<Algebra.BaseOperation> copy.input, orig.attributes.map(toVariable)),
     },
     // The right side binds each right attribute to the variable of its left one, or compares it if that variable is
     // already in scope, as an extend would not be defined then.
     // Both sides must bind the join variables, as SPARQL matches an unbound variable with any value.
     [RmlAlgebra.Types.EQJOIN]: {
       transform: (copy: { input: unknown }, orig: RmlAlgebra.EqJoin) => {
-        const [ left, rightInput ] = <Algebra.Operation[]> copy.input;
+        const [ left, rightInput ] = <Algebra.BaseOperation[]> copy.input;
         let right = rightInput;
         const joinAttributes = new Set<RmlAlgebra.Attribute>();
         for (const [ leftAttribute, rightAttribute ] of orig.conditions) {
@@ -162,7 +166,7 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
     },
     [RmlAlgebra.Types.UNION]: {
       transform: (copy: { input: unknown }) => {
-        const inputs = <Algebra.Operation[]> copy.input;
+        const inputs = <Algebra.BaseOperation[]> copy.input;
         return inputs.length === 1 ? inputs[0] : algebraFactory.createUnion(inputs, false);
       },
     },
@@ -183,12 +187,12 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
         transform: (copy: { args: unknown }, orig: RmlAlgebra.FunctionExpression) => algebraFactory
           .createNamedExpression(
             dataFactory.namedNode(getRmlAlgebraFunctionIri(orig.function)),
-            <Algebra.Expression[]> copy.args,
+            <Algebra.BaseExpression[]> copy.args,
           ),
       },
     },
   };
 
-  return <Algebra.Operation> rmlAlgebraTransformer
+  return <Algebra.BaseOperation> rmlAlgebraTransformer
     .transformNodeSpecific(operation, operationCallbacks, expressionCallbacks);
 }
