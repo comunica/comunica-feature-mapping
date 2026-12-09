@@ -86,8 +86,9 @@ The lowering makes the two agree:
   The right side copies each right attribute into the variable of its left attribute, so the sides share exactly those variables.
 * The `bound` filters make both sides bind them.
 
-For example, take EqJoin<sup>{(a, b)}</sup>(r<sub>1</sub>, r<sub>2</sub>), with the tuples { x ↦ `:s1`, a ↦ `"1"` } and { x ↦ `:s2`, a ↦ `"2"` } in r<sub>1</sub>,
-and { y ↦ `:o1`, b ↦ `"1"` } and { y ↦ `:o3`, b ↦ `"3"` } in r<sub>2</sub>. It is lowered into:
+For example, EqJoin<sup>{(a, b)}</sup>(r<sub>1</sub>, r<sub>2</sub>) joins r<sub>1</sub> and r<sub>2</sub>, which share no attributes, on a = b.
+Take the tuples { x ↦ `:s1`, a ↦ `"1"` } and { x ↦ `:s2`, a ↦ `"2"` } in r<sub>1</sub>,
+and { y ↦ `:o1`, b ↦ `"1"` } and { y ↦ `:o3`, b ↦ `"3"` } in r<sub>2</sub>. The EqJoin is lowered into:
 
 ```
 Join(
@@ -99,13 +100,10 @@ The right side gives { ?y ↦ `:o1`, ?b ↦ `"1"`, ?a ↦ `"1"` } and { ?y ↦ `
 The sides only share ?a, so the join gives the one solution { ?x ↦ `:s1`, ?a ↦ `"1"`, ?y ↦ `:o1`, ?b ↦ `"1"` }, which is the one tuple of the equijoin.
 
 SPARQL can not extend a variable that is already in scope.
-So if a left attribute a<sub>1</sub> is in several pairs, only its first pair becomes an extend,
-and each other pair (a<sub>1</sub>, a<sub>3</sub>) becomes `Filter(·, sameTerm(?a1, ?a3))` on the right side.
+So if a left attribute is in several pairs, as in EqJoin<sup>{(a, b), (a, c)}</sup>, which asks for a = b and a = c,
+only the first pair becomes `Extend(·, ?a, ?b)`, and each later pair becomes `Filter(·, sameTerm(?a, ?c))` on the right side.
 The translation of a mapping gives no such pairs.
 
-> **For optimizations.** The lowered join only equals EqJoin because of the `bound` filters and of the extends that copy the right attributes.
-> An optimization has to keep both below the join, each on its own side.
-> It can only drop a filter if it proves that its side always binds the variable.
 
 ## 4. From the relation to the RDF dataset
 

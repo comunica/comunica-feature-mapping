@@ -66,7 +66,7 @@ The options are all optional:
 * `context`: Additional context entries, such as a logger.
 
 Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
-A mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
+A local mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
 
 ## Conformance
 
