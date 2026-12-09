@@ -9,4 +9,4 @@ Each mapping is a Turtle file, or a TriG file if it uses named graphs, parsed in
 
 To write the expected results from the actual ones, run the tests with `UPDATE_STATICS=true`, and review the changes before committing.
 
-The tests of [`@comunica/utils-mapping`](../../../utils-mapping/test/statics) go on from these mappings and this RML algebra, with the helpers of [`staticsUtil.ts`](../staticsUtil.ts).
+The tests of [`@comunica/actor-query-parse-rml`](../../../actor-query-parse-rml/test/statics) go on from these mappings and this RML algebra, with the helpers of [`staticsUtil.ts`](../staticsUtil.ts).

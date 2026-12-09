@@ -10,8 +10,8 @@ following the [RML algebra](https://arxiv.org/abs/2503.10385).
 It handles queries with query format `{ language: 'rml', version: '1.0' }`, as
 [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml) passes them.
 The mapping is parsed as Turtle, unless the `KeysQueryParseMapping.mappingMediaType` context entry gives another media type.
-Its base IRI is the `KeysInitQuery.baseIRI` context entry, as Comunica sets it for every query.
-That entry is also the base IRI of the terms that triples maps without `rml:baseIRI` generate, which is `http://example.org/` without it, as RML-Core says.
+Its own relative IRIs follow the base IRI of the parse action, such as the URL of the mapping, or else the `KeysInitQuery.baseIRI` context entry, as Comunica sets it for every query.
+That entry is the base IRI of the terms that triples maps without `rml:baseIRI` generate, which is `http://example.org/` without it, as RML-Core says.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 Following [RML-IO](https://w3id.org/rml/io/spec), relative source paths are resolved against the current working directory by default, against an absolute path given as `rml:root`, or, for `rml:root rml:MappingDirectory`, against the `KeysQueryParseMapping.mappingDirectory` context entry of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
 
@@ -25,10 +25,48 @@ The generated plan uses the functions of
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node) and
 [`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
-`RmlMappingTranslator` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-translation-of-rml-mappings) gives the constructs of the mapping.
-This actor combines them into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
+[`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha) translates the mapping into the RML algebra, and lowers that into constructs of SPARQL algebra with `SOURCE` operations.
+Each logical source is read twice per normalized triples map, once for the default graph and once for the other graphs ([#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26)).
+This actor rewrites the functions of the RML algebra in them into functions that Comunica implements, as listed below,
+and combines them into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
 Their `SOURCE` operations name their logical source, and are evaluated by
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-mapping-source).
+
+Every other actor that needs a mapping translated, such as [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml),
+asks the Query Parse bus for it, so that another parser of mappings can take the place of this one.
+
+## The rewrites of the functions
+
+The lowering gives each function *f* of the RML algebra as `<internal://rml-algebra/f>`, a functional form that takes an argument that errors
+([section 3 of `algebra-equivalence.md`](https://github.com/jitsedesmet/comunica-feature-rml/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#3-the-other-operators)).
+`optimizeExpressions` rewrites these into the SPARQL and mapping functions that Comunica implements, which error when an argument does.
+Such a rewrite is only correct for a strict function.
+The paper does not ask that of a function, but every function that a translated mapping uses happens to be strict:
+each gives ϵ unless its arguments are terms of the right kind.
+
+| RML algebra | Rewritten |
+|---|---|
+| concat(v₁, …, vₙ) | `<internal://mapping/to-literal>(xsd:string, v₁, …, vₙ)` |
+| iriSafe(v) | `<internal://mapping/iri-safe>(v)` |
+| uriSafe(v) | `ENCODE_FOR_URI(STR(v))` |
+| toLiteral(v, dt) | `<internal://mapping/to-literal>(dt, v)` |
+| toLangLiteral(v, l) | `<internal://mapping/to-langstr>(l, v)` |
+| toIRI(v, b) | `<internal://mapping/to-iri>(b, e, v)`, with e = `iri` if the references of v are all encoded with iriSafe, which it then does itself, and `unencoded-iri` otherwise |
+| toURI(v, b) | `<internal://mapping/to-iri>(b, e, v)`, with e = `uri` if the references of v are all encoded with uriSafe, and `unencoded-uri` otherwise |
+| toUnsafeIRI(v, b) | `<internal://mapping/to-iri>(b, "unsafe", v)` |
+| toBNode(v, g) | `<internal://blank>("σ", v, g)` |
+| toRecordBNode(m, p, g) | `<internal://blank>("σ", m, p, g)` |
+
+A value v that is itself a concatenation is passed as its parts, except to `<internal://blank>`.
+
+**Blank nodes.** Algorithm 1 takes an injective function from strings to blank nodes as input, which `toBNode` applies.
+Here that function is `<internal://blank>`, which is injective on all of its arguments:
+the scope σ of the mapping, which keeps apart the blank nodes of two mappings in one query,
+the value v, and the graph g of the quad, as RML-Core scopes a blank node to its graph.
+A blank node map without expression has no value, so `toRecordBNode` takes the identity m of the term map and the position p of the record instead.
+
+**Data errors.** The functions of Comunica follow RML-Core: an invalid term, such as an invalid IRI or an ill-formed language tag, stops the run
+([section 5 of `algebra-equivalence.md`](https://github.com/jitsedesmet/comunica-feature-rml/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#5-errors-that-stop-the-mapping)).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

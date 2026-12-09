@@ -1,16 +1,16 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils, isKnownSubType } from '@comunica/utils-algebra';
-import type * as RDF from '@rdfjs/types';
-import type { IRmlLoweringContext } from '@traqula/algebra-rml-alpha';
-import { getRmlAlgebraFunctionIri, RmlAlgebra, XSD_STRING } from '@traqula/algebra-rml-alpha';
+import type { IriValueEncoding } from '@comunica/utils-mapping';
 import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
-} from './MappingFunctionNames';
-import type { IriValueEncoding } from './ValueEncoding';
+} from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
+import type { IRmlLoweringContext } from '@traqula/algebra-rml-alpha';
+import { getRmlAlgebraFunctionIri, RmlAlgebra, XSD_STRING } from '@traqula/algebra-rml-alpha';
 
 /**
  * The factories of the SPARQL algebra, and the blank node scope of a mapping.

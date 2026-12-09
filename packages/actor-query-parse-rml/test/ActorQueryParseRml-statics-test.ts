@@ -1,9 +1,11 @@
 import { join } from 'node:path';
+import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
 import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
-import { ActionContext } from '@comunica/core';
+import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { lowerRmlDataset, RmlAlgebra, RmlVocabulary } from '@traqula/algebra-rml-alpha';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { lowerRmlDataset, MappingAlgebraFactory, RmlAlgebra, RmlVocabulary } from '@traqula/algebra-rml-alpha';
 import { DataFactory } from 'rdf-data-factory';
 import {
   expectStaticJson,
@@ -16,8 +18,9 @@ import {
   STATICS_MAPPING_EXTENSIONS,
   toStaticJson,
 } from '../../traqula-algebra-rml-alpha/test/staticsUtil';
-import type { IRmlOptimizeContext } from '../lib';
-import { KeysQueryParseMapping, MappingAlgebraFactory, optimizeExpressions, RmlMappingTranslator } from '../lib';
+import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
+import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
+import { optimizeExpressions } from '../lib/optimizeExpressions';
 
 const DF = new DataFactory();
 
@@ -36,12 +39,17 @@ const optimizeContext: IRmlOptimizeContext = {
  */
 const STATICS_DIRECTORY = join(__dirname, 'statics');
 
-describe('RmlMappingTranslator', () => {
-  let translator: RmlMappingTranslator;
+describe('ActorQueryParseRml', () => {
+  let actor: ActorQueryParseRml;
   let context: IActionContext;
 
   beforeEach(() => {
-    translator = new RmlMappingTranslator();
+    const mediatorRdfParse: Pick<MediatorRdfParseHandle, 'mediate'> = { mediate: jest.fn() };
+    actor = new ActorQueryParseRml({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+      mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
+    });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
@@ -64,14 +72,14 @@ ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
 ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       // The first argument of the blank node function is the scope
       const translateBlankNodeParts = (): string =>
-        toStaticJson(translator.translateConstructs(blankNodeMapping, context)).replaceAll(/\s+/gu, ' ');
+        toStaticJson(actor.translateConstructs(blankNodeMapping, context)).replaceAll(/\s+/gu, ' ');
       expect(translateBlankNodeParts()).toContain('"name": "internal://blank", "args": [ "\\"\\"", {');
       context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
       expect(translateBlankNodeParts()).toContain('"name": "internal://blank", "args": [ "\\"scope\\"", {');
     });
 
     it('should translate a mapping into constructs per normalized triples map, with SOURCE operations', () => {
-      const constructs = translator.translateConstructs(parseMapping(mapping), context);
+      const constructs = actor.translateConstructs(parseMapping(mapping), context);
       // A construct for the default graph, and one for the other graphs
       const algebraFactory = new MappingAlgebraFactory(DF);
       const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(DF.variable);
@@ -87,7 +95,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
 
     it('should resolve source paths against the mapping directory of the context', () => {
       context = context.set(KeysQueryParseMapping.mappingDirectory, 'file:///mappings/');
-      expect(JSON.stringify(translator.translateConstructs(parseMapping(mapping), context)))
+      expect(JSON.stringify(actor.translateConstructs(parseMapping(mapping), context)))
         .toContain('"sourceUrl":"file:///mappings/people.csv"');
     });
 
@@ -99,7 +107,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       context = context
         .set(KeysInitQuery.baseIRI, STATICS_BASE_IRI)
         .set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
-      expectStaticJson(translator.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql.json`);
+      expectStaticJson(actor.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql.json`);
     });
   });
 

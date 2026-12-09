@@ -8,8 +8,10 @@ The quads are not materialized: a quad pattern over the view is unfolded into th
 that generate the matching quads, over the logical sources of the mapping.
 
 It handles the query sources of type `rml`, with the URL of a mapping as value: `{ type: 'rml', value: 'https://example.org/mapping.ttl' }`.
-The mapping is fetched as any RDF document, with the context of the source, and translated by
-[`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping#the-translation-of-rml-mappings).
+The mapping is fetched as a document, with the context of the source, and parsed as a query in the language `rml` over the Query Parse bus,
+so that the RML query parse actor of the engine, such as [`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml), decides how a mapping is read and translated.
+The view is defined by the constructs of the operation that this gives.
+The mapping is parsed in the media type it is fetched with, or else that of the extension of its URL.
 The directory of its URL is its mapping directory.
 `IQuerySourceUnidentifiedRml` has the optional entries of such a source: its `baseIRI`, which generated relative IRIs follow
 and which is `http://example.org/` by default, as in RML-Core, and its `blankNodeScope`, which is its URL by default.
@@ -48,7 +50,8 @@ After installing, this package can be added to your engine's configuration as fo
     {
       "@id": "urn:comunica:default:query-source-identify/actors#rml",
       "@type": "ActorQuerySourceIdentifyRml",
-      "mediatorDereferenceRdf": { "@id": "urn:comunica:default:dereference-rdf/mediators#main" },
+      "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
+      "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
       "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
       "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
@@ -58,6 +61,8 @@ After installing, this package can be added to your engine's configuration as fo
 
 ### Config Parameters
 
-* `mediatorDereferenceRdf`: A mediator over the [Dereference RDF bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference-rdf).
+* `mediatorDereference`: A mediator over the [Dereference bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference).
+* `mediatorQueryParse`: A mediator over the [Query Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-parse), with an actor that parses queries in the language `rml`.
+* `mediaMappings`: (optional) The media type per extension, for a mapping that is fetched without a media type, such as a file. It has the extensions of the RDF serializations by default.
 * `mediatorQueryOperation`: A mediator over the [Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation).
 * `beforeActors`: The hypermedia actor accepts any URL, so this actor must come before it.

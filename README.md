@@ -25,7 +25,7 @@ Engines in the [engines directory](./engines):
 Packages in the [packages directory](./packages):
 
 * [`@comunica/actor-init-rml`](./packages/actor-init-rml): The init actor and the engine base class.
-* [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Parses an RML mapping into an algebra operation.
+* [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Parses an RML mapping into an algebra operation, and rewrites the functions of the RML algebra into those of Comunica.
 * [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates the mapping source operation, on the logical source that it names.
 * [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): The logical sources of mappings, which read the records of the mapping source operation.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as views with the quads they generate.
@@ -38,7 +38,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.
 * [`@comunica/actor-function-factory-term-internal-blank-node`](./packages/actor-function-factory-term-internal-blank-node): The function that generates blank nodes.
 * [`@comunica/actor-function-factory-term-mapping-iri-safe`](./packages/actor-function-factory-term-mapping-iri-safe): The function that encodes values for IRIs.
-* [`@comunica/utils-mapping`](./packages/utils-mapping): What Comunica adds to that translation: the rewrite of its functions, the types of the sources of a `SOURCE` operation, context keys and function names.
+* [`@comunica/utils-mapping`](./packages/utils-mapping): What the mapping packages share: the `SOURCE` operation as a Comunica operation, the types of its sources, context keys and function names.
 * [`@traqula/algebra-rml-alpha`](./packages/traqula-algebra-rml-alpha): The translation of RML mappings into the RML algebra and into SPARQL algebra with the `SOURCE` operation. It does not depend on Comunica, and is meant to move to [Traqula](https://github.com/comunica/traqula).
 
 ## Usage

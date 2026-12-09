@@ -1,5 +1,7 @@
-import type { MediatorDereferenceRdf } from '@comunica/bus-dereference-rdf';
+import type { MediatorDereference } from '@comunica/bus-dereference';
+import { getMediaTypeFromExtension } from '@comunica/bus-dereference';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
+import type { MediatorQueryParse } from '@comunica/bus-query-parse';
 import type {
   IActionQuerySourceIdentify,
   IActorQuerySourceIdentifyArgs,
@@ -10,26 +12,53 @@ import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { KeysQueryParseMapping, mapMappingSources, RmlMappingTranslator } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
-import arrayifyStream from 'arrayify-stream';
+import { Algebra, algebraUtils } from '@comunica/utils-algebra';
+import { KeysQueryParseMapping, mapMappingSources } from '@comunica/utils-mapping';
+import { stringify as stringifyStream } from '@jeswr/stream-to-string';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
 import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
 
 /**
+ * The query format of an RML mapping.
+ */
+const RML_QUERY_FORMAT = { language: 'rml', version: '1.0' };
+
+/**
  * A comunica RML Query Source Identify Actor.
  * It identifies an RML mapping as a view with the quads that the mapping generates.
+ * It fetches the mapping, and has it parsed as a query in the language rml, so the RML query parse actor decides how
+ * a mapping is read and translated.
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
-  public readonly mediatorDereferenceRdf: MediatorDereferenceRdf;
+  public readonly mediatorDereference: MediatorDereference;
+  public readonly mediatorQueryParse: MediatorQueryParse;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
-  private readonly mappingTranslator = new RmlMappingTranslator();
+  public readonly mediaMappings: Record<string, string>;
 
+  /**
+   * @param args - @defaultNested {{
+   *   "ttl":      "text/turtle",
+   *   "turtle":   "text/turtle",
+   *   "nt":       "application/n-triples",
+   *   "ntriples": "application/n-triples",
+   *   "nq":       "application/n-quads",
+   *   "nquads":   "application/n-quads",
+   *   "rdf":      "application/rdf+xml",
+   *   "rdfxml":   "application/rdf+xml",
+   *   "owl":      "application/rdf+xml",
+   *   "n3":       "text/n3",
+   *   "trig":     "application/trig",
+   *   "jsonld":   "application/ld+json",
+   *   "json":     "application/json"
+   * }} mediaMappings
+   */
   public constructor(args: IActorQuerySourceIdentifyRmlArgs) {
     super(args);
-    this.mediatorDereferenceRdf = args.mediatorDereferenceRdf;
+    this.mediatorDereference = args.mediatorDereference;
+    this.mediatorQueryParse = args.mediatorQueryParse;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
+    this.mediaMappings = args.mediaMappings;
   }
 
   public async test(action: IActionQuerySourceIdentify): Promise<TestResult<IActorTest, IQuerySourceUnidentifiedRml>> {
@@ -46,9 +75,15 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
   ): Promise<IActorQuerySourceIdentifyOutput> {
     // The context of the source can hold what is needed to fetch the mapping, such as credentials
     let context = sourceContext ? action.context.merge(sourceContext) : action.context;
-    const { data, url } = await this.mediatorDereferenceRdf.mediate({ url: value, context });
-    const mappingQuads: RDF.Quad[] = await arrayifyStream(data);
+    const { data, url, mediaType } = await this.mediatorDereference.mediate({ url: value, context });
+    const mapping = await stringifyStream(data);
 
+    // The media type of the response, or else that of the extension of the URL, or else the default of the parser
+    // eslint-disable-next-line ts/prefer-nullish-coalescing
+    const mappingMediaType = mediaType || getMediaTypeFromExtension(url, this.mediaMappings);
+    if (mappingMediaType) {
+      context = context.set(KeysQueryParseMapping.mappingMediaType, mappingMediaType);
+    }
     // Without a base IRI of its own, the mapping has the default one of RML-Core, and not that of the query
     context = baseIRI === undefined ?
       context.delete(KeysInitQuery.baseIRI) :
@@ -56,8 +91,12 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     context = context
       .set(KeysQueryParseMapping.mappingDirectory, new URL('.', url).href)
       .set(KeysQueryParseMapping.blankNodeScope, blankNodeScope ?? url);
+    // The relative IRIs of the mapping itself follow its URL
+    const { operation } = await this.mediatorQueryParse
+      .mediate({ query: mapping, queryFormat: RML_QUERY_FORMAT, baseIRI: url, context });
+
     // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
-    const constructs = this.mappingTranslator.translateConstructs(mappingQuads, context)
+    const constructs = ActorQuerySourceIdentifyRml.getConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
         ...mappingSource,
         metadata: {
@@ -78,6 +117,22 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         context: sourceContext,
       },
     };
+  }
+
+  /**
+   * Get the constructs of the operation that a mapping is parsed into, which together give the quads of the mapping.
+   * @param operation The operation of a mapping.
+   * @return The outermost constructs within the operation.
+   */
+  public static getConstructs(operation: Algebra.Operation): Algebra.Construct[] {
+    const constructs: Algebra.Construct[] = [];
+    algebraUtils.visitOperation(operation, {
+      [Algebra.Types.CONSTRUCT]: { preVisitor: (construct) => {
+        constructs.push(construct);
+        return { continue: false };
+      } },
+    });
+    return constructs;
   }
 
   /**
@@ -109,9 +164,17 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
 
 export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdentifyArgs<IQuerySourceUnidentifiedRml> {
   /**
-   * The mediator to fetch and parse the mapping with.
+   * The mediator to fetch the mapping with.
    */
-  mediatorDereferenceRdf: MediatorDereferenceRdf;
+  mediatorDereference: MediatorDereference;
+  /**
+   * The mediator to parse the mapping with, as a query in the language rml.
+   */
+  mediatorQueryParse: MediatorQueryParse;
+  /**
+   * The media type per extension, for a mapping that is fetched without a media type, such as a file.
+   */
+  mediaMappings: Record<string, string>;
   /**
    * The mediator to evaluate the quad patterns that are not unfolded while optimizing with.
    */

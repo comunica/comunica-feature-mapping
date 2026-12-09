@@ -90,6 +90,17 @@ describe('ActorQueryParseRml', () => {
       }));
     });
 
+    it('should parse the mapping with the base IRI of the action, not that of the generated terms', async() => {
+      const relativeMapping = mapping
+        .replace('rml:subject <http://example.org/person>', 'rml:subjectMap [ rml:reference "id" ]');
+      const action = { ...createAction(relativeMapping, 'http://base.org/'), baseIRI: 'http://example.org/mapping.ttl' };
+      const { operation } = await actor.run(action);
+      expect(mediateRdfParse).toHaveBeenCalledWith(expect.objectContaining({
+        handle: expect.objectContaining({ metadata: { baseIRI: 'http://example.org/mapping.ttl' }}),
+      }));
+      expect(JSON.stringify(operation)).toContain('"value":"http://base.org/"');
+    });
+
     it('should parse the mapping in the media type of the context', async() => {
       context = context.set(KeysQueryParseMapping.mappingMediaType, 'application/ld+json');
       await actor.run(createAction(mapping));
