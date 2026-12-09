@@ -120,7 +120,7 @@ export function readExpectedResult(path: string, actual: string): string {
 
 /**
  * Serialize a value into JSON, in a compact form: RDF terms and term expressions in the string form of rdf-string,
- * the other expressions without their type, and quad patterns as their terms.
+ * the other expressions of the RML algebra without their type, and quad patterns as their terms.
  * @param value The value, such as an algebra operation.
  * @return The JSON, indented and ending in a newline.
  */
@@ -144,17 +144,10 @@ export function toStaticJson(value: unknown): string {
           return { function: entry.function, args: entry.args };
       }
     }
-    if (entry?.type === Algebra.Types.EXPRESSION) {
-      switch (entry.subType) {
-        case Algebra.ExpressionTypes.TERM:
-          return termToString(entry.term);
-        case Algebra.ExpressionTypes.NAMED:
-          return { name: entry.name, args: entry.args };
-        case Algebra.ExpressionTypes.OPERATOR:
-          return { operator: entry.operator, args: entry.args };
-      }
-    }
-    return entry;
+    // The other expressions of the SPARQL algebra keep their type and subtype, which tell them apart
+    return entry?.type === Algebra.Types.EXPRESSION && entry.subType === Algebra.ExpressionTypes.TERM ?
+      termToString(entry.term) :
+      entry;
   };
   return `${JSON.stringify(value, replacer, 2)}\n`;
 }

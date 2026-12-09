@@ -36,6 +36,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -46,6 +48,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-literal",
             "args": [
               "http://www.w3.org/2001/XMLSchema#integer",
@@ -61,6 +65,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -109,6 +115,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -119,6 +127,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-literal",
             "args": [
               "http://www.w3.org/2001/XMLSchema#integer",
@@ -134,9 +144,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -187,6 +201,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -197,6 +213,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-langstr",
             "args": [
               "\"en\"",
@@ -212,6 +230,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -260,6 +280,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -270,6 +292,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-langstr",
             "args": [
               "\"en\"",
@@ -285,9 +309,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -338,6 +366,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -348,10 +378,14 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://blank",
             "args": [
               "\"\"",
               {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://mapping/to-literal",
                 "args": [
                   "http://www.w3.org/2001/XMLSchema#string",
@@ -371,6 +405,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -419,6 +455,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -429,10 +467,14 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://blank",
             "args": [
               "\"\"",
               {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://mapping/to-literal",
                 "args": [
                   "http://www.w3.org/2001/XMLSchema#string",
@@ -452,9 +494,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -505,6 +551,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -515,6 +563,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
@@ -532,6 +582,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -580,6 +632,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -590,6 +644,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
@@ -607,9 +663,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -660,6 +720,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -670,6 +732,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
@@ -686,6 +750,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -734,6 +800,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -744,6 +812,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-iri",
             "args": [
               "\"http://base.org/\"",
@@ -760,9 +830,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -817,6 +891,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -827,9 +903,13 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-literal",
             "args": [
               {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
@@ -850,6 +930,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -902,6 +984,8 @@
             },
             "variable": "?predicate",
             "expression": {
+              "type": "expression",
+              "subType": "named",
               "name": "internal://mapping/to-iri",
               "args": [
                 "\"http://base.org/\"",
@@ -912,9 +996,13 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-literal",
             "args": [
               {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://mapping/to-iri",
                 "args": [
                   "\"http://base.org/\"",
@@ -935,9 +1023,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",

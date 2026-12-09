@@ -40,13 +40,19 @@
                       },
                       "variable": "?subject",
                       "expression": {
+                        "type": "expression",
+                        "subType": "named",
                         "name": "internal://rml-algebra/toIRI",
                         "args": [
                           {
+                            "type": "expression",
+                            "subType": "named",
                             "name": "internal://rml-algebra/concat",
                             "args": [
                               "\"http://example.org/person/\"",
                               {
+                                "type": "expression",
+                                "subType": "named",
                                 "name": "internal://rml-algebra/iriSafe",
                                 "args": [
                                   "?a0"
@@ -63,6 +69,8 @@
                   },
                   "variable": "?a2",
                   "expression": {
+                    "type": "expression",
+                    "subType": "named",
                     "name": "internal://rml-algebra/concat",
                     "args": [
                       "?a1"
@@ -70,6 +78,8 @@
                   }
                 },
                 "expression": {
+                  "type": "expression",
+                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -96,6 +106,8 @@
                   "expression": "?a3"
                 },
                 "expression": {
+                  "type": "expression",
+                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -115,6 +127,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -167,13 +181,19 @@
                       },
                       "variable": "?subject",
                       "expression": {
+                        "type": "expression",
+                        "subType": "named",
                         "name": "internal://rml-algebra/toIRI",
                         "args": [
                           {
+                            "type": "expression",
+                            "subType": "named",
                             "name": "internal://rml-algebra/concat",
                             "args": [
                               "\"http://example.org/person/\"",
                               {
+                                "type": "expression",
+                                "subType": "named",
                                 "name": "internal://rml-algebra/iriSafe",
                                 "args": [
                                   "?a0"
@@ -190,6 +210,8 @@
                   },
                   "variable": "?a2",
                   "expression": {
+                    "type": "expression",
+                    "subType": "named",
                     "name": "internal://rml-algebra/concat",
                     "args": [
                       "?a1"
@@ -197,6 +219,8 @@
                   }
                 },
                 "expression": {
+                  "type": "expression",
+                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -223,6 +247,8 @@
                   "expression": "?a3"
                 },
                 "expression": {
+                  "type": "expression",
+                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -242,9 +268,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -288,6 +318,8 @@
               },
               "variable": "?subject",
               "expression": {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://rml-algebra/toRecordBNode",
                 "args": [
                   "\" http://example.org/BlankNodeMap _:df_3\"",
@@ -310,6 +342,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -351,6 +385,8 @@
               },
               "variable": "?subject",
               "expression": {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://rml-algebra/toRecordBNode",
                 "args": [
                   "\" http://example.org/BlankNodeMap _:df_3\"",
@@ -373,9 +409,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -421,6 +461,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://rml-algebra/toLangLiteral",
             "args": [
               "\"Gaston Lagaffe\"",
@@ -436,6 +478,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -479,6 +523,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://rml-algebra/toLangLiteral",
             "args": [
               "\"Gaston Lagaffe\"",
@@ -494,9 +540,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -546,6 +596,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://rml-algebra/toRecordBNode",
             "args": [
               "\" http://example.org/BlankNodeMap _:df_3\"",
@@ -562,6 +614,8 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -609,6 +663,8 @@
           },
           "variable": "?object",
           "expression": {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://rml-algebra/toRecordBNode",
             "args": [
               "\" http://example.org/BlankNodeMap _:df_3\"",
@@ -625,9 +681,13 @@
         ]
       },
       "expression": {
+        "type": "expression",
+        "subType": "operator",
         "operator": "!",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",

@@ -1,5 +1,7 @@
 {
   "an IRI template: the function encodes its attributes itself": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
@@ -11,6 +13,8 @@
     ]
   },
   "a URI template": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
@@ -20,6 +24,8 @@
     ]
   },
   "an IRI reference: nothing is encoded": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
@@ -28,6 +34,8 @@
     ]
   },
   "a URI reference": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
@@ -36,6 +44,8 @@
     ]
   },
   "an unsafe IRI template": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
@@ -45,15 +55,21 @@
     ]
   },
   "an IRI with an attribute that is encoded for a URI: the encodings are kept": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
       "\"unencoded-iri\"",
       "\"http://example.org/\"",
       {
+        "type": "expression",
+        "subType": "operator",
         "operator": "encode_for_uri",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "str",
             "args": [
               "?a0"
@@ -64,12 +80,16 @@
     ]
   },
   "a URI with an attribute that is encoded for an IRI": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
       "\"unencoded-uri\"",
       "\"http://example.org/\"",
       {
+        "type": "expression",
+        "subType": "named",
         "name": "internal://mapping/iri-safe",
         "args": [
           "?a0"
@@ -78,12 +98,16 @@
     ]
   },
   "an IRI with an encoded and an unencoded attribute": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
       "\"unencoded-iri\"",
       "\"http://example.org/\"",
       {
+        "type": "expression",
+        "subType": "named",
         "name": "internal://mapping/iri-safe",
         "args": [
           "?a0"
@@ -93,15 +117,21 @@
     ]
   },
   "an IRI with an encoded value that is no attribute": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
       "\"iri\"",
       "\"http://example.org/\"",
       {
+        "type": "expression",
+        "subType": "named",
         "name": "internal://mapping/iri-safe",
         "args": [
           {
+            "type": "expression",
+            "subType": "named",
             "name": "internal://mapping/to-literal",
             "args": [
               "http://www.w3.org/2001/XMLSchema#string",
@@ -115,18 +145,26 @@
     ]
   },
   "a URI with an encoded value that is no attribute": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-iri",
     "args": [
       "\"http://base.org/\"",
       "\"uri\"",
       "\"http://example.org/\"",
       {
+        "type": "expression",
+        "subType": "operator",
         "operator": "encode_for_uri",
         "args": [
           {
+            "type": "expression",
+            "subType": "operator",
             "operator": "str",
             "args": [
               {
+                "type": "expression",
+                "subType": "named",
                 "name": "internal://mapping/to-literal",
                 "args": [
                   "http://www.w3.org/2001/XMLSchema#string",
@@ -142,6 +180,8 @@
     ]
   },
   "a concatenation of concatenations: one list of parts": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-literal",
     "args": [
       "http://www.w3.org/2001/XMLSchema#string",
@@ -151,6 +191,8 @@
     ]
   },
   "a literal of a concatenation, with a datatype": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-literal",
     "args": [
       "http://www.w3.org/2001/XMLSchema#token",
@@ -160,6 +202,8 @@
     ]
   },
   "a literal with a language from an attribute": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://mapping/to-langstr",
     "args": [
       "?a1",
@@ -167,10 +211,14 @@
     ]
   },
   "a blank node of a value in a graph: the scope comes first": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://blank",
     "args": [
       "\"scope\"",
       {
+        "type": "expression",
+        "subType": "named",
         "name": "internal://mapping/to-literal",
         "args": [
           "http://www.w3.org/2001/XMLSchema#string",
@@ -182,6 +230,8 @@
     ]
   },
   "a blank node of a record": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://blank",
     "args": [
       "\"scope\"",
@@ -191,6 +241,8 @@
     ]
   },
   "a function that is not of the RML algebra: kept as it is": {
+    "type": "expression",
+    "subType": "named",
     "name": "internal://rml-algebra/reverse",
     "args": [
       "?a0"
