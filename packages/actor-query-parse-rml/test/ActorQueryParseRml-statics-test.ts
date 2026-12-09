@@ -4,8 +4,15 @@ import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-sou
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
-import { lowerRmlDataset, MappingAlgebraFactory, RmlAlgebra, RmlVocabulary } from '@traqula/algebra-rml-alpha';
+import {
+  lowerRmlOperation,
+  MappingAlgebraFactory,
+  RmlAlgebra,
+  RmlAlgebraFactory,
+  RmlVocabulary,
+} from '@traqula/algebra-rml-alpha';
 import { DataFactory } from 'rdf-data-factory';
 import {
   expectStaticJson,
@@ -26,12 +33,12 @@ import { optimizeExpressions } from '../lib/optimizeExpressions';
 const DF = new DataFactory();
 
 /**
- * The context to lower and optimize the static RML algebra with.
+ * The context to lower and rewrite the static expressions with.
  */
 const optimizeContext: IRmlOptimizeContext = {
   dataFactory: DF,
   algebraFactory: new MappingAlgebraFactory(DF),
-  blankNodeScope: '',
+  blankNodeScope: 'scope',
 };
 
 /**
@@ -122,16 +129,17 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
 });
 
 describe('optimizeExpressions', () => {
-  it.each(withExpectedResult(
-    listStatics('lowering', [ '.rml.json' ], STATICS_DIRECTORY),
-    '.sparql.json',
-  ))('should rewrite the functions of %s', (
-    _,
-    path,
-    expectedPath,
-  ) => {
-    const constructs = lowerRmlDataset(readStaticOperation(path), optimizeContext)
-      .map(construct => optimizeExpressions(construct, optimizeContext));
-    expectStaticJson(constructs, `${expectedPath}.sparql.json`);
+  it('should rewrite the functions of the static expressions', () => {
+    const factory = new RmlAlgebraFactory();
+    const expressions = readStaticOperation<Record<string, RmlAlgebra.Expression>>(
+      join(STATICS_DIRECTORY, 'expressions.rml.json'),
+    );
+    // Each expression is lowered and rewritten as the expression of an extend
+    const rewritten = Object.fromEntries(Object.entries(expressions).map(([ name, expression ]) => {
+      const extend = factory.createExtend(factory.createRelation([], [{}]), 'value', expression);
+      const lowered = <Algebra.Extend> lowerRmlOperation(extend, optimizeContext);
+      return [ name, optimizeExpressions(lowered, optimizeContext).expression ];
+    }));
+    expectStaticJson(rewritten, join(STATICS_DIRECTORY, 'expressions.sparql.json'));
   });
 });

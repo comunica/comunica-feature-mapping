@@ -1,0 +1,286 @@
+{
+  "an IRI template: the function encodes its attributes itself": {
+    "function": "toIRI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "iriSafe",
+            "args": [
+              {
+                "attribute": "a0"
+              }
+            ]
+          },
+          "\"/\"",
+          {
+            "function": "iriSafe",
+            "args": [
+              {
+                "attribute": "a1"
+              }
+            ]
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "a URI template": {
+    "function": "toURI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "uriSafe",
+            "args": [
+              {
+                "attribute": "a0"
+              }
+            ]
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "an IRI reference: nothing is encoded": {
+    "function": "toIRI",
+    "args": [
+      {
+        "attribute": "a0"
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "a URI reference": {
+    "function": "toURI",
+    "args": [
+      {
+        "attribute": "a0"
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "an unsafe IRI template": {
+    "function": "toUnsafeIRI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "attribute": "a0"
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "an IRI with an attribute that is encoded for a URI: the encodings are kept": {
+    "function": "toIRI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "uriSafe",
+            "args": [
+              {
+                "attribute": "a0"
+              }
+            ]
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "a URI with an attribute that is encoded for an IRI": {
+    "function": "toURI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "iriSafe",
+            "args": [
+              {
+                "attribute": "a0"
+              }
+            ]
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "an IRI with an encoded and an unencoded attribute": {
+    "function": "toIRI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "iriSafe",
+            "args": [
+              {
+                "attribute": "a0"
+              }
+            ]
+          },
+          {
+            "attribute": "a1"
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "an IRI with an encoded value that is no attribute": {
+    "function": "toIRI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "iriSafe",
+            "args": [
+              {
+                "function": "concat",
+                "args": [
+                  {
+                    "attribute": "a0"
+                  },
+                  "\"-\"",
+                  {
+                    "attribute": "a1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "a URI with an encoded value that is no attribute": {
+    "function": "toURI",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"http://example.org/\"",
+          {
+            "function": "uriSafe",
+            "args": [
+              {
+                "function": "concat",
+                "args": [
+                  {
+                    "attribute": "a0"
+                  },
+                  "\"-\"",
+                  {
+                    "attribute": "a1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "\"http://base.org/\""
+    ]
+  },
+  "a concatenation of concatenations: one list of parts": {
+    "function": "concat",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          {
+            "attribute": "a0"
+          },
+          "\"-\""
+        ]
+      },
+      {
+        "attribute": "a1"
+      }
+    ]
+  },
+  "a literal of a concatenation, with a datatype": {
+    "function": "toLiteral",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          {
+            "attribute": "a0"
+          },
+          "\" \"",
+          {
+            "attribute": "a1"
+          }
+        ]
+      },
+      "http://www.w3.org/2001/XMLSchema#token"
+    ]
+  },
+  "a literal with a language from an attribute": {
+    "function": "toLangLiteral",
+    "args": [
+      {
+        "attribute": "a0"
+      },
+      {
+        "attribute": "a1"
+      }
+    ]
+  },
+  "a blank node of a value in a graph: the scope comes first": {
+    "function": "toBNode",
+    "args": [
+      {
+        "function": "concat",
+        "args": [
+          "\"person \"",
+          {
+            "attribute": "a0"
+          }
+        ]
+      },
+      {
+        "attribute": "graph"
+      }
+    ]
+  },
+  "a blank node of a record": {
+    "function": "toRecordBNode",
+    "args": [
+      "\"map\"",
+      {
+        "attribute": "record"
+      },
+      "http://w3id.org/rml/defaultGraph"
+    ]
+  },
+  "a function that is not of the RML algebra: kept as it is": {
+    "function": "reverse",
+    "args": [
+      {
+        "attribute": "a0"
+      }
+    ]
+  }
+}

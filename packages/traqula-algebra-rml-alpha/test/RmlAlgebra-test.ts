@@ -112,16 +112,12 @@ describe('the translation of an RML mapping', () => {
 });
 
 describe('the lowering of the RML algebra', () => {
-  it.each(withExpectedResult(listStatics('lowering', [ '.rml.json' ]), '.lowered.json'))('should lower %s', (
-    _,
-    path,
-    expectedPath,
-  ) => {
+  it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
     expectStaticJson(lowerRmlDataset(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
   });
 
   it('should lower a union into the constructs of its relations', () => {
-    const relation = readStaticOperation(join(STATICS_DIRECTORY, 'lowering', 'functions-in-any-position.rml.json'));
+    const relation = readStaticOperation(join(STATICS_DIRECTORY, 'lowering', 'nested-unions.rml.json'));
     const factory = new RmlAlgebraFactory();
     const constructs = lowerRmlDataset(relation, lowerContext);
     expect(lowerRmlDataset(factory.createUnion([ relation, relation ]), lowerContext))

@@ -60,11 +60,11 @@ export function withExpectedResult(
 }
 
 /**
- * Read the RML algebra of a static lowering test, written as {@link toStaticJson} writes it.
+ * Read the RML algebra of a static test, written as {@link toStaticJson} writes it.
  * @param path The path of the RML algebra.
- * @return The RML algebra.
+ * @return The RML algebra: an operation, or any other JSON with RML algebra in it.
  */
-export function readStaticOperation(path: string): RmlAlgebra.Operation {
+export function readStaticOperation<T = RmlAlgebra.Operation>(path: string): T {
   const factory = new RmlAlgebraFactory();
   const toExpression = (value: any): RmlAlgebra.Expression => typeof value === 'string' ?
     factory.createTermExpression(<RmlAlgebra.Term> stringToTerm(value, DF)) :
@@ -119,22 +119,42 @@ export function readExpectedResult(path: string, actual: string): string {
 }
 
 /**
- * Serialize a value into JSON, with its RDF terms and term expressions in the compact string form of rdf-string.
+ * Serialize a value into JSON, in a compact form: RDF terms and term expressions in the string form of rdf-string,
+ * the other expressions without their type, and quad patterns as their terms.
  * @param value The value, such as an algebra operation.
  * @return The JSON, indented and ending in a newline.
  */
 export function toStaticJson(value: unknown): string {
   const replacer = (_: string, entry: any): any => {
+    // A quad pattern is written as its terms, as the string form of a quad is that of a triple term
+    if (entry?.type === Algebra.Types.PATTERN) {
+      return [ entry.subject, entry.predicate, entry.object, entry.graph ]
+        .map(term => termToString(term)).join(' ').trimEnd();
+    }
     if (typeof entry?.termType === 'string') {
       return termToString(entry);
     }
-    // The extend expressions of the RML algebra are written without their type
-    if (entry?.type === RmlAlgebra.Types.EXPRESSION && entry.subType !== RmlAlgebra.ExpressionTypes.TERM) {
-      return entry.subType === RmlAlgebra.ExpressionTypes.ATTRIBUTE ?
-          { attribute: entry.attribute } :
-          { function: entry.function, args: entry.args };
+    if (entry?.type === RmlAlgebra.Types.EXPRESSION) {
+      switch (entry.subType) {
+        case RmlAlgebra.ExpressionTypes.TERM:
+          return termToString(entry.term);
+        case RmlAlgebra.ExpressionTypes.ATTRIBUTE:
+          return { attribute: entry.attribute };
+        case RmlAlgebra.ExpressionTypes.FUNCTION:
+          return { function: entry.function, args: entry.args };
+      }
     }
-    return entry?.subType === Algebra.ExpressionTypes.TERM ? termToString(entry.term) : entry;
+    if (entry?.type === Algebra.Types.EXPRESSION) {
+      switch (entry.subType) {
+        case Algebra.ExpressionTypes.TERM:
+          return termToString(entry.term);
+        case Algebra.ExpressionTypes.NAMED:
+          return { name: entry.name, args: entry.args };
+        case Algebra.ExpressionTypes.OPERATOR:
+          return { operator: entry.operator, args: entry.args };
+      }
+    }
+    return entry;
   };
   return `${JSON.stringify(value, replacer, 2)}\n`;
 }

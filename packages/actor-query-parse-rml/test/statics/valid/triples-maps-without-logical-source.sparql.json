@@ -40,8 +40,6 @@
                       },
                       "variable": "?subject",
                       "expression": {
-                        "type": "expression",
-                        "subType": "named",
                         "name": "internal://mapping/to-iri",
                         "args": [
                           "\"http://base.org/\"",
@@ -56,8 +54,6 @@
                   },
                   "variable": "?a2",
                   "expression": {
-                    "type": "expression",
-                    "subType": "named",
                     "name": "internal://mapping/to-literal",
                     "args": [
                       "http://www.w3.org/2001/XMLSchema#string",
@@ -66,8 +62,6 @@
                   }
                 },
                 "expression": {
-                  "type": "expression",
-                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -94,8 +88,6 @@
                   "expression": "?a3"
                 },
                 "expression": {
-                  "type": "expression",
-                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -115,8 +107,6 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -125,7 +115,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object>>"
+      "?subject ?predicate ?object"
     ]
   },
   {
@@ -169,8 +159,6 @@
                       },
                       "variable": "?subject",
                       "expression": {
-                        "type": "expression",
-                        "subType": "named",
                         "name": "internal://mapping/to-iri",
                         "args": [
                           "\"http://base.org/\"",
@@ -185,8 +173,6 @@
                   },
                   "variable": "?a2",
                   "expression": {
-                    "type": "expression",
-                    "subType": "named",
                     "name": "internal://mapping/to-literal",
                     "args": [
                       "http://www.w3.org/2001/XMLSchema#string",
@@ -195,8 +181,6 @@
                   }
                 },
                 "expression": {
-                  "type": "expression",
-                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -223,8 +207,6 @@
                   "expression": "?a3"
                 },
                 "expression": {
-                  "type": "expression",
-                  "subType": "operator",
                   "operator": "bound",
                   "args": [
                     "?a2"
@@ -244,13 +226,9 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "!",
         "args": [
           {
-            "type": "expression",
-            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -261,7 +239,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object ?graph>>"
+      "?subject ?predicate ?object ?graph"
     ]
   },
   {
@@ -294,8 +272,6 @@
               },
               "variable": "?subject",
               "expression": {
-                "type": "expression",
-                "subType": "named",
                 "name": "internal://blank",
                 "args": [
                   "\"\"",
@@ -319,8 +295,6 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -329,7 +303,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object>>"
+      "?subject ?predicate ?object"
     ]
   },
   {
@@ -362,8 +336,6 @@
               },
               "variable": "?subject",
               "expression": {
-                "type": "expression",
-                "subType": "named",
                 "name": "internal://blank",
                 "args": [
                   "\"\"",
@@ -387,13 +359,9 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "!",
         "args": [
           {
-            "type": "expression",
-            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -404,7 +372,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object ?graph>>"
+      "?subject ?predicate ?object ?graph"
     ]
   },
   {
@@ -439,8 +407,6 @@
           },
           "variable": "?object",
           "expression": {
-            "type": "expression",
-            "subType": "named",
             "name": "internal://mapping/to-langstr",
             "args": [
               "\"fr-BE\"",
@@ -456,8 +422,6 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -466,7 +430,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object>>"
+      "?subject ?predicate ?object"
     ]
   },
   {
@@ -501,8 +465,6 @@
           },
           "variable": "?object",
           "expression": {
-            "type": "expression",
-            "subType": "named",
             "name": "internal://mapping/to-langstr",
             "args": [
               "\"fr-BE\"",
@@ -518,13 +480,9 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "!",
         "args": [
           {
-            "type": "expression",
-            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -535,7 +493,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object ?graph>>"
+      "?subject ?predicate ?object ?graph"
     ]
   },
   {
@@ -574,8 +532,6 @@
           },
           "variable": "?object",
           "expression": {
-            "type": "expression",
-            "subType": "named",
             "name": "internal://blank",
             "args": [
               "\"\"",
@@ -593,8 +549,6 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "sameterm",
         "args": [
           "?graph",
@@ -603,7 +557,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object>>"
+      "?subject ?predicate ?object"
     ]
   },
   {
@@ -642,8 +596,6 @@
           },
           "variable": "?object",
           "expression": {
-            "type": "expression",
-            "subType": "named",
             "name": "internal://blank",
             "args": [
               "\"\"",
@@ -661,13 +613,9 @@
         ]
       },
       "expression": {
-        "type": "expression",
-        "subType": "operator",
         "operator": "!",
         "args": [
           {
-            "type": "expression",
-            "subType": "operator",
             "operator": "sameterm",
             "args": [
               "?graph",
@@ -678,7 +626,7 @@
       }
     },
     "template": [
-      "<<?subject ?predicate ?object ?graph>>"
+      "?subject ?predicate ?object ?graph"
     ]
   }
 ]

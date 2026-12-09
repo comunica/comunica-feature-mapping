@@ -1,0 +1,199 @@
+{
+  "an IRI template: the function encodes its attributes itself": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"iri\"",
+      "\"http://example.org/\"",
+      "?a0",
+      "\"/\"",
+      "?a1"
+    ]
+  },
+  "a URI template": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"uri\"",
+      "\"http://example.org/\"",
+      "?a0"
+    ]
+  },
+  "an IRI reference: nothing is encoded": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"unencoded-iri\"",
+      "?a0"
+    ]
+  },
+  "a URI reference": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"unencoded-uri\"",
+      "?a0"
+    ]
+  },
+  "an unsafe IRI template": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"unsafe\"",
+      "\"http://example.org/\"",
+      "?a0"
+    ]
+  },
+  "an IRI with an attribute that is encoded for a URI: the encodings are kept": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"unencoded-iri\"",
+      "\"http://example.org/\"",
+      {
+        "operator": "encode_for_uri",
+        "args": [
+          {
+            "operator": "str",
+            "args": [
+              "?a0"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "a URI with an attribute that is encoded for an IRI": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"unencoded-uri\"",
+      "\"http://example.org/\"",
+      {
+        "name": "internal://mapping/iri-safe",
+        "args": [
+          "?a0"
+        ]
+      }
+    ]
+  },
+  "an IRI with an encoded and an unencoded attribute": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"unencoded-iri\"",
+      "\"http://example.org/\"",
+      {
+        "name": "internal://mapping/iri-safe",
+        "args": [
+          "?a0"
+        ]
+      },
+      "?a1"
+    ]
+  },
+  "an IRI with an encoded value that is no attribute": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"iri\"",
+      "\"http://example.org/\"",
+      {
+        "name": "internal://mapping/iri-safe",
+        "args": [
+          {
+            "name": "internal://mapping/to-literal",
+            "args": [
+              "http://www.w3.org/2001/XMLSchema#string",
+              "?a0",
+              "\"-\"",
+              "?a1"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "a URI with an encoded value that is no attribute": {
+    "name": "internal://mapping/to-iri",
+    "args": [
+      "\"http://base.org/\"",
+      "\"uri\"",
+      "\"http://example.org/\"",
+      {
+        "operator": "encode_for_uri",
+        "args": [
+          {
+            "operator": "str",
+            "args": [
+              {
+                "name": "internal://mapping/to-literal",
+                "args": [
+                  "http://www.w3.org/2001/XMLSchema#string",
+                  "?a0",
+                  "\"-\"",
+                  "?a1"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "a concatenation of concatenations: one list of parts": {
+    "name": "internal://mapping/to-literal",
+    "args": [
+      "http://www.w3.org/2001/XMLSchema#string",
+      "?a0",
+      "\"-\"",
+      "?a1"
+    ]
+  },
+  "a literal of a concatenation, with a datatype": {
+    "name": "internal://mapping/to-literal",
+    "args": [
+      "http://www.w3.org/2001/XMLSchema#token",
+      "?a0",
+      "\" \"",
+      "?a1"
+    ]
+  },
+  "a literal with a language from an attribute": {
+    "name": "internal://mapping/to-langstr",
+    "args": [
+      "?a1",
+      "?a0"
+    ]
+  },
+  "a blank node of a value in a graph: the scope comes first": {
+    "name": "internal://blank",
+    "args": [
+      "\"scope\"",
+      {
+        "name": "internal://mapping/to-literal",
+        "args": [
+          "http://www.w3.org/2001/XMLSchema#string",
+          "\"person \"",
+          "?a0"
+        ]
+      },
+      "?graph"
+    ]
+  },
+  "a blank node of a record": {
+    "name": "internal://blank",
+    "args": [
+      "\"scope\"",
+      "\"map\"",
+      "?record",
+      "http://w3id.org/rml/defaultGraph"
+    ]
+  },
+  "a function that is not of the RML algebra: kept as it is": {
+    "name": "internal://rml-algebra/reverse",
+    "args": [
+      "?a0"
+    ]
+  }
+}
