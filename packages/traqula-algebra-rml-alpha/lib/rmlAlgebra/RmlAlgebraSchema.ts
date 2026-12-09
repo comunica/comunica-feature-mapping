@@ -3,6 +3,9 @@ import * as RmlAlgebra from './RmlAlgebra';
 /**
  * Get the attributes of a relation, and check that each operator is defined on those of its operands (Definitions 10
  * to 13); a constant relation or a source operator can have none.
+ * The attributes are to a relation what the variables in scope are to a SPARQL operation.
+ * A tuple has a value for each of them, be it ϵ, so the certain and the possible ones (cVars and pVars) are the same
+ * here. They differ again after lowering, where ϵ is an unbound variable.
  * @param operation The relation.
  * @return The attributes of the relation.
  * @throws Error if an operator is not defined on its operands.
