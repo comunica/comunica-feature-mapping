@@ -116,38 +116,33 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
     createConjunctiveFilter(algebraFactory, input, variables
       .map(variable => algebraFactory.createOperatorExpression('bound', [ createTerm(variable) ])));
 
-  const operationCallbacks = {
-    // A constant relation is the VALUES of its tuples
-    [RmlAlgebra.Types.RELATION]: {
-      transform: (_: unknown, { attributes, tuples }: RmlAlgebra.Relation) => algebraFactory
-        .createValues(attributes.map(toVariable), tuples),
-    },
-    // The SOURCE operation gives a solution per record and combination of the values of its references
-    [RmlAlgebra.Types.SOURCE]: {
-      transform: (_: unknown, { logicalSource, queries, recordAttribute }: RmlAlgebra.Source) => algebraFactory
-        .createMappingSource(
+  return <Algebra.BaseOperation> rmlAlgebraTransformer.transformNodeSpecific(
+    operation,
+    {
+      // A constant relation is the VALUES of its tuples
+      [RmlAlgebra.Types.RELATION]: { transform: (_, { attributes, tuples }) =>
+        algebraFactory.createValues(attributes.map(toVariable), tuples),
+      },
+      // The SOURCE operation gives a solution per record and combination of the values of its references
+      [RmlAlgebra.Types.SOURCE]: { transform: (_, { logicalSource, queries, recordAttribute }) =>
+        algebraFactory.createMappingSource(
           logicalSource,
           Object.entries(queries).map(([ attribute, reference ]) => ({ variable: toVariable(attribute), reference })),
           recordAttribute === undefined ? undefined : toVariable(recordAttribute),
         ),
-    },
-    [RmlAlgebra.Types.EXTEND]: {
-      transform: (copy: { input: unknown; expression: unknown }, orig: RmlAlgebra.Extend) => algebraFactory
-        .createExtend(
-          <Algebra.BaseOperation> copy.input,
-          toVariable(orig.attribute),
-          <Algebra.BaseExpression> copy.expression,
-        ),
-    },
-    [RmlAlgebra.Types.PROJECT]: {
-      transform: (copy: { input: unknown }, orig: RmlAlgebra.Project) => algebraFactory
-        .createProject(<Algebra.BaseOperation> copy.input, orig.attributes.map(toVariable)),
-    },
-    // The right side binds each right attribute to the variable of its left one, or compares it if that variable is
-    // already in scope, as an extend would not be defined then.
-    // Both sides must bind the join variables, as SPARQL matches an unbound variable with any value.
-    [RmlAlgebra.Types.EQJOIN]: {
-      transform: (copy: { input: unknown }, orig: RmlAlgebra.EqJoin) => {
+      },
+      [RmlAlgebra.Types.EXTEND]: { transform: (copy, orig) => algebraFactory.createExtend(
+            <Algebra.BaseOperation> copy.input,
+            toVariable(orig.attribute),
+            <Algebra.BaseExpression> copy.expression,
+      ) },
+      [RmlAlgebra.Types.PROJECT]: { transform: (copy, orig) =>
+        algebraFactory.createProject(<Algebra.BaseOperation> copy.input, orig.attributes.map(toVariable)),
+      },
+      // The right side binds each right attribute to the variable of its left one, or compares it if that variable is
+      // already in scope, as an extend would not be defined then.
+      // Both sides must bind the join variables, as SPARQL matches an unbound variable with any value.
+      [RmlAlgebra.Types.EQJOIN]: { transform: (copy, orig) => {
         const [ left, rightInput ] = <Algebra.BaseOperation[]> copy.input;
         let right = rightInput;
         const joinAttributes = new Set<RmlAlgebra.Attribute>();
@@ -162,37 +157,23 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
         }
         const boundVariables = [ ...joinAttributes ].map(toVariable);
         return algebraFactory.createJoin([ filterBound(left, boundVariables), filterBound(right, boundVariables) ]);
-      },
-    },
-    [RmlAlgebra.Types.UNION]: {
-      transform: (copy: { input: unknown }) => {
+      } },
+      [RmlAlgebra.Types.UNION]: { transform: (copy) => {
         const inputs = <Algebra.BaseOperation[]> copy.input;
         return inputs.length === 1 ? inputs[0] : algebraFactory.createUnion(inputs, false);
-      },
+      } },
     },
-  };
-
-  const expressionCallbacks = {
-    [RmlAlgebra.Types.EXPRESSION]: {
-      [RmlAlgebra.ExpressionTypes.TERM]: {
-        transform: (_: unknown, { term }: RmlAlgebra.TermExpression) => createTerm(term),
-      },
-      [RmlAlgebra.ExpressionTypes.ATTRIBUTE]: {
-        transform: (_: unknown, { attribute }: RmlAlgebra.AttributeExpression) =>
-          createTerm(toVariable(attribute)),
-      },
+    { [RmlAlgebra.Types.EXPRESSION]: {
+      [RmlAlgebra.ExpressionTypes.TERM]: { transform: (_, { term }) => createTerm(term) },
+      [RmlAlgebra.ExpressionTypes.ATTRIBUTE]: { transform: (_, { attribute }) => createTerm(toVariable(attribute)) },
       // Each function f becomes the SPARQL function <internal://rml-algebra/f>, a functional form that takes an
       // argument that errors as ϵ, and errors where f gives ϵ
-      [RmlAlgebra.ExpressionTypes.FUNCTION]: {
-        transform: (copy: { args: unknown }, orig: RmlAlgebra.FunctionExpression) => algebraFactory
-          .createNamedExpression(
-            dataFactory.namedNode(getRmlAlgebraFunctionIri(orig.function)),
-            <Algebra.BaseExpression[]> copy.args,
-          ),
+      [RmlAlgebra.ExpressionTypes.FUNCTION]: { transform: (copy, orig) =>
+        algebraFactory.createNamedExpression(
+          dataFactory.namedNode(getRmlAlgebraFunctionIri(orig.function)),
+          <Algebra.BaseExpression[]> copy.args,
+        ),
       },
-    },
-  };
-
-  return <Algebra.BaseOperation> rmlAlgebraTransformer
-    .transformNodeSpecific(operation, operationCallbacks, expressionCallbacks);
+    }},
+  );
 }

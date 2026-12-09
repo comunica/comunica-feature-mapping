@@ -51,11 +51,15 @@ export function optimizeExpressions<T extends Algebra.Operation>(operation: T, c
  */
 function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, ExpressionRewrite> {
   const { dataFactory, algebraFactory, blankNodeScope } = context;
+
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
+
   const createNamed = (name: string, args: Algebra.Expression[]): Algebra.Expression =>
     algebraFactory.createNamedExpression(dataFactory.namedNode(name), args);
+
   const createOperator = (operator: string, args: Algebra.Expression[]): Algebra.Expression =>
     algebraFactory.createOperatorExpression(operator, args);
+
   const xsdString = createTerm(dataFactory.namedNode(XSD_STRING));
 
   // A to-literal with datatype xsd:string concatenates its parts, which other mapping functions take as well
