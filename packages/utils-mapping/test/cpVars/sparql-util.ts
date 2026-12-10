@@ -1,0 +1,47 @@
+import { toAlgebra, toAst } from '@traqula/algebra-sparql-1-2';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { GeneratorBuilder } from '@traqula/core';
+import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
+import { Parser } from '@traqula/parser-sparql-1-2';
+import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
+import type { Query } from '@traqula/rules-sparql-1-2';
+
+const XSD = 'http://www.w3.org/2001/XMLSchema#';
+const parser = new Parser();
+const literalRule = sparql12GeneratorBuilder.getRule('rdfLiteral');
+// Booleans and strings are written without their datatype, so expected queries are shorter.
+const shortLiteralRule: typeof literalRule = {
+  name: 'rdfLiteral',
+  gImpl: $ => (ast, c) => {
+    const datatype = typeof ast.langOrIri === 'object' ? ast.langOrIri.value : undefined;
+    const value = ast.value.toUpperCase();
+    if (datatype === `${XSD}boolean` && (value === 'TRUE' || value === 'FALSE')) {
+      c.astFactory.printFilter(ast, () => $.PRINT_WORD(value));
+    } else if (datatype === `${XSD}string`) {
+      literalRule.gImpl($)({ ...ast, langOrIri: undefined }, c);
+    } else {
+      literalRule.gImpl($)(ast, c);
+    }
+  },
+};
+const generator = GeneratorBuilder.create(sparql12GeneratorBuilder).patchRule(shortLiteralRule).build();
+
+/**
+ * Parse a query into SPARQL algebra, with a GRAPH as an operation of its own.
+ * @param query The query.
+ * @return Its algebra.
+ */
+export function parseQuery(query: string): Algebra.Operation {
+  return toAlgebra(parser.parse(query), { quads: false, blankToVariable: true });
+}
+
+/**
+ * Generate the query of an operation, and check that it parses.
+ * @param operation The operation.
+ * @return The query.
+ */
+export function generateValidQuery(operation: Algebra.Operation): string {
+  const query = generator.queryOrUpdate(<Query> toAst(operation), completeGeneratorContext({}));
+  parser.parse(query);
+  return query.trim();
+}

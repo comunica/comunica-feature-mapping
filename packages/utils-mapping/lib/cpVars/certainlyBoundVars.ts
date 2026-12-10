@@ -1,9 +1,9 @@
+import { transformer } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
-import { forEveryNodeType } from '@traqula/core';
-import { EXTENSION_FUNCTION_BNODE, EXTENSION_FUNCTION_DERIVATION } from '../consts.js';
-import { isTriplePosition } from '../datastructures/TermClusterSet.js';
+import { isMappingSource } from '../Algebra';
+import { constructedTermOf, splitConjunction, splitDisjunction, stableNamedFunctionRanges } from './expressionHelpers';
 import {
   asAssertableTermType,
   blankNodeRange,
@@ -18,12 +18,12 @@ import {
   serviceNameRange,
   subjectRange,
   tripleTermRange,
-} from '../RangeSet.js';
-import type { TransformationContext } from '../transformContext.js';
-import { constructedTermOf, splitConjunction, splitDisjunction } from './expressionHelpers.js';
-import { xsd } from './rdfDatatypes.js';
-import type { SSet } from './setUtils.js';
-import { differenceSets, intersectSets, isSubsetOf, unionSets } from './setUtils.js';
+} from './RangeSet';
+import { isTriplePosition, xsd } from './rdfDatatypes';
+import type { SSet } from './setUtils';
+import { differenceSets, intersectSets, isSubsetOf, unionSets } from './setUtils';
+import type { TransformationContext } from './transformContext';
+import { collectVariableNames } from './utils';
 
 /**
  * What an operation binds, as one structure: its **key set is exactly the variables in scope** - what
@@ -97,8 +97,6 @@ export interface CPMeta {
   cVars: SSet;
   vRanges: VRanges;
 }
-
-export type CPOp<T extends Algebra.Operation = Algebra.Operation> = T & { metadata: CPMeta };
 
 /**
  * The ranges of the operands an operation *merges* - a BGP, a JOIN: a union of the variables in scope, but
@@ -226,7 +224,8 @@ const operatorRanges = new Map(([
   operators.trim().split(/\s+/u).map(operator => <const> [ operator, range ])));
 
 /** What the range analysis reads of a {@link TransformationContext}. */
-export type RangeContext = Pick<TransformationContext, 'existenceScope' | 'expressionRange' | 'generalizedRdf'>;
+export type RangeContext =
+  Pick<TransformationContext, 'cpMetaCache' | 'existenceScope' | 'expressionRange' | 'generalizedRdf'>;
 
 /**
  * The term types an expression can evaluate to for an engine that replaces no error with a value, reading its
@@ -236,7 +235,11 @@ export type RangeContext = Pick<TransformationContext, 'existenceScope' | 'expre
  * @param input - The metadata of the solutions it is evaluated over; where it is absent, a variable can be any term
  * @returns the range, the top where the expression does not decide a term type
  */
-export function standardExpressionRange(c: RangeContext, expression: Algebra.Expression, input?: CPMeta): RangeSet {
+export function standardExpressionRange(
+  c: Pick<RangeContext, 'expressionRange' | 'generalizedRdf'>,
+  expression: Algebra.Expression,
+  input?: CPMeta,
+): RangeSet {
   switch (expression.subType) {
     case ExpressionTypes.TERM: {
       if (expression.term.termType !== 'Variable') {
@@ -268,14 +271,9 @@ export function standardExpressionRange(c: RangeContext, expression: Algebra.Exp
       return literalRange;
     }
     case ExpressionTypes.NAMED: {
-      if (expression.name.value === EXTENSION_FUNCTION_BNODE) {
-        return blankNodeRange;
-      }
-      if (expression.name.value === EXTENSION_FUNCTION_DERIVATION) {
-        return iriRange;
-      }
       // A function of the XSD namespace is a cast to one of its datatypes.
-      return expression.name.value.startsWith(xsd) ? literalRange : objectRange;
+      return stableNamedFunctionRanges.get(expression.name.value) ??
+        (expression.name.value.startsWith(xsd) ? literalRange : objectRange);
     }
     default: {
       return objectRange;
@@ -283,31 +281,8 @@ export function standardExpressionRange(c: RangeContext, expression: Algebra.Exp
   }
 }
 
-/**
- * Drops the metadata cached on a node, whatever that metadata holds.
- * @param node - The node, changed in place
- * @returns the node
- */
-export function dropCachedMetadata<T extends object>(node: T): T {
-  delete (<{ metadata?: unknown }> node).metadata;
-  return node;
-}
-
-/** Drops the metadata of every operation, no matter its type. */
-const dropAllMetadata = forEveryNodeType({ transform: dropCachedMetadata });
-
-/** A transformer over the algebra that only visits the keys holding operations, so no RDF term and no metadata. */
-export const operationTransformer = algebraUtils.algebraTransformer({}).clone({}, algebraUtils.knownKeysAllowlist);
-
-/**
- * Returns a copy of `op` without any cached metadata, the state {@link withCpVars} recomputes from. Since
- * every operation is copied, the tree it is given is left untouched.
- * @param op - The operation to strip
- * @returns the stripped copy
- */
-export function withoutCpVars<T extends Algebra.Operation>(op: T): T {
-  return operationTransformer.transformNode<'unsafe', T>(op, dropAllMetadata);
-}
+/** A transformer over the algebra that only visits the keys holding operations, and never the metadata. */
+export const operationTransformer = transformer;
 
 /**
  * Whether constructing this triple term is guaranteed to yield a term rather than an evaluation error.
@@ -378,25 +353,28 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
 }
 
 /**
- * The operation with its certainly and possibly bound variables assigned, computed by dynamic programming:
- * callers are responsible for keeping the metadata up to date when they manipulate the operation.
+ * What an operation binds, computed once per operation and existence scope of a context.
+ * Every pass builds new operations instead of changing them, so a cached answer stays valid.
  * @param c - The context whose `expressionRange` gives what a BIND or an aggregate binds, and whose `existenceScope`
  * is joined in
- * @param op - The operation to annotate
- * @returns the same operation, with its metadata attached
+ * @param op - The operation to read
+ * @returns its {@link CPMeta}
  */
-export function withCpVars<T extends Algebra.Operation>(c: RangeContext, op: T): CPOp<T> {
-  const cached = (<T & { metadata?: Partial<ScopedCPMeta> }> op).metadata;
+export function cpMetaOf(c: RangeContext, op: Algebra.Operation): CPMeta {
+  const cached = c.cpMetaCache.get(op);
   // Metadata computed in another scope does not hold here.
-  if (cached?.cVars !== undefined && cached.vRanges !== undefined && cached.existenceScope === c.existenceScope) {
-    return <CPOp<T>> op;
+  if (cached !== undefined && cached.existenceScope === c.existenceScope) {
+    return cached;
   }
-  const annotated = computeCpVarsOutsideExistenceScope(c, op);
-  if (c.existenceScope !== undefined && !aggregatesOver(op)) {
-    Object.assign(annotated.metadata, joinedMeta([ annotated.metadata, c.existenceScope ]));
-  }
-  (<ScopedCPMeta> annotated.metadata).existenceScope = c.existenceScope;
-  return annotated;
+  const outsideScope = computeCpMetaOutsideExistenceScope(c, op);
+  const meta: ScopedCPMeta = {
+    ...c.existenceScope !== undefined && !aggregatesOver(op) ?
+      joinedMeta([ outsideScope, c.existenceScope ]) :
+      outsideScope,
+    existenceScope: c.existenceScope,
+  };
+  c.cpMetaCache.set(op, meta);
+  return meta;
 }
 
 /**
@@ -422,163 +400,167 @@ function aggregatesOver(op: Algebra.Operation): boolean {
 }
 
 /** Cached metadata, with the `existenceScope` it was computed in. */
-type ScopedCPMeta = CPMeta & Pick<RangeContext, 'existenceScope'>;
+export type ScopedCPMeta = CPMeta & Pick<RangeContext, 'existenceScope'>;
+
+/** The operations without solution mappings of their own, such as query forms, updates and property paths. */
+const typesWithoutSolutions = new Set<string>([
+  Types.ASK,
+  Types.INV,
+  Types.NPS,
+  Types.ADD,
+  Types.COMPOSITE_UPDATE,
+  Types.CLEAR,
+  Types.CONSTRUCT,
+  Types.COPY,
+  Types.DELETE_INSERT,
+  Types.CREATE,
+  Types.DESCRIBE,
+  Types.DROP,
+  Types.EXPRESSION,
+  Types.LINK,
+  Types.LOAD,
+  Types.MOVE,
+  Types.ONE_OR_MORE_PATH,
+  Types.ALT,
+  Types.ZERO_OR_MORE_PATH,
+  Types.ZERO_OR_ONE_PATH,
+  Types.NOP,
+  Types.SEQ,
+]);
 
 /**
- * Computes the metadata {@link withCpVars} caches, without joining in the `existenceScope`.
+ * Computes what {@link cpMetaOf} caches, without joining in the `existenceScope`.
  * @param c - The context whose `expressionRange` gives what a BIND or an aggregate binds
- * @param op - The operation to annotate
- * @returns the same operation, with its metadata attached
+ * @param op - The operation to read
+ * @returns its {@link CPMeta}
  */
-function computeCpVarsOutsideExistenceScope<T extends Algebra.Operation>(c: RangeContext, op: T): CPOp<T> {
-  function asCPVars<T extends Algebra.Operation>(op: T): CPOp<T> {
-    const casted = <CPOp<T>> op;
-    if (!Object.hasOwn(op, 'metadata')) {
-      casted.metadata = <any> {};
-      if (!casted.metadata.cVars) {
-        casted.metadata.cVars = new Set<string>();
-      }
-      if (!casted.metadata.vRanges) {
-        casted.metadata.vRanges = new VRanges();
-      }
-    }
-    return casted;
-  }
-  const resOp = asCPVars<T>(op);
-  switch (resOp.type) {
+function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operation): CPMeta {
+  switch (op.type) {
     case Types.BGP: {
       // Every pattern of a BGP has to match at once, so a variable occurring in several of them takes
       // the one type all of its occurrences admit.
-      Object.assign(resOp.metadata, joinedMeta(resOp.patterns.map(pattern => cpMetaOf(c, pattern))));
-      return resOp;
+      return joinedMeta(op.patterns.map(pattern => cpMetaOf(c, pattern)));
     } case Types.PATTERN: {
-      resOp.metadata.cVars = unionSets([ resOp.subject, resOp.predicate, resOp.object, resOp.graph ].map(termVars));
-      resOp.metadata.vRanges = patternRanges(resOp);
-      return resOp;
+      return {
+        cVars: unionSets([ op.subject, op.predicate, op.object, op.graph ].map(termVars)),
+        vRanges: patternRanges(op),
+      };
     } case Types.PATH: {
-      const vars = unionSets([ resOp.subject, resOp.object, resOp.graph ].map(termVars));
-      resOp.metadata.cVars = vars;
+      const vars = unionSets([ op.subject, op.object, op.graph ].map(termVars));
       // A path says nothing about the type of its subject and object - `?lit ^:p ?s` legitimately starts at
       // a literal, and a zero-length path returns whatever the other side held - so only the graph narrows.
       const ranges = new VRanges();
       ranges.addAtTop(vars);
-      for (const name of termVars(resOp.graph)) {
+      for (const name of termVars(op.graph)) {
         ranges.narrow(name, graphRange);
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      return { cVars: vars, vRanges: ranges };
     } case Types.JOIN: {
       // Note the inversion against `cVars`: a join *merges* compatible mappings, so a variable several
       // operands can bind holds one value satisfying all of them - the ranges intersect where the
       // certainties unite. (For a union it is the other way around, see below.)
-      Object.assign(resOp.metadata, joinedMeta(resOp.input.map(input => cpMetaOf(c, input))));
-      return resOp;
+      return joinedMeta(op.input.map(input => cpMetaOf(c, input)));
     } case Types.UNION: {
-      // A variable is only certain when every branch binds it, but any branch may bind it.
-      const inputs = resOp.input.map(input => withCpVars(c, input));
-      resOp.metadata.cVars = intersectSets(inputs.map(input => input.metadata.cVars));
-      // The other half of the inversion: a solution comes from exactly *one* branch, so the value of a
-      // variable is whatever that branch gave it - the ranges unite where the certainties intersect.
-      resOp.metadata.vRanges = unionRanges(inputs.map(input => input.metadata));
-      return resOp;
+      const inputs = op.input.map(input => cpMetaOf(c, input));
+      return {
+        // A variable is only certain when every branch binds it, but any branch may bind it.
+        cVars: intersectSets(inputs.map(input => input.cVars)),
+        // The other half of the inversion: a solution comes from exactly *one* branch, so the value of a
+        // variable is whatever that branch gave it - the ranges unite where the certainties intersect.
+        vRanges: unionRanges(inputs),
+      };
     } case Types.MINUS: {
       // The right-hand side of a MINUS contributes no binding at all to the result, not even a
       // possible one - its variables are out of scope above it.
-      const left = withCpVars(c, resOp.input[0]);
-      resOp.metadata.cVars = new Set(left.metadata.cVars);
-      resOp.metadata.vRanges = new VRanges(left.metadata.vRanges);
-      return resOp;
+      const left = cpMetaOf(c, op.input[0]);
+      return { cVars: new Set(left.cVars), vRanges: new VRanges(left.vRanges) };
     } case Types.LEFT_JOIN: {
       // OPTIONAL only certainly binds whatever its left-hand (required) side binds.
-      const [ left, right ] = resOp.input.map(input => withCpVars(c, input));
-      resOp.metadata.cVars = new Set(left.metadata.cVars);
+      const [ left, right ] = op.input.map(input => cpMetaOf(c, input));
       // Where the left binds the variable *certainly* it is the left that decides its value in every
       // solution, the right hand side only ever contributing a compatible mapping. Where it does not, a
       // mapping of the left leaving it unbound merges with one of the right that binds it, so the right's
       // range is reachable too and the two unite. The key sets unite either way, which is what keeps the
       // scope of the OPTIONAL right.
-      const ranges = new VRanges(left.metadata.vRanges);
-      for (const [ name, range ] of right.metadata.vRanges) {
-        if (!left.metadata.cVars.has(name)) {
+      const ranges = new VRanges(left.vRanges);
+      for (const [ name, range ] of right.vRanges) {
+        if (!left.cVars.has(name)) {
           ranges.set(name, RangeSet.join([ ranges.rangeOf(name), range ]));
         }
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      return { cVars: new Set(left.cVars), vRanges: ranges };
     } case Types.PROJECT: {
-      const projected = new Set(resOp.variables.map(variable => variable.value));
+      const projected = new Set(op.variables.map(variable => variable.value));
       // A projection only drops variables, so what it keeps still takes the values the input gave it -
       // and dropping one is now dropping its key, which is what takes it out of scope.
-      Object.assign(resOp.metadata, metaRestrictedTo(cpMetaOf(c, resOp.input), projected));
-      return resOp;
+      return metaRestrictedTo(cpMetaOf(c, op.input), projected);
     } case Types.GROUP: {
       // Only the grouping keys and the aggregate targets survive the grouping. A key is certain only
       // when the input binds it certainly: grouping on an unbound variable yields a group in which it
       // stays unbound. An aggregate may raise an evaluation error, so its target is never certain.
-      const keys = new Set(resOp.variables.map(variable => variable.value));
-      const input = withCpVars(c, resOp.input);
-      // COUNT is the one aggregate that cannot fail: it counts the bound, non-error values of its
-      // argument, so it yields an integer.
-      // All others can end up with an error value leaving their target unbound.
-      resOp.metadata.cVars = unionSets([
-        intersectSets([ input.metadata.cVars, keys ]),
-        new Set(resOp.aggregates
-          .filter(aggregate => aggregate.aggregator === 'count')
-          .map(aggregate => aggregate.variable.value)),
-      ]);
+      const keys = new Set(op.variables.map(variable => variable.value));
+      const input = cpMetaOf(c, op.input);
       // A grouping key keeps holding the value of the input, an aggregate target what the aggregate computes.
       // Only the keys and the aggregate targets stay in scope, and an aggregate writing over a key wins. A key is in
       // scope also where the input never binds it, as over FILTER(FALSE).
-      const ranges = new VRanges([ ...keys ].map(name => [ name, input.metadata.vRanges.rangeOf(name) ]));
-      for (const aggregate of resOp.aggregates) {
+      const ranges = new VRanges([ ...keys ].map(name => [ name, input.vRanges.rangeOf(name) ]));
+      for (const aggregate of op.aggregates) {
         const target = aggregate.variable.value;
-        ranges.set(target, rangeAfterWrite(target, c.expressionRange(c, aggregate, input.metadata), input.metadata));
+        ranges.set(target, rangeAfterWrite(target, c.expressionRange(c, aggregate, input), input));
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      return {
+        // COUNT is the one aggregate that cannot fail: it counts the bound, non-error values of its
+        // argument, so it yields an integer.
+        // All others can end up with an error value leaving their target unbound.
+        cVars: unionSets([
+          intersectSets([ input.cVars, keys ]),
+          new Set(op.aggregates
+            .filter(aggregate => aggregate.aggregator === 'count')
+            .map(aggregate => aggregate.variable.value)),
+        ]),
+        vRanges: ranges,
+      };
     } case Types.VALUES: {
-      // A VALUES variable is certainly bound only if every row provides a value for it.
-      resOp.metadata.cVars = new Set(resOp.variables
-        .filter(variable => resOp.bindings.every(binding => binding[variable.value] !== undefined))
-        .map(variable => variable.value));
       // The column is spelled out, so its range is exactly the types it holds - the tightest this gets.
       // An all-UNDEF column lands on the bottom: declared by the VALUES, so in scope, yet never bound.
       const ranges = new VRanges();
-      for (const variable of resOp.variables) {
-        ranges.set(variable.value, new RangeSet(resOp.bindings
+      for (const variable of op.variables) {
+        ranges.set(variable.value, new RangeSet(op.bindings
           .map(binding => binding[variable.value])
           .filter(value => value !== undefined)
           .map(value => value.termType)));
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      return {
+        // A VALUES variable is certainly bound only if every row provides a value for it.
+        cVars: new Set(op.variables
+          .filter(variable => op.bindings.every(binding => binding[variable.value] !== undefined))
+          .map(variable => variable.value)),
+        vRanges: ranges,
+      };
     } case Types.EXTEND: {
-      const input = withCpVars(c, resOp.input);
-      const certain = new Set(input.metadata.cVars);
-      const ranges = new VRanges(input.metadata.vRanges);
-      if (expressionCertainlyEvaluates(c, resOp.expression, input.metadata)) {
-        certain.add(resOp.variable.value);
+      const input = cpMetaOf(c, op.input);
+      const certain = new Set(input.cVars);
+      if (expressionCertainlyEvaluates(c, op.expression, input)) {
+        certain.add(op.variable.value);
       }
-      resOp.metadata.cVars = certain;
       // The EXTEND brings its target into scope, and what the expression yields overrides whatever the
       // input had to say about it - binding an already bound variable is an error, not a narrowing.
-      const written = c.expressionRange(c, resOp.expression, input.metadata);
-      ranges.set(resOp.variable.value, rangeAfterWrite(resOp.variable.value, written, input.metadata));
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      const ranges = new VRanges(input.vRanges);
+      const written = c.expressionRange(c, op.expression, input);
+      ranges.set(op.variable.value, rangeAfterWrite(op.variable.value, written, input));
+      return { cVars: certain, vRanges: ranges };
     } case Types.FILTER: {
       // The variables of an EXISTS stay inside it, so a filter never adds a possible binding.
       // However: depending on the filter, we can say something on vars being present.
       // Also filters cVars for `!bound(?x)`
       // Keep in mind: Filter False is a special case.
-      const input = withCpVars(c, resOp.input);
-      const unbound = variablesImpliedUnboundBy(resOp.expression);
-      const implied = rangesImpliedBy(c, resOp.expression, input.metadata);
-      resOp.metadata.cVars = differenceSets(unionSets([ input.metadata.cVars, new Set(implied.keys()) ]), unbound);
+      const input = cpMetaOf(c, op.input);
+      const unbound = variablesImpliedUnboundBy(op.expression);
+      const implied = rangesImpliedBy(c, op.expression, input);
       // A filter only drops solutions, so what survives holds what the input put there, narrowed by what the
       // condition confines it to. A variable out of scope stays out: the condition never holds for it.
       // A `!bound(?x)` leaves `?x` in scope but never bound.
-      const ranges = new VRanges(input.metadata.vRanges);
+      const ranges = new VRanges(input.vRanges);
       for (const [ name, range ] of implied) {
         if (ranges.has(name)) {
           ranges.narrow(name, range);
@@ -589,13 +571,11 @@ function computeCpVarsOutsideExistenceScope<T extends Algebra.Operation>(c: Rang
           ranges.set(name, emptyRange);
         }
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      return { cVars: differenceSets(unionSets([ input.cVars, new Set(implied.keys()) ]), unbound), vRanges: ranges };
     } case Types.GRAPH: {
       // Asserting on the graph variable selects one graph, so it is in scope above the GRAPH.
-      const input = withCpVars(c, resOp.input);
-      const graphVars = termVars(resOp.name);
-      resOp.metadata.cVars = unionSets([ input.metadata.cVars, graphVars ]);
+      const input = cpMetaOf(c, op.input);
+      const graphVars = termVars(op.name);
       // The graph variable is bound to the name of a graph, which is a NamedNode or a BlankNode - the
       // join with `{?g ↦ uᵢ}` binds it in every solution, so that much always holds.
       //
@@ -603,26 +583,23 @@ function computeCpVarsOutsideExistenceScope<T extends Algebra.Operation>(c: Rang
       // Where it does not, the solutions leaving it unbound down there take the graph name and nothing
       // else, so `P`'s range does not narrow: `GRAPH ?g { ?x ?p ?o OPTIONAL { VALUES (?x ?g) { (:a "l") } } }`
       // binds `?g` to a graph name whenever the OPTIONAL misses, where intersecting reports it as never bound.
-      const ranges = new VRanges(input.metadata.vRanges);
+      const ranges = new VRanges(input.vRanges);
       for (const name of graphVars) {
-        if (input.metadata.cVars.has(name)) {
+        if (input.cVars.has(name)) {
           ranges.narrow(name, graphRange);
         } else {
           ranges.set(name, graphRange);
         }
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      return { cVars: unionSets([ input.cVars, graphVars ]), vRanges: ranges };
     } case Types.SERVICE: {
-      // A SILENT service that fails is replaced by a single empty solution, so no variable is certain.
-      const input = withCpVars(c, resOp.input);
-      resOp.metadata.cVars = resOp.silent ? new Set<string>() : new Set(input.metadata.cVars);
-      const ranges = new VRanges(input.metadata.vRanges);
-      for (const name of termVars(resOp.name)) {
+      const input = cpMetaOf(c, op.input);
+      const ranges = new VRanges(input.vRanges);
+      for (const name of termVars(op.name)) {
         ranges.narrow(name, serviceNameRange);
       }
-      resOp.metadata.vRanges = ranges;
-      return resOp;
+      // A SILENT service that fails is replaced by a single empty solution, so no variable is certain.
+      return { cVars: op.silent ? new Set<string>() : new Set(input.cVars), vRanges: ranges };
     }
     case Types.DISTINCT:
     case Types.REDUCED:
@@ -630,49 +607,33 @@ function computeCpVarsOutsideExistenceScope<T extends Algebra.Operation>(c: Rang
     case Types.ORDER_BY:
     case Types.FROM: {
       // These only drop or reorder solutions, they never change which variables a solution binds.
-      const input = withCpVars(c, (<A.Single> <A.Operation> resOp).input);
-      resOp.metadata.cVars = new Set(input.metadata.cVars);
-      resOp.metadata.vRanges = new VRanges(input.metadata.vRanges);
-      return resOp;
+      const input = cpMetaOf(c, (<A.Single> <A.Operation> op).input);
+      return { cVars: new Set(input.cVars), vRanges: new VRanges(input.vRanges) };
     }
-    case Types.ASK:
-    case Types.INV:
-    case Types.NPS:
-    case Types.ADD:
-    case Types.COMPOSITE_UPDATE:
-    case Types.CLEAR:
-    case Types.CONSTRUCT:
-    case Types.COPY:
-    case Types.DELETE_INSERT:
-    case Types.CREATE:
-    case Types.DESCRIBE:
-    case Types.DROP:
-    case Types.EXPRESSION:
-    case Types.LINK:
-    case Types.LOAD:
-    case Types.MOVE:
-    case Types.ONE_OR_MORE_PATH:
-    case Types.ALT:
-    case Types.ZERO_OR_MORE_PATH:
-    case Types.ZERO_OR_ONE_PATH:
-    case Types.NOP:
-    case Types.SEQ:
-      // Everything without solution mappings of its own.
-      resOp.metadata.cVars = new Set<string>();
-      resOp.metadata.vRanges = new VRanges();
-      return resOp;
+    default:
+      return typesWithoutSolutions.has(op.type) ?
+          { cVars: new Set<string>(), vRanges: new VRanges() } :
+        extensionOperationMeta(op);
   }
 }
 
 /**
- * What an operation binds, which is {@link withCpVars} read for its answer rather than for its side effect
- * of caching one - what every pass reading licences off the plan actually wants.
- * @param c - The context whose `expressionRange` gives what a BIND or an aggregate binds
- * @param op - The operation to read
- * @returns its metadata
+ * What an operation of a type outside the SPARQL algebra binds: a SOURCE binds each of its variables in every
+ * solution, and any other operation may bind every variable it holds.
+ * @param op - The operation
+ * @returns its {@link CPMeta}, with every variable it may bind at any term
  */
-export function cpMetaOf(c: RangeContext, op: Algebra.Operation): CPMeta {
-  return withCpVars(c, op).metadata;
+function extensionOperationMeta(op: object): CPMeta {
+  const vRanges = new VRanges();
+  if (isMappingSource(op)) {
+    vRanges.addAtTop(op.references.map(({ variable }) => variable.value));
+    if (op.recordVariable) {
+      vRanges.addAtTop([ op.recordVariable.value ]);
+    }
+    return { cVars: new Set(vRanges.keys()), vRanges };
+  }
+  vRanges.addAtTop(collectVariableNames(operationTransformer, op));
+  return { cVars: new Set<string>(), vRanges };
 }
 
 /**

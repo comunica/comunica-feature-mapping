@@ -1,19 +1,20 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { TriplePosition } from '../datastructures/TermClusterSet.js';
-import { isTriplePosition, triplePositions } from '../datastructures/TermClusterSet.js';
+import type { Access } from './accesses';
+import { asAccess } from './accesses';
+import { termVars } from './certainlyBoundVars';
+import { boundExpression, disjunctionOf, splitDisjunction, unboundExpression } from './expressionHelpers';
 import {
   asAssertableTermType,
   assertableTermTypes,
   RangeSet,
   termTypePredicates,
   tripleTermRange,
-} from '../RangeSet.js';
-import type { TransformationContext } from '../transformContext.js';
-import { termVars } from './certainlyBoundVars.js';
-import { boundExpression, disjunctionOf, splitDisjunction, unboundExpression } from './expressionHelpers.js';
-import { DF } from './rdfDatatypes.js';
-import { unionSets } from './setUtils.js';
+} from './RangeSet';
+import type { TriplePosition } from './rdfDatatypes';
+import { triplePositions, DF } from './rdfDatatypes';
+import { unionSets } from './setUtils';
+import type { TransformationContext } from './transformContext';
 
 /**
  * @fileoverview The assertion toolbox: recognizing the assertions a filter condition carries, building
@@ -32,18 +33,6 @@ import { unionSets } from './setUtils.js';
  * representative.
  */
 export type Assertions = ReadonlyMap<string, RDF.Term>;
-
-/**
- * A variable read through a chain of accessors: `?x`, `SUBJECT(?x)`, `OBJECT(SUBJECT(?x))`.
- *
- * An assertion is about an access rather than a variable, since a triple term is constrained one position
- * at a time. The chain reads left to right from the root, so `{ name: 'o', positions: [ 'subject',
- * 'object' ]}` is `OBJECT(SUBJECT(?o))`, and the zero-length access is the variable itself.
- */
-export interface Access {
-  name: string;
-  positions: readonly TriplePosition[];
-}
 
 /** The access `?name`, read through `positions`. */
 export function access(name: string, ...positions: TriplePosition[]): Access {
@@ -240,27 +229,6 @@ export function isAssertableTerm(term: RDF.Term): boolean {
   // Blank nodes need no exclusion here: by the time this pass runs, the ones in a WHERE clause have
   // already been converted to variables, so no assertion can ever carry one.
   return termVars(term).size === 0;
-}
-
-/**
- * The access an expression reads, when that is all it does: a variable, or a chain of `SUBJECT` /
- * `PREDICATE` / `OBJECT` around one.
- * @param expression - The expression to read
- * @param acc - The positions collected so far, filled in by the recursion
- * @returns the access, or `undefined` when the expression does more than read one
- */
-export function asAccess(expression: Algebra.Expression, acc: TriplePosition[] = []): Access | undefined {
-  if (expression.subType === Algebra.ExpressionTypes.TERM) {
-    return expression.term.termType === 'Variable' ?
-        { name: expression.term.value, positions: acc.reverse() } :
-      undefined;
-  }
-  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.args.length === 1 &&
-      isTriplePosition(expression.operator)) {
-    acc.push(expression.operator);
-    return asAccess(expression.args[0], acc);
-  }
-  return undefined;
 }
 
 /** The target one side of a `sameTerm` stands for: the access it reads, or the ground term it is. */
@@ -774,20 +742,6 @@ function canOccupy(term: RDF.Term, position: TermPosition): boolean {
     return term.termType === 'NamedNode';
   }
   return term.termType !== 'Literal' && term.termType !== 'Quad';
-}
-
-/**
- * The component a triple term holds in a position.
- * @param term - The term to read
- * @param position - The position to read
- * @returns the component, or `undefined` for anything that is not a triple term - the graph is what tells
- * the two apart, a quad carrying one being a generalised statement rather than a term
- */
-export function componentOf(term: RDF.Term, position: TriplePosition): RDF.Term | undefined {
-  if (term.termType !== 'Quad' || term.graph.termType !== 'DefaultGraph') {
-    return undefined;
-  }
-  return term[position];
 }
 
 /**

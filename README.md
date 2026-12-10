@@ -32,6 +32,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
 * [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.
+* [`@comunica/actor-optimize-query-operation-pull-up-extends`](./packages/actor-optimize-query-operation-pull-up-extends): Floats every BIND as high as the plan allows, and deletes the ones nothing above reads.
 * [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for reference formulations, the languages that select records and values in a source.
 * [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
 * [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.

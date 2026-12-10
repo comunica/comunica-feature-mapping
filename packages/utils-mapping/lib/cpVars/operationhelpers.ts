@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { TransformationContext } from '../transformContext.js';
-import { datatypeBoolean, DF } from './rdfDatatypes.js';
+import { datatypeBoolean, DF } from './rdfDatatypes';
+import type { TransformationContext } from './transformContext';
 
 /** The literal `false` with xsd:boolean datatype, used for FILTER(FALSE) patterns */
 export const termFalse = DF.literal('false', datatypeBoolean);

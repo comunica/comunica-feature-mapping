@@ -1,10 +1,11 @@
+import { algebraUtils } from '@comunica/utils-algebra';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
-import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
+import { ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
 import { forEveryNodeType } from '@traqula/core';
-import type { CPMeta, RangeContext } from './certainlyBoundVars.js';
-import { cpMetaOf, dropCachedMetadata, joinedMeta, operationTransformer, withoutCpVars } from './certainlyBoundVars.js';
-import { containsExistenceExpression, holdsExpression } from './expressionHelpers.js';
+import type { CPMeta, RangeContext } from './certainlyBoundVars';
+import { cpMetaOf, joinedMeta, operationTransformer } from './certainlyBoundVars';
+import { containsExistenceExpression, holdsExpression } from './expressionHelpers';
 
 /**
  * @fileoverview Rewriting EXISTS patterns in the scope of the solution they are evaluated for.
@@ -34,7 +35,7 @@ export function leaveExistencePatternsPreOrder(expression: Algebra.Expression): 
 
 /**
  * Rewrites an operation with a pass, then the pattern of each EXISTS in it with the solution it is evaluated for as
- * `existenceScope`. The pass gets a copy without cached metadata, and the result holds none either.
+ * `existenceScope`.
  * @param c - The context to rewrite in
  * @param op - The operation to rewrite, which is left untouched
  * @param pass - The pass, which leaves EXISTS patterns alone
@@ -45,11 +46,10 @@ export function rewriteInExistenceScopes<C extends RangeContext, T extends Algeb
   op: T,
   pass: ExistenceScopedPass<C>,
 ): T {
-  const entered = withoutCpVars(op);
   const rewriteTree: ExistenceScopedPass<C> = (context, tree) =>
     rewriteExistencePatternsOf(context, pass(context, tree), rewriteTree, true);
   // A plan without EXISTS, the common case, skips the walk over the plan.
-  return <T> withoutCpVars(holdsExistence(entered) ? rewriteTree(c, entered) : pass(c, entered));
+  return <T> (holdsExistence(op) ? rewriteTree(c, op) : pass(c, op));
 }
 
 /**
@@ -66,14 +66,12 @@ export function rewriteInExistenceScopesBeforePass<C extends RangeContext, T ext
   op: T,
   pass: ExistenceScopedPass<C>,
 ): T {
-  const entered = withoutCpVars(op);
-  if (!holdsExistence(entered)) {
-    // Nothing caches metadata then, so the result, holding the mapping bodies, needs no copy without it.
-    return <T> pass(c, entered);
+  if (!holdsExistence(op)) {
+    return <T> pass(c, op);
   }
   const rewriteTree: ExistenceScopedPass<C> = (context, tree) =>
     pass(context, rewriteExistencePatternsOf(context, tree, rewriteTree, false));
-  return <T> withoutCpVars(rewriteTree(c, entered));
+  return <T> rewriteTree(c, op);
 }
 
 /** How the solution an EXISTS is evaluated for binds a variable. */
@@ -104,8 +102,8 @@ export function holdsExistence(op: Algebra.Operation): boolean {
 /**
  * Rewrites the pattern of each EXISTS in an operation, with the solution it is evaluated for as `existenceScope`.
  * @param c - The context the operation is in
- * @param op - The operation, without cached metadata
- * @param rewritePattern - The rewrite of one pattern, without cached metadata, in its scope
+ * @param op - The operation
+ * @param rewritePattern - The rewrite of one pattern, in its scope
  * @param enterServices - Whether to rewrite the patterns inside a `SERVICE` too
  * @returns the rewritten operation, a new tree
  */
@@ -129,17 +127,17 @@ function rewriteExistencePatternsOf<C extends RangeContext>(
  * Rewrites the pattern of every EXISTS an operation evaluates, with the solution it is evaluated for as
  * `existenceScope`. Each EXISTS gets a pattern of its own, as a pass may share one EXISTS between operations.
  * @param c - The context the operation is in
- * @param copy - A copy of the operation, whose cached metadata may be stale
+ * @param copy - A new copy of the operation, which is changed in place
  * @param rewritePattern - The rewrite of one pattern, in its scope
- * @returns the copy, without metadata and with its expressions replaced
+ * @returns the copy, with its expressions replaced
  */
 function withExistencePatternsRewritten<C extends RangeContext>(
   c: C,
   copy: Algebra.Operation,
   rewritePattern: ExistenceScopedPass<C>,
 ): Algebra.Operation {
-  return rewriteExistenceExpressionsOf(c, dropCachedMetadata(copy), (context, existence) =>
-    ({ ...existence, input: rewritePattern(context, withoutCpVars(existence.input)) }));
+  return rewriteExistenceExpressionsOf(c, copy, (context, existence) =>
+    ({ ...existence, input: rewritePattern(context, existence.input) }));
 }
 
 /**
@@ -160,10 +158,10 @@ export function rewriteExistenceExpressionsOf<C extends RangeContext, T extends 
   const inputs = [ (<A.Single | A.Multi> op).input ].flat();
   const patternContext = { ...c, existenceScope: joinedMeta(inputs.map(input => cpMetaOf(c, input))) };
   replaceExpressionsEvaluatedBy(op, expression =>
-    algebraUtils.mapOperationSub<'unsafe', Algebra.Expression>(expression, {}, { expression: { existence: {
+    <Algebra.Expression> algebraUtils.mapOperationSub(expression, {}, { expression: { existence: {
       // A nested EXISTS is rewritten with the pattern holding it.
       ...leaveExistencePatterns,
-      transform: (existence: Algebra.ExistenceExpression) => rewriteExistence(patternContext, existence),
+      transform: existence => rewriteExistence(patternContext, <Algebra.ExistenceExpression> existence),
     }}}));
   return op;
 }
@@ -210,17 +208,18 @@ function replaceExpressionsEvaluatedBy(
       break;
     }
     case Types.LEFT_JOIN: {
-      op.expression = op.expression === undefined ? undefined : replace(op.expression);
+      // Only called for an operation that evaluates an expression, so an OPTIONAL with a condition.
+      op.expression = replace(<Algebra.Expression> op.expression);
       break;
     }
     case Types.ORDER_BY: {
       op.expressions = op.expressions.map(replace);
       break;
     }
-    case Types.GROUP: {
-      op.aggregates = op.aggregates.map(aggregate => <Algebra.BoundAggregate> replace(aggregate));
-      break;
+    default: {
+      // The only other operation that evaluates expressions.
+      const group = <Algebra.Group> op;
+      group.aggregates = group.aggregates.map(aggregate => <Algebra.BoundAggregate> replace(aggregate));
     }
-    default:
   }
 }

@@ -1,11 +1,19 @@
+import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { Algebra, algebraUtils } from '@traqula/algebra-transformations-1-2';
-import { EXTENSION_FUNCTION_BNODE, EXTENSION_FUNCTION_DERIVATION } from '../consts.js';
-import { objectRange, predicateRange, subjectRange } from '../RangeSet.js';
-import type { TransformationContext } from '../transformContext.js';
-import { termFalse, termTrue } from './operationhelpers.js';
-import { DF, tripleTerm } from './rdfDatatypes.js';
-import { termIsStaticTerm } from './typeGuards.js';
+import { Algebra } from '@traqula/algebra-transformations-1-2';
+import {
+  FUNCTION_INTERNAL_BLANK_NODE,
+  FUNCTION_MAPPING_IRI_SAFE,
+  FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LANGSTR,
+  FUNCTION_MAPPING_TO_LITERAL,
+} from '../MappingFunctionNames';
+import { termFalse, termTrue } from './operationhelpers';
+import type { RangeSet } from './RangeSet';
+import { blankNodeRange, iriRange, literalRange, objectRange, predicateRange, subjectRange } from './RangeSet';
+import { DF, tripleTerm } from './rdfDatatypes';
+import type { TransformationContext } from './transformContext';
+import { termIsStaticTerm } from './typeGuards';
 
 /**
  * Splits an expression into the operands of the `&&` or `||` it nests at its top level.
@@ -110,7 +118,7 @@ export function booleanConstantOf(expression: Algebra.Expression): boolean | und
  * @param value - The boolean to write
  * @returns the term expression
  */
-export function createBooleanExpression(c: TransformationContext, value: boolean): Algebra.Expression {
+export function createBooleanExpression(c: Pick<TransformationContext, 'AF'>, value: boolean): Algebra.Expression {
   return c.AF.createTermExpression(value ? termTrue : termFalse);
 }
 
@@ -139,11 +147,16 @@ export function unstableFunctionCalledBy(operation: Algebra.Operation): string |
 }
 
 /**
- * The extension functions declared stable, which is what lets a `BIND` over one of them move.
- * `EXTENSION_FUNCTION_BNODE` and `EXTENSION_FUNCTION_DERIVATION`, whose "same inputs = same identity" is stability
- * spelled out, are the only ones; every other `named` expression is opaque and so unstable.
+ * The term types each stable extension function gives. The functions of mappings give the same term for the same
+ * arguments; every other `named` expression is opaque and so unstable.
  */
-const stableNamedFunctions = new Set<string>([ EXTENSION_FUNCTION_BNODE, EXTENSION_FUNCTION_DERIVATION ]);
+export const stableNamedFunctionRanges: ReadonlyMap<string, RangeSet> = new Map([
+  [ FUNCTION_INTERNAL_BLANK_NODE, blankNodeRange ],
+  [ FUNCTION_MAPPING_TO_IRI, iriRange ],
+  [ FUNCTION_MAPPING_TO_LITERAL, literalRange ],
+  [ FUNCTION_MAPPING_TO_LANGSTR, literalRange ],
+  [ FUNCTION_MAPPING_IRI_SAFE, literalRange ],
+]);
 
 /**
  * Whether an expression is a pure function of the variables it reads: asked twice about the same values, it
@@ -159,7 +172,7 @@ export function isStableExpression(c: TransformationContext, expression: Algebra
       return unstableOperators.has(held.operator);
     }
     if (held.subType === Algebra.ExpressionTypes.NAMED) {
-      return !stableNamedFunctions.has(held.name.value);
+      return !stableNamedFunctionRanges.has(held.name.value);
     }
     // An EXISTS is stable per solution, but it reads `vars(P)` of a nested pattern rather than anything
     // visible in the expression tree, and it is evaluated against the active graph. Nothing holding one
@@ -183,8 +196,8 @@ export function holdsExpression(
   accepts: (expression: Algebra.Expression) => boolean,
 ): boolean {
   let found = false;
-  const test = { preVisitor: (expression: Algebra.Expression) => {
-    found = accepts(expression);
+  const test = { preVisitor: (expression: object) => {
+    found = accepts(<Algebra.Expression> expression);
     return { shortcut: found };
   } };
   algebraUtils.visitOperation(node, { [Algebra.Types.EXPRESSION]: test });
@@ -208,7 +221,7 @@ export function foldsToConstantTerm(expression: Algebra.Expression): boolean {
       return expression.operator !== 'now' && !unstableOperators.has(expression.operator) &&
         argumentsAreConstant(expression.args);
     case Algebra.ExpressionTypes.NAMED:
-      return stableNamedFunctions.has(expression.name.value) && argumentsAreConstant(expression.args);
+      return stableNamedFunctionRanges.has(expression.name.value) && argumentsAreConstant(expression.args);
     default:
       // A term already is a constant; an EXISTS, aggregate, or wildcard never folds to one.
       return false;
@@ -315,7 +328,7 @@ export function constructedTermOf(expression: Algebra.Expression): RDF.Term | un
     // A ground component the position cannot hold makes the construction *raise*, and no `<<( … )>>` spells
     // that - so it stays a `TRIPLE()` rather than becoming a triple term no generator could print. That
     // includes a nested construction outside the object position, the only one admitting a triple term. A
-    // variable is left to the ranges, which is where {@link certainlyBoundVars!withCpVars} decides it.
+    // variable is left to the ranges, which is where {@link cpMetaOf} decides it.
     if (components.some((component, index) => component === undefined ||
         (component.termType !== 'Variable' && !triplePositionRanges[index].has(component.termType)))) {
       // Needed for valid grammar

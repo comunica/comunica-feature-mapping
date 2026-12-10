@@ -1,8 +1,8 @@
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { Types } from '@traqula/algebra-transformations-1-2';
-import type { TransformationContext } from '../transformContext.js';
-import { collectVariableNames } from '../utils.js';
+import type { TransformationContext } from './transformContext';
+import { collectVariableNames } from './utils';
 
 /**
  * One `BIND(expression AS variable)` lifted out of an EXTEND chain. The unit a pull-up decides about is the

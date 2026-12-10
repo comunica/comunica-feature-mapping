@@ -3,6 +3,7 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-assign-sources-exhaustive/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-unfold-view-sources/^0.0.0/components/context.jsonld"
   ],
   "@graph": [
@@ -13,6 +14,13 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#unfold-view-sources",
           "@type": "ActorOptimizeQueryOperationUnfoldViewSources",
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends",
+          "@type": "ActorOptimizeQueryOperationPullUpExtends",
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#join-bgp" }
           ]

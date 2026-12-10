@@ -1,6 +1,5 @@
 import type * as RDF from '@rdfjs/types';
 import type { Patch } from '@traqula/core';
-import type { RangedVar } from './RangedVar.js';
 
 /**
  * Whether an object is an RDF term, i.e. has a `termType`.
@@ -23,11 +22,11 @@ export function isRdfQuad(obj: object): obj is RDF.BaseQuad {
 }
 
 /**
- * Whether an object is an RDF Variable (potentially with range).
+ * Whether an object is an RDF variable.
  * @param obj - The object to check
  * @returns whether it is a variable
  */
-export function isRdfVar(obj: object): obj is RangedVar {
+export function isRdfVar(obj: object): obj is RDF.Variable {
   return isRdfTerm(obj) && obj.termType === 'Variable';
 }
 

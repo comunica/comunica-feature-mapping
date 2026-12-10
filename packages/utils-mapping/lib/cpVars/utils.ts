@@ -1,9 +1,9 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { TriplePosition } from './datastructures/TermClusterSet.js';
-import type { TransformationContext } from './transformContext.js';
-import { DF } from './utils/rdfDatatypes.js';
-import { isRdfTerm, isRdfVar } from './utils/typeGuards.js';
+import type { TriplePosition } from './rdfDatatypes';
+import { DF } from './rdfDatatypes';
+import type { TransformationContext } from './transformContext';
+import { isRdfTerm, isRdfVar } from './typeGuards';
 
 /**
  * Renames variables in an object, VALUES binding keys included, handing back a copy.

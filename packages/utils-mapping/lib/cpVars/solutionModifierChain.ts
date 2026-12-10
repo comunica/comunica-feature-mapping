@@ -1,5 +1,5 @@
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { TransformationContext } from '../transformContext.js';
+import type { TransformationContext } from './transformContext';
 
 /**
  * @fileoverview The chain of solution modifiers at the top of a query.
