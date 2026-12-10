@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796920464861,
+  "lastUpdate": 1796921148067,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -66,6 +66,78 @@ window.BENCHMARK_DATA = {
             "value": 1.0069534079257911,
             "unit": "ratio to reference",
             "extra": "Current: 27871.47 ms, 98460e8: 27679.01 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02a20d1130a461faba9ffd3b7178a60014be4926",
+          "message": "Store the performance history of every commit on main (#34)\n\n* Never cancel CI runs on the main branch\n\nA merge cancelled the run of the previous commit on main, which then\nnever got its performance history.\n\n* Register timeouts in the performance history instead of failing\n\nA benchmark instance that timed out on main made the conversion of the\nresults throw, so no result of that commit was stored. A timeout now\ncounts as a duration of the timeout, which the entry says, and an\ninstance that fails otherwise is left out with a warning.\n\n* Count omitted instances in the performance history and give timeout bounds as ranges\n\nWarnings expire with the run, and github-action-benchmark shows only the\nrange, not the extra text, in its alerts and summaries.\n\n* Store the performance history of main commits in order\n\nRuns on main now overlap, and github-action-benchmark appends results\nas they arrive, comparing each with the one before.",
+          "timestamp": "2026-12-10T17:38:58+01:00",
+          "tree_id": "8bb37056b0183d3c1bb07ba7a0a9132b4322d6dc",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/02a20d1130a461faba9ffd3b7178a60014be4926"
+        },
+        "date": 1796921147584,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.9991281123872097,
+            "unit": "ratio to reference",
+            "extra": "Current: 8165.95 ms, 98460e8: 8173.08 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.9336735136864621,
+            "unit": "ratio to reference",
+            "extra": "Current: 3201.41 ms, 98460e8: 3428.83 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 1.0408309333489298,
+            "unit": "ratio to reference",
+            "extra": "Current: 22632.31 ms, 98460e8: 21744.46 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 1.007837172740162,
+            "unit": "ratio to reference",
+            "extra": "Current: 6939.41 ms, 98460e8: 6885.45 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 1.0052160930103051,
+            "unit": "ratio to reference",
+            "extra": "Current: 7780.52 ms, 98460e8: 7740.15 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.9538596373767745,
+            "unit": "ratio to reference",
+            "extra": "Current: 10697.89 ms, 98460e8: 11215.37 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.9902052452756174,
+            "unit": "ratio to reference",
+            "extra": "Current: 18887.09 ms, 98460e8: 19073.91 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
           }
         ]
       }
