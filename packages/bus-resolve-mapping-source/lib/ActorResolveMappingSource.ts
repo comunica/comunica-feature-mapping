@@ -44,7 +44,7 @@ export abstract class ActorResolveMappingSource<TS = undefined>
  * The values of a single record: for each reference, the values it selects in the record,
  * as literals with the natural datatype of the data.
  * A reference without a value, such as an empty CSV cell or a JSON null, has no entry; an empty array means the same.
- * The records themselves are streamed, see IActorResolveMappingSourceOutput.referencedValues.
+ * The records are given as a stream, see IActorResolveMappingSourceOutput.referencedValues.
  * @example `{ name: [ "Alice" ], '$.tags[*]': [ "a", "b" ] }`
  */
 export type MappingReferencedValues = Record<string, RDF.Literal[]>;

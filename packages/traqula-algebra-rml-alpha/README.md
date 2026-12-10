@@ -30,7 +30,7 @@ const constructs = lowerRmlDataset(rmlAlgebra, { dataFactory, algebraFactory: ne
 `baseIRI` and `mappingDirectory` are optional:
 
 * `baseIRI` is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
-  It is `http://example.org/` by default, as in RML-Core.
+  It is `http://example.org/` by default.
 * `mappingDirectory` is the IRI that source paths with the root `rml:MappingDirectory` are resolved against.
 
 The path of a source depends on its root, following [RML-IO](https://w3id.org/rml/io/spec). Any other root is rejected.

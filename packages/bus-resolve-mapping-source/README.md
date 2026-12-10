@@ -14,6 +14,8 @@ For the references `id` and `name` on the CSV rows `1,Alice` and `2,` under the 
 { id: [ "2" ] }
 ```
 
+An actor may read all data before it gives the first record.
+
 ## Why a bus
 
 The source operator of a mapping does work that is the same for every format, and work that depends on the format:
