@@ -8,6 +8,8 @@ against an earlier commit of this repository on the same runner:
 * The main branch is compared with a fixed reference commit, `PERFORMANCE_REFERENCE_SHA` in [`ci.yml`](../.github/workflows/ci.yml).
   The ratios are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
   as they vary less between runners than durations. Changing the reference starts new series.
+  A timeout counts as a duration of the timeout, which the entry says.
+  An instance that fails otherwise, or times out on both commits, is left out with a warning.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.
