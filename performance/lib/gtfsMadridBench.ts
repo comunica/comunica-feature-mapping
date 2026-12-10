@@ -1,8 +1,9 @@
 /**
  * GTFS-Madrid-Bench, a benchmark for virtual knowledge graph access, at the commit of its branch whose files are used.
+ * It is fetched from a fork, so that CI does not depend on the upstream repository staying available.
  */
 export const GTFS_MADRID_BENCH_HARNESS = {
-  repository: 'https://github.com/oeg-upm/gtfs-bench',
+  repository: 'https://github.com/jitsedesmet/gtfs-bench',
   branch: 'master',
   commit: '7fcdaa7456ef506d9eb2d7354550d35eb0209932',
 };
