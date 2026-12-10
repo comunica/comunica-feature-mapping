@@ -16,22 +16,22 @@ describe('benchmarkHistory', () => {
       }]);
     });
 
-    it('throws on an instance that failed on the current commit', () => {
-      expect(() => toGithubActionBenchmark(
+    it('leaves out an instance that failed on the current commit', () => {
+      expect(toGithubActionBenchmark(
         [{ name: 'KROWN - a', unit: 'ms', value: null, extra: 'Error: [true]' }],
         [{ name: 'KROWN - a', unit: 'ms', value: 1_000, extra: 'Error: [false]' }],
         '3333333cccc',
         'CPU',
-      )).toThrow('The instance KROWN - a has no duration on the current commit or on 3333333');
+      )).toEqual([]);
     });
 
-    it('throws on an instance without an entry of the reference commit', () => {
-      expect(() => toGithubActionBenchmark(
+    it('leaves out an instance without an entry of the reference commit', () => {
+      expect(toGithubActionBenchmark(
         [{ name: 'KROWN - a', unit: 'ms', value: 1_000, extra: 'Error: [false]' }],
         [],
         '3333333cccc',
         'CPU',
-      )).toThrow('The instance KROWN - a has no duration on the current commit or on 3333333');
+      )).toEqual([]);
     });
   });
 });

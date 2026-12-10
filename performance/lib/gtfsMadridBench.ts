@@ -1,0 +1,96 @@
+/**
+ * GTFS-Madrid-Bench, a benchmark for virtual knowledge graph access, at the commit of its branch whose files are used.
+ */
+export const GTFS_MADRID_BENCH_HARNESS = {
+  repository: 'https://github.com/oeg-upm/gtfs-bench',
+  branch: 'master',
+  commit: '7fcdaa7456ef506d9eb2d7354550d35eb0209932',
+};
+
+/**
+ * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, and the mapping of its CSV files.
+ */
+export const GTFS_MADRID_BENCH_FILES = {
+  dump: 'generation/mysql_data/dump-gtfs-new.sql',
+  mapping: 'mappings/gtfs-csv.rml.ttl',
+};
+
+/**
+ * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature among those
+ * without parameters, which the benchmark only instantiates for its generated data.
+ */
+export const GTFS_MADRID_BENCH_QUERY_NAMES = [
+  // Two triples maps, with many solutions
+  'q1',
+  // OPTIONAL and FILTER
+  'q3',
+  // A join of two triples maps
+  'q4',
+  // Aggregation over four triples maps
+  'q12',
+  // A join of a triples map with itself
+  'q13',
+  // UNION
+  'q18',
+];
+
+/**
+ * The suite that the names of the queries start with, as Comunica's performance-comparison groups them.
+ */
+export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
+
+/**
+ * The namespaces of the RML and R2RML versions that the mapping uses, which RML-Core merges into one.
+ */
+const LEGACY_RML_NAMESPACES = [
+  'http://www.w3.org/ns/r2rml#',
+  'http://semweb.mmlab.be/ns/rml#',
+  'http://semweb.mmlab.be/ns/ql#',
+];
+
+/**
+ * The directory of the containers of GTFS-Madrid-Bench that the mapping names its sources in.
+ */
+const CONTAINER_SOURCE_DIRECTORY = '"/data/';
+
+/**
+ * Translate the mapping of GTFS-Madrid-Bench into RML-Core, whose vocabulary has the same local names,
+ * with its source paths relative to the working directory.
+ * @param mapping The mapping, in Turtle.
+ * @return The mapping in RML-Core.
+ */
+export function toRmlCore(mapping: string): string {
+  return LEGACY_RML_NAMESPACES
+    .reduce((translated, namespace) => translated.replaceAll(`<${namespace}>`, '<http://w3id.org/rml/>'), mapping)
+    .replaceAll(CONTAINER_SOURCE_DIRECTORY, '"');
+}
+
+/**
+ * Convert the tables of a MySQL dump into CSV files with a header, as GTFS-Madrid-Bench generates them,
+ * with NULL as an empty value.
+ * @param dump The dump, with its tables created before their rows are inserted.
+ * @return The CSV file of each table, keyed by the table name.
+ */
+export function mysqlDumpToCsv(dump: string): Record<string, string> {
+  const csvLinesByTable: Record<string, string[]> = {};
+  for (const [ , table, columns ] of dump.matchAll(/^CREATE TABLE `(\w+)` \(\n(.*?)\n\)/gmsu)) {
+    csvLinesByTable[table] = [ [ ...columns.matchAll(/^ {2}`(\w+)`/gmu) ].map(([ , column ]) => column).join(',') ];
+  }
+  for (const [ , table, rows ] of dump.matchAll(/^INSERT INTO `(\w+)` VALUES (.*);$/gmu)) {
+    for (const [ , row ] of rows.matchAll(/\(((?:'(?:[^'\\]|\\.)*'|[^'()])*)\)/gu)) {
+      csvLinesByTable[table].push([ ...row.matchAll(/'((?:[^'\\]|\\.)*)'|NULL|[^,]+/gu) ]
+        .map(([ value, quoted ]) => toCsvValue(value === 'NULL' ? '' : quoted?.replaceAll(/\\(.)/gu, '$1') ?? value))
+        .join(','));
+    }
+  }
+  return Object.fromEntries(Object.entries(csvLinesByTable).map(([ table, lines ]) => [ table, `${lines.join('\n')}\n` ]));
+}
+
+/**
+ * Quote a CSV value if it contains a separator, quote or line break.
+ * @param value The value.
+ * @return The value as a CSV field.
+ */
+function toCsvValue(value: string): string {
+  return /[",\n\r]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}

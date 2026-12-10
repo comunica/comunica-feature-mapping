@@ -1,9 +1,10 @@
 /**
- * The KROWN harness: the performance track of the KGCW Challenge, at the commit whose generator is used.
+ * The KROWN harness: the performance track of the KGCW Challenge, at the commit of its branch whose generator is used.
  * It is fetched from a fork, so that CI does not depend on the upstream repository staying available.
  */
 export const KROWN_HARNESS = {
   repository: 'https://github.com/jitsedesmet/2026-kgc-challenge.git',
+  branch: 'main',
   commit: 'df475f90a41c2cc3de023c0d2b7d10d4a3bbafde',
   directory: 'track_2_performance',
 };

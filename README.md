@@ -49,7 +49,8 @@ A mapping that uses any other property of the RML vocabulary is rejected.
 
 ## Performance
 
-CI measures the materialization of [KROWN benchmark](https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance) instances
+CI measures the materialization of [KROWN benchmark](https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance) instances,
+and the queries of [GTFS-Madrid-Bench](https://github.com/oeg-upm/gtfs-bench) over its mapping as a virtual source,
 on pull requests and the main branch, as [`performance`](./performance) describes.
 
 ## Development Setup

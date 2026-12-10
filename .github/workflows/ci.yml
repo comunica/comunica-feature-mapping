@@ -116,8 +116,8 @@ jobs:
     # Pull requests are compared with their base commit, and the main branch with the reference commit of the history
     if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.repository == 'jitsedesmet/comunica-feature-rml')
     runs-on: ubuntu-latest
-    # A hanging materialization, also of the baseline, should not block the job for hours
-    timeout-minutes: 60
+    # A hanging measurement, also of the baseline, should not block the job for hours
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -165,11 +165,16 @@ jobs:
       - name: Generate the KROWN instances
         if: steps.krown-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-krown-instances.js krown
+      - name: Generate the GTFS-Madrid-Bench instances
+        run: node head/performance/bin/generate-gtfs-madrid-bench-instances.js gtfs-madrid-bench
       - name: Describe the machine
         run: lscpu
       - name: Run benchmarks
         # Two rounds, of which the fastest results are kept, reduce the effect of noise on the runner
-        run: node head/performance/bin/run-benchmarks.js krown/instances.json 2 results head=head baseline=baseline
+        run: >-
+          node head/performance/bin/run-benchmarks.js
+          --instances krown/instances.json --instances gtfs-madrid-bench/instances.json --rounds 2 --results results
+          head=head baseline=baseline
       - name: Compare with the base commit
         # Posted by the performance-comment workflow, as pull requests from forks receive a read-only token
         if: github.event_name == 'pull_request'
@@ -222,7 +227,7 @@ jobs:
         # Pinned to a commit, as it receives a token with write access
         uses: benchmark-action/github-action-benchmark@4322e5726e6334590d251fc4f92bec0efafc45dc # v1.22.2
         with:
-          name: KROWN
+          name: Comunica RML
           tool: customSmallerIsBetter
           output-file-path: benchmark-history.json
           github-token: ${{ secrets.GITHUB_TOKEN }}

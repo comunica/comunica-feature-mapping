@@ -1,10 +1,10 @@
-import { measureMaterialization } from '../lib/benchmarkRunner';
+import { measureInstance } from '../lib/benchmarkRunner';
 
-// Usage, forked by run-benchmarks: materialize-instance <repository directory> <mapping file>
+// Usage, forked by run-benchmarks: measure-instance <repository directory> <instance as JSON>
 // Sends the measurement, or the error message, to the parent process.
-const [ repositoryDirectory, mappingFile ] = process.argv.slice(2);
+const [ repositoryDirectory, instance ] = process.argv.slice(2);
 // eslint-disable-next-line ts/no-floating-promises
-measureMaterialization(repositoryDirectory, mappingFile)
+measureInstance(repositoryDirectory, JSON.parse(instance))
   .catch((error: unknown) => {
     const failure = error instanceof Error ? error : new Error(String(error));
     process.stderr.write(`${failure.stack}\n`);
