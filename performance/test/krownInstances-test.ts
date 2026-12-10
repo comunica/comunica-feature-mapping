@@ -1,5 +1,5 @@
 import type { KrownScenarioConfig } from '../lib/krownInstances';
-import { KROWN_ENGINE_NAME, relativizeSourcePaths, selectKrownInstances } from '../lib/krownInstances';
+import { KROWN_ENGINE_NAME, selectKrownInstances } from '../lib/krownInstances';
 
 describe('krownInstances', () => {
   describe('selectKrownInstances', () => {
@@ -44,17 +44,6 @@ describe('krownInstances', () => {
     it('throws on an instance in no configuration', () => {
       expect(() => selectKrownInstances(configs, [ 'raw#3' ]))
         .toThrow('The KROWN instance raw#3 is in no scenario configuration');
-    });
-  });
-
-  describe('relativizeSourcePaths', () => {
-    it('makes the paths in the directory of the KROWN containers relative', () => {
-      expect(relativizeSourcePaths('[ rml:path "/data/shared/data1.csv" ], [ rml:path "/data/shared/data2.csv" ]'))
-        .toBe('[ rml:path "data1.csv" ], [ rml:path "data2.csv" ]');
-    });
-
-    it('keeps other paths', () => {
-      expect(relativizeSourcePaths('rml:path "/data/other/data.csv"')).toBe('rml:path "/data/other/data.csv"');
     });
   });
 });

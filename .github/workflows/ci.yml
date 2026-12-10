@@ -153,7 +153,14 @@ jobs:
           path: |
             krown/instances
             krown/instances.json
-          key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
+          key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/benchmarkInstances.ts', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
+      # The instances only change with the pinned commit of the benchmark, or their selection and conversion
+      - name: Load the GTFS-Madrid-Bench instances cache
+        id: gtfs-madrid-bench-cache
+        uses: actions/cache@v6
+        with:
+          path: gtfs-madrid-bench
+          key: gtfs-madrid-bench-${{ hashFiles('head/performance/lib/benchmarkInstances.ts', 'head/performance/lib/gtfsMadridBench.ts', 'head/performance/bin/generate-gtfs-madrid-bench-instances.ts') }}
       - name: Install dependencies and build
         run: yarn install --frozen-lockfile
         working-directory: head
@@ -166,6 +173,7 @@ jobs:
         if: steps.krown-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-krown-instances.js krown
       - name: Generate the GTFS-Madrid-Bench instances
+        if: steps.gtfs-madrid-bench-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-gtfs-madrid-bench-instances.js gtfs-madrid-bench
       - name: Describe the machine
         run: lscpu

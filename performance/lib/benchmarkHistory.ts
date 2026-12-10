@@ -8,7 +8,8 @@ import { formatTime } from '@comunica/utils-monorepo/lib/performanceComparison';
  * @param referenceEntries The entries of the reference commit.
  * @param referenceSha The reference commit.
  * @param machine A description of the machine that measured the entries.
- * @return One entry per instance with a duration on both commits, named with the reference commit.
+ * @return One entry per instance with a duration on the reference commit, named with the reference commit.
+ * @throws Error if an instance has a duration on the reference commit, but not on the current one.
  */
 export function toGithubActionBenchmark(
   headEntries: IGhbenchEntry[],
@@ -20,8 +21,11 @@ export function toGithubActionBenchmark(
   const reference = referenceSha.slice(0, 7);
   return headEntries.flatMap(({ name, value }) => {
     const referenceValue = referenceValues.get(name);
-    if (typeof value !== 'number' || typeof referenceValue !== 'number') {
+    if (typeof referenceValue !== 'number') {
       return [];
+    }
+    if (typeof value !== 'number') {
+      throw new TypeError(`The instance ${name} failed on the current commit, but not on ${reference}`);
     }
     return [{
       name: `${name} vs ${reference}`,

@@ -1,10 +1,10 @@
 import { measureInstance } from '../lib/benchmarkRunner';
 
-// Usage, forked by run-benchmarks: measure-instance <repository directory> <instance as JSON>
+// Usage, forked by run-benchmarks: measure-instance <repository directory> <mapping file> [<query file>]
 // Sends the measurement, or the error message, to the parent process.
-const [ repositoryDirectory, instance ] = process.argv.slice(2);
+const [ repositoryDirectory, mappingFile, queryFile ] = process.argv.slice(2);
 // eslint-disable-next-line ts/no-floating-promises
-measureInstance(repositoryDirectory, JSON.parse(instance))
+measureInstance(repositoryDirectory, mappingFile, queryFile)
   .catch((error: unknown) => {
     const failure = error instanceof Error ? error : new Error(String(error));
     process.stderr.write(`${failure.stack}\n`);

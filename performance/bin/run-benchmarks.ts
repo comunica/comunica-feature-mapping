@@ -1,33 +1,37 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { BenchmarkInstance } from '../lib/benchmarkRunner';
+import type { BenchmarkInstance } from '../lib/benchmarkInstances';
 import { forkMeasurement, runBenchmarks } from '../lib/benchmarkRunner';
 
-// Usage: run-benchmarks --instances <instances.json>... [--rounds <rounds, 1>] [--results <directory, results>]
+// Usage: run-benchmarks --instances <instances.json>... --rounds <rounds> --results <results directory>
 //   <name>=<repository directory>...
 // Writes the entries of each repository, a built checkout of this repository, to <results directory>/<name>.json.
 const { values: options, positionals: repositories } = parseArgs({
   options: {
-    instances: { type: 'string', multiple: true, default: []},
-    rounds: { type: 'string', default: '1' },
-    results: { type: 'string', default: 'results' },
+    instances: { type: 'string', multiple: true },
+    rounds: { type: 'string' },
+    results: { type: 'string' },
   },
   allowPositionals: true,
 });
+if (!options.instances || !options.rounds || !options.results) {
+  throw new Error('run-benchmarks needs --instances, --rounds and --results');
+}
+const { instances: instancesFiles, rounds, results: resultsDirectory } = options;
 
 /**
  * The timeout of one measurement, at which every instance can time out on two commits within the job timeout of CI.
  */
 const TIMEOUT_MS = 120_000;
 
-const instances = options.instances
+const instances = instancesFiles
   .flatMap(instancesFile => <BenchmarkInstance[]> JSON.parse(readFileSync(instancesFile, 'utf8')));
 const repositoryDirectories = Object.fromEntries(repositories.map((repository) => {
   const separator = repository.indexOf('=');
   return [ repository.slice(0, separator), repository.slice(separator + 1) ];
 }));
-runBenchmarks(instances, repositoryDirectories, Number(options.rounds), async(repositoryDirectory, instance) => {
+runBenchmarks(instances, repositoryDirectories, Number(rounds), async(repositoryDirectory, instance) => {
   try {
     const measurement = await forkMeasurement(
       join(__dirname, 'measure-instance.js'),
@@ -44,9 +48,9 @@ runBenchmarks(instances, repositoryDirectories, Number(options.rounds), async(re
     throw error;
   }
 }).then((entriesByRepository) => {
-  mkdirSync(options.results, { recursive: true });
+  mkdirSync(resultsDirectory, { recursive: true });
   for (const [ name, entries ] of Object.entries(entriesByRepository)) {
-    writeFileSync(join(options.results, `${name}.json`), JSON.stringify(entries, null, 2));
+    writeFileSync(join(resultsDirectory, `${name}.json`), JSON.stringify(entries, null, 2));
   }
 }).catch((error: Error) => {
   process.stderr.write(`${error.stack}\n`);

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { BenchmarkInstance } from '../lib/benchmarkRunner';
+import { toInstanceName, writeInstances } from '../lib/benchmarkInstances';
 import {
   GTFS_MADRID_BENCH_FILES,
   GTFS_MADRID_BENCH_HARNESS,
@@ -28,21 +28,23 @@ async function fetchHarnessFile(path: string): Promise<string> {
 }
 
 async function generate(): Promise<void> {
+  const [ dump, mapping, ...queries ] = await Promise.all([
+    GTFS_MADRID_BENCH_FILES.dump,
+    GTFS_MADRID_BENCH_FILES.mapping,
+    ...GTFS_MADRID_BENCH_QUERY_NAMES.map(name => `queries/${name}.rq`),
+  ].map(fetchHarnessFile));
   mkdirSync(outputDirectory);
   mkdirSync(dataDirectory);
   mkdirSync(queriesDirectory);
-  const csvFiles = mysqlDumpToCsv(await fetchHarnessFile(GTFS_MADRID_BENCH_FILES.dump));
-  for (const [ table, csv ] of Object.entries(csvFiles)) {
+  for (const [ table, csv ] of Object.entries(mysqlDumpToCsv(dump))) {
     writeFileSync(join(dataDirectory, `${table}.csv`), csv);
   }
-  writeFileSync(mappingFile, toRmlCore(await fetchHarnessFile(GTFS_MADRID_BENCH_FILES.mapping)));
-  const instances: BenchmarkInstance[] = [];
-  for (const name of GTFS_MADRID_BENCH_QUERY_NAMES) {
+  writeFileSync(mappingFile, toRmlCore(mapping));
+  writeInstances(outputDirectory, GTFS_MADRID_BENCH_QUERY_NAMES.map((name, index) => {
     const queryFile = join(queriesDirectory, `${name}.rq`);
-    writeFileSync(queryFile, await fetchHarnessFile(`queries/${name}.rq`));
-    instances.push({ name: `${GTFS_MADRID_BENCH_SUITE} - ${name}`, mappingFile, queryFile });
-  }
-  writeFileSync(join(outputDirectory, 'instances.json'), JSON.stringify(instances, null, 2));
+    writeFileSync(queryFile, queries[index]);
+    return { name: toInstanceName(GTFS_MADRID_BENCH_SUITE, name), mappingFile, queryFile };
+  }));
 }
 
 generate().catch((error: Error) => {

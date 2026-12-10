@@ -1,3 +1,5 @@
+import { relativizeSourcePaths } from './benchmarkInstances';
+
 /**
  * GTFS-Madrid-Bench, a benchmark for virtual knowledge graph access, at the commit of its branch whose files are used.
  */
@@ -51,7 +53,7 @@ const LEGACY_RML_NAMESPACES = [
 /**
  * The directory of the containers of GTFS-Madrid-Bench that the mapping names its sources in.
  */
-const CONTAINER_SOURCE_DIRECTORY = '"/data/';
+const CONTAINER_DIRECTORY = '/data';
 
 /**
  * Translate the mapping of GTFS-Madrid-Bench into RML-Core, whose vocabulary has the same local names,
@@ -60,9 +62,11 @@ const CONTAINER_SOURCE_DIRECTORY = '"/data/';
  * @return The mapping in RML-Core.
  */
 export function toRmlCore(mapping: string): string {
-  return LEGACY_RML_NAMESPACES
-    .reduce((translated, namespace) => translated.replaceAll(`<${namespace}>`, '<http://w3id.org/rml/>'), mapping)
-    .replaceAll(CONTAINER_SOURCE_DIRECTORY, '"');
+  let translated = relativizeSourcePaths(mapping, CONTAINER_DIRECTORY);
+  for (const namespace of LEGACY_RML_NAMESPACES) {
+    translated = translated.replaceAll(`<${namespace}>`, '<http://w3id.org/rml/>');
+  }
+  return translated;
 }
 
 /**
@@ -78,12 +82,24 @@ export function mysqlDumpToCsv(dump: string): Record<string, string> {
   }
   for (const [ , table, rows ] of dump.matchAll(/^INSERT INTO `(\w+)` VALUES (.*);$/gmu)) {
     for (const [ , row ] of rows.matchAll(/\(((?:'(?:[^'\\]|\\.)*'|[^'()])*)\)/gu)) {
-      csvLinesByTable[table].push([ ...row.matchAll(/'((?:[^'\\]|\\.)*)'|NULL|[^,]+/gu) ]
-        .map(([ value, quoted ]) => toCsvValue(value === 'NULL' ? '' : quoted?.replaceAll(/\\(.)/gu, '$1') ?? value))
-        .join(','));
+      csvLinesByTable[table].push(parseSqlRow(row).map(toCsvValue).join(','));
     }
   }
   return Object.fromEntries(Object.entries(csvLinesByTable).map(([ table, lines ]) => [ table, `${lines.join('\n')}\n` ]));
+}
+
+/**
+ * Parse the values of a row of a MySQL dump, with NULL as an empty value.
+ * @param row The values of the row, separated by commas, without parentheses.
+ * @return The values, with their quoted strings unescaped.
+ */
+function parseSqlRow(row: string): string[] {
+  return [ ...row.matchAll(/'((?:[^'\\]|\\.)*)'|([^,]+)/gu) ].map(([ , quoted, unquoted ]) => {
+    if (quoted !== undefined) {
+      return quoted.replaceAll(/\\(.)/gu, '$1');
+    }
+    return unquoted === 'NULL' ? '' : unquoted;
+  });
 }
 
 /**

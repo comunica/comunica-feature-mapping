@@ -1,14 +1,13 @@
 // A stand-in for measure-instance, which behaves as the name of its repository directory says
 const { basename, dirname, isAbsolute } = require('node:path');
 
-const [ repositoryDirectory, instance ] = process.argv.slice(2);
-const { mappingFile, queryFile } = JSON.parse(instance);
+const [ repositoryDirectory, mappingFile, queryFile ] = process.argv.slice(2);
 const behavior = basename(repositoryDirectory);
 if (behavior === 'measure-in-mapping-directory') {
   const absolute = [ repositoryDirectory, mappingFile, queryFile ].every(isAbsolute);
   const message = absolute && process.cwd() === dirname(mappingFile) ?
       { durationMs: 1, resultCount: 2 } :
-      { error: `Working directory ${process.cwd()}, instance ${instance}` };
+      { error: `Working directory ${process.cwd()}, arguments ${process.argv.slice(2)}` };
   process.send(message, () => process.disconnect());
 } else if (behavior === 'measure') {
   process.send({ durationMs: 1, resultCount: 2 }, () => process.disconnect());

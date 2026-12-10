@@ -16,10 +16,19 @@ describe('benchmarkHistory', () => {
       }]);
     });
 
-    it('leaves out an instance that failed on the current commit', () => {
-      expect(toGithubActionBenchmark(
+    it('throws on an instance that failed on the current commit only', () => {
+      expect(() => toGithubActionBenchmark(
         [{ name: 'KROWN - a', unit: 'ms', value: null, extra: 'Error: [true]' }],
         [{ name: 'KROWN - a', unit: 'ms', value: 1_000, extra: 'Error: [false]' }],
+        '3333333cccc',
+        'CPU',
+      )).toThrow('The instance KROWN - a failed on the current commit, but not on 3333333');
+    });
+
+    it('leaves out an instance that failed on both commits', () => {
+      expect(toGithubActionBenchmark(
+        [{ name: 'KROWN - a', unit: 'ms', value: null, extra: 'Error: [true]' }],
+        [{ name: 'KROWN - a', unit: 'ms', value: null, extra: 'Error: [true]' }],
         '3333333cccc',
         'CPU',
       )).toEqual([]);

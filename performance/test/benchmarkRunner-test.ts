@@ -1,5 +1,6 @@
 import { join, relative, resolve } from 'node:path';
-import type { BenchmarkInstance, Measure } from '../lib/benchmarkRunner';
+import type { BenchmarkInstance } from '../lib/benchmarkInstances';
+import type { Measure } from '../lib/benchmarkRunner';
 import { forkMeasurement, measureInstance, runBenchmarks } from '../lib/benchmarkRunner';
 
 // Relative, as CI passes the directories of its checkouts
@@ -11,7 +12,7 @@ describe('benchmarkRunner', () => {
     const mappingFile = join(assetsDirectory, 'people', 'mapping.rml.ttl');
 
     it('counts the quads of a mapping with sources relative to its directory', async() => {
-      const measurement = await measureInstance(repositoryDirectory, { name: 'people', mappingFile });
+      const measurement = await measureInstance(repositoryDirectory, mappingFile);
 
       expect(measurement.resultCount).toBe(2);
       expect(measurement.durationMs).toBeGreaterThan(0);
@@ -19,17 +20,17 @@ describe('benchmarkRunner', () => {
 
     it('counts the solutions of a query over a mapping', async() => {
       const queryFile = join(assetsDirectory, 'people', 'names.rq');
-      const measurement = await measureInstance(repositoryDirectory, { name: 'people', mappingFile, queryFile });
+      const measurement = await measureInstance(repositoryDirectory, mappingFile, queryFile);
 
       expect(measurement.resultCount).toBe(2);
       expect(measurement.durationMs).toBeGreaterThan(0);
     });
 
     it('rejects if a source can not be read', async() => {
-      await expect(measureInstance(repositoryDirectory, {
-        name: 'missing source',
-        mappingFile: join(assetsDirectory, 'missing-source', 'mapping.rml.ttl'),
-      })).rejects.toThrow('missing.csv');
+      await expect(measureInstance(
+        repositoryDirectory,
+        join(assetsDirectory, 'missing-source', 'mapping.rml.ttl'),
+      )).rejects.toThrow('missing.csv');
     });
   });
 

@@ -4,16 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
-
-/**
- * A mapping to materialize, or to query as a virtual source if the instance has a SPARQL query.
- * The sources of the mapping are relative to its directory.
- */
-export interface BenchmarkInstance {
-  name: string;
-  mappingFile: string;
-  queryFile?: string;
-}
+import type { BenchmarkInstance } from './benchmarkInstances';
 
 /**
  * The duration of one materialization or query, and the number of quads or solutions it produced.
@@ -43,21 +34,22 @@ interface QuerySparqlRmlModule {
 }
 
 /**
- * Build the engine that evaluates an instance with a repository: a materialization, or a query over the mapping.
+ * Build the engine that evaluates a mapping with a repository: its materialization, or a query over it.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
- * @param instance The instance, whose files are absolute or relative to the working directory.
+ * @param mappingFile The absolute path of the mapping.
+ * @param queryFile The SPARQL query over the mapping, if it is queried rather than materialized.
  * @return A function that starts the evaluation, and gives its quads or solutions.
  */
 async function buildEvaluation(
   repositoryDirectory: string,
-  instance: BenchmarkInstance,
+  mappingFile: string,
+  queryFile?: string,
 ): Promise<() => Promise<EventEmitter>> {
   // Resolved, as a relative path would be imported as a package
   const importEngine = <T>(engine: string): Promise<T> => import(resolve(repositoryDirectory, 'engines', engine));
-  const mappingFile = resolve(instance.mappingFile);
-  if (instance.queryFile) {
+  if (queryFile) {
     const { QueryEngine } = await importEngine<QuerySparqlRmlModule>('query-sparql-rml');
-    const query = readFileSync(instance.queryFile, 'utf8');
+    const query = readFileSync(queryFile, 'utf8');
     const engine = new QueryEngine();
     return () => engine.queryBindings(query, { sources: [{ type: 'rml', value: mappingFile }]});
   }
@@ -68,14 +60,19 @@ async function buildEvaluation(
 }
 
 /**
- * Materialize or query an instance with the engines of a repository, measuring from the start of the evaluation,
+ * Materialize or query a mapping with the engines of a repository, measuring from the start of the evaluation,
  * after the engine is built, until its last result, which is counted.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
- * @param instance The instance, whose files are absolute or relative to the working directory.
+ * @param mappingFile The absolute path of the mapping.
+ * @param queryFile The SPARQL query over the mapping, if it is queried rather than materialized.
  * @return The measurement.
  */
-export async function measureInstance(repositoryDirectory: string, instance: BenchmarkInstance): Promise<Measurement> {
-  const evaluate = await buildEvaluation(repositoryDirectory, instance);
+export async function measureInstance(
+  repositoryDirectory: string,
+  mappingFile: string,
+  queryFile?: string,
+): Promise<Measurement> {
+  const evaluate = await buildEvaluation(repositoryDirectory, mappingFile, queryFile);
   const start = performance.now();
   const results = await evaluate();
   let resultCount = 0;
@@ -91,7 +88,7 @@ export async function measureInstance(repositoryDirectory: string, instance: Ben
 /**
  * Measure an instance in a process of its own, in the directory of its mapping, so that no measurement affects another,
  * and sources relative to the working directory resolve against the mapping directory too.
- * @param childScript The script that measures the instance of its arguments,
+ * @param childScript The script that measures the mapping and optional query of its arguments,
  *   and sends the measurement or an error to its parent.
  * @param repositoryDirectory The directory of a built checkout of this repository.
  * @param instance The instance to measure.
@@ -106,13 +103,11 @@ export function forkMeasurement(
 ): Promise<Measurement> {
   // Resolved, as the process runs in another directory
   const mappingFile = resolve(instance.mappingFile);
-  const queryFile = instance.queryFile && resolve(instance.queryFile);
+  const queryFiles = instance.queryFile ? [ resolve(instance.queryFile) ] : [];
   return new Promise((onMeasurement, onFailure) => {
-    const child = fork(
-      childScript,
-      [ resolve(repositoryDirectory), JSON.stringify({ ...instance, mappingFile, queryFile }) ],
-      { cwd: dirname(mappingFile) },
-    );
+    const child = fork(childScript, [ resolve(repositoryDirectory), mappingFile, ...queryFiles ], {
+      cwd: dirname(mappingFile),
+    });
     const timeout = setTimeout(() => {
       onFailure(new Error(`Timed out after ${timeoutMs / 1_000} s`));
       child.kill('SIGKILL');
