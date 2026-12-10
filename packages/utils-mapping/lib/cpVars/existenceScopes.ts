@@ -1,11 +1,11 @@
-import { algebraUtils } from '@comunica/utils-algebra';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
 import { forEveryNodeType } from '@traqula/core';
 import type { CPMeta, RangeContext } from './certainlyBoundVars';
-import { cpMetaOf, joinedMeta, operationTransformer } from './certainlyBoundVars';
+import { cpMetaOf, joinedMeta } from './certainlyBoundVars';
 import { containsExistenceExpression, holdsExpression } from './expressionHelpers';
+import { operationTransformer } from './utils';
 
 /**
  * @fileoverview Rewriting EXISTS patterns in the scope of the solution they are evaluated for.
@@ -117,27 +117,12 @@ function rewriteExistencePatternsOf<C extends RangeContext>(
   return operationTransformer.transformNode<'unsafe', Algebra.Operation>(
     op,
     forEveryNodeType(
-      { transform: (copy: Algebra.Operation) => withExistencePatternsRewritten(c, copy, rewritePattern) },
+      // The copy is new, so it is changed in place; each EXISTS gets a pattern of its own.
+      { transform: (copy: Algebra.Operation) => rewriteExistenceExpressionsOf(c, copy, (context, existence) =>
+        ({ ...existence, input: rewritePattern(context, existence.input) })) },
       { [Types.EXPRESSION]: leaveExistencePatterns, ...skipped },
     ),
   );
-}
-
-/**
- * Rewrites the pattern of every EXISTS an operation evaluates, with the solution it is evaluated for as
- * `existenceScope`. Each EXISTS gets a pattern of its own, as a pass may share one EXISTS between operations.
- * @param c - The context the operation is in
- * @param copy - A new copy of the operation, which is changed in place
- * @param rewritePattern - The rewrite of one pattern, in its scope
- * @returns the copy, with its expressions replaced
- */
-function withExistencePatternsRewritten<C extends RangeContext>(
-  c: C,
-  copy: Algebra.Operation,
-  rewritePattern: ExistenceScopedPass<C>,
-): Algebra.Operation {
-  return rewriteExistenceExpressionsOf(c, copy, (context, existence) =>
-    ({ ...existence, input: rewritePattern(context, existence.input) }));
 }
 
 /**
@@ -158,11 +143,13 @@ export function rewriteExistenceExpressionsOf<C extends RangeContext, T extends 
   const inputs = [ (<A.Single | A.Multi> op).input ].flat();
   const patternContext = { ...c, existenceScope: joinedMeta(inputs.map(input => cpMetaOf(c, input))) };
   replaceExpressionsEvaluatedBy(op, expression =>
-    <Algebra.Expression> algebraUtils.mapOperationSub(expression, {}, { expression: { existence: {
-      // A nested EXISTS is rewritten with the pattern holding it.
-      ...leaveExistencePatterns,
-      transform: existence => rewriteExistence(patternContext, <Algebra.ExistenceExpression> existence),
-    }}}));
+    operationTransformer.transformNodeSpecific<'unsafe', Algebra.Expression>(expression, {}, { expression: {
+      existence: {
+        // A nested EXISTS is rewritten with the pattern holding it.
+        ...leaveExistencePatterns,
+        transform: existence => rewriteExistence(patternContext, existence),
+      },
+    }}));
   return op;
 }
 

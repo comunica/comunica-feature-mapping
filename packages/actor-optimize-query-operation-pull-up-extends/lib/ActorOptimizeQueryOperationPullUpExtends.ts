@@ -7,9 +7,9 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import { AlgebraFactory } from '@comunica/utils-algebra';
+import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import { createTransformationContext } from '@comunica/utils-mapping';
-import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { pullUpExtends } from './pullUpExtends';
 
 /**
@@ -26,10 +26,13 @@ export class ActorOptimizeQueryOperationPullUpExtends extends ActorOptimizeQuery
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const operation = <Algebra.Operation> action.operation;
+    // Only binds move, and only an ORDER BY over constants changes without them.
+    if (!algebraUtils.hasOperationType(action.operation, [ Algebra.Types.EXTEND, Algebra.Types.ORDER_BY ])) {
+      return { operation: action.operation, context: action.context };
+    }
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
     return {
-      operation: pullUpExtends(createTransformationContext(algebraFactory, operation), operation),
+      operation: pullUpExtends(createTransformationContext(algebraFactory), <Algebra.Operation> action.operation),
       context: action.context,
     };
   }

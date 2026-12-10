@@ -5,8 +5,8 @@ import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import { Parser } from '@traqula/parser-sparql-1-2';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
 import type { Query } from '@traqula/rules-sparql-1-2';
+import { datatypeBoolean, datatypeString } from '../../lib/cpVars/rdfDatatypes';
 
-const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const parser = new Parser();
 const literalRule = sparql12GeneratorBuilder.getRule('rdfLiteral');
 // Booleans and strings are written without their datatype, so expected queries are shorter.
@@ -15,9 +15,9 @@ const shortLiteralRule: typeof literalRule = {
   gImpl: $ => (ast, c) => {
     const datatype = typeof ast.langOrIri === 'object' ? ast.langOrIri.value : undefined;
     const value = ast.value.toUpperCase();
-    if (datatype === `${XSD}boolean` && (value === 'TRUE' || value === 'FALSE')) {
+    if (datatype === datatypeBoolean.value && (value === 'TRUE' || value === 'FALSE')) {
       c.astFactory.printFilter(ast, () => $.PRINT_WORD(value));
-    } else if (datatype === `${XSD}string`) {
+    } else if (datatype === datatypeString.value) {
       literalRule.gImpl($)({ ...ast, langOrIri: undefined }, c);
     } else {
       literalRule.gImpl($)(ast, c);

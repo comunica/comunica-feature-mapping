@@ -1,9 +1,14 @@
+import { transformer } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import type { TransformerSubTyped } from '@traqula/core';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF } from './rdfDatatypes';
-import type { TransformationContext } from './transformContext';
+import type { TransformationContext, VariableNaming } from './transformContext';
 import { isRdfTerm, isRdfVar } from './typeGuards';
+
+/** Comunica's transformer, which never enters the metadata of an operation, typed with the SPARQL algebra. */
+export const operationTransformer = <TransformerSubTyped<Algebra.Operation>> <unknown> transformer;
 
 /**
  * Renames variables in an object, VALUES binding keys included, handing back a copy.
@@ -50,7 +55,7 @@ export function deepCopy<T extends object>(c: Pick<TransformationContext, 'astTr
  * @returns the names in use, which the caller can coin fresh names against
  */
 export function markVariableNamesUsed(
-  c: Pick<TransformationContext, 'astTransformer' | 'usedVariableNames'>,
+  c: Pick<TransformationContext, 'astTransformer'> & Pick<VariableNaming, 'usedVariableNames'>,
   obj: object,
 ): Set<string> {
   for (const name of collectVariableNames(c.astTransformer, obj)) {

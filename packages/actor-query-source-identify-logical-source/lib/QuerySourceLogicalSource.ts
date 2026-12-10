@@ -16,7 +16,12 @@ import type {
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
-import { QuerySourceBindingsOnly, TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
+import {
+  getMappingSourceVariables,
+  QuerySourceBindingsOnly,
+  TypesMapping,
+  wrapPromisedBindingsStream,
+} from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import { getLocalFileSize } from './getLocalFileSize';
@@ -62,7 +67,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const mappingSource = <MappingSource> operation;
-    const variables = QuerySourceLogicalSource.getVariables(mappingSource);
+    const variables = getMappingSourceVariables(mappingSource);
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
     return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
@@ -156,16 +161,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     if (url.startsWith('file:')) {
       return getLocalFileSize(url);
     }
-  }
-
-  /**
-   * Get the variables that a SOURCE operation binds.
-   * @param mappingSource The SOURCE operation.
-   * @return The variables of its references, and its record variable.
-   */
-  public static getVariables(mappingSource: MappingSource): RDF.Variable[] {
-    const { references, recordVariable } = mappingSource;
-    return [ ...references.map(({ variable }) => variable), ...recordVariable ? [ recordVariable ] : [] ];
   }
 
   /**

@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { datatypeBoolean, DF } from './rdfDatatypes';
-import type { TransformationContext } from './transformContext';
+import type { TransformationContext, VariableNaming } from './transformContext';
 
 /** The literal `false` with xsd:boolean datatype, used for FILTER(FALSE) patterns */
 export const termFalse = DF.literal('false', datatypeBoolean);
@@ -50,7 +50,7 @@ export function createFilterFalse(c: TransformationContext, op?: Algebra.Operati
  * @returns the projection
  */
 export function projectOntoVariablesOrExistence(
-  c: Pick<TransformationContext, 'AF' | 'coinExistenceVariable'>,
+  c: Pick<TransformationContext, 'AF'> & Pick<VariableNaming, 'coinExistenceVariable'>,
   operation: Algebra.Operation,
   variables: RDF.Variable[] = [],
 ): Algebra.Project {

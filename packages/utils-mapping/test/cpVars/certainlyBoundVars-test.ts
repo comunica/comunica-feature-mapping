@@ -15,7 +15,7 @@ import { parseQuery } from './sparql-util';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
-const c = createTransformationContext(AF, AF.createNop());
+const c = createTransformationContext(AF);
 const x = DF.variable('x');
 const g = DF.variable('g');
 

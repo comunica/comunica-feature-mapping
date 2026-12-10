@@ -1,4 +1,3 @@
-import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import {
@@ -14,6 +13,7 @@ import { blankNodeRange, iriRange, literalRange, objectRange, predicateRange, su
 import { DF, tripleTerm } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 import { termIsStaticTerm } from './typeGuards';
+import { operationTransformer } from './utils';
 
 /**
  * Splits an expression into the operands of the `&&` or `||` it nests at its top level.
@@ -196,11 +196,11 @@ export function holdsExpression(
   accepts: (expression: Algebra.Expression) => boolean,
 ): boolean {
   let found = false;
-  const test = { preVisitor: (expression: object) => {
-    found = accepts(<Algebra.Expression> expression);
+  const test = { preVisitor: (expression: Algebra.Expression) => {
+    found = accepts(expression);
     return { shortcut: found };
   } };
-  algebraUtils.visitOperation(node, { [Algebra.Types.EXPRESSION]: test });
+  operationTransformer.visitNode(node, { [Algebra.Types.EXPRESSION]: test });
   return found;
 }
 

@@ -23,6 +23,8 @@ export function substituteTermInExpression(
   term: RDF.Term,
   certainlyBound: boolean,
 ): Algebra.Expression {
+  const substitute = (argument: Algebra.Expression): Algebra.Expression =>
+    substituteTermInExpression(c, argument, variableName, term, certainlyBound);
   switch (expression.subType) {
     case Algebra.ExpressionTypes.TERM: {
       const substituted = substituteTermInTerm(expression.term, variableName, term);
@@ -35,21 +37,31 @@ export function substituteTermInExpression(
       }
       const read = certainlyBound ? readAccessOfTerm(expression, variableName, term) : undefined;
       return read === undefined ?
-        c.AF.createOperatorExpression(expression.operator, expression.args
-          .map(argument => substituteTermInExpression(c, argument, variableName, term, certainlyBound))) :
+        withArguments(expression, expression.args.map(substitute)) :
         c.AF.createTermExpression(read);
     }
     case Algebra.ExpressionTypes.NAMED:
-      return c.AF.createNamedExpression(expression.name, expression.args
-        .map(argument => substituteTermInExpression(c, argument, variableName, term, certainlyBound)));
-    case Algebra.ExpressionTypes.AGGREGATE:
-      return {
-        ...expression,
-        expression: substituteTermInExpression(c, expression.expression, variableName, term, certainlyBound),
-      };
+      return withArguments(expression, expression.args.map(substitute));
+    case Algebra.ExpressionTypes.AGGREGATE: {
+      const argument = substitute(expression.expression);
+      return argument === expression.expression ? expression : { ...expression, expression: argument };
+    }
     default:
       return expression;
   }
+}
+
+/**
+ * Give a function call new arguments, keeping the call itself if they are the same.
+ * @param expression The call.
+ * @param args The new arguments.
+ * @return The call with the new arguments.
+ */
+function withArguments<T extends Algebra.OperatorExpression | Algebra.NamedExpression>(
+  expression: T,
+  args: Algebra.Expression[],
+): T {
+  return args.every((argument, index) => argument === expression.args[index]) ? expression : { ...expression, args };
 }
 
 /**

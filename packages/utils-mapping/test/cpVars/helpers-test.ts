@@ -2,14 +2,13 @@ import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import {
-  asAccess,
   booleanConstantOf,
   boundExpression,
-  componentOf,
   conjunctionOf,
   createBooleanExpression,
   cpMetaOf,
   createTransformationContext,
+  createVariableNaming,
   deepCopy,
   derivedVarNamer,
   directExtensions,
@@ -33,6 +32,7 @@ import {
   unboundExpression,
   unstableFunctionCalledBy,
 } from '../../lib';
+import { asAccess, componentOf } from '../../lib/cpVars/accesses';
 import {
   canMatchZeroLength,
   createFilterFalse,
@@ -54,7 +54,7 @@ import { parseQuery } from './sparql-util';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
-const c = createTransformationContext(AF, AF.createNop());
+const c = createTransformationContext(AF);
 const s = DF.variable('s');
 const x = DF.variable('x');
 const a = DF.namedNode('ex:a');
@@ -96,6 +96,8 @@ describe('substituteTermInExpression', () => {
     const aggregate = AF.createAggregateExpression('sum', term(x), false);
     expect(substituteTermInExpression(c, aggregate, 'x', a, true))
       .toEqual(AF.createAggregateExpression('sum', term(a), false));
+    expect(substituteTermInExpression(c, aggregate, 's', a, true)).toBe(aggregate);
+    expect(substituteTermInExpression(c, named, 's', a, true)).toBe(named);
     const existence = AF.createExistenceExpression(false, pattern());
     expect(substituteTermInExpression(c, existence, 'x', a, true)).toBe(existence);
   });
@@ -153,8 +155,9 @@ describe('operation helpers', () => {
   });
 
   it('projects onto its variables, or onto a new one', () => {
-    expect(projectOntoVariablesOrExistence(c, pattern(), [ s ]).variables).toEqual([ s ]);
-    const [ existence ] = projectOntoVariablesOrExistence(c, pattern()).variables;
+    const naming = { ...c, ...createVariableNaming(pattern()) };
+    expect(projectOntoVariablesOrExistence(naming, pattern(), [ s ]).variables).toEqual([ s ]);
+    const [ existence ] = projectOntoVariablesOrExistence(naming, pattern()).variables;
     expect(existence.value).toMatch(/^mExists/u);
   });
 

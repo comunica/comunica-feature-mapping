@@ -1,8 +1,7 @@
-import { transformer } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
-import { isMappingSource } from '../Algebra';
+import { getMappingSourceVariables, isMappingSource } from '../Algebra';
 import { constructedTermOf, splitConjunction, splitDisjunction, stableNamedFunctionRanges } from './expressionHelpers';
 import {
   asAssertableTermType,
@@ -23,7 +22,7 @@ import { isTriplePosition, xsd } from './rdfDatatypes';
 import type { SSet } from './setUtils';
 import { differenceSets, intersectSets, isSubsetOf, unionSets } from './setUtils';
 import type { TransformationContext } from './transformContext';
-import { collectVariableNames } from './utils';
+import { collectVariableNames, operationTransformer } from './utils';
 
 /**
  * What an operation binds, as one structure: its **key set is exactly the variables in scope** - what
@@ -281,9 +280,6 @@ export function standardExpressionRange(
   }
 }
 
-/** A transformer over the algebra that only visits the keys holding operations, and never the metadata. */
-export const operationTransformer = transformer;
-
 /**
  * Whether constructing this triple term is guaranteed to yield a term rather than an evaluation error.
  * @param term - The triple term being constructed
@@ -353,12 +349,10 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
 }
 
 /**
- * What an operation binds, computed once per operation and existence scope of a context.
- * Every pass builds new operations instead of changing them, so a cached answer stays valid.
- * @param c - The context whose `expressionRange` gives what a BIND or an aggregate binds, and whose `existenceScope`
- * is joined in
- * @param op - The operation to read
- * @returns its {@link CPMeta}
+ * Get what an operation binds, cached per operation and existence scope, as a pass builds new operations to change one.
+ * @param c The context, with what an expression binds and the existence scope to join in.
+ * @param op The operation.
+ * @return What it binds.
  */
 export function cpMetaOf(c: RangeContext, op: Algebra.Operation): CPMeta {
   const cached = c.cpMetaCache.get(op);
@@ -402,7 +396,7 @@ function aggregatesOver(op: Algebra.Operation): boolean {
 /** Cached metadata, with the `existenceScope` it was computed in. */
 export type ScopedCPMeta = CPMeta & Pick<RangeContext, 'existenceScope'>;
 
-/** The operations without solution mappings of their own, such as query forms, updates and property paths. */
+/** The types of operations without solution mappings of their own, such as query forms, updates and paths. */
 const typesWithoutSolutions = new Set<string>([
   Types.ASK,
   Types.INV,
@@ -429,10 +423,10 @@ const typesWithoutSolutions = new Set<string>([
 ]);
 
 /**
- * Computes what {@link cpMetaOf} caches, without joining in the `existenceScope`.
- * @param c - The context whose `expressionRange` gives what a BIND or an aggregate binds
- * @param op - The operation to read
- * @returns its {@link CPMeta}
+ * Compute what {@link cpMetaOf} caches, without joining in the existence scope.
+ * @param c The context, with what an expression binds.
+ * @param op The operation.
+ * @return What it binds.
  */
 function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operation): CPMeta {
   switch (op.type) {
@@ -472,8 +466,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
     } case Types.MINUS: {
       // The right-hand side of a MINUS contributes no binding at all to the result, not even a
       // possible one - its variables are out of scope above it.
-      const left = cpMetaOf(c, op.input[0]);
-      return { cVars: new Set(left.cVars), vRanges: new VRanges(left.vRanges) };
+      return cpMetaOf(c, op.input[0]);
     } case Types.LEFT_JOIN: {
       // OPTIONAL only certainly binds whatever its left-hand (required) side binds.
       const [ left, right ] = op.input.map(input => cpMetaOf(c, input));
@@ -488,7 +481,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
           ranges.set(name, RangeSet.join([ ranges.rangeOf(name), range ]));
         }
       }
-      return { cVars: new Set(left.cVars), vRanges: ranges };
+      return { cVars: left.cVars, vRanges: ranges };
     } case Types.PROJECT: {
       const projected = new Set(op.variables.map(variable => variable.value));
       // A projection only drops variables, so what it keeps still takes the values the input gave it -
@@ -599,7 +592,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
         ranges.narrow(name, serviceNameRange);
       }
       // A SILENT service that fails is replaced by a single empty solution, so no variable is certain.
-      return { cVars: op.silent ? new Set<string>() : new Set(input.cVars), vRanges: ranges };
+      return { cVars: op.silent ? new Set<string>() : input.cVars, vRanges: ranges };
     }
     case Types.DISTINCT:
     case Types.REDUCED:
@@ -607,8 +600,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
     case Types.ORDER_BY:
     case Types.FROM: {
       // These only drop or reorder solutions, they never change which variables a solution binds.
-      const input = cpMetaOf(c, (<A.Single> <A.Operation> op).input);
-      return { cVars: new Set(input.cVars), vRanges: new VRanges(input.vRanges) };
+      return cpMetaOf(c, (<A.Single> <A.Operation> op).input);
     }
     default:
       return typesWithoutSolutions.has(op.type) ?
@@ -618,20 +610,18 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
 }
 
 /**
- * What an operation of a type outside the SPARQL algebra binds: a SOURCE binds each of its variables in every
- * solution, and any other operation may bind every variable it holds.
- * @param op - The operation
- * @returns its {@link CPMeta}, with every variable it may bind at any term
+ * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables in every solution,
+ * and any other operation possibly every variable it holds.
+ * @param op The operation.
+ * @return What it binds, at any term.
  */
 function extensionOperationMeta(op: object): CPMeta {
-  const vRanges = new VRanges();
   if (isMappingSource(op)) {
-    vRanges.addAtTop(op.references.map(({ variable }) => variable.value));
-    if (op.recordVariable) {
-      vRanges.addAtTop([ op.recordVariable.value ]);
-    }
+    const vRanges = new VRanges();
+    vRanges.addAtTop(getMappingSourceVariables(op).map(variable => variable.value));
     return { cVars: new Set(vRanges.keys()), vRanges };
   }
+  const vRanges = new VRanges();
   vRanges.addAtTop(collectVariableNames(operationTransformer, op));
   return { cVars: new Set<string>(), vRanges };
 }

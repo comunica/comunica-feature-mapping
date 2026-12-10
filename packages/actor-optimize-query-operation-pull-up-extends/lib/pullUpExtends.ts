@@ -1,10 +1,4 @@
-import { algebraUtils } from '@comunica/utils-algebra';
-import type {
-  ChainBind,
-  CPMeta,
-  PeeledChain,
-  TransformationContext,
-} from '@comunica/utils-mapping';
+import type { ChainBind, CPMeta, TransformationContext } from '@comunica/utils-mapping';
 import {
   asksBoundOfVariable,
   collectVariableNames,
@@ -12,8 +6,11 @@ import {
   containsExistenceExpression,
   cpMetaOf,
   expressionsEqual,
+  expressionsEvaluatedBy,
   isStableExpression,
+  isSubsetOf,
   leaveExistencePatterns,
+  operationTransformer,
   peelExtends,
   querySolutionModifiersOf,
   replantExtends,
@@ -42,9 +39,7 @@ type Disposition =
   'stay' |
   /** Rises above the operation. */
   'rise' |
-  /** Rises with identical binds of other inputs, one of which is written out. */
-  'absorb' |
-  /** Is deleted, as the operation discards its variable. */
+  /** Is deleted: the operation discards its variable, or an identical bind of another input rises. */
   'drop';
 
 /** One bind of one input of an operation, with what the rules read about it. */
@@ -69,12 +64,15 @@ interface FloatingBind {
 
 /** The inputs of an operation, each split into the EXTEND chain on top and the core below. */
 interface PeeledInputs {
-  chains: PeeledChain[];
+  cores: Algebra.Operation[];
   /** The binds of each input, in evaluation order. */
   bindsPerInput: FloatingBind[][];
   /** Every bind, by input and then in evaluation order, which is the order risers are written in. */
   allBinds: FloatingBind[];
 }
+
+/** An expression that an operation or a bind evaluates, with the variables it reads. */
+type Reader = Pick<ChainBind, 'expression' | 'reads'>;
 
 /**
  * Float every BIND of an operation as high as the plan allows, and delete the ones nothing above reads.
@@ -99,54 +97,58 @@ function floatBinds(
   sealed: Set<Algebra.Operation>,
   operation: Algebra.Operation,
 ): Algebra.Operation {
+  const solutionPreserving = {
+    transform: (copy: Algebra.Distinct | Algebra.Reduced | Algebra.Slice | Algebra.From, original: Algebra.Operation) =>
+      sealed.has(original) ? copy : floatThroughSolutionPreservingOperation(c, copy),
+  };
   // An EXTEND has no callback, as a chain is decided by the operation above it; an operation without one is a barrier.
-  return <Algebra.Operation> algebraUtils.mapOperation(operation, {
-    [Algebra.Types.FILTER]: { transform: filter => floatThroughFilter(c, <Algebra.Filter> filter) },
+  return operationTransformer.transformNode<'unsafe', Algebra.Operation>(operation, {
+    [Algebra.Types.FILTER]: { transform: filter => floatThroughFilter(c, filter) },
     [Algebra.Types.PROJECT]: {
-      transform: (project, original) =>
-        floatThroughProject(c, <Algebra.Project> project, sealed.has(<Algebra.Operation> original)),
+      transform: (project, original) => floatThroughProject(c, project, sealed.has(original)),
     },
-    [Algebra.Types.GROUP]: { transform: group => floatThroughGroup(c, <Algebra.Group> group) },
-    [Algebra.Types.ORDER_BY]: { transform: orderBy => floatThroughOrderBy(c, <Algebra.OrderBy> orderBy) },
-    [Algebra.Types.GRAPH]: { transform: graph => floatThroughGraph(c, <Algebra.Graph> graph) },
-    [Algebra.Types.JOIN]: { transform: join => floatThroughJoin(c, <Algebra.Join> join) },
-    [Algebra.Types.LEFT_JOIN]: { transform: leftJoin => floatThroughLeftJoin(c, <Algebra.LeftJoin> leftJoin) },
-    [Algebra.Types.MINUS]: { transform: minus => floatThroughMinus(c, <Algebra.Minus> minus) },
-    [Algebra.Types.UNION]: { transform: union => floatThroughUnion(c, <Algebra.Union> union) },
-    [Algebra.Types.DISTINCT]: {
-      transform: (distinct, original) => floatThroughSolutionPreservingOperation(
-        c,
-        <Algebra.Distinct> distinct,
-        sealed.has(<Algebra.Operation> original),
-        input => c.AF.createDistinct(input),
-      ),
-    },
-    [Algebra.Types.REDUCED]: {
-      transform: (reduced, original) => floatThroughSolutionPreservingOperation(
-        c,
-        <Algebra.Reduced> reduced,
-        sealed.has(<Algebra.Operation> original),
-        input => c.AF.createReduced(input),
-      ),
-    },
-    [Algebra.Types.SLICE]: {
-      transform: (slice, original) => floatThroughSolutionPreservingOperation(
-        c,
-        <Algebra.Slice> slice,
-        sealed.has(<Algebra.Operation> original),
-        input => c.AF.createSlice(input, slice.start, slice.length),
-      ),
-    },
-    [Algebra.Types.FROM]: {
-      transform: (from, original) => floatThroughSolutionPreservingOperation(
-        c,
-        <Algebra.From> from,
-        sealed.has(<Algebra.Operation> original),
-        input => c.AF.createFrom(input, from.default, from.named),
-      ),
-    },
+    [Algebra.Types.GROUP]: { transform: group => floatThroughGroup(c, group) },
+    [Algebra.Types.ORDER_BY]: { transform: orderBy => floatThroughOrderBy(c, orderBy) },
+    [Algebra.Types.GRAPH]: { transform: graph => floatThroughGraph(c, graph) },
+    [Algebra.Types.JOIN]: { transform: join => floatThroughJoin(c, join) },
+    [Algebra.Types.LEFT_JOIN]: { transform: leftJoin => floatThroughLeftJoin(c, leftJoin) },
+    [Algebra.Types.MINUS]: { transform: minus => floatThroughMinus(c, minus) },
+    [Algebra.Types.UNION]: { transform: union => floatThroughUnion(c, union) },
+    [Algebra.Types.DISTINCT]: solutionPreserving,
+    [Algebra.Types.REDUCED]: solutionPreserving,
+    [Algebra.Types.SLICE]: solutionPreserving,
+    [Algebra.Types.FROM]: solutionPreserving,
     [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
   });
+}
+
+/**
+ * Float the binds on top of the inputs of an operation through it.
+ * @param c The context to transform in.
+ * @param operation The operation, as the traversal copied it.
+ * @param inputs Its inputs.
+ * @param decide Gives each bind its disposition, before the readers and the order of the chains are checked.
+ * @param rebuild Builds the operation on its rewritten inputs, writing the terms of the risers into what it reads.
+ * @return The rewritten operation, or the operation itself if no bind leaves.
+ */
+function floatThrough(
+  c: TransformationContext,
+  operation: Algebra.Operation,
+  inputs: readonly Algebra.Operation[],
+  decide: (peeled: PeeledInputs) => void,
+  rebuild: (rewrittenInputs: Algebra.Operation[], risers: FloatingBind[]) => Algebra.Operation,
+): Algebra.Operation {
+  const peeled = peelInputs(c, inputs);
+  if (peeled.allBinds.length === 0) {
+    return operation;
+  }
+  decide(peeled);
+  const readers = expressionsEvaluatedBy(operation)
+    .map(expression => ({ expression, reads: collectVariableNames(c.astTransformer, expression) }));
+  settleDispositions(peeled, readers);
+  return peeled.allBinds.every(floatingBind => floatingBind.disposition === 'stay') ?
+    operation :
+    assembleRewrittenNode(c, peeled, rebuild);
 }
 
 /**
@@ -163,7 +165,7 @@ function peelInputs(c: TransformationContext, inputs: readonly Algebra.Operation
       bind,
       inputIndex,
       chainPosition,
-      bindIsStable: isStableExpression(c, bind.expression) && !scopeBelowBind.vRanges.has(bind.variable.value),
+      bindIsStable: !scopeBelowBind.vRanges.has(bind.variable.value) && isStableExpression(c, bind.expression),
       constructedTerm: constructedTermOf(bind.expression),
       bindsCertainly: cpMetaOf(c, bind.extendNode).cVars.has(bind.variable.value),
       scopeBelowBind,
@@ -173,27 +175,23 @@ function peelInputs(c: TransformationContext, inputs: readonly Algebra.Operation
     floatingBind.mustLeaveWith = [ floatingBind ];
     return floatingBind;
   }));
-  return { chains, bindsPerInput, allBinds: bindsPerInput.flat() };
+  return { cores: chains.map(chain => chain.core), bindsPerInput, allBinds: bindsPerInput.flat() };
 }
 
 /**
  * Keep the binds that may not leave until no bind changes, as keeping one can keep others that read it.
  * This terminates, as a bind only ever moves from leaving to staying.
- * @param c The context to transform in.
  * @param peeled The binds, with their first disposition.
- * @param stillAllowed Whether the operation still lets a bind leave, which only changes for one with readers.
+ * @param readers The expressions the operation evaluates.
  */
-function settleDispositions(
-  c: TransformationContext,
-  peeled: PeeledInputs,
-  stillAllowed: (floatingBind: FloatingBind) => boolean,
-): void {
+function settleDispositions(peeled: PeeledInputs, readers: readonly Reader[]): void {
   let changed = true;
   while (changed) {
     changed = false;
     for (const floatingBind of peeled.allBinds) {
       if (floatingBind.disposition !== 'stay' &&
-        (!stillAllowed(floatingBind) || !chainOrderAllows(c, peeled, floatingBind))) {
+        (!readers.every(reader => readerAdmitsSubstitution(peeled, reader, floatingBind)) ||
+          !chainOrderAllows(peeled, floatingBind))) {
         // Identical binds leave together or not at all.
         for (const member of floatingBind.mustLeaveWith) {
           member.disposition = 'stay';
@@ -205,70 +203,53 @@ function settleDispositions(
 }
 
 /**
+ * Get the binds below a bind in its chain that leave.
+ * @param chain The binds of the chain.
+ * @param floatingBind The bind.
+ * @return The binds below it that do not stay.
+ */
+function departedBelow(chain: readonly FloatingBind[], floatingBind: FloatingBind): FloatingBind[] {
+  return chain.slice(0, floatingBind.chainPosition).filter(below => below.disposition !== 'stay');
+}
+
+/**
  * Check if the binds that stay above a bind in its chain let it leave.
- * @param c The context to transform in.
  * @param peeled The binds of the operation.
  * @param floatingBind The bind that leaves.
  * @return If it reads none of them, and each of them that reads it admits `e` in its place.
  */
-function chainOrderAllows(c: TransformationContext, peeled: PeeledInputs, floatingBind: FloatingBind): boolean {
-  return peeled.bindsPerInput[floatingBind.inputIndex].every(bindAbove =>
-    bindAbove.chainPosition <= floatingBind.chainPosition ||
-    bindAbove.disposition !== 'stay' ||
-    (!floatingBind.bind.reads.has(bindAbove.bind.variable.value) &&
-      readerAdmitsSubstitution(c, peeled, bindAbove.bind.expression, floatingBind)));
+function chainOrderAllows(peeled: PeeledInputs, floatingBind: FloatingBind): boolean {
+  return peeled.bindsPerInput[floatingBind.inputIndex].slice(floatingBind.chainPosition + 1).every(above =>
+    above.disposition !== 'stay' ||
+    (!floatingBind.bind.reads.has(above.bind.variable.value) &&
+      readerAdmitsSubstitution(peeled, above.bind, floatingBind)));
 }
 
 /**
  * Check if `e` of a bind may be written into a reader in place of `?x`.
  * Where `e` errors, `?x` is unbound and the reader raises the same type error, which SPARQL does not tell apart.
- * @param c The context to transform in.
  * @param peeled The binds of the operation.
  * @param reader The expression that may read `?x`.
  * @param floatingBind The bind that passes it.
  * @return If the reader does not read `?x`, or admits the term the bind constructs in its place.
  */
-function readerAdmitsSubstitution(
-  c: TransformationContext,
-  peeled: PeeledInputs,
-  reader: Algebra.Expression,
-  floatingBind: FloatingBind,
-): boolean {
+function readerAdmitsSubstitution(peeled: PeeledInputs, reader: Reader, floatingBind: FloatingBind): boolean {
   const variableName = floatingBind.bind.variable.value;
-  if (!collectVariableNames(c.astTransformer, reader).has(variableName)) {
+  if (!reader.reads.has(variableName)) {
     return true;
   }
   // Only a constructed term is written in, as anything else would be evaluated again, and never into an EXISTS,
   // whose pattern reads an unbound `?x` as a variable that matches anything.
-  if (floatingBind.constructedTerm === undefined || containsExistenceExpression(reader)) {
+  if (floatingBind.constructedTerm === undefined || containsExistenceExpression(reader.expression)) {
     return false;
   }
   // `bound(?x)` takes a variable, so it is only replaced, by true, for a certain bind.
-  if (!floatingBind.bindsCertainly && asksBoundOfVariable(reader, variableName)) {
+  if (!floatingBind.bindsCertainly && asksBoundOfVariable(reader.expression, variableName)) {
     return false;
   }
   // The term may not read a bind below it that leaves too, as that is unbound where the reader stays.
-  return !peeled.bindsPerInput[floatingBind.inputIndex].some(bindBelow =>
-    bindBelow.chainPosition < floatingBind.chainPosition &&
-    bindBelow.disposition !== 'stay' &&
-    floatingBind.bind.reads.has(bindBelow.bind.variable.value));
-}
-
-/**
- * Check if every reader of an operation admits a bind, see {@link readerAdmitsSubstitution}.
- * @param c The context to transform in.
- * @param peeled The binds of the operation.
- * @param readers The expressions of the operation.
- * @param floatingBind The bind that passes them.
- * @return If all of them admit it.
- */
-function readersAdmitSubstitution(
-  c: TransformationContext,
-  peeled: PeeledInputs,
-  readers: readonly Algebra.Expression[],
-  floatingBind: FloatingBind,
-): boolean {
-  return readers.every(reader => readerAdmitsSubstitution(c, peeled, reader, floatingBind));
+  return !departedBelow(peeled.bindsPerInput[floatingBind.inputIndex], floatingBind)
+    .some(below => floatingBind.bind.reads.has(below.bind.variable.value));
 }
 
 /**
@@ -283,88 +264,54 @@ function substituteDepartedBinds(
   expression: Algebra.Expression,
   departedBinds: readonly FloatingBind[],
 ): Algebra.Expression {
-  return departedBinds.reduce((substituted, departed) =>
-    departed.constructedTerm === undefined ||
-    !collectVariableNames(c.astTransformer, substituted).has(departed.bind.variable.value) ?
-      substituted :
-      substituteTermInExpression(
-        c,
-        substituted,
-        departed.bind.variable.value,
-        departed.constructedTerm,
-        departed.bindsCertainly,
-      ), expression);
-}
-
-/**
- * The bind a stayer becomes once binds below it left: their terms are written into its expression.
- * @param c The context to transform in.
- * @param chain The binds of the chain of the stayer.
- * @param stayer The bind that stays.
- * @return Its bind, rewritten if a bind below it left.
- */
-function rebindStayerAfterDepartures(
-  c: TransformationContext,
-  chain: readonly FloatingBind[],
-  stayer: FloatingBind,
-): ChainBind {
-  const departedBelow = chain
-    .filter(floatingBind => floatingBind.chainPosition < stayer.chainPosition && floatingBind.disposition !== 'stay');
-  if (departedBelow.length === 0) {
-    return stayer.bind;
-  }
-  const expression = substituteDepartedBinds(c, stayer.bind.expression, departedBelow);
-  return { ...stayer.bind, expression, reads: collectVariableNames(c.astTransformer, expression) };
+  return departedBinds.reduce((substituted, departed) => departed.constructedTerm === undefined ?
+    substituted :
+    substituteTermInExpression(
+      c,
+      substituted,
+      departed.bind.variable.value,
+      departed.constructedTerm,
+      departed.bindsCertainly,
+    ), expression);
 }
 
 /**
  * Rebuild an operation from the dispositions of its binds: the stayers on their cores, the risers above it.
+ * Binds below a stayer that left have their terms written into its expression.
  * @param c The context to transform in.
  * @param peeled The inputs, with settled dispositions.
- * @param rebuildNode Builds the operation on its rewritten inputs, and rewrites what it reads of the risers.
+ * @param rebuild Builds the operation on its rewritten inputs, and rewrites what it reads of the risers.
  * @return The rewritten operation.
  */
 function assembleRewrittenNode(
   c: TransformationContext,
   peeled: PeeledInputs,
-  rebuildNode: (rewrittenInputs: Algebra.Operation[], risers: FloatingBind[]) => Algebra.Operation,
+  rebuild: (rewrittenInputs: Algebra.Operation[], risers: FloatingBind[]) => Algebra.Operation,
 ): Algebra.Operation {
-  const rewrittenInputs = peeled.chains.map((chain, index) => replantExtends(
-    c,
-    chain.core,
-    peeled.bindsPerInput[index]
+  const rewrittenInputs = peeled.cores.map((core, index) => {
+    const chain = peeled.bindsPerInput[index];
+    return replantExtends(c, core, chain
       .filter(floatingBind => floatingBind.disposition === 'stay')
-      .map(stayer => rebindStayerAfterDepartures(c, peeled.bindsPerInput[index], stayer)),
-  ));
-  // An absorbed bind is written out by the first of its group, which rises.
+      .map(stayer => ({
+        ...stayer.bind,
+        expression: substituteDepartedBinds(c, stayer.bind.expression, departedBelow(chain, stayer)),
+      })));
+  });
+  // A dropped bind of a group is written out by the first of its group, which rises.
   const risers = peeled.allBinds.filter(floatingBind => floatingBind.disposition === 'rise');
-  return replantExtends(c, rebuildNode(rewrittenInputs, risers), risers.map(floatingBind => floatingBind.bind));
+  return replantExtends(c, rebuild(rewrittenInputs, risers), risers.map(floatingBind => floatingBind.bind));
 }
 
 /**
- * Check if every bind of an operation stays, in which case the operation is kept as it is.
- * @param peeled The inputs, with settled dispositions.
- * @return If no bind leaves.
- */
-function noBindLeaves(peeled: PeeledInputs): boolean {
-  return peeled.allBinds.every(floatingBind => floatingBind.disposition === 'stay');
-}
-
-/**
- * Let every stable bind rise, and settle what the readers and the order of the chains allow.
- * @param c The context to transform in.
+ * Let every stable bind rise, before the readers and the order of the chains are checked.
  * @param peeled The inputs.
- * @param readers The expressions the operation evaluates.
  */
-function letStableBindsRise(
-  c: TransformationContext,
-  peeled: PeeledInputs,
-  readers: readonly Algebra.Expression[],
-): void {
+function letStableBindsRise(peeled: PeeledInputs): void {
   for (const floatingBind of peeled.allBinds) {
-    floatingBind.disposition = floatingBind.bindIsStable ? 'rise' : 'stay';
+    if (floatingBind.bindIsStable) {
+      floatingBind.disposition = 'rise';
+    }
   }
-  settleDispositions(c, peeled, floatingBind => readersAdmitSubstitution(c, peeled, readers, floatingBind));
 }
 
 /**
@@ -373,24 +320,13 @@ function letStableBindsRise(
  * their order.
  * @param c The context to transform in.
  * @param operation The operation.
- * @param sealed If it is a solution modifier of the query, which no bind rises into.
- * @param rebuildOperation Builds the operation on a new input.
  * @return The rewritten operation.
  */
 function floatThroughSolutionPreservingOperation(
   c: TransformationContext,
   operation: Algebra.Distinct | Algebra.Reduced | Algebra.Slice | Algebra.From,
-  sealed: boolean,
-  rebuildOperation: (input: Algebra.Operation) => Algebra.Operation,
 ): Algebra.Operation {
-  if (sealed) {
-    return operation;
-  }
-  const peeled = peelInputs(c, [ operation.input ]);
-  letStableBindsRise(c, peeled, []);
-  return noBindLeaves(peeled) ?
-    operation :
-    assembleRewrittenNode(c, peeled, rewrittenInputs => rebuildOperation(rewrittenInputs[0]));
+  return floatThrough(c, operation, [ operation.input ], letStableBindsRise, ([ input ]) => ({ ...operation, input }));
 }
 
 /**
@@ -400,12 +336,8 @@ function floatThroughSolutionPreservingOperation(
  * @return The rewritten operation.
  */
 function floatThroughFilter(c: TransformationContext, filter: Algebra.Filter): Algebra.Operation {
-  const peeled = peelInputs(c, [ filter.input ]);
-  letStableBindsRise(c, peeled, [ filter.expression ]);
-  return noBindLeaves(peeled) ?
-    filter :
-    assembleRewrittenNode(c, peeled, (rewrittenInputs, risers) =>
-      c.AF.createFilter(rewrittenInputs[0], substituteDepartedBinds(c, filter.expression, risers)));
+  return floatThrough(c, filter, [ filter.input ], letStableBindsRise, ([ input ], risers) =>
+    ({ ...filter, input, expression: substituteDepartedBinds(c, filter.expression, risers) }));
 }
 
 /**
@@ -416,14 +348,13 @@ function floatThroughFilter(c: TransformationContext, filter: Algebra.Filter): A
  * @return The rewritten operation.
  */
 function floatThroughOrderBy(c: TransformationContext, orderBy: Algebra.OrderBy): Algebra.Operation {
-  const peeled = peelInputs(c, [ orderBy.input ]);
-  letStableBindsRise(c, peeled, orderBy.expressions);
-  return noBindLeaves(peeled) ?
-    withoutConstantComparators(c, orderBy) :
-    assembleRewrittenNode(c, peeled, (rewrittenInputs, risers) => withoutConstantComparators(c, c.AF.createOrderBy(
-      rewrittenInputs[0],
-      orderBy.expressions.map(expression => substituteDepartedBinds(c, expression, risers)),
-    )));
+  const rewritten = floatThrough(c, orderBy, [ orderBy.input ], letStableBindsRise, ([ input ], risers) =>
+    withoutConstantComparators(c, {
+      ...orderBy,
+      input,
+      expressions: orderBy.expressions.map(expression => substituteDepartedBinds(c, expression, risers)),
+    }));
+  return rewritten === orderBy ? withoutConstantComparators(c, orderBy) : rewritten;
 }
 
 /**
@@ -436,7 +367,7 @@ function constantVariablesOf(c: TransformationContext, operation: Algebra.Operat
   const constant = new Set<string>();
   // A bind only reads what comes before it in the chain, so one pass in evaluation order suffices.
   for (const bind of peelExtends(c, operation).binds) {
-    if (isStableExpression(c, bind.expression) && [ ...bind.reads ].every(name => constant.has(name))) {
+    if (isStableExpression(c, bind.expression) && isSubsetOf(bind.reads, constant)) {
       constant.add(bind.variable.value);
     }
   }
@@ -453,11 +384,11 @@ function constantVariablesOf(c: TransformationContext, operation: Algebra.Operat
 function withoutConstantComparators(c: TransformationContext, orderBy: Algebra.OrderBy): Algebra.Operation {
   const constant = constantVariablesOf(c, orderBy.input);
   const deciding = orderBy.expressions.filter(expression => !(isStableExpression(c, expression) &&
-    [ ...collectVariableNames(c.astTransformer, expression) ].every(name => constant.has(name))));
+    isSubsetOf(collectVariableNames(c.astTransformer, expression), constant)));
   if (deciding.length === orderBy.expressions.length) {
     return orderBy;
   }
-  return deciding.length === 0 ? orderBy.input : c.AF.createOrderBy(orderBy.input, deciding);
+  return deciding.length === 0 ? orderBy.input : { ...orderBy, expressions: deciding };
 }
 
 /**
@@ -468,25 +399,22 @@ function withoutConstantComparators(c: TransformationContext, orderBy: Algebra.O
  * @return The rewritten operation.
  */
 function floatThroughProject(c: TransformationContext, project: Algebra.Project, sealed: boolean): Algebra.Operation {
-  const peeled = peelInputs(c, [ project.input ]);
   const projected = new Set(project.variables.map(variable => variable.value));
-  for (const floatingBind of peeled.allBinds) {
-    if (floatingBind.bindIsStable) {
-      if (!projected.has(floatingBind.bind.variable.value)) {
-        floatingBind.disposition = 'drop';
-      } else if (!sealed && [ ...floatingBind.bind.reads ].every(name => projected.has(name))) {
-        floatingBind.disposition = 'rise';
+  return floatThrough(c, project, [ project.input ], (peeled) => {
+    for (const floatingBind of peeled.allBinds) {
+      if (floatingBind.bindIsStable) {
+        if (!projected.has(floatingBind.bind.variable.value)) {
+          floatingBind.disposition = 'drop';
+        } else if (!sealed && isSubsetOf(floatingBind.bind.reads, projected)) {
+          floatingBind.disposition = 'rise';
+        }
       }
     }
-  }
-  settleDispositions(c, peeled, () => true);
-  return noBindLeaves(peeled) ?
-    project :
-    assembleRewrittenNode(c, peeled, (rewrittenInputs, risers) => {
-      // A risen variable is bound above the projection, so it no longer projects it.
-      const risen = new Set(risers.map(riser => riser.bind.variable.value));
-      return c.AF.createProject(rewrittenInputs[0], project.variables.filter(variable => !risen.has(variable.value)));
-    });
+  }, ([ input ], risers) => {
+    // A risen variable is bound above the projection, so it no longer projects it.
+    const risen = new Set(risers.map(riser => riser.bind.variable.value));
+    return { ...project, input, variables: project.variables.filter(variable => !risen.has(variable.value)) };
+  });
 }
 
 /**
@@ -496,25 +424,21 @@ function floatThroughProject(c: TransformationContext, project: Algebra.Project,
  * @return The rewritten operation.
  */
 function floatThroughGroup(c: TransformationContext, group: Algebra.Group): Algebra.Operation {
-  const peeled = peelInputs(c, [ group.input ]);
-  // A grouping reads its keys and the variables its aggregates read and write.
-  const readByGroup = new Set(group.variables.map(variable => variable.value));
-  for (const aggregate of group.aggregates) {
-    readByGroup.add(aggregate.variable.value);
-    for (const name of collectVariableNames(c.astTransformer, aggregate.expression)) {
-      readByGroup.add(name);
+  return floatThrough(c, group, [ group.input ], (peeled) => {
+    // A grouping reads its keys and the variables its aggregates read and write.
+    const readByGroup = new Set(group.variables.map(variable => variable.value));
+    for (const aggregate of group.aggregates) {
+      readByGroup.add(aggregate.variable.value);
+      for (const name of collectVariableNames(c.astTransformer, aggregate.expression)) {
+        readByGroup.add(name);
+      }
     }
-  }
-  for (const floatingBind of peeled.allBinds) {
-    if (floatingBind.bindIsStable && !readByGroup.has(floatingBind.bind.variable.value)) {
-      floatingBind.disposition = 'drop';
+    for (const floatingBind of peeled.allBinds) {
+      if (floatingBind.bindIsStable && !readByGroup.has(floatingBind.bind.variable.value)) {
+        floatingBind.disposition = 'drop';
+      }
     }
-  }
-  settleDispositions(c, peeled, () => true);
-  return noBindLeaves(peeled) ?
-    group :
-    assembleRewrittenNode(c, peeled, rewrittenInputs =>
-      c.AF.createGroup(rewrittenInputs[0], group.variables, group.aggregates));
+  }, ([ input ]) => ({ ...group, input }));
 }
 
 /**
@@ -525,19 +449,18 @@ function floatThroughGroup(c: TransformationContext, group: Algebra.Group): Alge
  * @return The rewritten operation.
  */
 function floatThroughGraph(c: TransformationContext, graph: Algebra.Graph): Algebra.Operation {
-  const peeled = peelInputs(c, [ graph.input ]);
   const graphVariableName = graph.name.termType === 'Variable' ? graph.name.value : undefined;
-  for (const floatingBind of peeled.allBinds) {
-    const mayRise = graphVariableName === undefined || (
-      floatingBind.bind.variable.value !== graphVariableName &&
-      (!floatingBind.bind.reads.has(graphVariableName) || floatingBind.scopeBelowBind.cVars.has(graphVariableName))
-    );
-    floatingBind.disposition = floatingBind.bindIsStable && mayRise ? 'rise' : 'stay';
-  }
-  settleDispositions(c, peeled, () => true);
-  return noBindLeaves(peeled) ?
-    graph :
-    assembleRewrittenNode(c, peeled, rewrittenInputs => c.AF.createGraph(rewrittenInputs[0], graph.name));
+  return floatThrough(c, graph, [ graph.input ], (peeled) => {
+    for (const floatingBind of peeled.allBinds) {
+      const mayRise = graphVariableName === undefined || (
+        floatingBind.bind.variable.value !== graphVariableName &&
+        (!floatingBind.bind.reads.has(graphVariableName) || floatingBind.scopeBelowBind.cVars.has(graphVariableName))
+      );
+      if (floatingBind.bindIsStable && mayRise) {
+        floatingBind.disposition = 'rise';
+      }
+    }
+  }, ([ input ]) => ({ ...graph, input }));
 }
 
 /**
@@ -548,31 +471,28 @@ function floatThroughGraph(c: TransformationContext, graph: Algebra.Graph): Alge
  * @return The rewritten operation.
  */
 function floatThroughJoin(c: TransformationContext, join: Algebra.Join): Algebra.Operation {
-  const peeled = peelInputs(c, join.input);
-  const operands = join.input.map(input => cpMetaOf(c, input));
-  groupIdenticalBinds(c, peeled);
-  for (const floatingBind of peeled.allBinds) {
-    if (floatingBind.bindIsStable && floatingBind.disposition === 'stay') {
-      const carriers = floatingBind.mustLeaveWith;
-      if (carriers.length > 1) {
-        // Identical binds over certainly bound variables give the same value in a joined solution, so one suffices.
-        // It rises if it is a constructed term, and otherwise stays where it is while the others are deleted.
-        if (carriers.every(readsOnlyCertainlyBoundBelow)) {
-          const mayRise = floatingBind.constructedTerm !== undefined &&
-            variableOutOfScopeInOtherOperands(floatingBind, operands);
-          collapseGroup(carriers, mayRise ? 'rise' : 'stay');
+  return floatThrough(c, join, join.input, (peeled) => {
+    const operands = join.input.map(input => cpMetaOf(c, input));
+    groupIdenticalBinds(peeled);
+    for (const floatingBind of peeled.allBinds) {
+      if (floatingBind.bindIsStable && floatingBind.disposition === 'stay') {
+        const carriers = floatingBind.mustLeaveWith;
+        if (carriers.length > 1) {
+          // Identical binds over certainly bound variables give the same value in a joined solution, so one suffices.
+          // It rises if it is a constructed term, and otherwise stays where it is while the others are deleted.
+          if (carriers.every(carrier => isSubsetOf(carrier.bind.reads, carrier.scopeBelowBind.cVars))) {
+            const mayRise = floatingBind.constructedTerm !== undefined &&
+              variableOutOfScopeInOtherOperands(floatingBind, operands);
+            collapseGroup(carriers, mayRise ? 'rise' : 'stay');
+          }
+        } else if (floatingBind.constructedTerm !== undefined &&
+          variableOutOfScopeInOtherOperands(floatingBind, operands) &&
+          readsSameValuesAbove(floatingBind, operands)) {
+          floatingBind.disposition = 'rise';
         }
-      } else if (floatingBind.constructedTerm !== undefined &&
-        variableOutOfScopeInOtherOperands(floatingBind, operands) &&
-        readsSameValuesAbove(floatingBind, operands)) {
-        floatingBind.disposition = 'rise';
       }
     }
-  }
-  settleDispositions(c, peeled, () => true);
-  return noBindLeaves(peeled) ?
-    join :
-    assembleRewrittenNode(c, peeled, rewrittenInputs => c.AF.createJoin(rewrittenInputs, false));
+  }, input => ({ ...join, input }));
 }
 
 /**
@@ -582,26 +502,21 @@ function floatThroughJoin(c: TransformationContext, join: Algebra.Join): Algebra
  * @return The rewritten operation.
  */
 function floatThroughLeftJoin(c: TransformationContext, leftJoin: Algebra.LeftJoin): Algebra.Operation {
-  const peeled = peelInputs(c, leftJoin.input);
-  const operands = leftJoin.input.map(input => cpMetaOf(c, input));
-  for (const floatingBind of peeled.allBinds) {
-    floatingBind.disposition = floatingBind.bindIsStable &&
-      floatingBind.inputIndex === 0 &&
-      floatingBind.constructedTerm !== undefined &&
-      variableOutOfScopeInOtherOperands(floatingBind, operands) &&
-      readsSameValuesAbove(floatingBind, operands) ?
-      'rise' :
-      'stay';
-  }
-  const readers = leftJoin.expression === undefined ? [] : [ leftJoin.expression ];
-  settleDispositions(c, peeled, floatingBind => readersAdmitSubstitution(c, peeled, readers, floatingBind));
-  return noBindLeaves(peeled) ?
-    leftJoin :
-    assembleRewrittenNode(c, peeled, (rewrittenInputs, risers) => c.AF.createLeftJoin(
-      rewrittenInputs[0],
-      rewrittenInputs[1],
-      leftJoin.expression === undefined ? undefined : substituteDepartedBinds(c, leftJoin.expression, risers),
-    ));
+  return floatThrough(c, leftJoin, leftJoin.input, (peeled) => {
+    const operands = leftJoin.input.map(input => cpMetaOf(c, input));
+    for (const floatingBind of peeled.bindsPerInput[0]) {
+      if (floatingBind.bindIsStable &&
+        floatingBind.constructedTerm !== undefined &&
+        variableOutOfScopeInOtherOperands(floatingBind, operands) &&
+        readsSameValuesAbove(floatingBind, operands)) {
+        floatingBind.disposition = 'rise';
+      }
+    }
+  }, ([ left, right ], risers) => ({
+    ...leftJoin,
+    input: [ left, right ],
+    expression: leftJoin.expression && substituteDepartedBinds(c, leftJoin.expression, risers),
+  }));
 }
 
 /**
@@ -611,25 +526,14 @@ function floatThroughLeftJoin(c: TransformationContext, leftJoin: Algebra.LeftJo
  * @return The rewritten operation.
  */
 function floatThroughMinus(c: TransformationContext, minus: Algebra.Minus): Algebra.Operation {
-  const peeled = peelInputs(c, minus.input);
-  const operands = minus.input.map(input => cpMetaOf(c, input));
-  for (const floatingBind of peeled.allBinds) {
-    floatingBind.disposition = floatingBind.bindIsStable &&
-      floatingBind.inputIndex === 0 &&
-      noOtherOperandBinds(floatingBind.bind.variable.value, floatingBind.inputIndex, operands) ?
-      'rise' :
-      'stay';
-  }
-  settleDispositions(c, peeled, () => true);
-  return noBindLeaves(peeled) ?
-    minus :
-    assembleRewrittenNode(c, peeled, (rewrittenInputs) => {
-      const rebuiltMinus = c.AF.createMinus(rewrittenInputs[0], rewrittenInputs[1]);
-      if (minus.graphScopeVar !== undefined) {
-        rebuiltMinus.graphScopeVar = minus.graphScopeVar;
+  return floatThrough(c, minus, minus.input, (peeled) => {
+    const operands = minus.input.map(input => cpMetaOf(c, input));
+    for (const floatingBind of peeled.bindsPerInput[0]) {
+      if (floatingBind.bindIsStable && noOtherOperandBinds(floatingBind.bind.variable.value, 0, operands)) {
+        floatingBind.disposition = 'rise';
       }
-      return rebuiltMinus;
-    });
+    }
+  }, ([ left, right ]) => ({ ...minus, input: [ left, right ]}));
 }
 
 /**
@@ -639,26 +543,22 @@ function floatThroughMinus(c: TransformationContext, minus: Algebra.Minus): Alge
  * @return The rewritten operation.
  */
 function floatThroughUnion(c: TransformationContext, union: Algebra.Union): Algebra.Operation {
-  const peeled = peelInputs(c, union.input);
-  groupIdenticalBinds(c, peeled);
-  for (const floatingBind of peeled.allBinds) {
-    if (floatingBind.disposition === 'stay' && floatingBind.bindIsStable &&
-      floatingBind.mustLeaveWith.length === union.input.length) {
-      collapseGroup(floatingBind.mustLeaveWith, 'rise');
+  return floatThrough(c, union, union.input, (peeled) => {
+    groupIdenticalBinds(peeled);
+    for (const floatingBind of peeled.allBinds) {
+      if (floatingBind.disposition === 'stay' && floatingBind.bindIsStable &&
+        floatingBind.mustLeaveWith.length === union.input.length) {
+        collapseGroup(floatingBind.mustLeaveWith, 'rise');
+      }
     }
-  }
-  settleDispositions(c, peeled, () => true);
-  return noBindLeaves(peeled) ?
-    union :
-    assembleRewrittenNode(c, peeled, rewrittenInputs => c.AF.createUnion(rewrittenInputs, false));
+  }, input => ({ ...union, input }));
 }
 
 /**
  * Group the identical stable binds of different inputs, at most one per input.
- * @param c The context to transform in.
  * @param peeled The inputs, whose binds get their group as {@link FloatingBind.mustLeaveWith}.
  */
-function groupIdenticalBinds(c: TransformationContext, peeled: PeeledInputs): void {
+function groupIdenticalBinds(peeled: PeeledInputs): void {
   const groupsByVariable = new Map<string, FloatingBind[][]>();
   for (const floatingBind of peeled.allBinds) {
     if (floatingBind.bindIsStable) {
@@ -678,13 +578,13 @@ function groupIdenticalBinds(c: TransformationContext, peeled: PeeledInputs): vo
 }
 
 /**
- * Collapse a group of identical binds onto its first bind, the others being absorbed into it.
+ * Collapse a group of identical binds onto its first bind, deleting the others.
  * @param group The group.
  * @param representative What the first bind does.
  */
 function collapseGroup(group: FloatingBind[], representative: 'rise' | 'stay'): void {
   for (const [ index, member ] of group.entries()) {
-    member.disposition = index === 0 ? representative : 'absorb';
+    member.disposition = index === 0 ? representative : 'drop';
   }
 }
 
@@ -709,15 +609,6 @@ function variableOutOfScopeInOtherOperands(floatingBind: FloatingBind, operands:
 function readsSameValuesAbove(floatingBind: FloatingBind, operands: readonly CPMeta[]): boolean {
   return [ ...floatingBind.bind.reads ].every(name =>
     floatingBind.scopeBelowBind.cVars.has(name) || noOtherOperandBinds(name, floatingBind.inputIndex, operands));
-}
-
-/**
- * Check if every variable a bind reads is certainly bound where it is evaluated.
- * @param floatingBind The bind.
- * @return If it only reads certainly bound variables.
- */
-function readsOnlyCertainlyBoundBelow(floatingBind: FloatingBind): boolean {
-  return [ ...floatingBind.bind.reads ].every(name => floatingBind.scopeBelowBind.cVars.has(name));
 }
 
 /**

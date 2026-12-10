@@ -31,6 +31,25 @@ describe('ActorOptimizeQueryOperationPullUpExtends', () => {
     await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
   });
 
+  it('should return an operation without extends and orderings as it is', async() => {
+    const operation = AF.createProject(AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o')), []);
+    await expect(actor.run({ operation, context })).resolves.toEqual({ operation, context });
+  });
+
+  it('should keep the source of an operation it rewrites', async() => {
+    const source = { source: <any> { referenceValue: 'source' }};
+    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+    const operation = assignOperationSource(AF.createProject(
+      AF.createExtend(pattern, DF.variable('x'), AF.createTermExpression(DF.namedNode('ex:a'))),
+      [ DF.variable('s') ],
+    ), source);
+
+    const { operation: result } = await actor.run({ operation, context });
+
+    expect((<Algebra.Project> result).input).toEqual(pattern);
+    expect(getOperationSource(result)).toBe(source);
+  });
+
   it('should drop a bind that a projection discards, keeping the source of a pattern', async() => {
     const source = { source: <any> { referenceValue: 'source' }};
     const pattern = assignOperationSource(

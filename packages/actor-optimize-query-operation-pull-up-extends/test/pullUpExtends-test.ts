@@ -15,7 +15,7 @@ import { pullUpExtends } from '../lib/pullUpExtends';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
-const context = createTransformationContext(AF, AF.createNop());
+const context = createTransformationContext(AF);
 
 const prefixes = `PREFIX : <ex://>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
@@ -23,7 +23,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 describe('pullUpExtends', () => {
   function pullUp<T extends Algebra.Operation>(operation: T): T {
-    return pullUpExtends(createTransformationContext(AF, operation), operation);
+    return pullUpExtends(createTransformationContext(AF), operation);
   }
 
   function transform(query: string): string {
@@ -35,7 +35,7 @@ describe('pullUpExtends', () => {
   }
 
   function scopeOf(operation: Algebra.Operation): { cVars: string[]; pVars: string[] } {
-    const { cVars, vRanges } = cpMetaOf(createTransformationContext(AF, operation), operation);
+    const { cVars, vRanges } = cpMetaOf(createTransformationContext(AF), operation);
     return { cVars: [ ...cVars ].sort(), pVars: [ ...vRanges.keys() ].sort() };
   }
 
