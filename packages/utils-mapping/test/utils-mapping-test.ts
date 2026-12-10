@@ -27,9 +27,9 @@ import {
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
-  PromisedBindingsStream,
   QuerySourceBindingsOnly,
   TypesMapping,
+  wrapPromisedBindingsStream,
 } from '../lib';
 import type { IQuerySourceView, MappingSource } from '../lib';
 
@@ -183,7 +183,7 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('PromisedBindingsStream', () => {
+  describe('wrapPromisedBindingsStream', () => {
     const variables = [ DF.variable('v') ];
     const metadata: MetadataBindings = {
       state: new MetadataValidationState(),
@@ -196,13 +196,13 @@ describe('utils-mapping', () => {
 
     it('should give the bindings and metadata once they are prepared', async() => {
       const output = Promise.resolve({ bindingsStream: createPreparedBindingsStream(), metadata });
-      const bindingsStream = new PromisedBindingsStream(output, variables);
+      const bindingsStream = wrapPromisedBindingsStream(output, variables);
       await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
       await expect(bindingsStream.toArray()).resolves.toEqual([ bindings ]);
     });
 
     it('should fail when it is read, after giving metadata, if the bindings can not be prepared', async() => {
-      const bindingsStream = new PromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+      const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
       await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
         cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
         variables: [{ variable: variables[0], canBeUndef: true }],
@@ -212,14 +212,14 @@ describe('utils-mapping', () => {
 
     it('should close the bindings that are prepared after it is closed', async() => {
       const prepared = createPreparedBindingsStream();
-      new PromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables).destroy();
+      wrapPromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables).destroy();
       await new Promise(setImmediate);
       expect(prepared.done).toBe(true);
     });
 
     it('should not fail if the bindings can not be prepared after it is closed', async() => {
       const onError = jest.fn();
-      const bindingsStream = new PromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+      const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
       bindingsStream.on('error', onError);
       bindingsStream.destroy();
       await new Promise(setImmediate);
@@ -229,9 +229,15 @@ describe('utils-mapping', () => {
     it('should give the bindings after a readable event of prepared bindings that a read already emptied', async() => {
       const prepared = new AsyncIterator<Bindings>();
       const preparedBindings: Bindings[] = [];
-      prepared.read = () => preparedBindings.shift() ?? (prepared.readable = false, null);
+      prepared.read = () => {
+        const preparedBindingsItem = preparedBindings.shift();
+        if (!preparedBindingsItem) {
+          prepared.readable = false;
+        }
+        return preparedBindingsItem ?? null;
+      };
       const output = Promise.resolve({ bindingsStream: prepared, metadata });
-      const readBindings = new PromisedBindingsStream(output, variables).toArray();
+      const readBindings = wrapPromisedBindingsStream(output, variables).toArray();
       await new Promise(setImmediate);
 
       // The readable event is emitted after the prepared bindings are no longer readable

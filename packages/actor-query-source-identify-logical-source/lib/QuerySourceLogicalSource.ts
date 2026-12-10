@@ -16,7 +16,7 @@ import type {
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
-import { PromisedBindingsStream, QuerySourceBindingsOnly, TypesMapping } from '@comunica/utils-mapping';
+import { QuerySourceBindingsOnly, TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import { getLocalFileSize } from './getLocalFileSize';
@@ -64,7 +64,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const mappingSource = <MappingSource> operation;
     const variables = QuerySourceLogicalSource.getVariables(mappingSource);
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
-    return new PromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
+    return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
 
   public toString(): string {

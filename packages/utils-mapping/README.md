@@ -12,7 +12,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renames the variables of an operation.
-* `PromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
+* `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:
   The names of the functions that the expressions of a mapping call.
