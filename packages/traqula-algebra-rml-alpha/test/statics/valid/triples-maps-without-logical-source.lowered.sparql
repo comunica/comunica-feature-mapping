@@ -1,0 +1,153 @@
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
+      {
+        {
+          SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> id]
+          BIND( rml:defaultGraph AS ?graph )
+          BIND( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/person/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject )
+          BIND( <http://example.org/knows> AS ?predicate )
+          BIND( <internal://rml-algebra/concat> ( ?a1 ) AS ?a2 )
+        }
+        FILTER ( BOUND( ?a2 ) )
+      }
+      {
+        {
+          VALUES( ){
+            ( )
+          }
+          BIND( "1"^^xsd:string AS ?a3 )
+          BIND( ?a3 AS ?a2 )
+        }
+        FILTER ( BOUND( ?a2 ) )
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
+      {
+        {
+          SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> id]
+          BIND( rml:defaultGraph AS ?graph )
+          BIND( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/person/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject )
+          BIND( <http://example.org/knows> AS ?predicate )
+          BIND( <internal://rml-algebra/concat> ( ?a1 ) AS ?a2 )
+        }
+        FILTER ( BOUND( ?a2 ) )
+      }
+      {
+        {
+          VALUES( ){
+            ( )
+          }
+          BIND( "1"^^xsd:string AS ?a3 )
+          BIND( ?a3 AS ?a2 )
+        }
+        FILTER ( BOUND( ?a2 ) )
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toRecordBNode> ( " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a4 , ?graph ) AS ?subject ) ( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?predicate ) ( <http://example.org/Person> AS ?object ) WHERE {
+      VALUES ?a4 {
+        "0"^^xsd:integer
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toRecordBNode> ( " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a4 , ?graph ) AS ?subject ) ( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?predicate ) ( <http://example.org/Person> AS ?object ) WHERE {
+      VALUES ?a4 {
+        "0"^^xsd:integer
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://rml-algebra/toLangLiteral> ( "Gaston Lagaffe"^^xsd:string , "fr-BE"^^xsd:string ) AS ?object ) WHERE {
+      VALUES( ){
+        ( )
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://rml-algebra/toLangLiteral> ( "Gaston Lagaffe"^^xsd:string , "fr-BE"^^xsd:string ) AS ?object ) WHERE {
+      VALUES( ){
+        ( )
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://rml-algebra/toRecordBNode> ( " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a5 , ?graph ) AS ?object ) WHERE {
+      VALUES ?a5 {
+        "0"^^xsd:integer
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://rml-algebra/toRecordBNode> ( " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a5 , ?graph ) AS ?object ) WHERE {
+      VALUES ?a5 {
+        "0"^^xsd:integer
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}

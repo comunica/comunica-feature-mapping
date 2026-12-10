@@ -5,6 +5,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
+import { toSparqlWithMappingSources } from '../../utils-mapping/test/toSparqlWithMappingSources';
 import { RmlAlgebra, RmlAlgebraFactory } from '../lib';
 
 // The helpers of the static tests, which the packages that go on from the lowered algebra use too.
@@ -49,7 +50,7 @@ export function listStatics(
  * Keep the static tests that have an expected result with the given extension, as a static test only checks the steps
  * of which it has an expected result.
  * @param statics The static tests, as listed by {@link listStatics}.
- * @param extension The extension of the expected result, such as `.lowered.json`.
+ * @param extension The extension of the expected result, such as `.lowered.sparql`.
  * @return The static tests with that expected result.
  */
 export function withExpectedResult(
@@ -95,6 +96,16 @@ export function expectStaticJson(value: unknown, expectedPath: string): void {
 }
 
 /**
+ * Check that operations generate the SPARQL queries of the expected result of a static test.
+ * @param operations The operations of the SPARQL algebra, which may have SOURCE operations.
+ * @param expectedPath The path of the expected result.
+ */
+export function expectStaticSparql(operations: Algebra.BaseOperation[], expectedPath: string): void {
+  const actual = `${operations.map(toSparqlWithMappingSources).join('\n\n')}\n`;
+  expect(actual).toBe(readExpectedResult(expectedPath, actual));
+}
+
+/**
  * Check that a static test failed with the error of its expected result.
  * @param error The error, if any.
  * @param expectedPath The path of the expected result without extension.
@@ -120,17 +131,12 @@ export function readExpectedResult(path: string, actual: string): string {
 
 /**
  * Serialize a value into JSON, in a compact form: RDF terms and term expressions in the string form of rdf-string,
- * the other expressions of the RML algebra without their type, and quad patterns as their terms.
+ * and the other expressions of the RML algebra without their type.
  * @param value The value, such as an algebra operation.
  * @return The JSON, indented and ending in a newline.
  */
 export function toStaticJson(value: unknown): string {
   const replacer = (_: string, entry: any): any => {
-    // A quad pattern is written as its terms, as the string form of a quad is that of a triple term
-    if (entry?.type === Algebra.Types.PATTERN) {
-      return [ entry.subject, entry.predicate, entry.object, entry.graph ]
-        .map(term => termToString(term)).join(' ').trimEnd();
-    }
     if (typeof entry?.termType === 'string') {
       return termToString(entry);
     }

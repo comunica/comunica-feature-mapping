@@ -1,0 +1,55 @@
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/p> AS ?predicate ) ( ?a1 AS ?object ) ( rml:defaultGraph AS ?graph ) WHERE {
+      {
+        {
+          SOURCE[rml:CSV - people.csv][?a0 -> id]
+        }
+        UNION {
+          SOURCE[rml:CSV - pets.csv][?a0 -> owner]
+        }
+        FILTER ( BOUND( ?a0 ) )
+      }
+      {
+        {
+          SOURCE[rml:CSV - cities.csv][?a1 -> name]
+          BIND( ?a1 AS ?a0 )
+        }
+        FILTER ( BOUND( ?a0 ) )
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/p> AS ?predicate ) ( ?a1 AS ?object ) ( rml:defaultGraph AS ?graph ) WHERE {
+      {
+        {
+          SOURCE[rml:CSV - people.csv][?a0 -> id]
+        }
+        UNION {
+          SOURCE[rml:CSV - pets.csv][?a0 -> owner]
+        }
+        FILTER ( BOUND( ?a0 ) )
+      }
+      {
+        {
+          SOURCE[rml:CSV - cities.csv][?a1 -> name]
+          BIND( ?a1 AS ?a0 )
+        }
+        FILTER ( BOUND( ?a0 ) )
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}
