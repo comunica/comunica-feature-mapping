@@ -2,7 +2,7 @@ import type { MappingSource } from '@traqula/algebra-rml-alpha';
 import { RML_NAMESPACE, TypesMapping } from '@traqula/algebra-rml-alpha';
 import { toAst12Builder } from '@traqula/algebra-sparql-1-2';
 import type { Algebra } from '@traqula/algebra-transformations-1-1';
-import { convertAlgUpdatePatterns, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
+import { translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
 import type { Node } from '@traqula/core';
 import { GeneratorBuilder, IndirBuilder } from '@traqula/core';
@@ -12,6 +12,7 @@ import type {
   PatternBgp,
   QueryConstruct,
   Quads,
+  TermIri,
   TermIriFull,
   TermVariable,
 } from '@traqula/rules-sparql-1-1';
@@ -75,13 +76,18 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
   })
   .patchRule({
     name: translateConstruct.name,
-    fun: s => (c, op) => {
+    fun: s => (c, op: Algebra.Construct) => {
       const group = translateConstruct.fun(s)(c, op);
+      const { astFactory: F } = c;
       const query = <QueryConstruct> <unknown> group.patterns[0];
-      query.template = <PatternBgpWithGraphs> {
-        ...query.template,
-        quads: s.SUBRULE(convertAlgUpdatePatterns, op.template),
-      };
+      // Each quad in its own graph, as Traqula's convertUpdatePatterns merges graphs of the same value and reorders
+      const quads = op.template.map((pattern): Quads => {
+        const triples = F.patternBgp([ s.SUBRULE(translateAlgPattern, pattern) ], F.gen());
+        return pattern.graph.termType === 'DefaultGraph' ?
+          triples :
+          F.graphQuads(<TermIri | TermVariable> s.SUBRULE(translateAlgTerm, pattern.graph), triples, F.gen());
+      });
+      query.template = <PatternBgpWithGraphs> { ...query.template, quads };
       return group;
     },
   })
@@ -119,12 +125,13 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
   .build();
 
 /**
- * Write an IRI, prefixed if it is in the namespace of a prefix.
+ * Write an IRI, prefixed if it is in the namespace of a prefix and the rest is a simple local name.
  * @param iri The IRI.
  * @return The prefixed name, or the IRI between angle brackets.
  */
 function printIri(iri: string): string {
-  const prefix = Object.entries(PREFIXES).find(([ , namespace ]) => iri.startsWith(namespace));
+  const prefix = Object.entries(PREFIXES)
+    .find(([ , namespace ]) => iri.startsWith(namespace) && /^[A-Z_a-z][\w-]*$/u.test(iri.slice(namespace.length)));
   return prefix ? `${prefix[0]}:${iri.slice(prefix[1].length)}` : `<${iri}>`;
 }
 

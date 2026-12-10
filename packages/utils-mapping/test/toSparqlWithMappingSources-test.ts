@@ -12,9 +12,11 @@ describe('toSparqlWithMappingSources', () => {
     [{ variable: a0, reference: 'id' }, { variable: a1, reference: 'city' }],
   );
 
-  it('should write a SOURCE operation as a pattern, and IRIs with the prefixes rml and xsd', () => {
+  it('should write a SOURCE operation as a pattern, and IRIs with a local name with prefix rml or xsd', () => {
     const typed = AF.createExtend(people, type, AF.createTermExpression(DF.namedNode('http://www.w3.org/2001/XMLSchema#int')));
-    expect(toSparqlWithMappingSources(AF.createProject(typed, [ a0, type ]))).toBe(`SELECT ?a0 ( xsd:int AS ?type ) WHERE {
+    const other = AF.createExtend(typed, graph, AF.createTermExpression(DF.namedNode('http://w3id.org/rml/a/b')));
+    expect(toSparqlWithMappingSources(AF.createProject(other, [ a0, type, graph ])))
+      .toBe(`SELECT ?a0 ( xsd:int AS ?type ) ( <http://w3id.org/rml/a/b> AS ?graph ) WHERE {
   SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> city]
 }`);
   });
@@ -30,12 +32,17 @@ describe('toSparqlWithMappingSources', () => {
 }`);
   });
 
-  it('should write the quads of a construct template in their graph', () => {
+  it('should write the quads of a construct template in their graph, in order', () => {
+    const city = DF.namedNode('http://example.org/city');
     const construct = AF.createConstruct(people, [
-      AF.createPattern(a0, DF.namedNode('http://example.org/city'), a1),
-      AF.createPattern(a0, DF.namedNode('http://example.org/city'), a1, graph),
+      AF.createPattern(a0, city, a1, DF.namedNode('graph')),
+      AF.createPattern(a0, city, a1),
+      AF.createPattern(a0, city, a1, graph),
     ]);
     expect(toSparqlWithMappingSources(construct)).toBe(`CONSTRUCT {
+  GRAPH <graph> {
+    ?a0 <http://example.org/city> ?a1 .
+  }
   ?a0 <http://example.org/city> ?a1 .
   GRAPH ?graph {
     ?a0 <http://example.org/city> ?a1 .
