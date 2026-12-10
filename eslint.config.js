@@ -85,6 +85,15 @@ module.exports = config([
     },
   },
   {
+    // Renovate reads the version of an action that is pinned to a commit from a comment such as `# v1.2.3`
+    files: [
+      '.github/workflows/*.yml',
+    ],
+    rules: {
+      'capitalized-comments': [ 'error', 'always', { ignoreConsecutiveComments: true, ignorePattern: String.raw`v\d` }],
+    },
+  },
+  {
     // The config packages use an empty index.ts
     files: [
       'engines/config-*/lib/index.ts',

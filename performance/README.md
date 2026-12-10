@@ -11,6 +11,7 @@ against an earlier commit of this repository on the same runner:
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.
+Renovate proposes updates of the generator's Python dependencies, and of its commit on approval in the Dependency Dashboard.
 
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures every commit with the scripts of the current one,
 so their engines must have the same `RmlEngine.materialize`.

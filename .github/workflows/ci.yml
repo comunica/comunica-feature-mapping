@@ -140,7 +140,12 @@ jobs:
           cache-dependency-path: |
             head/yarn.lock
             baseline/yarn.lock
-      # The instances only change with the generator, its dependencies or their selection
+      - name: Use Python
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      # The instances only change with the generator, its Python version and dependencies, or their selection
       - name: Load the KROWN instances cache
         id: krown-cache
         uses: actions/cache@v6
@@ -148,12 +153,7 @@ jobs:
           path: |
             krown/instances
             krown/instances.json
-          key: krown-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
-      - name: Use Python
-        if: steps.krown-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
+          key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
       - name: Install dependencies and build
         run: yarn install --frozen-lockfile
         working-directory: head
@@ -220,7 +220,7 @@ jobs:
           name: performance-history
       - name: Store the results in the history on the gh-pages branch
         # Pinned to a commit, as it receives a token with write access
-        uses: benchmark-action/github-action-benchmark@4322e5726e6334590d251fc4f92bec0efafc45dc # Release v1.22.2
+        uses: benchmark-action/github-action-benchmark@4322e5726e6334590d251fc4f92bec0efafc45dc # v1.22.2
         with:
           name: KROWN
           tool: customSmallerIsBetter
