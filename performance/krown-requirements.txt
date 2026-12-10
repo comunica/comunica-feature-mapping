@@ -1,0 +1,5 @@
+# The dependencies of the KROWN generator, pinned as its own requirements are not, and it fails on pandas 3
+jsonschema==4.26.0
+numpy==2.3.5
+pandas==2.3.3
+rdflib==7.6.0

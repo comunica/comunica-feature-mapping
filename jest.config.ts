@@ -25,6 +25,7 @@ const config: Config.InitialOptions = {
   testMatch: [
     '<rootDir>/engines/*/test/**/*-test.ts',
     '<rootDir>/packages/*/test/**/*-test.ts',
+    '<rootDir>/performance/test/**/*-test.ts',
   ],
   transform: {
     // Transpile-only due to isolatedModules in tsconfig.json; type checking is done by `yarn run test:types`

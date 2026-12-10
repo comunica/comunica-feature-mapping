@@ -74,6 +74,27 @@ module.exports = config([
     },
   },
   {
+    // The performance scripts run on Node.js only
+    files: [
+      'performance/**/*.cjs',
+      'performance/**/*.ts',
+    ],
+    rules: {
+      'import/no-nodejs-modules': 'off',
+      // The performance comparison of Comunica's monorepo utilities is not exported by its package root
+      'no-restricted-imports': noDeepImports('@comunica/utils-monorepo/lib'),
+    },
+  },
+  {
+    // Renovate reads the version of an action that is pinned to a commit from a comment such as `# v1.2.3`
+    files: [
+      '.github/workflows/*.yml',
+    ],
+    rules: {
+      'capitalized-comments': [ 'error', 'always', { ignoreConsecutiveComments: true, ignorePattern: String.raw`v\d` }],
+    },
+  },
+  {
     // The config packages use an empty index.ts
     files: [
       'engines/config-*/lib/index.ts',
