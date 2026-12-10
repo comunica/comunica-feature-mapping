@@ -56,7 +56,7 @@ The stream then has these quads:
 The options are all optional:
 
 * `baseIRI`: The IRI that is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
-  It is `http://example.org/` by default, as in RML-Core.
+  It is `http://example.org/` by default; RML-Core sets no default.
   RML does not resolve against it, so it should end in a slash.
   It is also the base IRI of the mapping document.
 * `mappingDirectory`: The IRI of the directory that source paths with `rml:root rml:MappingDirectory` are resolved against.

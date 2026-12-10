@@ -7,6 +7,7 @@ with one actor per reference formulation, such as CSV or JSONPath.
 
 An actor gets the data as a stream, the iterator and the references.
 It gives a stream with the values of each record, as literals per reference.
+That stream need not be lazy: the JSONPath actor, for example, parses the whole document before it gives the first record.
 For the references `id` and `name` on the CSV rows `1,Alice` and `2,` under the header `id,name`:
 
 ```typescript

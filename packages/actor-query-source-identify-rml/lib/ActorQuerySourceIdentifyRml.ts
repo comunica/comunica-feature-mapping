@@ -84,7 +84,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     if (mappingMediaType) {
       context = context.set(KeysQueryParseMapping.mappingMediaType, mappingMediaType);
     }
-    // Without a base IRI of its own, the mapping has the default one of RML-Core, and not that of the query
+    // Without a base IRI of its own, the mapping has the default one, and not that of the query
     context = baseIRI === undefined ?
       context.delete(KeysInitQuery.baseIRI) :
       context.set(KeysInitQuery.baseIRI, baseIRI);

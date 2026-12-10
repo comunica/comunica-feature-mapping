@@ -127,7 +127,7 @@ describe('System test: QuerySparqlRml', () => {
     const getSource = (options: Partial<IQuerySourceUnidentifiedRml>): IQuerySourceUnidentifiedRml =>
       ({ type: 'rml', value, ...options });
 
-    it('should prepend the default base IRI of RML-Core to relative IRIs, and match each quad once', async() => {
+    it('should prepend the default base IRI to relative IRIs, and match each quad once', async() => {
       await expect(querySolutions(query, [ getSource({}) ])).resolves
         .toEqual([ 'person=http://example.org/person/1', 'person=http://example.org/person/2' ]);
     });

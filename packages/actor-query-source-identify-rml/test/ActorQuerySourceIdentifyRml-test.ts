@@ -226,7 +226,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
 
   it('should have the mapping parsed with the base IRI of the source, and not that of the query', async() => {
     context = context.set(KeysInitQuery.baseIRI, 'http://query.org/');
-    // Without a base IRI, generated relative IRIs follow the default base IRI of RML-Core
+    // Without a base IRI, generated relative IRIs follow the default base IRI
     const { parseContext } = await identifyView();
     expect(parseContext.has(KeysInitQuery.baseIRI)).toBe(false);
 

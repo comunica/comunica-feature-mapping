@@ -52,9 +52,9 @@ export const RmlVocabulary = <const> {
 };
 
 /**
- * The base IRI that RML-Core requires if neither the triples map nor the environment gives one.
+ * The base IRI if neither the triples map nor the environment gives one. RML-Core sets no default.
  */
-export const RML_DEFAULT_BASE_IRI = 'http://example.org/';
+export const DEFAULT_BASE_IRI = 'http://example.org/';
 
 /**
  * A well-formed language tag, as RML accepts it for a language map, which also checks the language tags that a mapping
