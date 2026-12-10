@@ -55,44 +55,52 @@ const translateConstruct = toAst12Builder.getRule('translateConstruct');
 const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
   .patchRule({
     name: translateSinglePattern.name,
-    fun: s => (c, op) => {
-      if (op.type !== TypesMapping.MAPPING_SOURCE) {
-        return translateSinglePattern.fun(s)(c, op);
-      }
-      const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
-      const { astFactory: F } = c;
-      const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
-        <TermVariable> s.SUBRULE(translateAlgTerm, variable);
-      const toString = (value: string): TermLiteralStr => F.termLiteral(F.gen(), value);
-      const pattern: PatternMappingSource = {
-        type: 'pattern',
-        subType: 'mappingSource',
-        referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
-        sourceUrl: toString(sourceUrl),
-        iterator: iterator === undefined ? undefined : toString(iterator),
-        references: references
-          .map(({ variable, reference }) => ({ variable: toVariable(variable), reference: toString(reference) })),
-        recordVariable: recordVariable && toVariable(recordVariable),
-        loc: F.gen(),
+    fun: ($) => {
+      const translateSinglePattern12 = translateSinglePattern.fun($);
+      const { SUBRULE } = $;
+      return (c, op) => {
+        if (op.type !== TypesMapping.MAPPING_SOURCE) {
+          return translateSinglePattern12(c, op);
+        }
+        const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
+        const { astFactory: F } = c;
+        const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
+          <TermVariable> SUBRULE(translateAlgTerm, variable);
+        const toString = (value: string): TermLiteralStr => F.termLiteral(F.gen(), value);
+        const pattern: PatternMappingSource = {
+          type: 'pattern',
+          subType: 'mappingSource',
+          referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
+          sourceUrl: toString(sourceUrl),
+          iterator: iterator === undefined ? undefined : toString(iterator),
+          references: references
+            .map(({ variable, reference }) => ({ variable: toVariable(variable), reference: toString(reference) })),
+          recordVariable: recordVariable && toVariable(recordVariable),
+          loc: F.gen(),
+        };
+        return <Pattern> <unknown> pattern;
       };
-      return <Pattern> <unknown> pattern;
     },
   })
   .patchRule({
     name: translateConstruct.name,
-    fun: s => (c, op: Algebra.Construct) => {
-      const group = translateConstruct.fun(s)(c, op);
-      const { astFactory: F } = c;
-      const query = <QueryConstruct> <unknown> group.patterns[0];
-      // Each quad in its own graph, as Traqula's convertUpdatePatterns merges graphs of the same value and reorders
-      const quads = op.template.map((pattern): Quads => {
-        const triples = F.patternBgp([ s.SUBRULE(translateAlgPattern, pattern) ], F.gen());
-        return pattern.graph.termType === 'DefaultGraph' ?
-          triples :
-          F.graphQuads(<TermIri | TermVariable> s.SUBRULE(translateAlgTerm, pattern.graph), triples, F.gen());
-      });
-      query.template = <PatternBgpWithGraphs> { ...query.template, quads };
-      return group;
+    fun: ($) => {
+      const translateConstruct12 = translateConstruct.fun($);
+      const { SUBRULE } = $;
+      return (c, op: Algebra.Construct) => {
+        const group = translateConstruct12(c, op);
+        const { astFactory: F } = c;
+        const query = <QueryConstruct> <unknown> group.patterns[0];
+        // Each quad in its own graph, as Traqula's convertUpdatePatterns merges graphs of the same value and reorders
+        const quads = op.template.map((pattern): Quads => {
+          const triples = F.patternBgp([ SUBRULE(translateAlgPattern, pattern) ], F.gen());
+          return pattern.graph.termType === 'DefaultGraph' ?
+            triples :
+            F.graphQuads(<TermIri | TermVariable> SUBRULE(translateAlgTerm, pattern.graph), triples, F.gen());
+        });
+        query.template = <PatternBgpWithGraphs> { ...query.template, quads };
+        return group;
+      };
     },
   })
   .build();
@@ -102,52 +110,59 @@ const triplesBlock = sparql12GeneratorBuilder.getRule('triplesBlock');
 const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBuilder)
   .patchRule({
     name: graphPatternNotTriples.name,
-    gImpl: s => (ast: GraphPatternNotTriples | PatternMappingSource, c) => {
-      if (ast.subType !== 'mappingSource') {
-        return graphPatternNotTriples.gImpl(s)(ast, c);
-      }
-      const { astFactory: F, indentInc } = c;
-      const printLine = (variable: TermVariable, value?: TermLiteralStr): void => {
-        s.SUBRULE(gram.var_, variable);
-        if (value) {
-          s.SUBRULE(gram.rdfLiteral, value);
+    gImpl: ($) => {
+      const graphPatternNotTriples12 = graphPatternNotTriples.gImpl($);
+      const { SUBRULE, PRINT_WORD, NEW_LINE, PRINT_ON_EMPTY, PRINT_ON_OWN_LINE } = $;
+      return (ast: GraphPatternNotTriples | PatternMappingSource, c) => {
+        if (ast.subType !== 'mappingSource') {
+          return graphPatternNotTriples12(ast, c);
         }
-        s.PRINT_WORD('.');
-        s.NEW_LINE();
+        const { astFactory: F, indentInc } = c;
+        const printLine = (variable: TermVariable, value?: TermLiteralStr): void => {
+          SUBRULE(gram.var_, variable);
+          if (value) {
+            SUBRULE(gram.rdfLiteral, value);
+          }
+          PRINT_WORD('.');
+          NEW_LINE();
+        };
+        F.printFilter(ast, () => {
+          PRINT_ON_EMPTY('SOURCE ');
+          SUBRULE(gram.iri, ast.referenceFormulation);
+          SUBRULE(gram.rdfLiteral, ast.sourceUrl);
+          if (ast.iterator) {
+            PRINT_WORD('ITERATOR');
+            SUBRULE(gram.rdfLiteral, ast.iterator);
+          }
+          c[traqulaIndentation] += indentInc;
+          PRINT_WORD('{');
+          NEW_LINE();
+          for (const { variable, reference } of ast.references) {
+            printLine(variable, reference);
+          }
+          if (ast.recordVariable) {
+            PRINT_WORD('RECORD');
+            printLine(ast.recordVariable);
+          }
+          c[traqulaIndentation] -= indentInc;
+          PRINT_ON_OWN_LINE('}');
+          NEW_LINE();
+        });
       };
-      F.printFilter(ast, () => {
-        s.PRINT_ON_EMPTY('SOURCE ');
-        s.SUBRULE(gram.iri, ast.referenceFormulation);
-        s.SUBRULE(gram.rdfLiteral, ast.sourceUrl);
-        if (ast.iterator) {
-          s.PRINT_WORD('ITERATOR');
-          s.SUBRULE(gram.rdfLiteral, ast.iterator);
-        }
-        c[traqulaIndentation] += indentInc;
-        s.PRINT_WORD('{');
-        s.NEW_LINE();
-        for (const { variable, reference } of ast.references) {
-          printLine(variable, reference);
-        }
-        if (ast.recordVariable) {
-          s.PRINT_WORD('RECORD');
-          printLine(ast.recordVariable);
-        }
-        c[traqulaIndentation] -= indentInc;
-        s.PRINT_ON_OWN_LINE('}');
-        s.NEW_LINE();
-      });
     },
   })
   .patchRule({
     name: triplesBlock.name,
-    gImpl: s => (ast: PatternBgp | PatternBgpWithGraphs, c) => 'quads' in ast ?
-      s.SUBRULE(gram.quads, c.astFactory.wrap(ast.quads, ast.loc)) :
-      triplesBlock.gImpl(s)(ast, c),
+    gImpl: ($) => {
+      const triplesBlock12 = triplesBlock.gImpl($);
+      const { SUBRULE } = $;
+      return (ast: PatternBgp | PatternBgpWithGraphs, c) =>
+        'quads' in ast ? SUBRULE(gram.quads, c.astFactory.wrap(ast.quads, ast.loc)) : triplesBlock12(ast, c);
+    },
   })
   .patchRule({
     name: gram.iriFull.name,
-    gImpl: s => (ast: TermIriFull, c) => c.astFactory.printFilter(ast, () => s.PRINT(printIri(ast.value))),
+    gImpl: ({ PRINT }) => (ast: TermIriFull, c) => c.astFactory.printFilter(ast, () => PRINT(printIri(ast.value))),
   })
   .build();
 
