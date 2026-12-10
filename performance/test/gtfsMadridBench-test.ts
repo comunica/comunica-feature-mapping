@@ -53,6 +53,11 @@ describe('gtfsMadridBench', () => {
       });
     });
 
+    it('throws on rows of a table that the dump does not create', () => {
+      expect(() => mysqlDumpToCsv('INSERT INTO `STOPS` VALUES (\'par_1\');'))
+        .toThrow('The dump inserts rows into the table STOPS, which it does not create');
+    });
+
     it('unescapes strings, and quotes those with separators, quotes or line breaks', () => {
       expect(mysqlDumpToCsv([
         'CREATE TABLE `STOPS` (',

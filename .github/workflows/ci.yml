@@ -181,7 +181,8 @@ jobs:
         # Two rounds, of which the fastest results are kept, reduce the effect of noise on the runner
         run: node head/performance/bin/run-benchmarks.js krown/instances.json 2 results/krown head=head baseline=baseline
       - name: Prepare the GTFS-Madrid-Bench benchmarks
-        run: yarn run jbr prepare
+        # Regenerates the combinations, so that they follow their template
+        run: yarn run jbr generate-combinations && yarn run jbr prepare
         working-directory: head/performance/benchmark-gtfs-madrid-bench
       - name: Run the GTFS-Madrid-Bench benchmarks
         run: yarn run jbr run --combination 0

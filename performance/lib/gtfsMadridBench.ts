@@ -71,6 +71,7 @@ export function removeBlankLines(query: string): string {
  * with NULL as an empty value.
  * @param dump The dump, with its tables created before their rows are inserted.
  * @return The CSV file of each table, keyed by the table name.
+ * @throws Error if rows are inserted into a table that the dump does not create.
  */
 export function mysqlDumpToCsv(dump: string): Record<string, string> {
   const csvLinesByTable: Record<string, string[]> = {};
@@ -78,6 +79,9 @@ export function mysqlDumpToCsv(dump: string): Record<string, string> {
     csvLinesByTable[table] = [ [ ...columns.matchAll(/^ {2}`(\w+)`/gmu) ].map(([ , column ]) => column).join(',') ];
   }
   for (const [ , table, rows ] of dump.matchAll(/^INSERT INTO `(\w+)` VALUES (.*);$/gmu)) {
+    if (!csvLinesByTable[table]) {
+      throw new Error(`The dump inserts rows into the table ${table}, which it does not create`);
+    }
     for (const [ , row ] of rows.matchAll(/\(((?:'(?:[^'\\]|\\.)*'|[^'()])*)\)/gu)) {
       csvLinesByTable[table].push(parseSqlRow(row).map(toCsvValue).join(','));
     }
