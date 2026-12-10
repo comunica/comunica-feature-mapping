@@ -42,7 +42,7 @@ bindingsStream.on('data', bindings => console.log(bindings.toString()));
 A source of type `rml` has the URL or path of a mapping as value, and two optional entries:
 
 * `baseIRI`: The IRI that is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
-  It is `http://example.org/` by default, also if the query has a base IRI; RML-Core sets no default.
+  It is `http://example.org/` by default, even if the query has a base IRI.
 * `blankNodeScope`: The scope of the generated blank nodes, which is the URL of the mapping by default.
   Mappings with the same scope generate the same blank node for the same value.
 

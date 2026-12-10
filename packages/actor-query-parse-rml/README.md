@@ -16,7 +16,7 @@ The actor reads these optional context entries, with `KeysQueryParseMapping` of 
 
 * `KeysQueryParseMapping.mappingMediaType`: The media type of the mapping, which is `text/turtle` by default.
 * `KeysInitQuery.baseIRI`: The IRI that is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
-  It is `http://example.org/` by default; RML-Core sets no default.
+  It is `http://example.org/` by default.
   The relative IRIs of the mapping document itself follow the base IRI of the parse action, such as the URL of the mapping, or else this entry.
 * `KeysQueryParseMapping.mappingDirectory`: The IRI that source paths with `rml:root rml:MappingDirectory` are resolved against.
   Without it, those paths are relative to the current working directory, like the paths without `rml:root`.

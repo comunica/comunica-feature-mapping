@@ -23,7 +23,7 @@ export interface IQuerySourceUnidentifiedRml extends IQuerySourceUnidentifiedExp
   value: string;
   /**
    * The IRI that generated relative IRIs follow, for triples maps without `rml:baseIRI`, which is
-   * `http://example.org/` by default, as in RML-Core.
+   * `http://example.org/` by default.
    * RML prepends it to a relative IRI, instead of resolving that IRI against it.
    */
   baseIRI?: string;

@@ -79,7 +79,6 @@ export interface IActorResolveMappingSourceOutput extends IActorOutput {
   /**
    * A stream with the referenced values of each record, also one without values, in the same order every time for the
    * same data and iterator, as the position of a record identifies it (see the README of this bus).
-   * An actor may read all data before it gives the first record.
    */
   referencedValues: AsyncIterator<MappingReferencedValues>;
   /**
