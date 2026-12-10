@@ -52,46 +52,55 @@ describe('benchmarkRunner', () => {
 
   describe('runBenchmarks', () => {
     const instances: BenchmarkInstance[] = [
-      { name: 'a', mappingFile: 'a.ttl' },
-      { name: 'b', mappingFile: 'b.ttl' },
+      { name: 'KROWN - a', mappingFile: 'a.ttl' },
+      { name: 'KROWN - b', mappingFile: 'b.ttl' },
     ];
 
     it('alternates the order of the repositories per round, and keeps the fastest measurement', async() => {
       const durations = [ 5, 6, 7, 8, 4, 9, 3, 10 ];
       const calls: string[] = [];
-      const measure = jest.fn<ReturnType<Measure>, Parameters<Measure>>(async(directory, instance) => {
+      const measure: Measure = async(directory, instance) => {
         calls.push(`${directory} ${instance.name}`);
         return { durationMs: durations[calls.length - 1], quadCount: 1 };
-      });
+      };
 
       await expect(runBenchmarks(instances, { head: 'head-dir', base: 'base-dir' }, 2, measure)).resolves.toEqual({
-        head: [{ name: 'a', durationMs: 5, quadCount: 1 }, { name: 'b', durationMs: 7, quadCount: 1 }],
-        base: [{ name: 'a', durationMs: 4, quadCount: 1 }, { name: 'b', durationMs: 3, quadCount: 1 }],
+        head: [
+          { name: 'KROWN - a', unit: 'ms', value: 5, extra: 'Error: [false]' },
+          { name: 'KROWN - b', unit: 'ms', value: 7, extra: 'Error: [false]' },
+        ],
+        base: [
+          { name: 'KROWN - a', unit: 'ms', value: 4, extra: 'Error: [false]' },
+          { name: 'KROWN - b', unit: 'ms', value: 3, extra: 'Error: [false]' },
+        ],
       });
       expect(calls).toEqual([
-        'head-dir a',
-        'base-dir a',
-        'head-dir b',
-        'base-dir b',
-        'base-dir a',
-        'head-dir a',
-        'base-dir b',
-        'head-dir b',
+        'head-dir KROWN - a',
+        'base-dir KROWN - a',
+        'head-dir KROWN - b',
+        'base-dir KROWN - b',
+        'base-dir KROWN - a',
+        'head-dir KROWN - a',
+        'base-dir KROWN - b',
+        'head-dir KROWN - b',
       ]);
     });
 
-    it('keeps the first failure of an instance, and does not measure it again', async() => {
+    it('marks an instance as failed at its first failure, and does not measure it again', async() => {
       const measure = jest.fn<ReturnType<Measure>, Parameters<Measure>>(async(directory, instance) => {
-        if (instance.name === 'a') {
+        if (instance.name === 'KROWN - a' && measure.mock.calls.length > 1) {
           throw new Error('Timed out');
         }
         return { durationMs: 1, quadCount: 1 };
       });
 
       await expect(runBenchmarks(instances, { head: 'head-dir' }, 3, measure)).resolves.toEqual({
-        head: [{ name: 'a', error: 'Timed out' }, { name: 'b', durationMs: 1, quadCount: 1 }],
+        head: [
+          { name: 'KROWN - a', unit: 'ms', value: null, extra: 'Error: [true]' },
+          { name: 'KROWN - b', unit: 'ms', value: 1, extra: 'Error: [false]' },
+        ],
       });
-      expect(measure).toHaveBeenCalledTimes(4);
+      expect(measure).toHaveBeenCalledTimes(5);
     });
   });
 });

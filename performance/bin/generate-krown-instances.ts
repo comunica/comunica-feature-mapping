@@ -7,6 +7,7 @@ import type { KrownScenarioConfig } from '../lib/krownInstances';
 import {
   KROWN_HARNESS,
   KROWN_INSTANCE_NAMES,
+  KROWN_SUITE,
   relativizeSourcePaths,
   selectKrownInstances,
 } from '../lib/krownInstances';
@@ -24,7 +25,8 @@ function run(command: string, args: string[], options: ExecFileSyncOptions = {})
 }
 
 mkdirSync(outputDirectory);
-run('git', [ 'clone', '--quiet', '--filter=blob:none', '--sparse', KROWN_HARNESS.repository, repositoryDirectory ]);
+// Fetches the files of the harness directory at the commit only
+run('git', [ 'clone', '--filter=blob:none', '--no-checkout', KROWN_HARNESS.repository, repositoryDirectory ]);
 run('git', [ '-C', repositoryDirectory, 'sparse-checkout', 'set', KROWN_HARNESS.directory ]);
 run('git', [ '-C', repositoryDirectory, 'checkout', '--quiet', KROWN_HARNESS.commit ]);
 run('python3', [ '-m', 'venv', join(outputDirectory, 'venv') ]);
@@ -47,6 +49,6 @@ for (const [ name, config ] of selectKrownInstances(configs, KROWN_INSTANCE_NAME
   const mappingFile = join(instanceDirectory, (<string[]> readdirSync(instanceDirectory, { recursive: true }))
     .find(file => file.endsWith('mapping.rml.ttl'))!);
   writeFileSync(mappingFile, relativizeSourcePaths(readFileSync(mappingFile, 'utf8')));
-  instances.push({ name, mappingFile });
+  instances.push({ name: `${KROWN_SUITE} - ${name}`, mappingFile });
 }
 writeFileSync(join(outputDirectory, 'instances.json'), JSON.stringify(instances, null, 2));

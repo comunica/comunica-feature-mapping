@@ -17,7 +17,7 @@ describe('krownInstances', () => {
     const configs: KrownScenarioConfig[] = [ rawConfig, joinConfig ];
 
     it('puts each instance in a configuration of its own, with the engine name, in the order of the names', () => {
-      expect([ ...selectKrownInstances(configs, [ 'joins#1', 'raw#2' ]) ]).toEqual([
+      expect(selectKrownInstances(configs, [ 'joins#1', 'raw#2' ])).toEqual([
         [ 'joins#1', {
           name: 'Joins',
           instances: [{

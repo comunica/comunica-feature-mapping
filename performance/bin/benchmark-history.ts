@@ -1,13 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { readBenchmarkResults, toGithubActionBenchmark } from '../lib/benchmarkResults';
+import { toGithubActionBenchmark } from '../lib/benchmarkHistory';
 
-// Usage: benchmark-history <head results> <reference results> <reference sha>
-// Writes the results for the history in the format of github-action-benchmark.
-// Run on the machine that measured the results, which it describes in the history.
+// Usage: benchmark-history <head entries> <reference entries> <reference sha>
+// Writes the ratios of the head to the reference for github-action-benchmark,
+// describing the machine it runs on, which should be the one that measured the entries.
 const [ headFile, referenceFile, referenceSha ] = process.argv.slice(2);
 const machine = cpus()[0]?.model ?? 'unknown CPU';
-process.stdout.write(JSON.stringify(
-  toGithubActionBenchmark(readBenchmarkResults(headFile), readBenchmarkResults(referenceFile), referenceSha, machine),
-  null,
-  2,
-));
+process.stdout.write(JSON.stringify(toGithubActionBenchmark(
+  JSON.parse(readFileSync(headFile, 'utf8')),
+  JSON.parse(readFileSync(referenceFile, 'utf8')),
+  referenceSha,
+  machine,
+), null, 2));

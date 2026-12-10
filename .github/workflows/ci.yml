@@ -137,8 +137,20 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION_LOWEST }}
           cache: yarn
-          cache-dependency-path: head/yarn.lock
+          cache-dependency-path: |
+            head/yarn.lock
+            baseline/yarn.lock
+      # The instances only change with the generator, its dependencies or their selection
+      - name: Load the KROWN instances cache
+        id: krown-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            krown/instances
+            krown/instances.json
+          key: krown-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
       - name: Use Python
+        if: steps.krown-cache.outputs.cache-hit != 'true'
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
@@ -151,6 +163,7 @@ jobs:
         run: yarn install --frozen-lockfile
         working-directory: baseline
       - name: Generate the KROWN instances
+        if: steps.krown-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-krown-instances.js krown
       - name: Describe the machine
         run: lscpu
@@ -165,9 +178,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          node head/performance/bin/compare-benchmarks.js results/head.json results/baseline.json \
-            "$HEAD_SHA" "$BASE_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            "https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/$PERFORMANCE_HISTORY_PATH/" > comparison-comment.md
+          head/node_modules/.bin/performance-comparison results/head.json results/baseline.json \
+            "${HEAD_SHA::7}" "${BASE_SHA::7}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > comparison-comment.md
+          echo "See also the [history on the main branch](https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/$PERFORMANCE_HISTORY_PATH/)." >> comparison-comment.md
           echo "$PULL_REQUEST_NUMBER" > comparison-pull-request.txt
           cat comparison-comment.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

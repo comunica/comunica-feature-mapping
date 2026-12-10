@@ -49,7 +49,8 @@ module.exports = config([
   },
   {
     rules: {
-      'no-restricted-imports': noDeepImports(),
+      // The performance comparison of Comunica's monorepo utilities is not exported by its package root
+      'no-restricted-imports': noDeepImports('@comunica/utils-monorepo/lib'),
 
       // Default
       'unicorn/consistent-destructuring': 'off',

@@ -3,6 +3,7 @@ import type { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
 
 /**
  * A mapping to materialize, whose sources are relative to its directory.
@@ -19,11 +20,6 @@ export interface Measurement {
   durationMs: number;
   quadCount: number;
 }
-
-/**
- * The fastest measurement of an instance, or the error of its first failed materialization.
- */
-export type BenchmarkResult = { name: string } & (Measurement | { error: string });
 
 /**
  * Measure one materialization of an instance with a repository.
@@ -101,42 +97,42 @@ export function forkMeasurement(
 }
 
 /**
- * Measure every instance with every repository in rounds, keeping the fastest measurement, as noise only slows down.
- * Each instance is measured with all repositories in turn, in reverse order every other round,
- * so a machine that slows down over time favors none. A failed instance is not measured again with that repository.
+ * Measure every instance with every repository in rounds, alternating which repository goes first,
+ * and keep the fastest measurement, as noise only slows down.
  * @param instances The instances to measure.
  * @param repositoryDirectories The directory of each repository, keyed by a name of choice.
- * @param rounds The number of measurements of an instance with a repository.
+ * @param rounds The number of measurements of an instance with a repository, which stop at its first failure.
  * @param measure Measure one materialization.
- * @return The result of each instance, in the order of the instances, keyed by repository name.
+ * @return The entries of each repository, keyed by its name, as Comunica's performance-comparison reads them.
  */
 export async function runBenchmarks(
   instances: BenchmarkInstance[],
   repositoryDirectories: Record<string, string>,
   rounds: number,
   measure: Measure,
-): Promise<Record<string, BenchmarkResult[]>> {
+): Promise<Record<string, IGhbenchEntry[]>> {
   const repositoryNames = Object.keys(repositoryDirectories);
-  const resultsByRepository = new Map(repositoryNames.map(name => [ name, new Map<string, BenchmarkResult>() ]));
+  const entriesByRepository = new Map(repositoryNames.map(name => [ name, new Map<string, IGhbenchEntry>() ]));
   for (let round = 0; round < rounds; round++) {
-    const order = round % 2 === 0 ? repositoryNames : [ ...repositoryNames ].reverse();
     for (const instance of instances) {
-      for (const repositoryName of order) {
-        const results = resultsByRepository.get(repositoryName)!;
-        const previous = results.get(instance.name);
-        if (previous && 'error' in previous) {
+      for (const repositoryName of round % 2 === 0 ? repositoryNames : repositoryNames.toReversed()) {
+        const entries = entriesByRepository.get(repositoryName)!;
+        const previous = entries.get(instance.name);
+        if (previous?.value === null) {
           continue;
         }
+        let value: number | null;
         try {
-          const measurement = await measure(repositoryDirectories[repositoryName], instance);
-          if (!previous || measurement.durationMs < previous.durationMs) {
-            results.set(instance.name, { name: instance.name, ...measurement });
-          }
-        } catch (error: unknown) {
-          results.set(instance.name, { name: instance.name, error: (<Error> error).message });
+          value = (await measure(repositoryDirectories[repositoryName], instance)).durationMs;
+        } catch {
+          // The entry of a failed instance has no value
+          value = null;
+        }
+        if (value === null || !previous || value < previous.value) {
+          entries.set(instance.name, { name: instance.name, unit: 'ms', value, extra: `Error: [${value === null}]` });
         }
       }
     }
   }
-  return Object.fromEntries([ ...resultsByRepository ].map(([ name, results ]) => [ name, [ ...results.values() ]]));
+  return Object.fromEntries([ ...entriesByRepository ].map(([ name, entries ]) => [ name, [ ...entries.values() ]]));
 }

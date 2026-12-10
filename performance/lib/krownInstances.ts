@@ -21,6 +21,11 @@ export const KROWN_INSTANCE_NAMES = [
 ];
 
 /**
+ * The suite that the names of the instances start with, as Comunica's performance-comparison groups them.
+ */
+export const KROWN_SUITE = 'KROWN';
+
+/**
  * The engine name that the generator needs, which only names a directory of its output.
  */
 export const KROWN_ENGINE_NAME = 'ComunicaRML';
@@ -46,14 +51,11 @@ export interface KrownScenarioConfig {
  * Select instances from the KROWN scenario configurations, each in a configuration of its own for the generator.
  * @param configs The scenario configurations of the harness.
  * @param names The names of the instances to select.
- * @return The configuration of each instance, keyed by its name, in the order of the names.
+ * @return Each name with the configuration of its instance, in the order of the names.
  * @throws Error if an instance is in no configuration.
  */
-export function selectKrownInstances(
-  configs: KrownScenarioConfig[],
-  names: string[],
-): Map<string, KrownScenarioConfig> {
-  return new Map(names.map((name) => {
+export function selectKrownInstances(configs: KrownScenarioConfig[], names: string[]): [string, KrownScenarioConfig][] {
+  return names.map((name) => {
     const id = `${KROWN_INSTANCE_PREFIX}${name}`;
     for (const config of configs) {
       const instance = config.instances.find(candidate => candidate['@id'] === id);
@@ -63,7 +65,7 @@ export function selectKrownInstances(
       }
     }
     throw new Error(`The KROWN instance ${name} is in no scenario configuration`);
-  }));
+  });
 }
 
 /**
