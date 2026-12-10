@@ -3,7 +3,8 @@
   "include": [
     "engines/**/*.ts",
     "jest.config.ts",
-    "packages/**/*.ts"
+    "packages/**/*.ts",
+    "performance/**/*.ts"
   ],
   "exclude": [
     "**/node_modules"

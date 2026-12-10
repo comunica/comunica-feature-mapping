@@ -47,6 +47,11 @@ Packages in the [packages directory](./packages):
 [RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@traqula/algebra-rml-alpha`](./packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
 A mapping that uses any other property of the RML vocabulary is rejected.
 
+## Performance
+
+CI measures the materialization of [KROWN benchmark](https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance) instances
+on pull requests and the main branch, as [`performance`](./performance) describes.
+
 ## Development Setup
 
 This repository is managed as a [monorepo](https://github.com/babel/babel/blob/master/doc/design/monorepo.md)

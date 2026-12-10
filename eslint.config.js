@@ -74,6 +74,15 @@ module.exports = config([
     },
   },
   {
+    // The performance scripts run on Node.js only
+    files: [
+      'performance/**/*.ts',
+    ],
+    rules: {
+      'import/no-nodejs-modules': 'off',
+    },
+  },
+  {
     // The config packages use an empty index.ts
     files: [
       'engines/config-*/lib/index.ts',

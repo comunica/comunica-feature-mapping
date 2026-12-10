@@ -25,7 +25,9 @@
     "engines/*/bin/**/*",
     "engines/*/lib/**/*",
     "packages/*/bin/**/*",
-    "packages/*/lib/**/*"
+    "packages/*/lib/**/*",
+    "performance/bin/**/*",
+    "performance/lib/**/*"
   ],
   "exclude": [
     "**/node_modules"
