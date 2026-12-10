@@ -18,6 +18,7 @@ import {
 import {
   expectStaticError,
   expectStaticJson,
+  expectStaticSparql,
   listStatics,
   parseMapping,
   parseStaticMapping,
@@ -90,13 +91,13 @@ describe('the translation of an RML mapping', () => {
       expectStaticJson(translateToRmlAlgebra(parseStaticMapping(path), options), `${expectedPath}.rml.json`);
     });
 
-    it.each(withExpectedResult(validStatics, '.lowered.json'))('should lower the translation of %s', (
+    it.each(withExpectedResult(validStatics, '.lowered.sparql'))('should lower the translation of %s', (
       _,
       path,
       expectedPath,
     ) => {
       const rmlAlgebra = translateToRmlAlgebra(parseStaticMapping(path), options);
-      expectStaticJson(lowerRmlDataset(rmlAlgebra, lowerContext), `${expectedPath}.lowered.json`);
+      expectStaticSparql(lowerRmlDataset(rmlAlgebra, lowerContext), `${expectedPath}.lowered.sparql`);
     });
 
     it.each(listStatics('invalid', STATICS_MAPPING_EXTENSIONS))('should reject %s', (_, path, expectedPath) => {
@@ -113,7 +114,7 @@ describe('the translation of an RML mapping', () => {
 
 describe('the lowering of the RML algebra', () => {
   it.each(listStatics('lowering', [ '.rml.json' ]))('should lower %s', (_, path, expectedPath) => {
-    expectStaticJson(lowerRmlDataset(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.json`);
+    expectStaticSparql(lowerRmlDataset(readStaticOperation(path), lowerContext), `${expectedPath}.lowered.sparql`);
   });
 
   it('should lower a union into the constructs of its relations', () => {

@@ -6,7 +6,7 @@ An [Init](https://github.com/comunica/comunica/tree/master/packages/bus-init) ac
 that holds the mediators to materialize [RML](https://w3id.org/rml/portal) mappings with.
 The actor is not run itself.
 `RmlEngineBase` parses a mapping and evaluates its operation with those mediators.
-It is the base class of [`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml).
+It is the base class of [`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

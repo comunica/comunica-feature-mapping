@@ -9,10 +9,10 @@ following the [RML algebra](https://arxiv.org/abs/2503.10385).
 
 It handles queries in the language `rml`, with the query format `{ language: 'rml', version: '1.0' }`.
 Every actor that needs a mapping translated asks the Query Parse bus for it, so that another parser of mappings can take the place of this one.
-[`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml)
-and [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml) do so.
+[`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml)
+and [`@comunica/actor-query-source-identify-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-rml) do so.
 
-The actor reads these optional context entries, with `KeysQueryParseMapping` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping):
+The actor reads these optional context entries, with `KeysQueryParseMapping` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping):
 
 * `KeysQueryParseMapping.mappingMediaType`: The media type of the mapping, which is `text/turtle` by default.
 * `KeysInitQuery.baseIRI`: The IRI that is prepended to generated relative IRIs, for triples maps without `rml:baseIRI`.
@@ -24,33 +24,33 @@ The actor reads these optional context entries, with `KeysQueryParseMapping` of 
 * `KeysQueryParseMapping.blankNodeScope`: The scope of the generated blank nodes, which is empty by default.
   Mappings with the same scope generate the same blank node for the same value.
 
-[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
+[RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
 A mapping that uses any other property of the RML vocabulary is rejected.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 A generated graph `rml:defaultGraph` is the default graph.
 
 The actor works in three steps:
 
-1. [`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha) translates the mapping into the RML algebra,
+1. [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) translates the mapping into the RML algebra,
    and lowers that into constructs of SPARQL algebra with `SOURCE` operations.
    Each normalized triples map gives two constructs, one for the default graph and one for the other graphs,
-   so its logical source is read twice ([#26](https://github.com/jitsedesmet/comunica-feature-rml/issues/26)).
+   so its logical source is read twice ([#26](https://github.com/comunica/comunica-feature-mapping/issues/26)).
 2. `optimizeExpressions` rewrites the functions of the RML algebra in the constructs into functions that Comunica implements, as listed below.
 3. The constructs are combined into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
 
 A `SOURCE` operation only names its logical source, and is evaluated by
-[`@comunica/actor-query-operation-mapping-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-mapping-source).
+[`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source).
 The resulting operation uses the functions of
-[`@comunica/actor-function-factory-expression-mapping-to-iri`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-iri),
-[`@comunica/actor-function-factory-expression-mapping-to-langstr`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-langstr),
-[`@comunica/actor-function-factory-expression-mapping-to-literal`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-expression-mapping-to-literal),
-[`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-internal-blank-node) and
-[`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
+[`@comunica/actor-function-factory-expression-mapping-to-iri`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-expression-mapping-to-iri),
+[`@comunica/actor-function-factory-expression-mapping-to-langstr`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-expression-mapping-to-langstr),
+[`@comunica/actor-function-factory-expression-mapping-to-literal`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-expression-mapping-to-literal),
+[`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-term-internal-blank-node) and
+[`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
 ## The rewrites of the functions
 
 The lowering gives each function *f* of the RML algebra as `<internal://rml-algebra/f>`, a functional form that takes an argument that errors
-([section 3 of `algebra-equivalence.md`](https://github.com/jitsedesmet/comunica-feature-rml/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#3-the-other-operators)).
+([section 3 of `algebra-equivalence.md`](https://github.com/comunica/comunica-feature-mapping/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#3-the-other-operators)).
 `optimizeExpressions` rewrites these into the SPARQL and mapping functions that Comunica implements, which error when an argument does.
 Such a rewrite is only correct for a strict function.
 The paper does not ask that of a function, but every function that a translated mapping uses is strict:
@@ -94,7 +94,7 @@ Here that function is `<internal://blank>`, which is injective on all of its arg
 A blank node map without expression has no value, so `toRecordBNode` takes the identity m of the term map and the position p of the record instead.
 
 **Data errors.** The functions of Comunica follow RML-Core: an invalid term, such as an invalid IRI or an ill-formed language tag, stops the run
-([section 5 of `algebra-equivalence.md`](https://github.com/jitsedesmet/comunica-feature-rml/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#5-errors-that-stop-the-mapping)).
+([section 5 of `algebra-equivalence.md`](https://github.com/comunica/comunica-feature-mapping/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#5-errors-that-stop-the-mapping)).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

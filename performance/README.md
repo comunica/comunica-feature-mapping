@@ -9,7 +9,7 @@ Each commit is compared as follows:
 
 * A pull request is compared with its base commit, in a comment by the `performance-comparison` of [`@comunica/utils-monorepo`](https://github.com/comunica/comunica/tree/master/packages/utils-monorepo).
 * The main branch is compared with a fixed reference commit, `PERFORMANCE_REFERENCE_SHA` in [`ci.yml`](../.github/workflows/ci.yml).
-  The ratios of the instances that succeed on the reference are stored in the [history](https://jitsedesmet.github.io/comunica-feature-rml/benchmarks/) on the `gh-pages` branch,
+  The ratios of the instances that succeed on the reference are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
   as they vary less between runners than durations. Changing the reference starts new series.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.

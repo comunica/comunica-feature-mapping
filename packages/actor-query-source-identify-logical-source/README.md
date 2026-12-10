@@ -6,18 +6,18 @@ A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packa
 that identifies the logical sources of mappings: non-RDF data, such as a CSV or JSON file.
 Such a source only evaluates the `SOURCE` operation, which is the source operator of the [RML algebra](https://arxiv.org/abs/2503.10385):
 it binds the values that the references select in each record to variables
-([definition and example](https://github.com/jitsedesmet/comunica-feature-rml/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#2-the-source-operation)).
+([definition and example](https://github.com/comunica/comunica-feature-mapping/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#2-the-source-operation)).
 
 It handles the query sources of type `logicalSource`, with the URL or path of the data as value, and a `referenceFormulation`,
-see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping):
+see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping):
 
 ```typescript
 { type: 'logicalSource', value: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' }
 ```
 
-[`@comunica/actor-query-operation-mapping-source`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-operation-mapping-source)
+[`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source)
 has them identified for the `SOURCE` operations that name them.
-An actor on the [Resolve Mapping Source bus](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source) reads the records, by reference formulation.
+An actor on the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) reads the records, by reference formulation.
 A source with a reference formulation that no actor supports is rejected before its data is fetched.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
@@ -57,6 +57,6 @@ After installing, this package can be added to your engine's configuration as fo
 ### Config Parameters
 
 * `mediatorDereference`: A mediator over the [Dereference bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference).
-* `mediatorResolveMappingSource`: A mediator over the [Resolve Mapping Source bus](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source).
+* `mediatorResolveMappingSource`: A mediator over the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source).
 * `mediatorMergeBindingsContext`: A mediator over the [Merge Bindings Context bus](https://github.com/comunica/comunica/tree/master/packages/bus-merge-bindings-context).
 * `beforeActors`: The hypermedia actor accepts any URL, so this actor must come before it, in engines that have it.

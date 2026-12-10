@@ -16,6 +16,7 @@ import {
 import { DataFactory } from 'rdf-data-factory';
 import {
   expectStaticJson,
+  expectStaticSparql,
   listStatics,
   parseMapping,
   parseStaticMapping,
@@ -23,9 +24,9 @@ import {
   STATICS_BASE_IRI,
   STATICS_MAPPING_DIRECTORY,
   STATICS_MAPPING_EXTENSIONS,
-  toStaticJson,
   withExpectedResult,
 } from '../../traqula-algebra-rml-alpha/test/staticsUtil';
+import { toSparqlWithMappingSources } from '../../traqula-algebra-rml-alpha/test/toSparqlWithMappingSources';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
 import { optimizeExpressions } from '../lib/optimizeExpressions';
@@ -79,11 +80,11 @@ ex:Source rml:source "people.csv" .
 ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
 ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       // The first argument of the blank node function is the scope
-      const translateBlankNodeParts = (): string =>
-        toStaticJson(actor.translateConstructs(blankNodeMapping, context)).replaceAll(/\s+/gu, ' ');
-      expect(translateBlankNodeParts()).toContain('"name": "internal://blank", "args": [ "\\"\\"", {');
+      const translateBlankNodes = (): string =>
+        toSparqlWithMappingSources(actor.translateConstructs(blankNodeMapping, context)[0]);
+      expect(translateBlankNodes()).toContain('<internal://blank> ( ""^^xsd:string ,');
       context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
-      expect(translateBlankNodeParts()).toContain('"name": "internal://blank", "args": [ "\\"scope\\"", {');
+      expect(translateBlankNodes()).toContain('<internal://blank> ( "scope"^^xsd:string ,');
     });
 
     it('should translate a mapping into constructs per normalized triples map, with SOURCE operations', () => {
@@ -109,7 +110,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
 
     it.each(withExpectedResult(
       listStatics('valid', STATICS_MAPPING_EXTENSIONS, STATICS_DIRECTORY),
-      '.sparql.json',
+      '.sparql',
     ))('should translate %s', (
       _,
       path,
@@ -118,7 +119,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       context = context
         .set(KeysInitQuery.baseIRI, STATICS_BASE_IRI)
         .set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
-      expectStaticJson(actor.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql.json`);
+      expectStaticSparql(actor.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql`);
     });
   });
 

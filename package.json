@@ -1,7 +1,7 @@
 {
   "private": true,
   "packageManager": "yarn@1.22.22",
-  "repository": "https://github.com/jitsedesmet/comunica-feature-rml/",
+  "repository": "https://github.com/comunica/comunica-feature-mapping/",
   "workspaces": [
     "engines/*",
     "packages/*",
@@ -35,6 +35,13 @@
     "@comunica/utils-jest": "^5.5.0",
     "@comunica/utils-monorepo": "^5.5.0",
     "@rubensworks/eslint-config": "^3.0.0",
+    "@traqula/algebra-sparql-1-2": "^1.5.0",
+    "@traqula/algebra-transformations-1-1": "^1.5.0",
+    "@traqula/algebra-transformations-1-2": "^1.5.0",
+    "@traqula/core": "^1.5.0",
+    "@traqula/generator-sparql-1-2": "^1.5.0",
+    "@traqula/rules-sparql-1-1": "^1.5.0",
+    "@traqula/rules-sparql-1-2": "^1.5.0",
     "@types/jest": "^30.0.0",
     "@types/n3": "^1.21.1",
     "@types/node": "^24.10.0",
