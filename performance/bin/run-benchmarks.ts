@@ -18,7 +18,11 @@ const { values: options, positionals: repositories } = parseArgs({
 if (!options.instances || !options.rounds || !options.results) {
   throw new Error('run-benchmarks needs --instances, --rounds and --results');
 }
-const { instances: instancesFiles, rounds, results: resultsDirectory } = options;
+const { instances: instancesFiles, results: resultsDirectory } = options;
+const rounds = Number(options.rounds);
+if (!Number.isInteger(rounds) || rounds < 1) {
+  throw new Error(`--rounds must be a positive integer, not ${options.rounds}`);
+}
 
 /**
  * The timeout of one measurement, at which every instance can time out on two commits within the job timeout of CI.
@@ -31,7 +35,7 @@ const repositoryDirectories = Object.fromEntries(repositories.map((repository) =
   const separator = repository.indexOf('=');
   return [ repository.slice(0, separator), repository.slice(separator + 1) ];
 }));
-runBenchmarks(instances, repositoryDirectories, Number(rounds), async(repositoryDirectory, instance) => {
+runBenchmarks(instances, repositoryDirectories, rounds, async(repositoryDirectory, instance) => {
   try {
     const measurement = await forkMeasurement(
       join(__dirname, 'measure-instance.js'),

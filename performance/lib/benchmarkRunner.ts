@@ -61,7 +61,7 @@ async function buildEvaluation(
 
 /**
  * Materialize or query a mapping with the engines of a repository, measuring from the start of the evaluation,
- * after the engine is built, until its last result, which is counted.
+ * after the engine is built, until its last result, which is counted; a query also reads the mapping in that time.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
  * @param mappingFile The absolute path of the mapping.
  * @param queryFile The SPARQL query over the mapping, if it is queried rather than materialized.

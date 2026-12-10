@@ -34,13 +34,13 @@ describe('benchmarkHistory', () => {
       )).toEqual([]);
     });
 
-    it('leaves out an instance without an entry of the reference commit', () => {
-      expect(toGithubActionBenchmark(
+    it('throws on an instance without an entry of the reference commit', () => {
+      expect(() => toGithubActionBenchmark(
         [{ name: 'KROWN - a', unit: 'ms', value: 1_000, extra: 'Error: [false]' }],
         [],
         '3333333cccc',
         'CPU',
-      )).toEqual([]);
+      )).toThrow('The instance KROWN - a has no entry of 3333333');
     });
   });
 });

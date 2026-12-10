@@ -16,6 +16,11 @@ describe('gtfsMadridBench', () => {
       ].join('\n'));
     });
 
+    it('translates full IRIs of the legacy vocabularies', () => {
+      expect(toRmlCore('<#Map> <http://semweb.mmlab.be/ns/rml#reference> "a"; <http://www.w3.org/ns/r2rml#class> <#C>.'))
+        .toBe('<#Map> <http://w3id.org/rml/reference> "a"; <http://w3id.org/rml/class> <#C>.');
+    });
+
     it('makes the paths in the directory of the containers relative', () => {
       expect(toRmlCore('rml:source "/data/STOPS.csv"; rml:source "/other/STOPS.csv"'))
         .toBe('rml:source "STOPS.csv"; rml:source "/other/STOPS.csv"');
@@ -46,9 +51,9 @@ describe('gtfsMadridBench', () => {
         'CREATE TABLE `STOPS` (',
         '  `stop_name` varchar(200)',
         ') ENGINE=InnoDB;',
-        'INSERT INTO `STOPS` VALUES (\'Sol (Madrid), \\\'Centro\\\'\'),(\'"Atocha"\'),(\'\');',
+        'INSERT INTO `STOPS` VALUES (\'Sol (Madrid), \\\'Centro\\\'\'),(\'"Atocha"\'),(\'\'),(\'Line\\n\\\\n\');',
       ].join('\n'))).toEqual({
-        STOPS: 'stop_name\n"Sol (Madrid), \'Centro\'"\n"""Atocha"""\n\n',
+        STOPS: 'stop_name\n"Sol (Madrid), \'Centro\'"\n"""Atocha"""\n\n"Line\n\\n"\n',
       });
     });
   });

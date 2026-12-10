@@ -32,7 +32,7 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   'q12',
   // A join of a triples map with itself
   'q13',
-  // UNION
+  // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
   'q18',
 ];
 
@@ -64,7 +64,7 @@ const CONTAINER_DIRECTORY = '/data';
 export function toRmlCore(mapping: string): string {
   let translated = relativizeSourcePaths(mapping, CONTAINER_DIRECTORY);
   for (const namespace of LEGACY_RML_NAMESPACES) {
-    translated = translated.replaceAll(`<${namespace}>`, '<http://w3id.org/rml/>');
+    translated = translated.replaceAll(`<${namespace}`, '<http://w3id.org/rml/');
   }
   return translated;
 }
@@ -89,6 +89,11 @@ export function mysqlDumpToCsv(dump: string): Record<string, string> {
 }
 
 /**
+ * The characters of the escape sequences of MySQL that are not the escaped character itself.
+ */
+const MYSQL_ESCAPED_CHARACTERS: Record<string, string> = { 0: '\0', n: '\n', r: '\r', t: '\t', Z: '\u001A' };
+
+/**
  * Parse the values of a row of a MySQL dump, with NULL as an empty value.
  * @param row The values of the row, separated by commas, without parentheses.
  * @return The values, with their quoted strings unescaped.
@@ -96,7 +101,7 @@ export function mysqlDumpToCsv(dump: string): Record<string, string> {
 function parseSqlRow(row: string): string[] {
   return [ ...row.matchAll(/'((?:[^'\\]|\\.)*)'|([^,]+)/gu) ].map(([ , quoted, unquoted ]) => {
     if (quoted !== undefined) {
-      return quoted.replaceAll(/\\(.)/gu, '$1');
+      return quoted.replaceAll(/\\(.)/gu, (_, character: string) => MYSQL_ESCAPED_CHARACTERS[character] ?? character);
     }
     return unquoted === 'NULL' ? '' : unquoted;
   });
