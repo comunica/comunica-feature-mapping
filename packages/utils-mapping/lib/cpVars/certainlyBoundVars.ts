@@ -349,15 +349,16 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
 }
 
 /**
- * Get what an operation binds, cached per operation and existence scope, as a pass builds new operations to change one.
+ * Get what an operation binds, cached per operation, existence scope and ranges, as a pass builds new operations.
  * @param c The context, with what an expression binds and the existence scope to join in.
  * @param op The operation.
  * @return What it binds.
  */
 export function cpMetaOf(c: RangeContext, op: Algebra.Operation): CPMeta {
   const cached = c.cpMetaCache.get(op);
-  // Metadata computed in another scope does not hold here.
-  if (cached !== undefined && cached.existenceScope === c.existenceScope) {
+  // Metadata computed in another scope, or with other ranges, does not hold here.
+  if (cached !== undefined && cached.existenceScope === c.existenceScope &&
+    cached.expressionRange === c.expressionRange && cached.generalizedRdf === c.generalizedRdf) {
     return cached;
   }
   const outsideScope = computeCpMetaOutsideExistenceScope(c, op);
@@ -366,6 +367,8 @@ export function cpMetaOf(c: RangeContext, op: Algebra.Operation): CPMeta {
       joinedMeta([ outsideScope, c.existenceScope ]) :
       outsideScope,
     existenceScope: c.existenceScope,
+    expressionRange: c.expressionRange,
+    generalizedRdf: c.generalizedRdf,
   };
   c.cpMetaCache.set(op, meta);
   return meta;
@@ -393,8 +396,8 @@ function aggregatesOver(op: Algebra.Operation): boolean {
   }
 }
 
-/** Cached metadata, with the `existenceScope` it was computed in. */
-export type ScopedCPMeta = CPMeta & Pick<RangeContext, 'existenceScope'>;
+/** Cached metadata, with the existence scope and ranges it was computed with. */
+export type ScopedCPMeta = CPMeta & Pick<RangeContext, 'existenceScope' | 'expressionRange' | 'generalizedRdf'>;
 
 /** The types of operations without solution mappings of their own, such as query forms, updates and paths. */
 const typesWithoutSolutions = new Set<string>([

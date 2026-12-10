@@ -2,6 +2,7 @@ import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import {
+  admitsTermSubstitution,
   booleanConstantOf,
   boundExpression,
   conjunctionOf,
@@ -100,6 +101,29 @@ describe('substituteTermInExpression', () => {
     expect(substituteTermInExpression(c, named, 's', a, true)).toBe(named);
     const existence = AF.createExistenceExpression(false, pattern());
     expect(substituteTermInExpression(c, existence, 'x', a, true)).toBe(existence);
+  });
+});
+
+describe('admitsTermSubstitution', () => {
+  const tripleOf = (subject: Algebra.Expression): Algebra.Expression =>
+    AF.createOperatorExpression('istriple', [ subject ]);
+
+  it('admits a term in a position of a triple term that holds it', () => {
+    expect(admitsTermSubstitution(c, tripleOf(term(DF.quad(x, a, DF.quad(s, a, x)))), 'x', a, false)).toBe(true);
+  });
+
+  it('refuses a literal in the subject of a triple term, also a nested one, unless generalized', () => {
+    const literal = DF.literal('l');
+    expect(admitsTermSubstitution(c, tripleOf(term(DF.quad(x, a, a))), 'x', literal, true)).toBe(false);
+    expect(admitsTermSubstitution(c, tripleOf(term(DF.quad(s, a, DF.quad(x, a, a)))), 'x', literal, true)).toBe(false);
+    expect(admitsTermSubstitution({ generalizedRdf: true }, tripleOf(term(DF.quad(x, a, a))), 'x', literal, true))
+      .toBe(true);
+  });
+
+  it('refuses bound of a variable that is not certainly bound', () => {
+    const bound = AF.createOperatorExpression('bound', [ term(x) ]);
+    expect(admitsTermSubstitution(c, bound, 'x', a, false)).toBe(false);
+    expect(admitsTermSubstitution(c, bound, 'x', a, true)).toBe(true);
   });
 });
 

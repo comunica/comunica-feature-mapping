@@ -1,6 +1,6 @@
 import type { ChainBind, CPMeta, TransformationContext } from '@comunica/utils-mapping';
 import {
-  asksBoundOfVariable,
+  admitsTermSubstitution,
   collectVariableNames,
   constructedTermOf,
   containsExistenceExpression,
@@ -145,7 +145,7 @@ function floatThrough(
   decide(peeled);
   const readers = expressionsEvaluatedBy(operation)
     .map(expression => ({ expression, reads: collectVariableNames(c.astTransformer, expression) }));
-  settleDispositions(peeled, readers);
+  settleDispositions(c, peeled, readers);
   return peeled.allBinds.every(floatingBind => floatingBind.disposition === 'stay') ?
     operation :
     assembleRewrittenNode(c, peeled, rebuild);
@@ -181,17 +181,18 @@ function peelInputs(c: TransformationContext, inputs: readonly Algebra.Operation
 /**
  * Keep the binds that may not leave until no bind changes, as keeping one can keep others that read it.
  * This terminates, as a bind only ever moves from leaving to staying.
+ * @param c The context to transform in.
  * @param peeled The binds, with their first disposition.
  * @param readers The expressions the operation evaluates.
  */
-function settleDispositions(peeled: PeeledInputs, readers: readonly Reader[]): void {
+function settleDispositions(c: TransformationContext, peeled: PeeledInputs, readers: readonly Reader[]): void {
   let changed = true;
   while (changed) {
     changed = false;
     for (const floatingBind of peeled.allBinds) {
       if (floatingBind.disposition !== 'stay' &&
-        (!readers.every(reader => readerAdmitsSubstitution(peeled, reader, floatingBind)) ||
-          !chainOrderAllows(peeled, floatingBind))) {
+        (!readers.every(reader => readerAdmitsSubstitution(c, peeled, reader, floatingBind)) ||
+          !chainOrderAllows(c, peeled, floatingBind))) {
         // Identical binds leave together or not at all.
         for (const member of floatingBind.mustLeaveWith) {
           member.disposition = 'stay';
@@ -214,26 +215,33 @@ function departedBelow(chain: readonly FloatingBind[], floatingBind: FloatingBin
 
 /**
  * Check if the binds that stay above a bind in its chain let it leave.
+ * @param c The context to transform in.
  * @param peeled The binds of the operation.
  * @param floatingBind The bind that leaves.
  * @return If it reads none of them, and each of them that reads it admits `e` in its place.
  */
-function chainOrderAllows(peeled: PeeledInputs, floatingBind: FloatingBind): boolean {
+function chainOrderAllows(c: TransformationContext, peeled: PeeledInputs, floatingBind: FloatingBind): boolean {
   return peeled.bindsPerInput[floatingBind.inputIndex].slice(floatingBind.chainPosition + 1).every(above =>
     above.disposition !== 'stay' ||
     (!floatingBind.bind.reads.has(above.bind.variable.value) &&
-      readerAdmitsSubstitution(peeled, above.bind, floatingBind)));
+      readerAdmitsSubstitution(c, peeled, above.bind, floatingBind)));
 }
 
 /**
  * Check if `e` of a bind may be written into a reader in place of `?x`.
  * Where `e` errors, `?x` is unbound and the reader raises the same type error, which SPARQL does not tell apart.
+ * @param c The context to transform in.
  * @param peeled The binds of the operation.
  * @param reader The expression that may read `?x`.
  * @param floatingBind The bind that passes it.
  * @return If the reader does not read `?x`, or admits the term the bind constructs in its place.
  */
-function readerAdmitsSubstitution(peeled: PeeledInputs, reader: Reader, floatingBind: FloatingBind): boolean {
+function readerAdmitsSubstitution(
+  c: TransformationContext,
+  peeled: PeeledInputs,
+  reader: Reader,
+  floatingBind: FloatingBind,
+): boolean {
   const variableName = floatingBind.bind.variable.value;
   if (!reader.reads.has(variableName)) {
     return true;
@@ -243,8 +251,13 @@ function readerAdmitsSubstitution(peeled: PeeledInputs, reader: Reader, floating
   if (floatingBind.constructedTerm === undefined || containsExistenceExpression(reader.expression)) {
     return false;
   }
-  // `bound(?x)` takes a variable, so it is only replaced, by true, for a certain bind.
-  if (!floatingBind.bindsCertainly && asksBoundOfVariable(reader.expression, variableName)) {
+  if (!admitsTermSubstitution(
+    c,
+    reader.expression,
+    variableName,
+    floatingBind.constructedTerm,
+    floatingBind.bindsCertainly,
+  )) {
     return false;
   }
   // The term may not read a bind below it that leaves too, as that is unbound where the reader stays.
@@ -515,7 +528,7 @@ function floatThroughLeftJoin(c: TransformationContext, leftJoin: Algebra.LeftJo
   }, ([ left, right ], risers) => ({
     ...leftJoin,
     input: [ left, right ],
-    expression: leftJoin.expression && substituteDepartedBinds(c, leftJoin.expression, risers),
+    ...leftJoin.expression && { expression: substituteDepartedBinds(c, leftJoin.expression, risers) },
   }));
 }
 

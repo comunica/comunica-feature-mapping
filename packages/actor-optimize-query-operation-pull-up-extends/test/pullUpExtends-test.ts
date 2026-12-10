@@ -648,6 +648,12 @@ ORDER BY ASC ( ?x )`,
       );
     });
 
+    it('stays below a reader that would get a literal in the subject of a triple term', () => {
+      const query = 'SELECT * WHERE { ?s :p ?o BIND("a" AS ?x) FILTER(isTRIPLE(<<( ?x :q :r )>>)) }';
+      const result = <Algebra.Project> pullUp(parseQuery(prefixes + query));
+      expect(bindsAtTopOf((<Algebra.Filter> result.input).input)).toEqual([ 'x' ]);
+    });
+
     it('leaves a TRIPLE() no triple term could spell', () => {
       // A literal cannot be a subject, so this raises rather than constructing - and there is no
       // `<<( … )>>` for it, so it stays an operator expression and the cost gate keeps it put.
@@ -689,6 +695,13 @@ ORDER BY ASC ( ?x )`,
   }
 }`,
       );
+    });
+
+    it('keeps an OPTIONAL without condition without one', () => {
+      const result = pullUp(parseQuery(`${prefixes}SELECT * WHERE { { ?s :p ?o BIND(:a AS ?x) } OPTIONAL { ?a :q ?b } }`));
+      const leftJoin = (<Algebra.Extend> (<Algebra.Project> result).input).input;
+      expect(leftJoin.type).toBe('leftjoin');
+      expect('expression' in leftJoin).toBe(false);
     });
 
     it('writes the term into the condition of the OPTIONAL it rises past', () => {

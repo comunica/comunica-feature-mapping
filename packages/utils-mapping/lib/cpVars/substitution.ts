@@ -2,13 +2,60 @@ import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { asAccess, componentOf } from './accesses';
 import { termVars } from './certainlyBoundVars';
-import { asksBoundOfVariable, createBooleanExpression } from './expressionHelpers';
-import { tripleTerm } from './rdfDatatypes';
+import { asksBoundOfVariable, createBooleanExpression, holdsExpression } from './expressionHelpers';
+import { rangeOfPosition } from './RangeSet';
+import { tripleTerm, triplePositions } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 
 /**
+ * Check if a term can be written into an expression in place of a variable, see {@link substituteTermInExpression}.
+ * `bound` of the variable needs it to be certainly bound, and a triple term needs each component in a position that
+ * admits it, as the construction would raise otherwise.
+ * @param c The context, with whether triple terms are generalized.
+ * @param expression The expression.
+ * @param variableName The variable.
+ * @param term The term.
+ * @param certainlyBound If every solution binds the variable.
+ * @return If the term can be written in.
+ */
+export function admitsTermSubstitution(
+  c: Pick<TransformationContext, 'generalizedRdf'>,
+  expression: Algebra.Expression,
+  variableName: string,
+  term: RDF.Term,
+  certainlyBound: boolean,
+): boolean {
+  return (certainlyBound || !asksBoundOfVariable(expression, variableName)) &&
+    !holdsExpression(expression, held => held.subType === Algebra.ExpressionTypes.TERM &&
+      !tripleTermAdmits(c, held.term, variableName, term));
+}
+
+/**
+ * Check if writing a term into a triple term in place of a variable keeps each component in a position that admits it.
+ * @param c The context, with whether triple terms are generalized.
+ * @param subject The term to write into.
+ * @param variableName The variable.
+ * @param term The term to write.
+ * @return If every position that holds the variable admits the term.
+ */
+function tripleTermAdmits(
+  c: Pick<TransformationContext, 'generalizedRdf'>,
+  subject: RDF.Term,
+  variableName: string,
+  term: RDF.Term,
+): boolean {
+  return subject.termType !== 'Quad' || triplePositions.every((position) => {
+    const component = subject[position];
+    return component.termType === 'Variable' && component.value === variableName ?
+      rangeOfPosition(position, c.generalizedRdf).has(term.termType) :
+      tripleTermAdmits(c, component, variableName, term);
+  });
+}
+
+/**
  * Write a term into an expression in place of a variable that every solution binds to it, or leaves unbound.
- * An EXISTS, and `bound` of an uncertain variable, are left as they are, as they read an unbound variable differently.
+ * Only where {@link admitsTermSubstitution} holds: `bound` of an uncertain variable, an EXISTS, and a component in a
+ * position that does not admit it read an unbound variable differently, and are left as they are.
  * @param c The context, with the factory to create expressions with.
  * @param expression The expression.
  * @param variableName The variable.

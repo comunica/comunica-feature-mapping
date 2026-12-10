@@ -109,14 +109,16 @@ describe('the range of what an expression gives', () => {
   it.each([ 'SUBJECT', 'PREDICATE' ])(
     'is any term for %s of a triple term where triple terms are generalized',
     (accessor) => {
-      const generalized = { ...c, generalizedRdf: true, cpMetaCache: new WeakMap() };
       const op = parseQuery(`SELECT * WHERE { ?s ?p ?o BIND(${accessor}(?o) AS ?x) }`);
+      // The cache is shared, so this also checks that it does not hand back the ranges of RDF.
+      cpMetaOf(c, op);
+      const generalized = { ...c, generalizedRdf: true };
       expect([ ...cpMetaOf(generalized, op).vRanges.rangeOf('x') ].sort()).toEqual(top);
     },
   );
 
   it('is read through the expressionRange of the context, down to a subexpression', () => {
-    const extended = { ...c, cpMetaCache: new WeakMap(), expressionRange: (
+    const extended = { ...c, expressionRange: (
       context: Parameters<typeof standardExpressionRange>[0],
       expression: Algebra.Expression,
       input?: CPMeta,
