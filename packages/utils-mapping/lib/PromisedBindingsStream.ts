@@ -2,6 +2,7 @@ import type { Bindings, BindingsStream, MetadataBindings } from '@comunica/types
 import { ClosableTransformIterator } from '@comunica/utils-iterator';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
+import { empty } from 'asynciterator';
 
 /**
  * The bindings of an operation, with their metadata.
@@ -23,14 +24,21 @@ export function wrapPromisedBindingsStream(
   preparedOutput: Promise<IBindingsStreamWithMetadata>,
   variables: RDF.Variable[],
 ): BindingsStream {
-  const preparedBindingsStream = preparedOutput.then(({ bindingsStream }) => bindingsStream);
-  // Bindings that can not be prepared only fail once they are read, as nothing listens for their errors before
-  preparedBindingsStream.catch(() => {});
-  const bindingsStream = new ClosableTransformIterator<Bindings>(preparedBindingsStream, {
+  const bindingsStream: BindingsStream = new ClosableTransformIterator<Bindings>(async() => {
+    try {
+      return (await preparedOutput).bindingsStream;
+    } catch (error: unknown) {
+      // Bindings that can not be prepared only fail once they are read, as nothing listens for their errors before
+      if (!bindingsStream.done) {
+        bindingsStream.destroy(<Error> error);
+      }
+      return empty<Bindings>();
+    }
+  }, {
     autoStart: false,
-    // The base class only closes the prepared bindings once they are read
+    // The base class only closes the prepared bindings once it reads them
     onClose() {
-      preparedBindingsStream.then(prepared => prepared.destroy(), () => {});
+      preparedOutput.then(({ bindingsStream: preparedBindingsStream }) => preparedBindingsStream.destroy(), () => {});
     },
   });
 

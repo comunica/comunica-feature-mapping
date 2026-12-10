@@ -31,7 +31,7 @@ import {
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceView, MappingSource } from '../lib';
+import type { IBindingsStreamWithMetadata, IQuerySourceView, MappingSource } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -208,6 +208,23 @@ describe('utils-mapping', () => {
         variables: [{ variable: variables[0], canBeUndef: true }],
       });
       await expect(bindingsStream.toArray()).rejects.toThrow('no data');
+      expect(bindingsStream.done).toBe(true);
+    });
+
+    it('should not fail if the bindings can not be prepared after it is closed while it is read', async() => {
+      let rejectOutput: (error: Error) => void = () => {};
+      const output = new Promise<IBindingsStreamWithMetadata>((resolve, reject) => {
+        rejectOutput = reject;
+      });
+      const onError = jest.fn();
+      const bindingsStream = wrapPromisedBindingsStream(output, variables);
+      bindingsStream.on('error', onError);
+      bindingsStream.on('data', () => {});
+      await new Promise(setImmediate);
+      bindingsStream.destroy();
+      rejectOutput(new Error('no data'));
+      await new Promise(setImmediate);
+      expect(onError).not.toHaveBeenCalled();
     });
 
     it('should close the bindings that are prepared after it is closed', async() => {
