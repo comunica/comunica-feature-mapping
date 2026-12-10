@@ -135,7 +135,7 @@ export function readExpectedResult(path: string, actual: string): string {
  * @param value The value, such as an algebra operation.
  * @return The JSON, indented and ending in a newline.
  */
-export function toStaticJson(value: unknown): string {
+function toStaticJson(value: unknown): string {
   const replacer = (_: string, entry: any): any => {
     if (typeof entry?.termType === 'string') {
       return termToString(entry);

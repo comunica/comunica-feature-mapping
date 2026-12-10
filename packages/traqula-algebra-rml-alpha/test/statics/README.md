@@ -17,7 +17,6 @@ The JSON files are compact, to keep them readable:
 
 - An RDF term is in the string form of [rdf-string](https://github.com/rubensworks/rdf-string.js), also as an expression.
 - An expression of the RML algebra is a term, `{ "attribute": … }` or `{ "function": …, "args": [ … ] }`.
-- An expression of the SPARQL algebra is a term, or else written in full, with its type and subtype.
 
 ```json
 { "function": "toIRI", "args": [ { "attribute": "a0" }, "\"http://base.org/\"" ] }

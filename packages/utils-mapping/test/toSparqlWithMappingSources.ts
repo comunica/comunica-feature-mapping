@@ -2,11 +2,7 @@ import type { MappingSource } from '@traqula/algebra-rml-alpha';
 import { RML_NAMESPACE, TypesMapping } from '@traqula/algebra-rml-alpha';
 import { toAst12Builder } from '@traqula/algebra-sparql-1-2';
 import type { Algebra } from '@traqula/algebra-transformations-1-1';
-import {
-  translateAlgConstruct,
-  translateAlgSinglePattern,
-  translateAlgTerm,
-} from '@traqula/algebra-transformations-1-1';
+import { convertAlgUpdatePatterns, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
 import type { Node } from '@traqula/core';
 import { GeneratorBuilder, IndirBuilder } from '@traqula/core';
@@ -16,7 +12,6 @@ import type {
   PatternBgp,
   QueryConstruct,
   Quads,
-  TermIri,
   TermIriFull,
   TermVariable,
 } from '@traqula/rules-sparql-1-1';
@@ -40,7 +35,8 @@ interface PatternMappingSource extends Node {
   type: 'pattern';
   subType: 'mappingSource';
   referenceFormulation: string;
-  logicalSource: string[];
+  sourceUrl: string;
+  iterator?: string;
   references: { variable: TermVariable; reference: string }[];
   recordVariable?: TermVariable;
 }
@@ -52,12 +48,14 @@ interface PatternBgpWithGraphs extends PatternBgp {
   quads: Quads[];
 }
 
+const translateSinglePattern = toAst12Builder.getRule('translateSinglePattern');
+const translateConstruct = toAst12Builder.getRule('translateConstruct');
 const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
   .patchRule({
-    name: translateAlgSinglePattern.name,
+    name: translateSinglePattern.name,
     fun: s => (c, op) => {
       if (op.type !== TypesMapping.MAPPING_SOURCE) {
-        return translateAlgSinglePattern.fun(s)(c, op);
+        return translateSinglePattern.fun(s)(c, op);
       }
       const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
       const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
@@ -66,7 +64,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         type: 'pattern',
         subType: 'mappingSource',
         referenceFormulation,
-        logicalSource: iterator === undefined ? [ sourceUrl ] : [ sourceUrl, iterator ],
+        sourceUrl,
+        iterator,
         references: references.map(({ variable, reference }) => ({ variable: toVariable(variable), reference })),
         recordVariable: recordVariable && toVariable(recordVariable),
         loc: c.astFactory.gen(),
@@ -75,31 +74,30 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
     },
   })
   .patchRule({
-    name: translateAlgConstruct.name,
-    fun: s => (c, op: Algebra.Construct) => {
-      const group = translateAlgConstruct.fun(s)(c, op);
-      const { astFactory: F } = c;
+    name: translateConstruct.name,
+    fun: s => (c, op) => {
+      const group = translateConstruct.fun(s)(c, op);
       const query = <QueryConstruct> <unknown> group.patterns[0];
-      const quads = op.template.map((pattern, index): Quads => {
-        const triples = F.patternBgp([ query.template.triples[index] ], F.gen());
-        return pattern.graph.termType === 'DefaultGraph' ?
-          triples :
-          F.graphQuads(<TermIri | TermVariable> s.SUBRULE(translateAlgTerm, pattern.graph), triples, F.gen());
-      });
-      query.template = <PatternBgpWithGraphs> { ...query.template, quads };
+      query.template = <PatternBgpWithGraphs> {
+        ...query.template,
+        quads: s.SUBRULE(convertAlgUpdatePatterns, op.template),
+      };
       return group;
     },
   })
   .build();
 
+const graphPatternNotTriples = sparql12GeneratorBuilder.getRule('graphPatternNotTriples');
+const triplesBlock = sparql12GeneratorBuilder.getRule('triplesBlock');
 const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBuilder)
   .patchRule({
-    name: gram.graphPatternNotTriples.name,
+    name: graphPatternNotTriples.name,
     gImpl: s => (ast: GraphPatternNotTriples | PatternMappingSource, c) => {
       if (ast.subType !== 'mappingSource') {
-        return gram.graphPatternNotTriples.gImpl(s)(ast, c);
+        return graphPatternNotTriples.gImpl(s)(ast, c);
       }
-      const logicalSource = [ printIri(ast.referenceFormulation), ...ast.logicalSource ].join(' - ');
+      const logicalSource = [ printIri(ast.referenceFormulation), ast.sourceUrl, ast.iterator ]
+        .filter(part => part !== undefined).join(' - ');
       const references = ast.references.map(({ variable, reference }) => `?${variable.value} -> ${reference}`);
       const record = ast.recordVariable ? `[record ?${ast.recordVariable.value}]` : '';
       c.astFactory.printFilter(ast, () => {
@@ -109,10 +107,10 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
     },
   })
   .patchRule({
-    name: gram.triplesBlock.name,
+    name: triplesBlock.name,
     gImpl: s => (ast: PatternBgp | PatternBgpWithGraphs, c) => 'quads' in ast ?
       s.SUBRULE(gram.quads, c.astFactory.wrap(ast.quads, ast.loc)) :
-      gram.triplesBlock.gImpl(s)(ast, c),
+      triplesBlock.gImpl(s)(ast, c),
   })
   .patchRule({
     name: gram.iriFull.name,
@@ -126,8 +124,8 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
  * @return The prefixed name, or the IRI between angle brackets.
  */
 function printIri(iri: string): string {
-  const prefix = Object.keys(PREFIXES).find(candidate => iri.startsWith(PREFIXES[candidate]));
-  return prefix === undefined ? `<${iri}>` : `${prefix}:${iri.slice(PREFIXES[prefix].length)}`;
+  const prefix = Object.entries(PREFIXES).find(([ , namespace ]) => iri.startsWith(namespace));
+  return prefix ? `${prefix[0]}:${iri.slice(prefix[1].length)}` : `<${iri}>`;
 }
 
 /**
