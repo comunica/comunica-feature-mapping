@@ -9,9 +9,9 @@ export const KROWN_HARNESS = {
 };
 
 /**
- * The KROWN instances that CI measures, named by their identifier without the KROWN prefix.
- * Each scenario is included whose official generator takes at most minutes for one of its instances,
- * which excludes duplicates, empty values, joins with multiple conditions and named graphs.
+ * The KROWN instances that CI measures, named by their identifier without the KROWN prefix: one per scenario,
+ * except duplicates and empty values, which the generator takes most of an hour for,
+ * and named graphs, which takes a minute per measurement.
  */
 export const KROWN_INSTANCE_NAMES = [
   'number-of-members#10K',
@@ -19,6 +19,8 @@ export const KROWN_INSTANCE_NAMES = [
   'mappings#1TM5POM',
   'joins/percentage/1-1#50',
   'joins/duplicate/1-1#50',
+  'joins/relation/5-3#50',
+  'joins/multiple/1-1#5JC',
 ];
 
 /**

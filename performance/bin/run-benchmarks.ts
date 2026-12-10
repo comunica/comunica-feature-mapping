@@ -10,7 +10,7 @@ const [ instancesFile, rounds, resultsDirectory, ...repositories ] = process.arg
 /**
  * The timeout of one materialization, at which every instance can time out on two commits within the job timeout of CI.
  */
-const TIMEOUT_MS = 180_000;
+const TIMEOUT_MS = 120_000;
 
 const instances = <BenchmarkInstance[]> JSON.parse(readFileSync(instancesFile, 'utf8'));
 const repositoryDirectories = Object.fromEntries(repositories.map((repository) => {
