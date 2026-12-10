@@ -1,8 +1,9 @@
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import type { BenchmarkInstance, Measure } from '../lib/benchmarkRunner';
 import { forkMeasurement, measureMaterialization, runBenchmarks } from '../lib/benchmarkRunner';
 
-const repositoryDirectory = resolve(__dirname, '..', '..');
+// Relative, as CI passes the directories of its checkouts
+const repositoryDirectory = relative(process.cwd(), resolve(__dirname, '..', '..'));
 const assetsDirectory = join(__dirname, 'assets');
 
 describe('benchmarkRunner', () => {

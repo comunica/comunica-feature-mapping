@@ -1,7 +1,7 @@
 import { fork } from 'node:child_process';
 import type { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /**
@@ -47,18 +47,19 @@ interface MaterializeRmlModule {
  * @return The measurement.
  */
 export async function measureMaterialization(repositoryDirectory: string, mappingFile: string): Promise<Measurement> {
-  const { RmlEngine } = <MaterializeRmlModule> await import(join(repositoryDirectory, 'engines', 'materialize-rml'));
+  // Resolved, as a relative path would be imported as a package
+  const { RmlEngine } = <MaterializeRmlModule> await import(resolve(repositoryDirectory, 'engines', 'materialize-rml'));
   const mapping = readFileSync(mappingFile, 'utf8');
   const start = performance.now();
   const quads = await new RmlEngine().materialize(mapping, {
     mappingDirectory: pathToFileURL(`${dirname(mappingFile)}/`).href,
   });
   let quadCount = 0;
-  await new Promise((resolve, reject) => {
+  await new Promise((onEnd, onError) => {
     quads.on('data', () => quadCount++);
     // Kept, as a stream may emit more than one error
-    quads.on('error', reject);
-    quads.on('end', resolve);
+    quads.on('error', onError);
+    quads.on('end', onEnd);
   });
   return { durationMs: performance.now() - start, quadCount };
 }
