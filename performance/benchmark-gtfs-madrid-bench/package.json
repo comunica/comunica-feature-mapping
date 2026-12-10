@@ -4,8 +4,7 @@
   "private": true,
   "description": "A JBR experiment that queries the mapping of GTFS-Madrid-Bench as a virtual source",
   "scripts": {
-    "jbr": "jbr",
-    "psbr": "psbr"
+    "jbr": "jbr"
   },
   "dependencies": {
     "@jbr-experiment/sparql-custom": "^6.6.0",

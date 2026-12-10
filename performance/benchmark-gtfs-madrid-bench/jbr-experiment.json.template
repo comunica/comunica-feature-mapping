@@ -13,5 +13,18 @@
   "queryRunnerRequestDelay": 0,
   "queryRunnerEndpointAvailabilityCheckTimeout": 1000,
   "queryRunnerUrlParams": {},
-  "hookSparqlEndpoint": %FACTOR-hookSparqlEndpoint%
+  "hookSparqlEndpoint": {
+    "@id": "urn:jbr:benchmark-gtfs-madrid-bench:hookSparqlEndpoint",
+    "@type": "HookCli",
+    "entrypoint": [
+      "node",
+      "../bin/sparql-endpoint.js",
+      "%FACTOR-repositoryDirectory%",
+      "rml@generated/mapping.rml.ttl",
+      "-p",
+      "3001",
+      "-t",
+      "60"
+    ]
+  }
 }

@@ -3,7 +3,8 @@ import type * as ActorInitQuery from '@comunica/actor-init-query';
 
 // Usage: sparql-endpoint <repository directory> <arguments of comunica-sparql-http>...
 // Starts the SPARQL endpoint of @comunica/query-sparql-rml in a built checkout of this repository at any commit,
-// also one whose engine has no binary for it, with the Comunica packages of that checkout.
+// with the Comunica packages of that checkout, so that every commit is measured alike,
+// also the reference commit, whose engine has no binary for it.
 const [ repositoryDirectory, ...args ] = process.argv.slice(2);
 const engineDirectory = resolve(repositoryDirectory, 'engines', 'query-sparql-rml');
 

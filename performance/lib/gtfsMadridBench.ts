@@ -58,7 +58,7 @@ export function toRmlCore(mapping: string): string {
 }
 
 /**
- * Put a query on lines without blank ones, as the SPARQL benchmark runner separates the queries of a file by those.
+ * Remove the blank lines of a query, as the SPARQL benchmark runner separates the queries of a file by them.
  * @param query The SPARQL query.
  * @return The query without blank lines.
  */

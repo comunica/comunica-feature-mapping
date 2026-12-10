@@ -1,5 +1,3 @@
-/componentsjs-error-state.json
-/node_modules
 /generated/*
 !/generated/.keep
 /output/*
@@ -8,4 +6,3 @@
 !/combinations/*/generated/.keep
 /combinations/*/output/*
 !/combinations/*/output/.keep
-plot_queries_data.*

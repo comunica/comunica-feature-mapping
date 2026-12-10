@@ -193,15 +193,16 @@ jobs:
       - name: Combine the results
         # A baseline whose GTFS-Madrid-Bench benchmarks did not run has no results of them, which the comparison shows
         run: |
-          combine() {
+          ghbench() {
             head/node_modules/.bin/psbr csv ghbench "head/performance/benchmark-gtfs-madrid-bench/combinations/combination_$1/output" \
-              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "results/gtfs-madrid-bench/$2.json" \
-              || echo '[]' > "results/gtfs-madrid-bench/$2.json"
-            jq -s add "results/krown/$2.json" "results/gtfs-madrid-bench/$2.json" > "results/$2.json"
+              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "results/gtfs-madrid-bench/$2.json"
           }
           mkdir -p results/gtfs-madrid-bench
-          combine 0 head
-          combine 1 baseline
+          ghbench 0 head
+          ghbench 1 baseline || echo '[]' > results/gtfs-madrid-bench/baseline.json
+          for side in head baseline; do
+            jq -s add "results/krown/$side.json" "results/gtfs-madrid-bench/$side.json" > "results/$side.json"
+          done
       - name: Compare with the base commit
         # Posted by the performance-comment workflow, as pull requests from forks receive a read-only token
         if: github.event_name == 'pull_request'

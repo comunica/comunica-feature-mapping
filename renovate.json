@@ -34,7 +34,7 @@
       "customType": "regex",
       "description": "Bump the commit of a benchmark harness, whose files make up the benchmark instances.",
       "managerFilePatterns": ["/^performance/lib/.+\\.ts$/"],
-      "matchStrings": ["repository: '(?<depName>[^']+?)(?:\\.git)?',\\s+branch: '(?<currentValue>[^']+)',\\s+commit: '(?<currentDigest>[0-9a-f]{40})'"],
+      "matchStrings": ["repository: '(?<depName>[^']+)',\\s+branch: '(?<currentValue>[^']+)',\\s+commit: '(?<currentDigest>[0-9a-f]{40})'"],
       "datasourceTemplate": "git-refs"
     }
   ]

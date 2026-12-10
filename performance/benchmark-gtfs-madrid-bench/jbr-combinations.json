@@ -6,9 +6,9 @@
   "@type": "FullFactorialCombinationProvider",
   "commonGenerated": true,
   "factors": {
-    "hookSparqlEndpoint": [
-      "{\"@id\": \"urn:jbr:benchmark-gtfs-madrid-bench:combination_0:hookSparqlEndpoint\", \"@type\": \"HookCli\", \"entrypoint\": [\"node\", \"../bin/sparql-endpoint.js\", \"../..\", \"rml@generated/mapping.rml.ttl\", \"-p\", \"3001\", \"-t\", \"60\"]}",
-      "{\"@id\": \"urn:jbr:benchmark-gtfs-madrid-bench:combination_1:hookSparqlEndpoint\", \"@type\": \"HookCli\", \"entrypoint\": [\"node\", \"../bin/sparql-endpoint.js\", \"../../../baseline\", \"rml@generated/mapping.rml.ttl\", \"-p\", \"3001\", \"-t\", \"60\"]}"
+    "repositoryDirectory": [
+      "../..",
+      "../../../baseline"
     ]
   }
 }

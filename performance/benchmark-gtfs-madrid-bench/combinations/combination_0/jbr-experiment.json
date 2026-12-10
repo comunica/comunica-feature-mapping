@@ -13,5 +13,18 @@
   "queryRunnerRequestDelay": 0,
   "queryRunnerEndpointAvailabilityCheckTimeout": 1000,
   "queryRunnerUrlParams": {},
-  "hookSparqlEndpoint": {"@id": "urn:jbr:benchmark-gtfs-madrid-bench:combination_0:hookSparqlEndpoint", "@type": "HookCli", "entrypoint": ["node", "../bin/sparql-endpoint.js", "../..", "rml@generated/mapping.rml.ttl", "-p", "3001", "-t", "60"]}
+  "hookSparqlEndpoint": {
+    "@id": "urn:jbr:benchmark-gtfs-madrid-bench:combination_0:hookSparqlEndpoint",
+    "@type": "HookCli",
+    "entrypoint": [
+      "node",
+      "../bin/sparql-endpoint.js",
+      "../..",
+      "rml@generated/mapping.rml.ttl",
+      "-p",
+      "3001",
+      "-t",
+      "60"
+    ]
+  }
 }
