@@ -93,5 +93,34 @@ describe('benchmarkHistory', () => {
         ].join('\n'),
       }]);
     });
+
+    it('reads the entries of psbr, which list the queries that always failed in a summary rather than entries', () => {
+      expect(toGithubActionBenchmark(
+        [
+          { name: 'GTFS - q2', unit: 'ms', value: 1_000, extra: 'Results: [1,1]; Error: [false,false]' },
+          { name: 'GTFS - failed queries', unit: 'failed instantiations', value: 2, extra: 'q1: 2/2 failed' },
+        ],
+        [
+          { name: 'GTFS - q1', unit: 'ms', value: 1_000, extra: 'Results: [1,1]; Error: [false,false]' },
+          { name: 'GTFS - q2', unit: 'ms', value: 500, extra: 'Results: [1,1]; Error: [false,false]' },
+          { name: 'GTFS - failed queries', unit: 'failed instantiations', value: 0, extra: 'None' },
+        ],
+        '3333333cccc',
+        'CPU',
+      )).toEqual([
+        {
+          name: 'GTFS - q2 vs 3333333',
+          unit: 'ratio to reference',
+          value: 2,
+          extra: 'Current: 1000 ms, 3333333: 500 ms\nMachine: CPU',
+        },
+        {
+          name: 'Omitted instances vs 3333333',
+          unit: 'instances',
+          value: 1,
+          extra: 'GTFS - q1 failed on the current commit',
+        },
+      ]);
+    });
   });
 });

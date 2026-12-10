@@ -21,20 +21,21 @@
       "groupName": "KROWN generator dependencies"
     },
     {
-      "description": "A new commit of the KROWN harness can change the benchmark instances, so it is only proposed on approval.",
-      "matchDepNames": ["https://github.com/jitsedesmet/2026-kgc-challenge"],
+      "description": "A new commit of a benchmark harness can change the benchmark instances, so it is only proposed on approval.",
+      "matchDepNames": [
+        "https://github.com/jitsedesmet/2026-kgc-challenge",
+        "https://github.com/jitsedesmet/gtfs-bench"
+      ],
       "dependencyDashboardApproval": true
     }
   ],
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Bump the commit of the KROWN harness, whose generator creates the benchmark instances.",
-      "managerFilePatterns": ["/^performance/lib/krownInstances\\.ts$/"],
-      "matchStrings": ["commit: '(?<currentDigest>[0-9a-f]{40})'"],
-      "datasourceTemplate": "git-refs",
-      "depNameTemplate": "https://github.com/jitsedesmet/2026-kgc-challenge",
-      "currentValueTemplate": "main"
+      "description": "Bump the commit of a benchmark harness, whose files make up the benchmark instances.",
+      "managerFilePatterns": ["/^performance/lib/.+\\.ts$/"],
+      "matchStrings": ["repository: '(?<depName>[^']+)',\\s+branch: '(?<currentValue>[^']+)',\\s+commit: '(?<currentDigest>[0-9a-f]{40})'"],
+      "datasourceTemplate": "git-refs"
     }
   ]
 }

@@ -27,7 +27,14 @@
   "publishConfig": {
     "access": "public"
   },
+  "bin": {
+    "comunica-sparql-rml": "bin/query.js",
+    "comunica-sparql-rml-http": "bin/http.js"
+  },
   "files": [
+    "bin/**/*.d.ts",
+    "bin/**/*.js",
+    "bin/**/*.js.map",
     "config",
     "engine-default.js",
     "lib/**/*.d.ts",
@@ -332,6 +339,7 @@
     "@comunica/mediator-number": "^5.5.0",
     "@comunica/mediator-race": "^5.5.0",
     "@comunica/runner": "^5.5.0",
+    "@comunica/runner-cli": "^5.5.0",
     "@comunica/types": "^5.5.0"
   }
 }

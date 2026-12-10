@@ -52,6 +52,17 @@ A source of type `rml` has the URL or path of a mapping as value, and two option
 
 Source paths with `rml:root rml:MappingDirectory` are resolved against the directory of the URL of the mapping.
 
+### Command line
+
+`comunica-sparql-rml` evaluates a query, and `comunica-sparql-rml-http` starts a SPARQL endpoint,
+with the options of [Comunica SPARQL](https://comunica.dev/docs/query/getting_started/query_cli/).
+A source of type `rml` is written as `rml@` followed by the mapping:
+
+```bash
+$ comunica-sparql-rml rml@mapping.ttl "SELECT * WHERE { ?s ?p ?o } LIMIT 100"
+$ comunica-sparql-rml-http rml@mapping.ttl -p 3000
+```
+
 ## Conformance
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by

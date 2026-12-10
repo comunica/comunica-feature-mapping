@@ -1,5 +1,5 @@
 import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
-import { formatTime } from '@comunica/utils-monorepo/lib/performanceComparison';
+import { formatTime, getRows } from '@comunica/utils-monorepo/lib/performanceComparison';
 import type { BenchmarkEntry } from './benchmarkRunner';
 
 /**
@@ -65,6 +65,7 @@ function describeRatioBound(
  * Convert the entries of the current commit into the ratio of each duration to that on a reference commit,
  * measured on the same machine, for github-action-benchmark.
  * A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
+ * Instances are those of performance-comparison, which include the queries that psbr leaves out as they always failed.
  * @param headEntries The entries of the current commit.
  * @param referenceEntries The entries of the reference commit.
  * @param referenceSha The reference commit.
@@ -78,22 +79,23 @@ export function toGithubActionBenchmark(
   referenceSha: string,
   machine: string,
 ): GithubActionBenchmarkEntry[] {
+  const headEntriesByName = new Map(headEntries.map(entry => [ entry.name, entry ]));
   const referenceEntriesByName = new Map(referenceEntries.map(entry => [ entry.name, entry ]));
   const reference = referenceSha.slice(0, 7);
   const entries: GithubActionBenchmarkEntry[] = [];
   const omissions: string[] = [];
-  for (const headEntry of headEntries) {
-    const headDuration = getInstanceDuration(headEntry);
-    const referenceDuration = getInstanceDuration(referenceEntriesByName.get(headEntry.name));
+  for (const { name } of getRows(headEntries, referenceEntries).filter(row => row.head)) {
+    const headDuration = getInstanceDuration(headEntriesByName.get(name));
+    const referenceDuration = getInstanceDuration(referenceEntriesByName.get(name));
     if (!headDuration) {
-      omissions.push(`${headEntry.name} failed on the current commit`);
+      omissions.push(`${name} failed on the current commit`);
     } else if (!referenceDuration) {
-      omissions.push(`${headEntry.name} has no duration on ${reference}`);
+      omissions.push(`${name} has no duration on ${reference}`);
     } else if (headDuration.timedOut && referenceDuration.timedOut) {
-      omissions.push(`${headEntry.name} timed out on the current commit and on ${reference}`);
+      omissions.push(`${name} timed out on the current commit and on ${reference}`);
     } else {
       entries.push({
-        name: `${headEntry.name} vs ${reference}`,
+        name: `${name} vs ${reference}`,
         unit: 'ratio to reference',
         value: headDuration.durationMs / referenceDuration.durationMs,
         range: describeRatioBound(headDuration, referenceDuration, reference),

@@ -1,0 +1,30 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/jbr/^6.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@jbr-experiment/sparql-custom/^6.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@jbr-hook/cli/^6.0.0/components/context.jsonld"
+  ],
+  "@id": "urn:jbr:benchmark-gtfs-madrid-bench",
+  "@type": "ExperimentSparqlCustom",
+  "queriesPath": "../../generated/queries/",
+  "endpointUrl": "http://localhost:3001/sparql",
+  "queryRunnerReplication": 2,
+  "queryRunnerWarmupRounds": 0,
+  "queryRunnerRequestDelay": 0,
+  "queryRunnerEndpointAvailabilityCheckTimeout": 1000,
+  "queryRunnerUrlParams": {},
+  "hookSparqlEndpoint": {
+    "@id": "urn:jbr:benchmark-gtfs-madrid-bench:hookSparqlEndpoint",
+    "@type": "HookCli",
+    "entrypoint": [
+      "node",
+      "../bin/sparql-endpoint.js",
+      "%FACTOR-repositoryDirectory%",
+      "rml@generated/mapping.rml.ttl",
+      "-p",
+      "3001",
+      "-t",
+      "60"
+    ]
+  }
+}
