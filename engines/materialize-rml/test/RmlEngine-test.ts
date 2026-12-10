@@ -93,6 +93,16 @@ describe('System test: RmlEngine', () => {
       .toBeRdfIsomorphic([ 1, 2, 3 ].map(id => DF.quad(person(id), ex('a'), ex('b'))));
   });
 
+  it('should generate the quads of the records after consecutive records without a referenced value', async() => {
+    const quads = await engine.materialize(readFileSync(path.join(assets, 'nicknames.ttl'), 'utf8'), {
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+    });
+    await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
+      DF.quad(person(1), foaf('nick'), DF.literal('Ally')),
+      DF.quad(person(1), foaf('nick'), DF.literal('Al')),
+    ]);
+  });
+
   it('should reject a mapping that generates an invalid IRI', async() => {
     const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .

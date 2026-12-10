@@ -9,7 +9,7 @@ import type {
 } from '@comunica/types';
 import { Algebra, AlgebraFactory, isKnownOperation } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { QuerySourceBindingsOnly, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
+import { PromisedBindingsStream, QuerySourceBindingsOnly } from '@comunica/utils-mapping';
 import { getSafeBindings } from '@comunica/utils-query-operation';
 import { unfoldPattern } from './unfold/unfoldPattern';
 import type { IViewDefinition } from './unfold/ViewDefinition';
@@ -84,7 +84,7 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
       const { bindingsStream, metadata } = getSafeBindings(result);
       return { bindingsStream, metadata: await metadata() };
     });
-    return wrapPromisedBindingsStream(output, getVariables(pattern));
+    return new PromisedBindingsStream(output, getVariables(pattern));
   }
 
   public toString(): string {

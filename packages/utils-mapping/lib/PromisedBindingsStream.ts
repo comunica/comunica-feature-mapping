@@ -1,7 +1,7 @@
 import type { Bindings, BindingsStream, MetadataBindings } from '@comunica/types';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
-import { TransformIterator, wrap } from 'asynciterator';
+import { TransformIterator } from 'asynciterator';
 
 /**
  * The bindings of an operation, with their metadata.
@@ -12,28 +12,37 @@ export interface IBindingsStreamWithMetadata {
 }
 
 /**
- * Create the stream of bindings that are still being prepared, such as while their data is fetched.
- * A query source must return its bindings at once, with metadata that is asked for before they are read.
- * @param output The promise of the bindings and their metadata.
- * @param variables The variables of the bindings, which are their metadata if the promise rejects.
- * @return A stream with the metadata as property, which closes the prepared bindings if it is closed before them.
+ * The stream of bindings that are still being prepared, such as while their data is fetched,
+ * as a query source must return its bindings at once, with metadata that is asked for before they are read.
+ * It reads the prepared bindings itself, as the `wrap` of asynciterator stalls once its source skips records.
  */
-export function wrapPromisedBindingsStream(
-  output: Promise<IBindingsStreamWithMetadata>,
-  variables: RDF.Variable[],
-): BindingsStream {
-  const bindingsStream: BindingsStream = wrap(output.then(
-    prepared => prepared.bindingsStream,
-    // Bindings that can not be prepared only fail once they are read, as nothing listens for their errors before
-    (error: Error) => new TransformIterator<Bindings>(() => Promise.reject(error), { autoStart: false }),
-  ), { autoStart: false });
+export class PromisedBindingsStream extends TransformIterator<Bindings> {
+  private readonly preparedBindingsStream: Promise<BindingsStream>;
 
-  // The metadata is asked for before the bindings are read
-  const setMetadata = (metadata: MetadataBindings): void => bindingsStream.setProperty('metadata', metadata);
-  output.then(({ metadata }) => setMetadata(metadata), () => setMetadata({
-    state: new MetadataValidationState(),
-    cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
-    variables: variables.map(variable => ({ variable, canBeUndef: true })),
-  }));
-  return bindingsStream;
+  /**
+   * @param preparedOutput The promise of the bindings and their metadata.
+   * @param variables The variables of the bindings, which are their metadata if the promise rejects.
+   */
+  public constructor(preparedOutput: Promise<IBindingsStreamWithMetadata>, variables: RDF.Variable[]) {
+    const preparedBindingsStream = preparedOutput.then(({ bindingsStream }) => bindingsStream);
+    super(preparedBindingsStream, { autoStart: false });
+    this.preparedBindingsStream = preparedBindingsStream;
+    // Bindings that can not be prepared only fail once they are read, as nothing listens for their errors before
+    preparedBindingsStream.catch(() => {});
+
+    preparedOutput.then(({ metadata }) => this.setProperty('metadata', metadata), () => this.setProperty('metadata', {
+      state: new MetadataValidationState(),
+      cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
+      variables: variables.map(variable => ({ variable, canBeUndef: true })),
+    }));
+  }
+
+  /**
+   * Close the prepared bindings too, as the base class only closes them once they are read.
+   * @param destroy Whether the stream is destroyed rather than ended.
+   */
+  protected override _end(destroy: boolean): void {
+    super._end(destroy);
+    this.preparedBindingsStream.then(bindingsStream => bindingsStream.destroy(), () => {});
+  }
 }

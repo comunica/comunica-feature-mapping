@@ -1,0 +1,7 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+# Bob and Carol have no nickname, which must not stop the nicknames of the records after them
+<http://example.org/NicknameMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "nicknames.csv" ] ] ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate foaf:nick ; rml:objectMap [ rml:reference "nickname" ] ] .

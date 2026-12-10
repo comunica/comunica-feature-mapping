@@ -163,6 +163,15 @@ describe('System test: QuerySparqlRml', () => {
     });
   });
 
+  it('should answer a pattern over the records after consecutive records without a referenced value', async() => {
+    const nicknamesPath = path.join(assets, 'nicknames.ttl');
+    const nicknames: QuerySourceUnidentified = { type: 'rml', value: pathToFileURL(nicknamesPath).href };
+    await expect(querySolutions('SELECT * WHERE { ?person foaf:nick ?nick }', [ nicknames ])).resolves.toEqual([
+      'nick="Al" person=http://example.org/person/1',
+      'nick="Ally" person=http://example.org/person/1',
+    ]);
+  });
+
   it('should join the quads of a mapping with those of other sources', async() => {
     const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
     const population = new Store([ DF.quad(ex('city/Ghent'), ex('population'), DF.literal('1')) ]);
