@@ -91,7 +91,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         const group = translateConstruct12(c, op);
         const { astFactory: F } = c;
         const query = <QueryConstruct> <unknown> group.patterns[0];
-        // Each quad in its own graph, as Traqula's convertUpdatePatterns merges graphs of the same value and reorders
+        // TODO: use Traqula's convertUpdatePatterns once it no longer merges graphs of the same value, see
+        //  https://github.com/comunica/traqula/pull/275#issuecomment-7584776847
         const quads = op.template.map((pattern): Quads => {
           const triples = F.patternBgp([ SUBRULE(translateAlgPattern, pattern) ], F.gen());
           return pattern.graph.termType === 'DefaultGraph' ?
