@@ -70,7 +70,7 @@ function describeRatioBound(
  * @param referenceSha The reference commit.
  * @param machine A description of the machine that measured the entries.
  * @return One entry per instance with a ratio, named with the reference commit,
- *   and one that counts the instances that failed otherwise, or timed out on both commits, and says why.
+ *   and one that counts the instances without a duration or that timed out on both commits, and says why.
  */
 export function toGithubActionBenchmark(
   headEntries: BenchmarkEntry[],
@@ -101,7 +101,8 @@ export function toGithubActionBenchmark(
       });
     }
   }
-  // Also stored without omissions, so an alert fires when instances start failing, and the history is never empty
+  // Also stored without omissions, so an alert fires when instances start failing on a commit without any,
+  // and the history is never empty
   entries.push({
     name: `Omitted instances vs ${reference}`,
     unit: 'instances',

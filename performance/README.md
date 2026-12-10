@@ -9,7 +9,7 @@ against an earlier commit of this repository on the same runner:
   The ratios are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
   as they vary less between runners than durations. Changing the reference starts new series.
   A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
-  An instance that fails otherwise, or times out on both commits, is counted in the omitted instances, which say why.
+  An instance without a duration, or that times out on both commits, is counted in the omitted instances, which say why.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.
