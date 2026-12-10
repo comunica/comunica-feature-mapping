@@ -22,6 +22,26 @@ export interface Measurement {
 }
 
 /**
+ * The entry of an instance with a repository, which records the timeout of its round that timed out, if one did.
+ */
+export interface BenchmarkEntry extends IGhbenchEntry {
+  timedOutAfterMs?: number;
+}
+
+/**
+ * The failure of a measurement that did not finish within its timeout.
+ */
+export class MeasurementTimeoutError extends Error {
+  /**
+   * @param timeoutMs The time after which the measurement was stopped.
+   */
+  public constructor(public readonly timeoutMs: number) {
+    super(`Timed out after ${timeoutMs / 1_000} s`);
+    this.name = 'MeasurementTimeoutError';
+  }
+}
+
+/**
  * Measure one materialization of an instance with a repository.
  */
 export type Measure = (repositoryDirectory: string, instance: BenchmarkInstance) => Promise<Measurement>;
@@ -68,7 +88,8 @@ export async function measureMaterialization(repositoryDirectory: string, mappin
  * @param repositoryDirectory The directory of a built checkout of this repository.
  * @param mappingFile The mapping to materialize.
  * @param timeoutMs The time after which the process is killed.
- * @return The measurement, which rejects if the process sends an error, exits without a measurement, or times out.
+ * @return The measurement, which rejects if the process sends an error or exits without a measurement,
+ *   and with a MeasurementTimeoutError if it times out.
  */
 export function forkMeasurement(
   childScript: string,
@@ -82,7 +103,7 @@ export function forkMeasurement(
   return new Promise((onMeasurement, onFailure) => {
     const child = fork(childScript, [ resolve(repositoryDirectory), mappingPath ], { cwd: dirname(mappingPath) });
     const timeout = setTimeout(() => {
-      onFailure(new Error(`Timed out after ${timeoutMs / 1_000} s`));
+      onFailure(new MeasurementTimeoutError(timeoutMs));
       child.kill('SIGKILL');
     }, timeoutMs);
     // Settles nothing if the process sent a message or timed out before
@@ -104,11 +125,13 @@ export function forkMeasurement(
 }
 
 /**
- * The fastest measurement of an instance with a repository, and whether each of its rounds failed.
+ * The fastest measurement of an instance with a repository, whether each of its rounds failed,
+ * and the timeout of the round that timed out, if one did.
  */
 interface InstanceRuns {
   fastest: number | null;
   failures: boolean[];
+  timedOutAfterMs?: number;
 }
 
 /**
@@ -119,14 +142,14 @@ interface InstanceRuns {
  * @param rounds The number of measurements of an instance with a repository, which stop at its first failure.
  * @param measure Measure one materialization.
  * @return The entries of each repository, keyed by its name, with the failure of each round,
- *   as Comunica's performance-comparison reads them.
+ *   as Comunica's performance-comparison reads them, and the timeout of a round that timed out.
  */
 export async function runBenchmarks(
   instances: BenchmarkInstance[],
   repositoryDirectories: Record<string, string>,
   rounds: number,
   measure: Measure,
-): Promise<Record<string, IGhbenchEntry[]>> {
+): Promise<Record<string, BenchmarkEntry[]>> {
   const repositoryNames = Object.keys(repositoryDirectories);
   const runsByRepository = new Map(repositoryNames.map(name => [
     name,
@@ -143,15 +166,18 @@ export async function runBenchmarks(
           const { durationMs } = await measure(repositoryDirectories[repositoryName], instance);
           runs.fastest = Math.min(durationMs, runs.fastest ?? Number.POSITIVE_INFINITY);
           runs.failures.push(false);
-        } catch {
+        } catch (error: unknown) {
           runs.failures.push(true);
+          if (error instanceof MeasurementTimeoutError) {
+            runs.timedOutAfterMs = error.timeoutMs;
+          }
         }
       }
     }
   }
   return Object.fromEntries([ ...runsByRepository ].map(([ name, runsByInstance ]) => [
     name,
-    [ ...runsByInstance ].map(([ instanceName, { fastest, failures }]) =>
-      ({ name: instanceName, unit: 'ms', value: fastest, extra: `Error: [${failures.join(',')}]` })),
+    [ ...runsByInstance ].map(([ instanceName, { fastest, failures, timedOutAfterMs }]) =>
+      ({ name: instanceName, unit: 'ms', value: fastest, extra: `Error: [${failures.join(',')}]`, timedOutAfterMs })),
   ]));
 }
