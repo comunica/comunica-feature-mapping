@@ -6,7 +6,10 @@ WHERE {
     SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
       {
         {
-          SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> id]
+          SOURCE rml:CSV "people.csv" {
+            ?a0 "id" .
+            ?a1 "id" .
+          }
           BIND( rml:defaultGraph AS ?graph )
           BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
           BIND( <http://example.org/knows> AS ?predicate )
@@ -39,7 +42,10 @@ WHERE {
     SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
       {
         {
-          SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> id]
+          SOURCE rml:CSV "people.csv" {
+            ?a0 "id" .
+            ?a1 "id" .
+          }
           BIND( rml:defaultGraph AS ?graph )
           BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
           BIND( <http://example.org/knows> AS ?predicate )

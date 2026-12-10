@@ -5,13 +5,19 @@ WHERE {
   {
     SELECT ( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/p> AS ?predicate ) ( ?a2 AS ?object ) ( rml:defaultGraph AS ?graph ) WHERE {
       {
-        SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> city]
+        SOURCE rml:CSV "people.csv" {
+          ?a0 "id" .
+          ?a1 "city" .
+        }
         FILTER ( BOUND( ?a1 ) )
       }
       {
         {
           {
-            SOURCE[rml:CSV - cities.csv][?a2 -> name; ?a3 -> alias]
+            SOURCE rml:CSV "cities.csv" {
+              ?a2 "name" .
+              ?a3 "alias" .
+            }
             BIND( ?a2 AS ?a1 )
           }
           FILTER ( SAMETERM( ?a1 , ?a3 ) )
@@ -32,13 +38,19 @@ WHERE {
   {
     SELECT ( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/p> AS ?predicate ) ( ?a2 AS ?object ) ( rml:defaultGraph AS ?graph ) WHERE {
       {
-        SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> city]
+        SOURCE rml:CSV "people.csv" {
+          ?a0 "id" .
+          ?a1 "city" .
+        }
         FILTER ( BOUND( ?a1 ) )
       }
       {
         {
           {
-            SOURCE[rml:CSV - cities.csv][?a2 -> name; ?a3 -> alias]
+            SOURCE rml:CSV "cities.csv" {
+              ?a2 "name" .
+              ?a3 "alias" .
+            }
             BIND( ?a2 AS ?a1 )
           }
           FILTER ( SAMETERM( ?a1 , ?a3 ) )

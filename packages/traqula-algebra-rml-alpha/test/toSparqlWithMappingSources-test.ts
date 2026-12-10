@@ -17,18 +17,24 @@ describe('toSparqlWithMappingSources', () => {
     const other = AF.createExtend(typed, graph, AF.createTermExpression(DF.namedNode('http://w3id.org/rml/a/b')));
     expect(toSparqlWithMappingSources(AF.createProject(other, [ a0, type, graph ])))
       .toBe(`SELECT ?a0 ( xsd:int AS ?type ) ( <http://w3id.org/rml/a/b> AS ?graph ) WHERE {
-  SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> city]
+  SOURCE rml:CSV "people.csv" {
+    ?a0 "id" .
+    ?a1 "city" .
+  }
 }`);
   });
 
-  it('should write the iterator and record variable of a SOURCE operation', () => {
+  it('should write the iterator and record variable of a SOURCE operation, and escape its strings', () => {
     const source = AF.createMappingSource(
       { sourceUrl: 'people.json', referenceFormulation: 'http://example.org/JSON', iterator: '$.people[*]' },
-      [{ variable: a0, reference: 'name' }],
+      [{ variable: a0, reference: `$['a "b"']` }],
       record,
     );
     expect(toSparqlWithMappingSources(AF.createProject(source, [ a0 ]))).toBe(`SELECT ?a0 WHERE {
-  SOURCE[<http://example.org/JSON> - people.json - $.people[*]][?a0 -> name][record ?record]
+  SOURCE <http://example.org/JSON> "people.json" ITERATOR "$.people[*]" {
+    ?a0 "$['a \\"b\\"']" .
+    RECORD ?record .
+  }
 }`);
   });
 
@@ -49,7 +55,10 @@ describe('toSparqlWithMappingSources', () => {
   }
 }
 WHERE {
-  SOURCE[rml:CSV - people.csv][?a0 -> id; ?a1 -> city]
+  SOURCE rml:CSV "people.csv" {
+    ?a0 "id" .
+    ?a1 "city" .
+  }
 }`);
   });
 });

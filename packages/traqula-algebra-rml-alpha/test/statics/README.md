@@ -12,7 +12,7 @@ Each one is there for a behaviour, rule or error that no other test checks, or f
 Lowering is one rule per operator, so few mappings need a `.lowered.sparql`. To add one, create it empty and run the tests with `UPDATE_STATICS=true`.
 An invalid mapping is there for one validation rule, or one part of what a rule checks.
 
-SPARQL algebra is written as the SPARQL queries that [`toSparqlWithMappingSources`](../../../utils-mapping/test/toSparqlWithMappingSources.ts) generates, with a `SOURCE` pattern per SOURCE operation.
+SPARQL algebra is written as the SPARQL queries that [`toSparqlWithMappingSources`](../toSparqlWithMappingSources.ts) generates, with a `SOURCE` pattern per SOURCE operation.
 The JSON files are compact, to keep them readable:
 
 - An RDF term is in the string form of [rdf-string](https://github.com/rubensworks/rdf-string.js), also as an expression.

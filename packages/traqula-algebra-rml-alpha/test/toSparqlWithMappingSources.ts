@@ -1,11 +1,9 @@
-import type { MappingSource } from '@traqula/algebra-rml-alpha';
-import { RML_NAMESPACE, TypesMapping } from '@traqula/algebra-rml-alpha';
 import { toAst12Builder } from '@traqula/algebra-sparql-1-2';
 import type { Algebra } from '@traqula/algebra-transformations-1-1';
 import { translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
 import type { Node } from '@traqula/core';
-import { GeneratorBuilder, IndirBuilder } from '@traqula/core';
+import { GeneratorBuilder, IndirBuilder, traqulaIndentation } from '@traqula/core';
 import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import type {
   Pattern,
@@ -14,10 +12,13 @@ import type {
   Quads,
   TermIri,
   TermIriFull,
+  TermLiteralStr,
   TermVariable,
 } from '@traqula/rules-sparql-1-1';
 import { gram } from '@traqula/rules-sparql-1-1';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
+import type { MappingSource } from '../lib';
+import { RML_NAMESPACE, TypesMapping } from '../lib';
 
 // Generates SPARQL queries from the SPARQL algebra of mappings, for tests to compare against: Traqula generates SPARQL
 // algebra, patched to also generate SOURCE operations, and the graphs of construct templates, which SPARQL has not.
@@ -35,10 +36,10 @@ type GraphPatternNotTriples = Exclude<Pattern, PatternBgp | { type: 'query' }>;
 interface PatternMappingSource extends Node {
   type: 'pattern';
   subType: 'mappingSource';
-  referenceFormulation: string;
-  sourceUrl: string;
-  iterator?: string;
-  references: { variable: TermVariable; reference: string }[];
+  referenceFormulation: TermIriFull;
+  sourceUrl: TermLiteralStr;
+  iterator?: TermLiteralStr;
+  references: { variable: TermVariable; reference: TermLiteralStr }[];
   recordVariable?: TermVariable;
 }
 
@@ -59,17 +60,20 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         return translateSinglePattern.fun(s)(c, op);
       }
       const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
+      const { astFactory: F } = c;
       const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
         <TermVariable> s.SUBRULE(translateAlgTerm, variable);
+      const toString = (value: string): TermLiteralStr => F.termLiteral(F.gen(), value);
       const pattern: PatternMappingSource = {
         type: 'pattern',
         subType: 'mappingSource',
-        referenceFormulation,
-        sourceUrl,
-        iterator,
-        references: references.map(({ variable, reference }) => ({ variable: toVariable(variable), reference })),
+        referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
+        sourceUrl: toString(sourceUrl),
+        iterator: iterator === undefined ? undefined : toString(iterator),
+        references: references
+          .map(({ variable, reference }) => ({ variable: toVariable(variable), reference: toString(reference) })),
         recordVariable: recordVariable && toVariable(recordVariable),
-        loc: c.astFactory.gen(),
+        loc: F.gen(),
       };
       return <Pattern> <unknown> pattern;
     },
@@ -102,12 +106,35 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
       if (ast.subType !== 'mappingSource') {
         return graphPatternNotTriples.gImpl(s)(ast, c);
       }
-      const logicalSource = [ printIri(ast.referenceFormulation), ast.sourceUrl, ast.iterator ]
-        .filter(part => part !== undefined).join(' - ');
-      const references = ast.references.map(({ variable, reference }) => `?${variable.value} -> ${reference}`);
-      const record = ast.recordVariable ? `[record ?${ast.recordVariable.value}]` : '';
-      c.astFactory.printFilter(ast, () => {
-        s.PRINT_ON_OWN_LINE(`SOURCE[${logicalSource}][${references.join('; ')}]${record}`);
+      const { astFactory: F, indentInc } = c;
+      const printLine = (variable: TermVariable, value?: TermLiteralStr): void => {
+        s.SUBRULE(gram.var_, variable);
+        if (value) {
+          s.SUBRULE(gram.rdfLiteral, value);
+        }
+        s.PRINT_WORD('.');
+        s.NEW_LINE();
+      };
+      F.printFilter(ast, () => {
+        s.PRINT_ON_EMPTY('SOURCE ');
+        s.SUBRULE(gram.iri, ast.referenceFormulation);
+        s.SUBRULE(gram.rdfLiteral, ast.sourceUrl);
+        if (ast.iterator) {
+          s.PRINT_WORD('ITERATOR');
+          s.SUBRULE(gram.rdfLiteral, ast.iterator);
+        }
+        c[traqulaIndentation] += indentInc;
+        s.PRINT_WORD('{');
+        s.NEW_LINE();
+        for (const { variable, reference } of ast.references) {
+          printLine(variable, reference);
+        }
+        if (ast.recordVariable) {
+          s.PRINT_WORD('RECORD');
+          printLine(ast.recordVariable);
+        }
+        c[traqulaIndentation] -= indentInc;
+        s.PRINT_ON_OWN_LINE('}');
         s.NEW_LINE();
       });
     },
@@ -137,8 +164,8 @@ function printIri(iri: string): string {
 
 /**
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
- * A SOURCE operation is written as `SOURCE[<reference formulation> - <source> - <iterator>][?v -> <reference>; …]`,
- * without iterator if it has none, and followed by `[record ?r]` if it binds the position of each record to `?r`.
+ * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
+ * without ITERATOR if it has none, and with `RECORD ?r .` in the block if it binds the position of each record to ?r.
  * @param operation The operation.
  * @return The query.
  */
