@@ -3,19 +3,18 @@ import { formatTime } from '@comunica/utils-monorepo/lib/performanceComparison';
 import type { BenchmarkEntry } from './benchmarkRunner';
 
 /**
+ * An entry for github-action-benchmark, whose range its alerts, summaries and charts show next to the value.
+ */
+export interface GithubActionBenchmarkEntry extends IGhbenchEntry {
+  range?: string;
+}
+
+/**
  * The duration of an instance: its fastest measurement, or the timeout that its measurement exceeded.
  */
 interface InstanceDuration {
   durationMs: number;
   timedOut: boolean;
-}
-
-/**
- * The entries for github-action-benchmark, and why the other instances have none.
- */
-export interface BenchmarkHistory {
-  entries: IGhbenchEntry[];
-  omissions: string[];
 }
 
 /**
@@ -43,42 +42,71 @@ function formatInstanceDuration(duration: InstanceDuration): string {
 }
 
 /**
+ * Describe the bound that a ratio is when one of its durations timed out.
+ * @param headDuration The duration on the current commit.
+ * @param referenceDuration The duration on the reference commit.
+ * @param reference The abbreviated reference commit.
+ * @return The bound, or undefined if neither duration timed out.
+ */
+function describeRatioBound(
+  headDuration: InstanceDuration,
+  referenceDuration: InstanceDuration,
+  reference: string,
+): string | undefined {
+  if (headDuration.timedOut) {
+    return 'at least, as the current commit timed out';
+  }
+  if (referenceDuration.timedOut) {
+    return `at most, as ${reference} timed out`;
+  }
+}
+
+/**
  * Convert the entries of the current commit into the ratio of each duration to that on a reference commit,
  * measured on the same machine, for github-action-benchmark.
- * A timeout counts as a duration of the timeout, so the ratio is a bound, and the entry says so.
+ * A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
  * @param headEntries The entries of the current commit.
  * @param referenceEntries The entries of the reference commit.
  * @param referenceSha The reference commit.
  * @param machine A description of the machine that measured the entries.
  * @return One entry per instance with a ratio, named with the reference commit,
- *   and why the instances that failed otherwise, or timed out on both commits, have none.
+ *   and one that counts the instances that failed otherwise, or timed out on both commits, and says why.
  */
 export function toGithubActionBenchmark(
   headEntries: BenchmarkEntry[],
   referenceEntries: BenchmarkEntry[],
   referenceSha: string,
   machine: string,
-): BenchmarkHistory {
+): GithubActionBenchmarkEntry[] {
   const referenceEntriesByName = new Map(referenceEntries.map(entry => [ entry.name, entry ]));
   const reference = referenceSha.slice(0, 7);
-  const history: BenchmarkHistory = { entries: [], omissions: []};
+  const entries: GithubActionBenchmarkEntry[] = [];
+  const omissions: string[] = [];
   for (const headEntry of headEntries) {
     const headDuration = getInstanceDuration(headEntry);
     const referenceDuration = getInstanceDuration(referenceEntriesByName.get(headEntry.name));
     if (!headDuration) {
-      history.omissions.push(`The instance ${headEntry.name} failed on the current commit`);
+      omissions.push(`${headEntry.name} failed on the current commit`);
     } else if (!referenceDuration) {
-      history.omissions.push(`The instance ${headEntry.name} has no duration on ${reference}`);
+      omissions.push(`${headEntry.name} has no duration on ${reference}`);
     } else if (headDuration.timedOut && referenceDuration.timedOut) {
-      history.omissions.push(`The instance ${headEntry.name} timed out on the current commit and on ${reference}`);
+      omissions.push(`${headEntry.name} timed out on the current commit and on ${reference}`);
     } else {
-      history.entries.push({
+      entries.push({
         name: `${headEntry.name} vs ${reference}`,
         unit: 'ratio to reference',
         value: headDuration.durationMs / referenceDuration.durationMs,
+        range: describeRatioBound(headDuration, referenceDuration, reference),
         extra: `Current: ${formatInstanceDuration(headDuration)}, ${reference}: ${formatInstanceDuration(referenceDuration)}\nMachine: ${machine}`,
       });
     }
   }
-  return history;
+  // Also stored without omissions, so an alert fires when instances start failing, and the history is never empty
+  entries.push({
+    name: `Omitted instances vs ${reference}`,
+    unit: 'instances',
+    value: omissions.length,
+    extra: omissions.join('\n'),
+  });
+  return entries;
 }

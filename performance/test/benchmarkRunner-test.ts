@@ -108,15 +108,12 @@ describe('benchmarkRunner', () => {
         return { durationMs: 1, quadCount: 1 };
       });
 
-      const entries = await runBenchmarks(instances, { head: 'head-dir' }, 3, measure);
-
-      expect(entries).toEqual({
+      await expect(runBenchmarks(instances, { head: 'head-dir' }, 3, measure)).resolves.toEqual({
         head: [
           { name: 'KROWN - a', unit: 'ms', value: 1, extra: 'Error: [false,true]' },
           { name: 'KROWN - b', unit: 'ms', value: null, extra: 'Error: [true]' },
         ],
       });
-      expect(entries.head.every(entry => entry.timedOutAfterMs === undefined)).toBe(true);
       expect(measure).toHaveBeenCalledTimes(3);
     });
 
