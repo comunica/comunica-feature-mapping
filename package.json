@@ -4,7 +4,8 @@
   "repository": "https://github.com/jitsedesmet/comunica-feature-rml/",
   "workspaces": [
     "engines/*",
-    "packages/*"
+    "packages/*",
+    "performance/benchmark-gtfs-madrid-bench"
   ],
   "scripts": {
     "build": "yarn run build:ts && yarn run build:components",

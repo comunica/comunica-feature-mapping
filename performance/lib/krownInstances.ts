@@ -42,7 +42,7 @@ const KROWN_INSTANCE_PREFIX = 'http://example.com/new-rml-benchmark/';
 /**
  * The directory of the KROWN containers that generated mappings name their sources in.
  */
-export const KROWN_CONTAINER_DIRECTORY = '/data/shared';
+const CONTAINER_SOURCE_DIRECTORY = '"/data/shared/';
 
 /**
  * A KROWN scenario configuration, of which only the instances are used here.
@@ -70,4 +70,14 @@ export function selectKrownInstances(configs: KrownScenarioConfig[], names: stri
     }
     throw new Error(`The KROWN instance ${name} is in no scenario configuration`);
   });
+}
+
+/**
+ * Make the source paths of a generated mapping, which name the directory of the KROWN containers,
+ * relative to the mapping directory, which holds the sources outside of those containers.
+ * @param mapping The generated mapping, in Turtle.
+ * @return The mapping with relative source paths.
+ */
+export function relativizeSourcePaths(mapping: string): string {
+  return mapping.replaceAll(CONTAINER_SOURCE_DIRECTORY, '"');
 }

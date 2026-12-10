@@ -1,4 +1,4 @@
-import { mysqlDumpToCsv, toRmlCore } from '../lib/gtfsMadridBench';
+import { mysqlDumpToCsv, removeBlankLines, toRmlCore } from '../lib/gtfsMadridBench';
 
 describe('gtfsMadridBench', () => {
   describe('toRmlCore', () => {
@@ -21,9 +21,16 @@ describe('gtfsMadridBench', () => {
         .toBe('<#Map> <http://w3id.org/rml/reference> "a"; <http://w3id.org/rml/class> <#C>.');
     });
 
-    it('makes the paths in the directory of the containers relative', () => {
+    it('moves the sources in the directory of the containers to the mapping directory', () => {
       expect(toRmlCore('rml:source "/data/STOPS.csv"; rml:source "/other/STOPS.csv"'))
-        .toBe('rml:source "STOPS.csv"; rml:source "/other/STOPS.csv"');
+        .toBe('rml:source [ rml:root rml:MappingDirectory ; rml:path "STOPS.csv" ]; rml:source "/other/STOPS.csv"');
+    });
+  });
+
+  describe('removeBlankLines', () => {
+    it('removes blank lines, also at the start and end', () => {
+      expect(removeBlankLines('\n# Q1\n\nPREFIX ex: <ex:>\n  \t\nSELECT * WHERE { ?s ?p ?o }\n\n'))
+        .toBe('# Q1\nPREFIX ex: <ex:>\nSELECT * WHERE { ?s ?p ?o }');
     });
   });
 

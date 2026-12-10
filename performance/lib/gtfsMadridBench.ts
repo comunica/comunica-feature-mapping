@@ -1,5 +1,3 @@
-import { relativizeSourcePaths } from './benchmarkInstances';
-
 /**
  * GTFS-Madrid-Bench, a benchmark for virtual knowledge graph access, at the commit of its branch whose files are used.
  */
@@ -37,11 +35,6 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
 ];
 
 /**
- * The suite that the names of the queries start with, as Comunica's performance-comparison groups them.
- */
-export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
-
-/**
  * The namespaces of the RML and R2RML versions that the mapping uses, which RML-Core merges into one.
  */
 const LEGACY_RML_NAMESPACES = [
@@ -51,22 +44,26 @@ const LEGACY_RML_NAMESPACES = [
 ];
 
 /**
- * The directory of the containers of GTFS-Madrid-Bench that the mapping names its sources in.
- */
-const CONTAINER_DIRECTORY = '/data';
-
-/**
  * Translate the mapping of GTFS-Madrid-Bench into RML-Core, whose vocabulary has the same local names,
- * with its source paths relative to the working directory.
+ * with the sources that it names in the directory of its containers in the mapping directory instead.
  * @param mapping The mapping, in Turtle.
  * @return The mapping in RML-Core.
  */
 export function toRmlCore(mapping: string): string {
-  let translated = relativizeSourcePaths(mapping, CONTAINER_DIRECTORY);
+  let translated = mapping.replaceAll(/"\/data\/([^"]+)"/gu, '[ rml:root rml:MappingDirectory ; rml:path "$1" ]');
   for (const namespace of LEGACY_RML_NAMESPACES) {
     translated = translated.replaceAll(`<${namespace}`, '<http://w3id.org/rml/');
   }
   return translated;
+}
+
+/**
+ * Put a query on lines without blank ones, as the SPARQL benchmark runner separates the queries of a file by those.
+ * @param query The SPARQL query.
+ * @return The query without blank lines.
+ */
+export function removeBlankLines(query: string): string {
+  return query.replaceAll(/\n\s*\n/gu, '\n').trim();
 }
 
 /**

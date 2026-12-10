@@ -1,0 +1,16 @@
+{
+  "name": "benchmark-gtfs-madrid-bench",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A JBR experiment that queries the mapping of GTFS-Madrid-Bench as a virtual source",
+  "scripts": {
+    "jbr": "jbr",
+    "psbr": "psbr"
+  },
+  "dependencies": {
+    "@jbr-experiment/sparql-custom": "^6.6.0",
+    "@jbr-hook/cli": "^6.7.0",
+    "@rubensworks/process-sparql-benchmark-results": "^1.4.2",
+    "jbr": "^6.6.0"
+  }
+}

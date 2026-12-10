@@ -2,14 +2,13 @@ import type { ExecFileSyncOptions } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { BenchmarkInstance } from '../lib/benchmarkInstances';
-import { relativizeSourcePaths, toInstanceName, writeInstances } from '../lib/benchmarkInstances';
+import type { BenchmarkInstance } from '../lib/benchmarkRunner';
 import type { KrownScenarioConfig } from '../lib/krownInstances';
 import {
-  KROWN_CONTAINER_DIRECTORY,
   KROWN_HARNESS,
   KROWN_INSTANCE_NAMES,
   KROWN_SUITE,
+  relativizeSourcePaths,
   selectKrownInstances,
 } from '../lib/krownInstances';
 
@@ -49,7 +48,7 @@ for (const [ name, config ] of selectKrownInstances(configs, KROWN_INSTANCE_NAME
   });
   const mappingFile = join(instanceDirectory, (<string[]> readdirSync(instanceDirectory, { recursive: true }))
     .find(file => file.endsWith('mapping.rml.ttl'))!);
-  writeFileSync(mappingFile, relativizeSourcePaths(readFileSync(mappingFile, 'utf8'), KROWN_CONTAINER_DIRECTORY));
-  instances.push({ name: toInstanceName(KROWN_SUITE, name), mappingFile });
+  writeFileSync(mappingFile, relativizeSourcePaths(readFileSync(mappingFile, 'utf8')));
+  instances.push({ name: `${KROWN_SUITE} - ${name}`, mappingFile });
 }
-writeInstances(outputDirectory, instances);
+writeFileSync(join(outputDirectory, 'instances.json'), JSON.stringify(instances, null, 2));

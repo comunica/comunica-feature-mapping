@@ -1,33 +1,25 @@
 import { join, relative, resolve } from 'node:path';
-import type { BenchmarkInstance } from '../lib/benchmarkInstances';
-import type { Measure } from '../lib/benchmarkRunner';
-import { forkMeasurement, measureInstance, runBenchmarks } from '../lib/benchmarkRunner';
+import type { BenchmarkInstance, Measure } from '../lib/benchmarkRunner';
+import { forkMeasurement, measureMaterialization, runBenchmarks } from '../lib/benchmarkRunner';
 
 // Relative, as CI passes the directories of its checkouts
 const repositoryDirectory = relative(process.cwd(), resolve(__dirname, '..', '..'));
 const assetsDirectory = join(__dirname, 'assets');
 
 describe('benchmarkRunner', () => {
-  describe('measureInstance', () => {
-    const mappingFile = join(assetsDirectory, 'people', 'mapping.rml.ttl');
-
+  describe('measureMaterialization', () => {
     it('counts the quads of a mapping with sources relative to its directory', async() => {
-      const measurement = await measureInstance(repositoryDirectory, mappingFile);
+      const measurement = await measureMaterialization(
+        repositoryDirectory,
+        join(assetsDirectory, 'people', 'mapping.rml.ttl'),
+      );
 
-      expect(measurement.resultCount).toBe(2);
-      expect(measurement.durationMs).toBeGreaterThan(0);
-    });
-
-    it('counts the solutions of a query over a mapping', async() => {
-      const queryFile = join(assetsDirectory, 'people', 'names.rq');
-      const measurement = await measureInstance(repositoryDirectory, mappingFile, queryFile);
-
-      expect(measurement.resultCount).toBe(2);
+      expect(measurement.quadCount).toBe(2);
       expect(measurement.durationMs).toBeGreaterThan(0);
     });
 
     it('rejects if a source can not be read', async() => {
-      await expect(measureInstance(
+      await expect(measureMaterialization(
         repositoryDirectory,
         join(assetsDirectory, 'missing-source', 'mapping.rml.ttl'),
       )).rejects.toThrow('missing.csv');
@@ -36,35 +28,31 @@ describe('benchmarkRunner', () => {
 
   describe('forkMeasurement', () => {
     const childScript = join(assetsDirectory, 'measurement-child.cjs');
-    const instance: BenchmarkInstance = { name: 'a', mappingFile: 'mapping.ttl' };
 
     it('resolves to the measurement that the process sends', async() => {
-      await expect(forkMeasurement(childScript, 'measure', instance, 10_000))
-        .resolves.toEqual({ durationMs: 1, resultCount: 2 });
+      await expect(forkMeasurement(childScript, 'measure', 'mapping.ttl', 10_000))
+        .resolves.toEqual({ durationMs: 1, quadCount: 2 });
     });
 
-    it('runs the process in the directory of the mapping, with absolute paths', async() => {
-      const peopleDirectory = relative(process.cwd(), join(assetsDirectory, 'people'));
-      const mappingFile = join(peopleDirectory, 'mapping.rml.ttl');
-      const queryFile = join(peopleDirectory, 'names.rq');
-      const peopleInstance = { name: 'a', mappingFile, queryFile };
+    it('runs the process in the directory of the mapping', async() => {
+      const mappingFile = relative(process.cwd(), join(assetsDirectory, 'people', 'mapping.rml.ttl'));
 
-      await expect(forkMeasurement(childScript, 'measure-in-mapping-directory', peopleInstance, 10_000))
-        .resolves.toEqual({ durationMs: 1, resultCount: 2 });
+      await expect(forkMeasurement(childScript, 'measure-in-mapping-directory', mappingFile, 10_000))
+        .resolves.toEqual({ durationMs: 1, quadCount: 2 });
     });
 
     it('rejects with the error that the process sends', async() => {
-      await expect(forkMeasurement(childScript, 'fail', instance, 10_000))
+      await expect(forkMeasurement(childScript, 'fail', 'mapping.ttl', 10_000))
         .rejects.toThrow('Failed to materialize');
     });
 
     it('rejects if the process exits without a measurement', async() => {
-      await expect(forkMeasurement(childScript, 'crash', instance, 10_000))
+      await expect(forkMeasurement(childScript, 'crash', 'mapping.ttl', 10_000))
         .rejects.toThrow('Exited without a measurement, with code 3');
     });
 
     it('rejects and kills the process if it times out', async() => {
-      await expect(forkMeasurement(childScript, 'hang', instance, 100))
+      await expect(forkMeasurement(childScript, 'hang', 'mapping.ttl', 100))
         .rejects.toThrow('Timed out after 0.1 s');
     });
   });
@@ -80,7 +68,7 @@ describe('benchmarkRunner', () => {
       const calls: string[] = [];
       const measure: Measure = async(directory, instance) => {
         calls.push(`${directory} ${instance.name}`);
-        return { durationMs: durations[calls.length - 1], resultCount: 1 };
+        return { durationMs: durations[calls.length - 1], quadCount: 1 };
       };
 
       await expect(runBenchmarks(instances, { head: 'head-dir', base: 'base-dir' }, 2, measure)).resolves.toEqual({
@@ -110,7 +98,7 @@ describe('benchmarkRunner', () => {
         if (instance.name === 'KROWN - b' || measure.mock.calls.length > 1) {
           throw new Error('Timed out');
         }
-        return { durationMs: 1, resultCount: 1 };
+        return { durationMs: 1, quadCount: 1 };
       });
 
       await expect(runBenchmarks(instances, { head: 'head-dir' }, 3, measure)).resolves.toEqual({

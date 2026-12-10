@@ -1,1 +1,0 @@
-SELECT ?name WHERE { ?person <http://example.org/name> ?name }

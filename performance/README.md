@@ -14,15 +14,16 @@ Each commit is compared as follows:
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.
+[`run-benchmarks`](./bin/run-benchmarks.ts) measures every commit with the scripts of the current one,
+so their engines must have the same `RmlEngine.materialize`.
 
-[`generate-gtfs-madrid-bench-instances`](./bin/generate-gtfs-madrid-bench-instances.ts) writes the queries that [`gtfsMadridBench.ts`](./lib/gtfsMadridBench.ts) selects,
-over the data at scale 1 as CSV files, converted from the dump of the benchmark, as its generator needs MySQL and Java.
-Its mapping of CSV files is translated into RML-Core.
+[`generate-gtfs-madrid-bench`](./bin/generate-gtfs-madrid-bench.ts) writes the queries that [`gtfsMadridBench.ts`](./lib/gtfsMadridBench.ts) selects
+for the [JBR](https://github.com/rubensworks/jbr.js) experiment in [`benchmark-gtfs-madrid-bench`](./benchmark-gtfs-madrid-bench), as base Comunica measures its engines.
+Their data at scale 1 is converted from the dump of the benchmark into CSV files, as its generator needs MySQL and Java,
+and its mapping of CSV files is translated into RML-Core.
+The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/sparql-endpoint.ts) starts for every commit, with the engine of that commit.
 
 Renovate proposes updates of the KROWN generator's Python dependencies, and of the commits of both benchmarks on approval in the Dependency Dashboard.
-
-[`run-benchmarks`](./bin/run-benchmarks.ts) measures every commit with the scripts of the current one,
-so their engines must have the same `RmlEngine.materialize` and `QueryEngine.queryBindings`.
 
 ## Running locally
 
@@ -30,8 +31,12 @@ On Linux or macOS with `git` and `python3`, after `yarn install`, and with a bui
 
 ```bash
 node performance/bin/generate-krown-instances.js ../krown
-node performance/bin/generate-gtfs-madrid-bench-instances.js ../gtfs-madrid-bench
-node performance/bin/run-benchmarks.js --instances ../krown/instances.json --instances ../gtfs-madrid-bench/instances.json \
-  --rounds 2 --results ../results head=. baseline=../baseline
-node_modules/.bin/performance-comparison ../results/head.json ../results/baseline.json head baseline .
+node performance/bin/run-benchmarks.js ../krown/instances.json 2 ../results/krown head=. baseline=../baseline
+node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated
+cd performance/benchmark-gtfs-madrid-bench
+yarn run jbr prepare
+yarn run jbr run
 ```
+
+The JBR experiment writes the results of the current commit to `combinations/combination_0/output`, and those of the baseline to `combinations/combination_1/output`.
+[`ci.yml`](../.github/workflows/ci.yml) shows how they are combined with the KROWN results for `performance-comparison`.

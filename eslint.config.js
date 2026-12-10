@@ -139,6 +139,8 @@ module.exports = config([
     ignores: [
       // The engine bundles are auto-generated code
       'engines/*/engine-default.js',
+      // The experiment combinations that JBR generates
+      'performance/*/combinations/**',
       // Dev-only files that are not checked in
       '**/bintest/**',
       '**/componentsjs-error-state.json',

@@ -1,16 +1,15 @@
-// A stand-in for measure-instance, which behaves as the name of its repository directory says
+// A stand-in for materialize-instance, which behaves as the name of its repository directory says
 const { basename, dirname, isAbsolute } = require('node:path');
 
-const [ repositoryDirectory, mappingFile, queryFile ] = process.argv.slice(2);
+const [ repositoryDirectory, mappingFile ] = process.argv.slice(2);
 const behavior = basename(repositoryDirectory);
 if (behavior === 'measure-in-mapping-directory') {
-  const absolute = [ repositoryDirectory, mappingFile, queryFile ].every(isAbsolute);
-  const message = absolute && process.cwd() === dirname(mappingFile) ?
-      { durationMs: 1, resultCount: 2 } :
-      { error: `Working directory ${process.cwd()}, arguments ${process.argv.slice(2)}` };
+  const message = isAbsolute(repositoryDirectory) && process.cwd() === dirname(mappingFile) ?
+      { durationMs: 1, quadCount: 2 } :
+      { error: `Working directory ${process.cwd()}` };
   process.send(message, () => process.disconnect());
 } else if (behavior === 'measure') {
-  process.send({ durationMs: 1, resultCount: 2 }, () => process.disconnect());
+  process.send({ durationMs: 1, quadCount: 2 }, () => process.disconnect());
 } else if (behavior === 'fail') {
   process.send({ error: 'Failed to materialize' }, () => process.disconnect());
 } else if (behavior === 'crash') {

@@ -153,36 +153,55 @@ jobs:
           path: |
             krown/instances
             krown/instances.json
-          key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/benchmarkInstances.ts', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
+          key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
       # The instances only change with the pinned commit of the benchmark, or their selection and conversion
-      - name: Load the GTFS-Madrid-Bench instances cache
+      - name: Load the GTFS-Madrid-Bench data cache
         id: gtfs-madrid-bench-cache
         uses: actions/cache@v6
         with:
-          path: gtfs-madrid-bench
-          key: gtfs-madrid-bench-${{ hashFiles('head/performance/lib/benchmarkInstances.ts', 'head/performance/lib/gtfsMadridBench.ts', 'head/performance/bin/generate-gtfs-madrid-bench-instances.ts') }}
+          path: head/performance/benchmark-gtfs-madrid-bench/generated
+          key: gtfs-madrid-bench-${{ hashFiles('head/performance/lib/gtfsMadridBench.ts', 'head/performance/bin/generate-gtfs-madrid-bench.ts') }}
       - name: Install dependencies and build
         run: yarn install --frozen-lockfile
         working-directory: head
       - name: Install dependencies and build the baseline
-        # A baseline that does not build fails its materializations, which the results show, rather than the job
+        # A baseline that does not build fails its measurements, which the results show, rather than the job
         continue-on-error: true
         run: yarn install --frozen-lockfile
         working-directory: baseline
       - name: Generate the KROWN instances
         if: steps.krown-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-krown-instances.js krown
-      - name: Generate the GTFS-Madrid-Bench instances
+      - name: Generate the GTFS-Madrid-Bench data
         if: steps.gtfs-madrid-bench-cache.outputs.cache-hit != 'true'
-        run: node head/performance/bin/generate-gtfs-madrid-bench-instances.js gtfs-madrid-bench
+        run: node head/performance/bin/generate-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated
       - name: Describe the machine
         run: lscpu
-      - name: Run benchmarks
+      - name: Run the KROWN benchmarks
         # Two rounds, of which the fastest results are kept, reduce the effect of noise on the runner
-        run: >-
-          node head/performance/bin/run-benchmarks.js
-          --instances krown/instances.json --instances gtfs-madrid-bench/instances.json --rounds 2 --results results
-          head=head baseline=baseline
+        run: node head/performance/bin/run-benchmarks.js krown/instances.json 2 results/krown head=head baseline=baseline
+      - name: Prepare the GTFS-Madrid-Bench benchmarks
+        run: yarn run jbr prepare
+        working-directory: head/performance/benchmark-gtfs-madrid-bench
+      - name: Run the GTFS-Madrid-Bench benchmarks
+        run: yarn run jbr run --combination 0
+        working-directory: head/performance/benchmark-gtfs-madrid-bench
+      - name: Run the GTFS-Madrid-Bench benchmarks on the baseline
+        continue-on-error: true
+        run: yarn run jbr run --combination 1
+        working-directory: head/performance/benchmark-gtfs-madrid-bench
+      - name: Combine the results
+        # A baseline whose GTFS-Madrid-Bench benchmarks did not run has no results of them, which the comparison shows
+        run: |
+          combine() {
+            head/node_modules/.bin/psbr csv ghbench "head/performance/benchmark-gtfs-madrid-bench/combinations/combination_$1/output" \
+              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "results/gtfs-madrid-bench/$2.json" \
+              || echo '[]' > "results/gtfs-madrid-bench/$2.json"
+            jq -s add "results/krown/$2.json" "results/gtfs-madrid-bench/$2.json" > "results/$2.json"
+          }
+          mkdir -p results/gtfs-madrid-bench
+          combine 0 head
+          combine 1 baseline
       - name: Compare with the base commit
         # Posted by the performance-comment workflow, as pull requests from forks receive a read-only token
         if: github.event_name == 'pull_request'
