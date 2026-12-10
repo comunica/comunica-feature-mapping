@@ -2,10 +2,10 @@
 
 [![npm version](https://badge.fury.io/js/%40comunica%2Fconfig-query-sparql-rml.svg)](https://www.npmjs.com/package/@comunica/config-query-sparql-rml)
 
-Default configuration files for [Comunica SPARQL RML](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/query-sparql-rml).
+Default configuration files for [Comunica SPARQL RML](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/query-sparql-rml).
 They add RML mappings as query sources to the default configuration of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql),
-with the mapping actors of [`@comunica/config-materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/config-materialize-rml).
+with the mapping actors of [`@comunica/config-materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/config-materialize-rml).
 
 * `config/optimize-query-operation/actors.json` unfolds the patterns over mappings right after sources are assigned.
 * `config/query-source-identify/actors.json` identifies mappings and their logical sources before the hypermedia actor, which accepts any URL.

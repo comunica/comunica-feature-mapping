@@ -114,7 +114,7 @@ jobs:
   performance:
     name: Performance benchmarks
     # Pull requests are compared with their base commit, and the main branch with the reference commit of the history
-    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.repository == 'jitsedesmet/comunica-feature-rml')
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.repository == 'comunica/comunica-feature-mapping')
     runs-on: ubuntu-latest
     # A hanging materialization, also of the baseline, should not block the job for hours
     timeout-minutes: 60
@@ -210,7 +210,7 @@ jobs:
       - test
       - spectest
       - performance
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'jitsedesmet/comunica-feature-rml'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'comunica/comunica-feature-mapping'
     runs-on: ubuntu-latest
     permissions:
       contents: write

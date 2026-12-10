@@ -2,7 +2,7 @@
 
 [![npm version](https://badge.fury.io/js/%40comunica%2Fconfig-materialize-rml.svg)](https://www.npmjs.com/package/@comunica/config-materialize-rml)
 
-Default configuration files for [Comunica Materialize RML](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml).
+Default configuration files for [Comunica Materialize RML](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml).
 They configure only the actors that evaluate the plan of an RML mapping, reusing those of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql) where possible.
 `config/config-mapping.json` holds the actors that are specific to mappings, for other engines to import.

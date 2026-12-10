@@ -3,14 +3,14 @@
   "version": "0.0.0",
   "description": "Utilities for the Comunica mapping packages",
   "license": "MIT",
-  "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
+  "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
+    "url": "https://github.com/comunica/comunica-feature-mapping.git",
     "directory": "packages/utils-mapping"
   },
   "bugs": {
-    "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
+    "url": "https://github.com/comunica/comunica-feature-mapping/issues"
   },
   "keywords": [
     "comunica",

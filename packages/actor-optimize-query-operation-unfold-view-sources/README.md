@@ -6,8 +6,8 @@ An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/p
 that replaces the quad patterns that are assigned to a view by the operations that define the quads of the view.
 The following optimizations and the query planning then see through the view, down to the sources it is defined on.
 
-A view is a query source that implements `IQuerySourceView` of [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping),
-such as the RML mappings of [`@comunica/actor-query-source-identify-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml).
+A view is a query source that implements `IQuerySourceView` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping),
+such as the RML mappings of [`@comunica/actor-query-source-identify-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-rml).
 This actor must run after the actor that assigns sources to patterns.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

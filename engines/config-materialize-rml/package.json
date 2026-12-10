@@ -4,14 +4,14 @@
   "description": "Default configuration files for Comunica RML materialization",
   "lsd:module": true,
   "license": "MIT",
-  "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
+  "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
+    "url": "https://github.com/comunica/comunica-feature-mapping.git",
     "directory": "engines/config-materialize-rml"
   },
   "bugs": {
-    "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
+    "url": "https://github.com/comunica/comunica-feature-mapping/issues"
   },
   "keywords": [
     "comunica",

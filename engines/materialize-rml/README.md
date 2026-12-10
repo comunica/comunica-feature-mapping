@@ -71,6 +71,6 @@ A local mapping can thus make the engine read any local file, so only materializ
 ## Conformance
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that
-[`@traqula/algebra-rml-alpha`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
+[`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
 A mapping that uses any other property of the RML vocabulary is rejected.
 `yarn run spec` in this package runs the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases).

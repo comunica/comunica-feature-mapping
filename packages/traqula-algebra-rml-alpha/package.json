@@ -3,14 +3,14 @@
   "version": "0.0.0",
   "description": "The RML algebra: translating RML mappings into it, and lowering it into SPARQL algebra",
   "license": "MIT",
-  "homepage": "https://github.com/jitsedesmet/comunica-feature-rml#readme",
+  "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jitsedesmet/comunica-feature-rml.git",
+    "url": "https://github.com/comunica/comunica-feature-mapping.git",
     "directory": "packages/traqula-algebra-rml-alpha"
   },
   "bugs": {
-    "url": "https://github.com/jitsedesmet/comunica-feature-rml/issues"
+    "url": "https://github.com/comunica/comunica-feature-mapping/issues"
   },
   "keywords": [
     "traqula",
