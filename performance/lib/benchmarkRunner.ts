@@ -36,8 +36,8 @@ interface MaterializeRmlModule {
 }
 
 /**
- * Materialize a mapping with the engine of a repository, measuring from the start of the materialization
- * until its last quad, which is counted.
+ * Materialize a mapping with the engine of a repository, measuring from the start of the materialization,
+ * after the engine is built, until its last quad, which is counted.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
  * @param mappingFile The mapping, whose sources are relative to its directory.
  * @return The measurement.
@@ -46,8 +46,9 @@ export async function measureMaterialization(repositoryDirectory: string, mappin
   // Resolved, as a relative path would be imported as a package
   const { RmlEngine } = <MaterializeRmlModule> await import(resolve(repositoryDirectory, 'engines', 'materialize-rml'));
   const mapping = readFileSync(mappingFile, 'utf8');
+  const engine = new RmlEngine();
   const start = performance.now();
-  const quads = await new RmlEngine().materialize(mapping, {
+  const quads = await engine.materialize(mapping, {
     mappingDirectory: pathToFileURL(`${dirname(mappingFile)}/`).href,
   });
   let quadCount = 0;
@@ -81,6 +82,11 @@ export function forkMeasurement(
       reject(new Error(`Timed out after ${timeoutMs / 1_000} s`));
       child.kill('SIGKILL');
     }, timeoutMs);
+    // Settles nothing if the process sent a message or timed out before
+    const fail = (error: Error): void => {
+      clearTimeout(timeout);
+      reject(error);
+    };
     child.once('message', (message: Measurement | { error: string }) => {
       if ('error' in message) {
         reject(new Error(message.error));
@@ -88,12 +94,18 @@ export function forkMeasurement(
         resolve(message);
       }
     });
-    // Settles nothing if the process sent a message or timed out before
-    child.once('exit', (code, signal) => {
-      clearTimeout(timeout);
-      reject(new Error(`Exited without a measurement, with ${signal ?? `code ${code}`}`));
-    });
+    child.once('error', fail);
+    // Emitted after the messages of the process, unlike exit
+    child.once('close', (code, signal) => fail(new Error(`Exited without a measurement, with ${signal ?? `code ${code}`}`)));
   });
+}
+
+/**
+ * The fastest measurement of an instance with a repository, and whether each of its rounds failed.
+ */
+interface InstanceRuns {
+  fastest: number | null;
+  failures: boolean[];
 }
 
 /**
@@ -103,7 +115,8 @@ export function forkMeasurement(
  * @param repositoryDirectories The directory of each repository, keyed by a name of choice.
  * @param rounds The number of measurements of an instance with a repository, which stop at its first failure.
  * @param measure Measure one materialization.
- * @return The entries of each repository, keyed by its name, as Comunica's performance-comparison reads them.
+ * @return The entries of each repository, keyed by its name, with the failure of each round,
+ *   as Comunica's performance-comparison reads them.
  */
 export async function runBenchmarks(
   instances: BenchmarkInstance[],
@@ -112,27 +125,30 @@ export async function runBenchmarks(
   measure: Measure,
 ): Promise<Record<string, IGhbenchEntry[]>> {
   const repositoryNames = Object.keys(repositoryDirectories);
-  const entriesByRepository = new Map(repositoryNames.map(name => [ name, new Map<string, IGhbenchEntry>() ]));
+  const runsByRepository = new Map(repositoryNames.map(name => [
+    name,
+    new Map(instances.map(instance => [ instance.name, <InstanceRuns> { fastest: null, failures: []} ])),
+  ]));
   for (let round = 0; round < rounds; round++) {
     for (const instance of instances) {
       for (const repositoryName of round % 2 === 0 ? repositoryNames : repositoryNames.toReversed()) {
-        const entries = entriesByRepository.get(repositoryName)!;
-        const previous = entries.get(instance.name);
-        if (previous?.value === null) {
+        const runs = runsByRepository.get(repositoryName)!.get(instance.name)!;
+        if (runs.failures.includes(true)) {
           continue;
         }
-        let value: number | null;
         try {
-          value = (await measure(repositoryDirectories[repositoryName], instance)).durationMs;
+          const { durationMs } = await measure(repositoryDirectories[repositoryName], instance);
+          runs.fastest = Math.min(durationMs, runs.fastest ?? Number.POSITIVE_INFINITY);
+          runs.failures.push(false);
         } catch {
-          // The entry of a failed instance has no value
-          value = null;
-        }
-        if (value === null || !previous || value < previous.value) {
-          entries.set(instance.name, { name: instance.name, unit: 'ms', value, extra: `Error: [${value === null}]` });
+          runs.failures.push(true);
         }
       }
     }
   }
-  return Object.fromEntries([ ...entriesByRepository ].map(([ name, entries ]) => [ name, [ ...entries.values() ]]));
+  return Object.fromEntries([ ...runsByRepository ].map(([ name, runsByInstance ]) => [
+    name,
+    [ ...runsByInstance ].map(([ instanceName, { fastest, failures }]) =>
+      ({ name: instanceName, unit: 'ms', value: fastest, extra: `Error: [${failures.join(',')}]` })),
+  ]));
 }

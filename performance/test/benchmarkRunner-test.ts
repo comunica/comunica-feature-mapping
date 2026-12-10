@@ -66,12 +66,12 @@ describe('benchmarkRunner', () => {
 
       await expect(runBenchmarks(instances, { head: 'head-dir', base: 'base-dir' }, 2, measure)).resolves.toEqual({
         head: [
-          { name: 'KROWN - a', unit: 'ms', value: 5, extra: 'Error: [false]' },
-          { name: 'KROWN - b', unit: 'ms', value: 7, extra: 'Error: [false]' },
+          { name: 'KROWN - a', unit: 'ms', value: 5, extra: 'Error: [false,false]' },
+          { name: 'KROWN - b', unit: 'ms', value: 7, extra: 'Error: [false,false]' },
         ],
         base: [
-          { name: 'KROWN - a', unit: 'ms', value: 4, extra: 'Error: [false]' },
-          { name: 'KROWN - b', unit: 'ms', value: 3, extra: 'Error: [false]' },
+          { name: 'KROWN - a', unit: 'ms', value: 4, extra: 'Error: [false,false]' },
+          { name: 'KROWN - b', unit: 'ms', value: 3, extra: 'Error: [false,false]' },
         ],
       });
       expect(calls).toEqual([
@@ -86,9 +86,9 @@ describe('benchmarkRunner', () => {
       ]);
     });
 
-    it('marks an instance as failed at its first failure, and does not measure it again', async() => {
+    it('records the failure of each round, keeps earlier measurements, and stops at the first failure', async() => {
       const measure = jest.fn<ReturnType<Measure>, Parameters<Measure>>(async(directory, instance) => {
-        if (instance.name === 'KROWN - a' && measure.mock.calls.length > 1) {
+        if (instance.name === 'KROWN - b' || measure.mock.calls.length > 1) {
           throw new Error('Timed out');
         }
         return { durationMs: 1, quadCount: 1 };
@@ -96,11 +96,11 @@ describe('benchmarkRunner', () => {
 
       await expect(runBenchmarks(instances, { head: 'head-dir' }, 3, measure)).resolves.toEqual({
         head: [
-          { name: 'KROWN - a', unit: 'ms', value: null, extra: 'Error: [true]' },
-          { name: 'KROWN - b', unit: 'ms', value: 1, extra: 'Error: [false]' },
+          { name: 'KROWN - a', unit: 'ms', value: 1, extra: 'Error: [false,true]' },
+          { name: 'KROWN - b', unit: 'ms', value: null, extra: 'Error: [true]' },
         ],
       });
-      expect(measure).toHaveBeenCalledTimes(5);
+      expect(measure).toHaveBeenCalledTimes(3);
     });
   });
 });

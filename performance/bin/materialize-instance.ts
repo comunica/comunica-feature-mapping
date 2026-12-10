@@ -5,9 +5,10 @@ import { measureMaterialization } from '../lib/benchmarkRunner';
 const [ repositoryDirectory, mappingFile ] = process.argv.slice(2);
 // eslint-disable-next-line ts/no-floating-promises
 measureMaterialization(repositoryDirectory, mappingFile)
-  .catch((error: Error) => {
-    process.stderr.write(`${error.stack}\n`);
-    return { error: error.message };
+  .catch((error: unknown) => {
+    const failure = error instanceof Error ? error : new Error(String(error));
+    process.stderr.write(`${failure.stack}\n`);
+    return { error: failure.message };
   })
   // Exits explicitly, as the engine may keep the event loop alive
   .then(message => process.send!(message, () => process.exit()));

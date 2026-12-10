@@ -8,9 +8,9 @@ import { forkMeasurement, runBenchmarks } from '../lib/benchmarkRunner';
 const [ instancesFile, rounds, resultsDirectory, ...repositories ] = process.argv.slice(2);
 
 /**
- * The timeout of one materialization, as in the KROWN harness.
+ * The timeout of one materialization, at which every instance can time out on two commits within the job timeout of CI.
  */
-const TIMEOUT_MS = 600_000;
+const TIMEOUT_MS = 180_000;
 
 const instances = <BenchmarkInstance[]> JSON.parse(readFileSync(instancesFile, 'utf8'));
 const repositoryDirectories = Object.fromEntries(repositories.map((repository) => {
