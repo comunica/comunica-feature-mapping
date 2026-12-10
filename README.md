@@ -60,8 +60,8 @@ It requires [Node.js](http://nodejs.org/) 22 or higher and the [Yarn](https://ya
 `npm install` is not supported.
 
 ```bash
-$ git clone https://github.com/jitsedesmet/comunica-feature-rml.git
-$ cd comunica-feature-rml
+$ git clone https://github.com/comunica/comunica-feature-mapping.git
+$ cd comunica-feature-mapping
 $ yarn install
 ```
 

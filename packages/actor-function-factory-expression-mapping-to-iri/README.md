@@ -34,7 +34,7 @@ A valid URI is such an IRI of ASCII characters only.
 
 It is the toIRI and toURI function of the [RML algebra](https://arxiv.org/abs/2503.10385), fused with the concatenation and encoding of the parts of a template,
 so that a template needs a single function call.
-Both encoders, `encodeForIri` and `encodeForUri`, are in [`@comunica/utils-mapping`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/utils-mapping).
+Both encoders, `encodeForIri` and `encodeForUri`, are in [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

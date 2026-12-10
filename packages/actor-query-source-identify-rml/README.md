@@ -14,17 +14,17 @@ It handles the query sources of type `rml`, with the URL or path of a mapping as
 ```
 
 `IQuerySourceUnidentifiedRml` has the optional entries of such a source, `baseIRI` and `blankNodeScope`,
-which [`@comunica/query-sparql-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/query-sparql-rml#usage) describes.
+which [`@comunica/query-sparql-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/query-sparql-rml#usage) describes.
 
 **Identifying.** The mapping is fetched as a document, with the context of the source.
 It is then parsed as a query in the language `rml` over the Query Parse bus.
-The RML query parse actor of the engine, such as [`@comunica/actor-query-parse-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-parse-rml), thus decides how a mapping is read and translated.
+The RML query parse actor of the engine, such as [`@comunica/actor-query-parse-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-parse-rml), thus decides how a mapping is read and translated.
 The constructs of the operation that this gives define the view.
 The mapping is parsed in the media type it is fetched with, or else that of the extension of its URL.
 The directory of its URL is its mapping directory.
 
 **Unfolding.** The patterns of a query are unfolded while it is optimized, by
-[`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
+[`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
 Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
 Non-recursive paths become patterns before the unfolding, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.

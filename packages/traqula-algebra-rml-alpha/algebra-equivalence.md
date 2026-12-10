@@ -12,7 +12,7 @@ the constructs of the plan together give exactly the quads of the RDF dataset of
 Definitions and algorithms are numbered as in the paper.
 [The README](./README.md#the-lowering-into-sparql) shows a mapping with its algebra expression and its plan.
 
-All [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) pass on both steps together, as [Comunica RML](https://github.com/jitsedesmet/comunica-feature-rml) evaluates them.
+All [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) pass on both steps together, as [Comunica RML](../../README.md) evaluates them.
 
 ## 1. Relations as solutions
 

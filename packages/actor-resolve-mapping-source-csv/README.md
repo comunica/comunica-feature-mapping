@@ -2,7 +2,7 @@
 
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-resolve-mapping-source-csv.svg)](https://www.npmjs.com/package/@comunica/actor-resolve-mapping-source-csv)
 
-A [Resolve Mapping Source](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/bus-resolve-mapping-source) actor
+A [Resolve Mapping Source](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) actor
 that reads CSV data, where each row is a record and a reference is a column name.
 It gives the records in the order of the rows.
 The first row is the header, and a reference to a column that is not in it is an error.

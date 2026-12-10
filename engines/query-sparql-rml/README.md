@@ -12,7 +12,7 @@ with one more type of source, which can be combined with all others.
 It can also read local files.
 A mapping that is not a local file itself can not make the engine read local files,
 and the context of its source, such as credentials, only goes to the logical sources on its own origin
-([details](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/packages/actor-query-source-identify-rml)).
+([details](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-rml)).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica).
 
@@ -55,5 +55,5 @@ Source paths with `rml:root rml:MappingDirectory` are resolved against the direc
 ## Conformance
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
-[`@comunica/materialize-rml`](https://github.com/jitsedesmet/comunica-feature-rml/tree/main/engines/materialize-rml),
+[`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml),
 with the CSV and JSONPath reference formulations.
