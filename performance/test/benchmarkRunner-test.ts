@@ -1,6 +1,11 @@
 import { join, relative, resolve } from 'node:path';
 import type { BenchmarkInstance, Measure } from '../lib/benchmarkRunner';
-import { forkMeasurement, measureMaterialization, runBenchmarks } from '../lib/benchmarkRunner';
+import {
+  forkMeasurement,
+  measureMaterialization,
+  MeasurementTimeoutError,
+  runBenchmarks,
+} from '../lib/benchmarkRunner';
 
 // Relative, as CI passes the directories of its checkouts
 const repositoryDirectory = relative(process.cwd(), resolve(__dirname, '..', '..'));
@@ -51,9 +56,11 @@ describe('benchmarkRunner', () => {
         .rejects.toThrow('Exited without a measurement, with code 3');
     });
 
-    it('rejects and kills the process if it times out', async() => {
-      await expect(forkMeasurement(childScript, 'hang', 'mapping.ttl', 100))
-        .rejects.toThrow('Timed out after 0.1 s');
+    it('rejects with a timeout error and kills the process if it times out', async() => {
+      const measurement = forkMeasurement(childScript, 'hang', 'mapping.ttl', 100);
+
+      await expect(measurement).rejects.toThrow(MeasurementTimeoutError);
+      await expect(measurement).rejects.toMatchObject({ message: 'Timed out after 0.1 s', timeoutMs: 100 });
     });
   });
 
@@ -96,7 +103,7 @@ describe('benchmarkRunner', () => {
     it('records the failure of each round, keeps earlier measurements, and stops at the first failure', async() => {
       const measure = jest.fn<ReturnType<Measure>, Parameters<Measure>>(async(directory, instance) => {
         if (instance.name === 'KROWN - b' || measure.mock.calls.length > 1) {
-          throw new Error('Timed out');
+          throw new Error('Failed to materialize');
         }
         return { durationMs: 1, quadCount: 1 };
       });
@@ -108,6 +115,22 @@ describe('benchmarkRunner', () => {
         ],
       });
       expect(measure).toHaveBeenCalledTimes(3);
+    });
+
+    it('records the timeout of the round that timed out', async() => {
+      const measure: Measure = async(directory, instance) => {
+        if (instance.name === 'KROWN - b') {
+          throw new MeasurementTimeoutError(120_000);
+        }
+        return { durationMs: 1, quadCount: 1 };
+      };
+
+      await expect(runBenchmarks(instances, { head: 'head-dir' }, 2, measure)).resolves.toEqual({
+        head: [
+          { name: 'KROWN - a', unit: 'ms', value: 1, extra: 'Error: [false,false]' },
+          { name: 'KROWN - b', unit: 'ms', value: null, extra: 'Error: [true]', timedOutAfterMs: 120_000 },
+        ],
+      });
     });
   });
 });
