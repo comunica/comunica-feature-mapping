@@ -76,22 +76,25 @@ export function forkMeasurement(
   mappingFile: string,
   timeoutMs: number,
 ): Promise<Measurement> {
-  return new Promise((resolve, reject) => {
-    const child = fork(childScript, [ repositoryDirectory, mappingFile ]);
+  // Resolved, as the process runs in the directory of the mapping, so that sources relative to the working directory
+  // resolve against it too
+  const mappingPath = resolve(mappingFile);
+  return new Promise((onMeasurement, onFailure) => {
+    const child = fork(childScript, [ resolve(repositoryDirectory), mappingPath ], { cwd: dirname(mappingPath) });
     const timeout = setTimeout(() => {
-      reject(new Error(`Timed out after ${timeoutMs / 1_000} s`));
+      onFailure(new Error(`Timed out after ${timeoutMs / 1_000} s`));
       child.kill('SIGKILL');
     }, timeoutMs);
     // Settles nothing if the process sent a message or timed out before
     const fail = (error: Error): void => {
       clearTimeout(timeout);
-      reject(error);
+      onFailure(error);
     };
     child.once('message', (message: Measurement | { error: string }) => {
       if ('error' in message) {
-        reject(new Error(message.error));
+        onFailure(new Error(message.error));
       } else {
-        resolve(message);
+        onMeasurement(message);
       }
     });
     child.once('error', fail);

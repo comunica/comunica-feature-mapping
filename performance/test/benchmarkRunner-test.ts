@@ -34,6 +34,13 @@ describe('benchmarkRunner', () => {
         .resolves.toEqual({ durationMs: 1, quadCount: 2 });
     });
 
+    it('runs the process in the directory of the mapping', async() => {
+      const mappingFile = relative(process.cwd(), join(assetsDirectory, 'people', 'mapping.rml.ttl'));
+
+      await expect(forkMeasurement(childScript, 'measure-in-mapping-directory', mappingFile, 10_000))
+        .resolves.toEqual({ durationMs: 1, quadCount: 2 });
+    });
+
     it('rejects with the error that the process sends', async() => {
       await expect(forkMeasurement(childScript, 'fail', 'mapping.ttl', 10_000))
         .rejects.toThrow('Failed to materialize');

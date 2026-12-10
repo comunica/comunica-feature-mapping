@@ -76,6 +76,7 @@ module.exports = config([
   {
     // The performance scripts run on Node.js only
     files: [
+      'performance/**/*.cjs',
       'performance/**/*.ts',
     ],
     rules: {
