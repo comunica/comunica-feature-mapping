@@ -118,9 +118,8 @@ describe('System test: RmlEngine', () => {
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);
     });
-    // The constructs of the default graph and of the other graphs each read the logical source
-    const request = { query, accept: 'application/sparql-results+json' };
-    expect(requests).toEqual([ request, request ]);
+    // The construct of the other graphs is pruned, as the quads are in the default graph, so the query is sent once
+    expect(requests).toEqual([{ query, accept: 'application/sparql-results+json' }]);
   });
 
   it('should generate the quads of a mapping in JSON-LD', async() => {
