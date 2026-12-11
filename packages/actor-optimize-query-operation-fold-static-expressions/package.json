@@ -44,7 +44,6 @@
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-bindings-factory": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",
-    "@rdfjs/types": "*",
     "@traqula/algebra-transformations-1-2": "^1.5.0"
   }
 }
