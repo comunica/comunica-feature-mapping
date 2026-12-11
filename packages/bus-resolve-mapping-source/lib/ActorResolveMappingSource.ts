@@ -1,6 +1,5 @@
 import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
 import { Actor, failTest, passTestVoid } from '@comunica/core';
-import type { RmlAlgebra } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 
@@ -8,8 +7,8 @@ import type { AsyncIterator } from 'asynciterator';
  * A comunica actor for resolve-mapping-source events.
  *
  * Actor types:
- * * Input:  IActionResolveMappingSource:      The source of a logical source, and the references to evaluate on it.
- * * Test:   <none>: an actor passes for the reference formulations it supports
+ * * Input:  IActionResolveMappingSource:      The data of a logical source, and the references to evaluate on it.
+ * * Test:   <none>: an actor passes for the reference formulation it supports
  * * Output: IActorResolveMappingSourceOutput: The referenced values of each record in the data.
  *
  * @see IActionResolveMappingSource
@@ -29,13 +28,13 @@ export abstract class ActorResolveMappingSource<TS = undefined>
   }
 
   /**
-   * The IRIs of the reference formulations this actor supports.
+   * The IRI of the reference formulation this actor supports.
    */
-  public abstract readonly referenceFormulations: string[];
+  public abstract readonly referenceFormulation: string;
 
   public async test(action: IActionResolveMappingSource): Promise<TestResult<IActorTest, TS>> {
-    if (!this.referenceFormulations.includes(action.referenceFormulation)) {
-      return failTest(`${this.name} only supports the reference formulations ${this.referenceFormulations.join(', ')}`);
+    if (action.referenceFormulation !== this.referenceFormulation) {
+      return failTest(`${this.name} only supports the reference formulation ${this.referenceFormulation}`);
     }
     return <TestResult<IActorTest, TS>> passTestVoid();
   }
@@ -56,21 +55,17 @@ export interface IActionResolveMappingSource extends IAction {
    */
   referenceFormulation: string;
   /**
-   * How the source is accessed.
+   * The raw data of the logical source, such as the bytes of a CSV file.
+   * The test of an actor must not read it: the logical source tests with an empty stream, before it fetches the data.
    */
-  sourceType: RmlAlgebra.SourceTypes;
+  data: NodeJS.ReadableStream;
   /**
-   * The URL or path of the data, or the URL of the SPARQL endpoint.
+   * The size of the raw data in bytes, if it is known.
    */
-  sourceUrl: string;
-  /**
-   * Fetch the raw data of the source, for an actor that reads it rather than querying the source.
-   * The test of an actor must not call it: the logical source tests an actor before it fetches any data.
-   */
-  fetchData: () => Promise<IMappingSourceData>;
+  dataSize?: number;
   /**
    * The expression selecting the records of the data, if the reference formulation needs one.
-   * @example `$.people[*]` for JSONPath, none for CSV, where every row is a record, or a SELECT query for SPARQL.
+   * @example `$.people[*]` for JSONPath, and none for CSV, where every row is a record.
    */
   iterator?: string;
   /**
@@ -78,20 +73,6 @@ export interface IActionResolveMappingSource extends IAction {
    * @example `[ 'id', 'name' ]` for CSV columns, or `[ '$.id', '$.address.city' ]` for JSONPath.
    */
   references: string[];
-}
-
-/**
- * The raw data of a source.
- */
-export interface IMappingSourceData {
-  /**
-   * The raw data, such as the bytes of a CSV file.
-   */
-  data: NodeJS.ReadableStream;
-  /**
-   * The size of the raw data in bytes, if it is known.
-   */
-  dataSize?: number;
 }
 
 export interface IActorResolveMappingSourceOutput extends IActorOutput {

@@ -1,9 +1,8 @@
-import type { IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
+import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type {
   IActionResolveMappingSource,
   IActorResolveMappingSourceOutput,
-  IMappingSourceData,
   MappingReferencedValues,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
@@ -19,9 +18,8 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
 import {
   getMappingSourceVariables,
+  MAPPING_SOURCE_SELECTOR_SHAPE,
   QuerySourceBindingsOnly,
-  RmlAlgebra,
-  TypesMapping,
   wrapPromisedBindingsStream,
 } from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
@@ -37,12 +35,11 @@ export type ReferenceFormulationActor =
   Actor<IActionResolveMappingSource, IActorTest, IActorResolveMappingSourceOutput>;
 
 /**
- * A logical source of a mapping, which only evaluates the source operator of the RML algebra.
+ * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
  */
 export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
-   * @param referenceValue The URL or path of the data, or the URL of the SPARQL endpoint.
-   * @param sourceType How the source is accessed.
+   * @param referenceValue The URL or path of the data.
    * @param referenceFormulation The IRI of the language that iterators and references are written in.
    * @param referenceFormulationActor The actor that evaluates iterators and references on the data.
    * @param mediatorDereference The mediator to fetch the data with.
@@ -50,7 +47,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
    */
   public constructor(
     public readonly referenceValue: string,
-    public readonly sourceType: RmlAlgebra.SourceTypes,
     public readonly referenceFormulation: string,
     private readonly referenceFormulationActor: ReferenceFormulationActor,
     private readonly mediatorDereference: MediatorDereference,
@@ -64,15 +60,13 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   public async getSelectorShape(): Promise<FragmentSelectorShape> {
-    // Selector shapes are typed for the operations of SPARQL, but they match any operation type
-    const operationType: string = TypesMapping.MAPPING_SOURCE;
-    return { type: 'operation', operation: { operationType: 'type', type: <Algebra.Types> operationType }};
+    return MAPPING_SOURCE_SELECTOR_SHAPE;
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const mappingSource = <MappingSource> operation;
     const variables = getMappingSourceVariables(mappingSource);
-    // The records are read right away, as the metadata of the bindings is asked for before they are read
+    // The data is fetched right away, as the metadata of the bindings is asked for before they are read
     return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
 
@@ -81,7 +75,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Bind the referenced values that the actor of the reference formulation selects in the records of the source.
+   * Fetch the data, and bind the referenced values that the actor of the reference formulation selects in its records.
    * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
    * @param variables The variables that the operation binds.
    * @param context The query context.
@@ -96,35 +90,24 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
-    // The data is only fetched for an actor that reads it, rather than querying the source, and at most once
-    let fetchedData: IActorDereferenceOutput['data'] | undefined;
-    const fetchData = async(): Promise<IMappingSourceData> => {
-      if (this.sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT) {
-        throw new Error(`The SPARQL endpoint ${this.referenceValue} has no data of ${this.referenceFormulation}`);
-      }
-      const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-      fetchedData = data;
-      return { data, dataSize: await QuerySourceLogicalSource.getDataSize(url, headers) };
-    };
-    let fetching: Promise<IMappingSourceData> | undefined;
-    const action: IActionResolveMappingSource = {
-      referenceFormulation: this.referenceFormulation,
-      sourceType: this.sourceType,
-      sourceUrl: this.referenceValue,
-      fetchData: () => fetching ??= fetchData(),
-      iterator,
-      references: [ ...new Set(references.map(({ reference }) => reference)) ],
-      context,
-    };
+    const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
     let records: IActorResolveMappingSourceOutput;
     try {
+      const action: IActionResolveMappingSource = {
+        referenceFormulation: this.referenceFormulation,
+        data,
+        dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
+        iterator,
+        references: [ ...new Set(references.map(({ reference }) => reference)) ],
+        context,
+      };
       // The actors on the bus have no side data
       // eslint-disable-next-line unicorn/no-useless-undefined
       records = await this.referenceFormulationActor.runObservable(action, undefined);
     } catch (error: unknown) {
       // The actor may have left the data unread
       try {
-        await fetchedData?.close?.();
+        await data.close?.();
       } catch {
         // The error of the actor is more useful than an error of closing the data
       }

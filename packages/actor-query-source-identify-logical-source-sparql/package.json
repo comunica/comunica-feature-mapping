@@ -1,14 +1,14 @@
 {
-  "name": "@comunica/actor-resolve-mapping-source-sparql",
+  "name": "@comunica/actor-query-source-identify-logical-source-sparql",
   "version": "0.0.0",
-  "description": "A sparql resolve-mapping-source actor",
+  "description": "A SPARQL logical source query-source-identify actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/comunica/comunica-feature-mapping.git",
-    "directory": "packages/actor-resolve-mapping-source-sparql"
+    "directory": "packages/actor-query-source-identify-logical-source-sparql"
   },
   "bugs": {
     "url": "https://github.com/comunica/comunica-feature-mapping/issues"
@@ -16,7 +16,8 @@
   "keywords": [
     "comunica",
     "actor",
-    "resolve-mapping-source",
+    "query-source-identify",
+    "logical-source",
     "sparql"
   ],
   "sideEffects": false,
@@ -40,8 +41,8 @@
     "@comunica/bus-query-operation": "^5.5.0",
     "@comunica/bus-query-parse": "^5.5.0",
     "@comunica/bus-query-source-identify": "^5.5.0",
-    "@comunica/bus-resolve-mapping-source": "^0.0.0",
     "@comunica/context-entries": "^5.5.0",
+    "@comunica/core": "^5.5.0",
     "@comunica/types": "^5.5.0",
     "@comunica/utils-algebra": "^5.5.0",
     "@comunica/utils-mapping": "^0.0.0",

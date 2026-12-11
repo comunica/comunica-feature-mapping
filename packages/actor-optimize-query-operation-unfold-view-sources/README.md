@@ -10,6 +10,10 @@ A view is a query source that implements `IQuerySourceView` of [`@comunica/utils
 such as the RML mappings of [`@comunica/actor-query-source-identify-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-rml).
 This actor must run after the actor that assigns sources to patterns.
 
+The `SOURCE` operations of a mapping are unfolded in turn if their logical source is a view, which implements `IQuerySourceLogicalSourceView`,
+such as a SPARQL query of [`@comunica/actor-query-source-identify-logical-source-sparql`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-logical-source-sparql).
+A pattern over a mapping of a SPARQL query thus unfolds twice: into the mapping, and then into the query over its source.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 
@@ -34,8 +38,13 @@ After installing, this package can be added to your engine's configuration as fo
     ...
     {
       "@id": "urn:comunica:default:optimize-query-operation/actors#unfold-view-sources",
-      "@type": "ActorOptimizeQueryOperationUnfoldViewSources"
+      "@type": "ActorOptimizeQueryOperationUnfoldViewSources",
+      "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" }
     }
   ]
 }
 ```
+
+### Config Parameters
+
+* `mediatorQuerySourceIdentify`: A mediator over the [Query Source Identify bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify), to identify the logical sources of `SOURCE` operations with.

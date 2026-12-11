@@ -1,4 +1,4 @@
-import type { IActionContext } from '@comunica/types';
+import type { FragmentSelectorShape, IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
@@ -42,6 +42,15 @@ export type MappingSource = Algebra.Opened<MappingSourceUnopened>;
 export function isMappingSource(object: object): object is MappingSource {
   return 'type' in object && object.type === TypesMapping.MAPPING_SOURCE;
 }
+
+/**
+ * The selector shape of the query sources that evaluate SOURCE operations, which are the logical sources.
+ * Selector shapes are typed for the operations of SPARQL, but they match any operation type.
+ */
+export const MAPPING_SOURCE_SELECTOR_SHAPE: FragmentSelectorShape = {
+  type: 'operation',
+  operation: { operationType: 'type', type: <Algebra.Types> <string> TypesMapping.MAPPING_SOURCE },
+};
 
 /**
  * Get the variables that a SOURCE operation binds, in every solution.

@@ -21,8 +21,10 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  getUnidentifiedLogicalSource,
   mapMappingSources,
   isMappingSource,
+  isQuerySourceLogicalSourceView,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
@@ -32,7 +34,7 @@ import {
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceView, MappingSource } from '../lib';
+import type { IQuerySourceLogicalSourceView, IQuerySourceView, MappingSource } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -141,6 +143,36 @@ describe('utils-mapping', () => {
       expect(isQuerySourceView(<IQuerySourceView> view)).toBe(true);
       expect(isQuerySourceView(createQuerySource('data.csv'))).toBe(false);
       expect(isQuerySourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBe(false);
+    });
+  });
+
+  describe('isQuerySourceLogicalSourceView', () => {
+    it('should only accept the query sources that unfold SOURCE operations', () => {
+      const view: Pick<IQuerySourceLogicalSourceView, 'unfoldMappingSource'> = { unfoldMappingSource: jest.fn() };
+      const notAView: Pick<IQuerySource, 'referenceValue'> & { unfoldMappingSource: boolean } =
+        { referenceValue: 'data.csv', unfoldMappingSource: true };
+      expect(isQuerySourceLogicalSourceView(<IQuerySourceLogicalSourceView> view)).toBe(true);
+      expect(isQuerySourceLogicalSourceView(createQuerySource('data.csv'))).toBe(false);
+      expect(isQuerySourceLogicalSourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView))
+        .toBe(false);
+    });
+  });
+
+  describe('getUnidentifiedLogicalSource', () => {
+    it('should give the logical source of a SOURCE operation, with the context to read it with', () => {
+      const sourceContext = new ActionContext({ key: 'value' });
+      const mappingSource: MappingSource = {
+        ...RAF.createMappingSource({ ...logicalSource, iterator: 'SELECT * {}' }, []),
+        metadata: { sourceContext },
+      };
+      expect(getUnidentifiedLogicalSource(mappingSource)).toEqual({
+        type: 'logicalSource',
+        sourceType: 'document',
+        value: 'data.csv',
+        referenceFormulation: 'ex:CSV',
+        iterator: 'SELECT * {}',
+        context: sourceContext,
+      });
     });
   });
 

@@ -17,7 +17,7 @@ import { pipeline } from 'readable-stream';
  * Each row is a record, and a reference is a column name.
  */
 export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
-  public readonly referenceFormulations = [ RML_REFERENCE_FORMULATION_CSV ];
+  public readonly referenceFormulation = RML_REFERENCE_FORMULATION_CSV;
   public readonly estimatedBytesPerRecord: number;
 
   public constructor(args: IActorResolveMappingSourceCsvArgs) {
@@ -26,8 +26,7 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
   }
 
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
-    const { references } = action;
-    const { data, dataSize } = await action.fetchData();
+    const { data, dataSize, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
 
     // Check the references against the header row, and select the columns to parse

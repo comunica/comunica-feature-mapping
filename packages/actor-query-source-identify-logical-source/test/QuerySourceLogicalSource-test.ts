@@ -25,26 +25,15 @@ const RAF = new MappingAlgebraFactory();
 const BF = new BindingsFactory(DF);
 
 /**
- * A reference formulation of which the records are given, which fetches the data like a format.
+ * A reference formulation of which the records are given.
  */
 class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
-  public readonly referenceFormulations = [ 'ex:CSV' ];
+  public readonly referenceFormulation = 'ex:CSV';
   public output!: IActorResolveMappingSourceOutput;
 
-  public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
-    await action.fetchData();
+  public async run(): Promise<IActorResolveMappingSourceOutput> {
     return this.output;
   }
-}
-
-/**
- * Fetch the data of an action, and reject it as a reference formulation that rejects the references.
- * @param action The action.
- * @return A promise that rejects.
- */
-async function fetchAndReject(action: IActionResolveMappingSource): Promise<never> {
-  await action.fetchData();
-  throw new Error('Invalid reference');
 }
 
 describe('QuerySourceLogicalSource', () => {
@@ -74,7 +63,6 @@ describe('QuerySourceLogicalSource', () => {
     };
     source = new QuerySourceLogicalSource(
       'data.csv',
-      RmlAlgebra.SourceTypes.DOCUMENT,
       'ex:CSV',
       referenceFormulationActor,
       <MediatorDereference> mediatorDereference,
@@ -114,16 +102,15 @@ describe('QuerySourceLogicalSource', () => {
       ],
     });
     expect(mediateDereference).toHaveBeenCalledWith({ url: 'data.csv', context });
-    expect(run).toHaveBeenCalledWith({
+    const action: IActionResolveMappingSource = {
       referenceFormulation: 'ex:CSV',
-      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
-      sourceUrl: 'data.csv',
-      fetchData: expect.any(Function),
+      data,
+      dataSize: undefined,
       iterator: 'rows',
       references: [ 'id', 'tag' ],
       context,
-    }, undefined);
-    await expect(run.mock.calls[0][0].fetchData()).resolves.toEqual({ data, dataSize: undefined });
+    };
+    expect(run).toHaveBeenCalledWith(action, undefined);
     await expect(bindingsStream).toEqualBindingsStream([
       BF.bindings([
         [ DF.variable('id'), DF.literal('1') ],
@@ -174,41 +161,10 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('data.csv does not exist');
   });
 
-  it('should not fetch the data for a reference formulation that queries the source', async() => {
-    jest.spyOn(referenceFormulationActor, 'run').mockResolvedValue(referenceFormulationActor.output);
-    await expect(source.queryBindings(RAF.createMappingSource(logicalSource, []), context).toArray())
-      .resolves.toHaveLength(3);
-    expect(mediateDereference).not.toHaveBeenCalled();
-  });
-
-  it('should fetch the data once for an actor that fetches it more often', async() => {
-    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(async(action) => {
-      await expect(action.fetchData()).resolves.toBe(await action.fetchData());
-      return referenceFormulationActor.output;
-    });
-    await source.queryBindings(RAF.createMappingSource(logicalSource, []), context).toArray();
-    expect(mediateDereference).toHaveBeenCalledTimes(1);
-  });
-
-  it('should fetch no data of a SPARQL endpoint', async() => {
-    source = new QuerySourceLogicalSource(
-      'http://example.org/sparql',
-      RmlAlgebra.SourceTypes.SPARQL_ENDPOINT,
-      'ex:CSV',
-      referenceFormulationActor,
-      <MediatorDereference> <unknown> { mediate: mediateDereference },
-      getMockMediatorMergeBindingsContext(),
-    );
-    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
-    await expect(bindingsStream.toArray()).rejects
-      .toThrow('The SPARQL endpoint http://example.org/sparql has no data of ex:CSV');
-    expect(mediateDereference).not.toHaveBeenCalled();
-  });
-
   it('should close the data if the reference formulation rejects it', async() => {
     const close = jest.fn();
     data = Object.assign(Readable.from([]), { close });
-    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(fetchAndReject);
+    jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
     expect(close).toHaveBeenCalledTimes(1);
@@ -226,7 +182,7 @@ describe('QuerySourceLogicalSource', () => {
 
   it('should keep the error of the reference formulation if closing the data fails', async() => {
     data = Object.assign(Readable.from([]), { close: jest.fn().mockRejectedValue(new Error('Can not close')) });
-    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(fetchAndReject);
+    jest.spyOn(referenceFormulationActor, 'run').mockRejectedValue(new Error('Invalid reference'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
   });

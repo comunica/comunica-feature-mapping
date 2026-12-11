@@ -4,7 +4,6 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
-import { documentAction } from '../../bus-resolve-mapping-source/test/action-util';
 import { ActorResolveMappingSourceCsv } from '../lib/ActorResolveMappingSourceCsv';
 import '@comunica/utils-jest';
 
@@ -27,32 +26,32 @@ describe('ActorResolveMappingSourceCsv', () => {
 
   describe('test', () => {
     it('should pass on the CSV reference formulation', async() => {
-      await expect(actor.test(documentAction({
+      await expect(actor.test({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ '' ]),
         references: [],
         context,
-      }))).resolves.toPassTestVoid();
+      })).resolves.toPassTestVoid();
     });
 
     it('should fail on another reference formulation', async() => {
-      await expect(actor.test(documentAction({
+      await expect(actor.test({
         referenceFormulation: 'http://w3id.org/rml/JSONPath',
         data: Readable.from([ '' ]),
         references: [],
         context,
-      }))).resolves.toFailTest('actor only supports the reference formulations http://w3id.org/rml/CSV');
+      })).resolves.toFailTest('actor only supports the reference formulation http://w3id.org/rml/CSV');
     });
   });
 
   describe('run', () => {
     it('should give the referenced cells of each row', async() => {
-      const { referencedValues, estimatedRecordCount } = await actor.run(documentAction({
+      const { referencedValues, estimatedRecordCount } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id,name,city\n1,"Alice, PhD",Ghent\n\n2,Bob,\n' ]),
         references: [ 'id', 'city' ],
         context,
-      }));
+      });
       expect(estimatedRecordCount).toBeUndefined();
       await expect(referencedValues.toArray()).resolves.toEqual([
         { id: [ DF.literal('1') ], city: [ DF.literal('Ghent') ]},
@@ -61,44 +60,44 @@ describe('ActorResolveMappingSourceCsv', () => {
     });
 
     it('should give an entry for a row without referenced cells, so that the position of each row stays', async() => {
-      const { referencedValues } = await actor.run(documentAction({
+      const { referencedValues } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id,city\n1,\n2,Ghent\n' ]),
         references: [ 'city' ],
         context,
-      }));
+      });
       await expect(referencedValues.toArray()).resolves.toEqual([{}, { city: [ DF.literal('Ghent') ]}]);
     });
 
     it('should estimate the number of records from the size of the data', async() => {
-      const { estimatedRecordCount } = await actor.run(documentAction({
+      const { estimatedRecordCount } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id\n1\n' ]),
         dataSize: 45,
         references: [],
         context,
-      }));
+      });
       expect(estimatedRecordCount).toBe(5);
     });
 
     it('should emit an error on a reference to an unknown column', async() => {
-      const { referencedValues } = await actor.run(documentAction({
+      const { referencedValues } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id,name\n1,Alice\n' ]),
         references: [ 'id', 'unknown' ],
         context,
-      }));
+      });
       await expect(referencedValues.toArray()).rejects
         .toThrow(`The CSV data has no column 'unknown', only 'id', 'name'`);
     });
 
     it('should emit an error on invalid CSV', async() => {
-      const { referencedValues } = await actor.run(documentAction({
+      const { referencedValues } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id,name\n1,Alice,Ghent\n' ]),
         references: [ 'id' ],
         context,
-      }));
+      });
       await expect(referencedValues.toArray()).rejects.toThrow('Invalid Record Length');
     });
 
@@ -106,12 +105,12 @@ describe('ActorResolveMappingSourceCsv', () => {
       const data = new Readable({ read() {
         this.destroy(new Error('data stream error'));
       } });
-      const { referencedValues } = await actor.run(documentAction({
+      const { referencedValues } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data,
         references: [ 'id' ],
         context,
-      }));
+      });
       await expect(referencedValues.toArray()).rejects.toThrow('data stream error');
     });
   });

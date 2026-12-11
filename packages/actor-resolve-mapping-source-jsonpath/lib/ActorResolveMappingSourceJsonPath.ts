@@ -6,12 +6,12 @@ import type {
 } from '@comunica/bus-resolve-mapping-source';
 import {
   ActorResolveMappingSource,
-  mapReferencedValues,
   RML_REFERENCE_FORMULATION_JSONPATH,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
+import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
 import { parse, query } from 'jsonpathly';
 
@@ -33,7 +33,7 @@ export type JsonPathEvaluator = (json: unknown) => unknown[];
  * both as RFC 9535 JSONPath queries.
  */
 export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource {
-  public readonly referenceFormulations = [ RML_REFERENCE_FORMULATION_JSONPATH ];
+  public readonly referenceFormulation = RML_REFERENCE_FORMULATION_JSONPATH;
 
   public constructor(args: IActorResolveMappingSourceArgs) {
     super(args);
@@ -50,8 +50,7 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
     // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
     const decoder = new TextDecoder();
     let document = '';
-    const { data } = await action.fetchData();
-    for await (const chunk of data) {
+    for await (const chunk of action.data) {
       document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
     }
     document += decoder.decode();
@@ -59,10 +58,18 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
     const records = iteratorEvaluator(ActorResolveMappingSourceJsonPath.parseJson(document.replace(/^\uFEFF/u, '')));
 
     // Evaluate the references on each record, when the record is read from the stream
-    const referencedValues = mapReferencedValues(
-      new ArrayIterator(records, { autoStart: false }),
-      record => ActorResolveMappingSourceJsonPath.getReferencedValues(record, referenceEvaluators, dataFactory),
-    );
+    const referencedValues: AsyncIterator<MappingReferencedValues> = new ArrayIterator(records, { autoStart: false })
+      .transform({
+        autoStart: false,
+        transform(record, done, push) {
+          try {
+            push(ActorResolveMappingSourceJsonPath.getReferencedValues(record, referenceEvaluators, dataFactory));
+          } catch (error: unknown) {
+            referencedValues.destroy(<Error> error);
+          }
+          done();
+        },
+      });
     return { referencedValues, estimatedRecordCount: records.length };
   }
 
