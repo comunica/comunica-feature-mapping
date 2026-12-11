@@ -153,60 +153,42 @@ export function rewriteExistenceExpressionsOf<C extends RangeContext, T extends 
   return op;
 }
 
+/** An operation, indexed by the keys that may hold the expressions it evaluates. */
+type ExpressionFields = Record<string, Algebra.Expression | Algebra.Expression[] | undefined>;
+
+/**
+ * Per type of operation that evaluates expressions per solution of its input, the key that holds them.
+ */
+const evaluatedExpressionsKeys: Partial<Record<string, 'expression' | 'expressions' | 'aggregates'>> = {
+  [Types.FILTER]: 'expression',
+  [Types.EXTEND]: 'expression',
+  [Types.LEFT_JOIN]: 'expression',
+  [Types.ORDER_BY]: 'expressions',
+  [Types.GROUP]: 'aggregates',
+};
+
 /**
  * The expressions an operation evaluates per solution of its input, or of its joined inputs for an OPTIONAL.
  * @param op - The operation to read
  * @returns its expressions
  */
 export function expressionsEvaluatedBy(op: Algebra.Operation): Algebra.Expression[] {
-  switch (op.type) {
-    case Types.FILTER:
-    case Types.EXTEND: {
-      return [ op.expression ];
-    }
-    case Types.LEFT_JOIN: {
-      return op.expression === undefined ? [] : [ op.expression ];
-    }
-    case Types.ORDER_BY: {
-      return op.expressions;
-    }
-    case Types.GROUP: {
-      return op.aggregates;
-    }
-    default: {
-      return [];
-    }
-  }
+  const key = evaluatedExpressionsKeys[op.type];
+  const held = key === undefined ? undefined : (<ExpressionFields> <unknown> op)[key];
+  return held === undefined ? [] : [ held ].flat();
 }
 
 /**
  * Replaces each expression an operation evaluates per solution of its input.
- * @param op - The operation, changed in place
+ * @param op - The operation, changed in place, which evaluates an expression
  * @param replace - Gives the replacement of one expression
  */
 function replaceExpressionsEvaluatedBy(
   op: Algebra.Operation,
   replace: (expression: Algebra.Expression) => Algebra.Expression,
 ): void {
-  switch (op.type) {
-    case Types.FILTER:
-    case Types.EXTEND: {
-      op.expression = replace(op.expression);
-      break;
-    }
-    case Types.LEFT_JOIN: {
-      // Only called for an operation that evaluates an expression, so an OPTIONAL with a condition.
-      op.expression = replace(<Algebra.Expression> op.expression);
-      break;
-    }
-    case Types.ORDER_BY: {
-      op.expressions = op.expressions.map(replace);
-      break;
-    }
-    default: {
-      // The only other operation that evaluates expressions.
-      const group = <Algebra.Group> op;
-      group.aggregates = group.aggregates.map(aggregate => <Algebra.BoundAggregate> replace(aggregate));
-    }
-  }
+  const fields = <ExpressionFields> <unknown> op;
+  const key = <string> evaluatedExpressionsKeys[op.type];
+  const held = <Algebra.Expression | Algebra.Expression[]> fields[key];
+  fields[key] = Array.isArray(held) ? held.map(replace) : replace(held);
 }

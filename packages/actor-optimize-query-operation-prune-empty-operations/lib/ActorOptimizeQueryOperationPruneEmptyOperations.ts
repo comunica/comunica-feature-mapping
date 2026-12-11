@@ -7,12 +7,12 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { ComunicaDataFactory } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { RangeContext } from '@comunica/utils-mapping';
 import {
   booleanConstantOf,
   cpMetaOf,
+  createBooleanExpression,
   createTransformationContext,
   leaveExistencePatterns,
   operationTransformer,
@@ -41,12 +41,11 @@ export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimi
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const algebraFactory = new AlgebraFactory(dataFactory);
+    const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
     // What an operation binds is computed, and cached, in the context of the binding analysis.
     const rangeContext = createTransformationContext(algebraFactory);
     return {
-      operation: pruneEmptyOperations(rangeContext, algebraFactory, dataFactory, <Algebra.Operation> action.operation),
+      operation: pruneEmptyOperations(rangeContext, algebraFactory, <Algebra.Operation> action.operation),
       context: action.context,
     };
   }
@@ -56,14 +55,12 @@ export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimi
  * Replace every operation without solutions by the union without operands, bottom-up.
  * @param rangeContext The context of the binding analysis, with the solution of the EXISTS the operation is in.
  * @param algebraFactory The factory to create operations with.
- * @param dataFactory The factory to create terms with.
  * @param operation The operation.
  * @return The pruned operation.
  */
 function pruneEmptyOperations(
   rangeContext: RangeContext,
   algebraFactory: AlgebraFactory,
-  dataFactory: ComunicaDataFactory,
   operation: Algebra.Operation,
 ): Algebra.Operation {
   const sealed = querySolutionModifiersOf(rangeContext, operation);
@@ -80,12 +77,9 @@ function pruneEmptyOperations(
     return { transform: (copy, original) => {
       // The copy is new, so the patterns of its EXISTS are pruned in place, each in the solution it is evaluated for.
       const pruned = rewriteExistenceExpressionsOf(rangeContext, copy, (scoped, existence) => {
-        const pattern = pruneEmptyOperations(scoped, algebraFactory, dataFactory, existence.input);
+        const pattern = pruneEmptyOperations(scoped, algebraFactory, existence.input);
         return isEmpty(pattern) ?
-          algebraFactory.createTermExpression(dataFactory.literal(
-            String(existence.not),
-            dataFactory.namedNode('http://www.w3.org/2001/XMLSchema#boolean'),
-          )) :
+          createBooleanExpression({ AF: algebraFactory }, existence.not) :
             { ...existence, input: pattern };
       });
       return !sealed.has(original) && certainlyBindsUnbindableVariable(rangeContext, pruned) ?

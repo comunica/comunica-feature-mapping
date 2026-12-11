@@ -110,16 +110,36 @@ export interface CPMeta {
  */
 function intersectRanges(inputs: readonly CPMeta[]): VRanges {
   const result = new VRanges();
-  const allNames = unionSets(inputs.map(input => new Set(input.vRanges.keys())));
-  for (const name of allNames) {
-    const certainlyBoundBranches = inputs.filter(input => input.cVars.has(name));
-    if (certainlyBoundBranches.length > 0) {
-      for (const input of certainlyBoundBranches) {
-        result.narrow(name, input.vRanges.rangeOf(name));
-      }
+  const certainRanges = rangesPerName(inputs.map(input =>
+    [ ...input.cVars ].map((name): [string, RangeSet] => [ name, input.vRanges.rangeOf(name) ])));
+  for (const [ name, ranges ] of rangesPerName(inputs.map(input => input.vRanges))) {
+    const certain = certainRanges.get(name);
+    if (certain === undefined) {
+      result.set(name, RangeSet.join(ranges));
     } else {
-      const binders = inputs.filter(input => input.vRanges.has(name));
-      result.set(name, RangeSet.join(binders.map(input => input.vRanges.rangeOf(name))));
+      for (const range of certain) {
+        result.narrow(name, range);
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * Collect the ranges of each variable over some operands, in one pass.
+ * @param operands - Per operand, its variables with their ranges
+ * @returns per variable, its ranges in the order of the operands
+ */
+function rangesPerName(operands: Iterable<Iterable<[string, RangeSet]>>): Map<string, RangeSet[]> {
+  const result = new Map<string, RangeSet[]>();
+  for (const operand of operands) {
+    for (const [ name, range ] of operand) {
+      const ranges = result.get(name);
+      if (ranges === undefined) {
+        result.set(name, [ range ]);
+      } else {
+        ranges.push(range);
+      }
     }
   }
   return result;
@@ -167,13 +187,8 @@ function rangeAfterWrite(name: string, written: RangeSet, input: CPMeta): RangeS
  * than the top
  */
 function unionRanges(inputs: readonly CPMeta[]): VRanges {
-  const result = new VRanges();
-  const names = unionSets(inputs.map(input => new Set(input.vRanges.keys())));
-  for (const name of names) {
-    const binders = inputs.filter(input => input.vRanges.has(name));
-    result.set(name, RangeSet.join(binders.map(input => input.vRanges.rangeOf(name))));
-  }
-  return result;
+  return new VRanges([ ...rangesPerName(inputs.map(input => input.vRanges)) ]
+    .map(([ name, ranges ]) => [ name, RangeSet.join(ranges) ]));
 }
 
 /**

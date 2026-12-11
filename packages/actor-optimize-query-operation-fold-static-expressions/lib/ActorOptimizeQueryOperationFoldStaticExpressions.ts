@@ -18,6 +18,7 @@ import {
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { termToString } from 'rdf-string';
 
 /**
  * A comunica Fold Static Expressions Optimize Query Operation Actor.
@@ -45,10 +46,23 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
     const algebraFactory = new AlgebraFactory(dataFactory);
     const emptyBindings = new BindingsFactory(dataFactory).bindings();
 
-    const evaluate = async(expression: Algebra.Expression): Promise<RDF.Term> => {
-      const expressionEvaluator = await this.mediatorExpressionEvaluatorFactory
-        .mediate({ algExpr: expression, context: action.context });
-      return expressionEvaluator.evaluate(emptyBindings);
+    // A plan repeats few static expressions many times, like the comparison of a constant graph in every construct.
+    const foldedTerms = new Map<string, Promise<RDF.Term>>();
+    const evaluate = (expression: Algebra.OperatorExpression | Algebra.NamedExpression): Promise<RDF.Term> => {
+      const key = JSON.stringify([
+        expression.subType === Algebra.ExpressionTypes.OPERATOR ? expression.operator : expression.name.value,
+        ...expression.args.map(argument => termToString((<Algebra.TermExpression> argument).term)),
+      ]);
+      let folded = foldedTerms.get(key);
+      if (folded === undefined) {
+        folded = (async() => {
+          const expressionEvaluator = await this.mediatorExpressionEvaluatorFactory
+            .mediate({ algExpr: expression, context: action.context });
+          return expressionEvaluator.evaluate(emptyBindings);
+        })();
+        foldedTerms.set(key, folded);
+      }
+      return folded;
     };
 
     // A post-order traversal folds the arguments of an expression before the expression itself.
@@ -59,7 +73,9 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
         { [Algebra.Types.EXPRESSION]: { transform: async(expression) => {
           if (foldsToConstantTerm(expression)) {
             try {
-              return algebraFactory.createTermExpression(await evaluate(expression));
+              return algebraFactory.createTermExpression(await evaluate(
+                <Algebra.OperatorExpression | Algebra.NamedExpression> expression,
+              ));
             } catch {
               // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
             }

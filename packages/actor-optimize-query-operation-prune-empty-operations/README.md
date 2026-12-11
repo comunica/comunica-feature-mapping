@@ -4,8 +4,10 @@
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
 that replaces every operation without solutions by the union without operands, which Comunica evaluates as nothing.
-Such an operation is a `FILTER(FALSE)` or a union without operands, a join with one, or an operation over one.
-A union drops such operands, and a GROUP and the solution modifiers of the query are kept.
+Such an operation is a `FILTER(FALSE)`, a VALUES without rows, an operation that certainly binds a variable to no term,
+like an IRI joined with a literal, or a join with, or an operation over, an empty operand.
+A union drops its empty operands, a MINUS or OPTIONAL with an empty operand or a false condition becomes its left operand,
+and an EXISTS of an empty pattern becomes false. A GROUP and the solution modifiers of the query are kept.
 After [`@comunica/actor-optimize-query-operation-fold-static-expressions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-fold-static-expressions),
 it prunes the parts of a view whose constants do not match a pattern.
 

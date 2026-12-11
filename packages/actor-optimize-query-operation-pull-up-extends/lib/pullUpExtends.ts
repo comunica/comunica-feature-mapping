@@ -16,6 +16,7 @@ import {
   replantExtends,
   rewriteInExistenceScopes,
   substituteTermInExpression,
+  unionSets,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -29,7 +30,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  *   identical bind, and the operation does not bind `?x` itself;
  * - (C2) same inputs: every `?y ∈ V` is certainly bound in `A` or bound by no `B`, which holds for a ground `e`;
  * - (C3) readers: what the operation reads does not read `?x`, or gets `e` written in its place.
- * A bind is deleted at a PROJECT or GROUP that discards its variable, which keeps the solutions as an EXTEND is total.
+ * A bind is deleted at a PROJECT or GROUP that discards its variable, which keeps the solutions as an EXTEND is total,
+ * and at a JOIN or UNION where an identical bind of another operand stands for it.
  * Nothing rises into the solution modifiers of the query, nor out of a SERVICE or an EXISTS.
  */
 
@@ -39,7 +41,7 @@ type Disposition =
   'stay' |
   /** Rises above the operation. */
   'rise' |
-  /** Is deleted: the operation discards its variable, or an identical bind of another input rises. */
+  /** Is deleted: the operation discards its variable, or an identical bind of another input stands for it. */
   'drop';
 
 /** One bind of one input of an operation, with what the rules read about it. */
@@ -310,7 +312,7 @@ function assembleRewrittenNode(
         expression: substituteDepartedBinds(c, stayer.bind.expression, departedBelow(chain, stayer)),
       })));
   });
-  // A dropped bind of a group is written out by the first of its group, which rises.
+  // A dropped bind is not written out: its variable is discarded, or an identical bind of its group stands for it.
   const risers = peeled.allBinds.filter(floatingBind => floatingBind.disposition === 'rise');
   return replantExtends(c, rebuild(rewrittenInputs, risers), risers.map(floatingBind => floatingBind.bind));
 }
@@ -439,13 +441,10 @@ function floatThroughProject(c: TransformationContext, project: Algebra.Project,
 function floatThroughGroup(c: TransformationContext, group: Algebra.Group): Algebra.Operation {
   return floatThrough(c, group, [ group.input ], (peeled) => {
     // A grouping reads its keys and the variables its aggregates read and write.
-    const readByGroup = new Set(group.variables.map(variable => variable.value));
-    for (const aggregate of group.aggregates) {
-      readByGroup.add(aggregate.variable.value);
-      for (const name of collectVariableNames(c.astTransformer, aggregate.expression)) {
-        readByGroup.add(name);
-      }
-    }
+    const readByGroup = unionSets([
+      new Set(group.variables.map(variable => variable.value)),
+      ...group.aggregates.map(aggregate => collectVariableNames(c.astTransformer, aggregate)),
+    ]);
     for (const floatingBind of peeled.allBinds) {
       if (floatingBind.bindIsStable && !readByGroup.has(floatingBind.bind.variable.value)) {
         floatingBind.disposition = 'drop';
@@ -498,9 +497,7 @@ function floatThroughJoin(c: TransformationContext, join: Algebra.Join): Algebra
               variableOutOfScopeInOtherOperands(floatingBind, operands);
             collapseGroup(carriers, mayRise ? 'rise' : 'stay');
           }
-        } else if (floatingBind.constructedTerm !== undefined &&
-          variableOutOfScopeInOtherOperands(floatingBind, operands) &&
-          readsSameValuesAbove(floatingBind, operands)) {
+        } else if (mayRiseOutOfJoin(floatingBind, operands)) {
           floatingBind.disposition = 'rise';
         }
       }
@@ -518,10 +515,7 @@ function floatThroughLeftJoin(c: TransformationContext, leftJoin: Algebra.LeftJo
   return floatThrough(c, leftJoin, leftJoin.input, (peeled) => {
     const operands = leftJoin.input.map(input => cpMetaOf(c, input));
     for (const floatingBind of peeled.bindsPerInput[0]) {
-      if (floatingBind.bindIsStable &&
-        floatingBind.constructedTerm !== undefined &&
-        variableOutOfScopeInOtherOperands(floatingBind, operands) &&
-        readsSameValuesAbove(floatingBind, operands)) {
+      if (floatingBind.bindIsStable && mayRiseOutOfJoin(floatingBind, operands)) {
         floatingBind.disposition = 'rise';
       }
     }
@@ -572,11 +566,14 @@ function floatThroughUnion(c: TransformationContext, union: Algebra.Union): Alge
  * @param peeled The inputs, whose binds get their group as {@link FloatingBind.mustLeaveWith}.
  */
 function groupIdenticalBinds(peeled: PeeledInputs): void {
-  const groupsByVariable = new Map<string, FloatingBind[][]>();
+  // Identical binds share their variable and the term they construct, so each bind is compared with few others.
+  const groupsByKey = new Map<string, FloatingBind[][]>();
   for (const floatingBind of peeled.allBinds) {
     if (floatingBind.bindIsStable) {
-      const groups = groupsByVariable.get(floatingBind.bind.variable.value) ?? [];
-      groupsByVariable.set(floatingBind.bind.variable.value, groups);
+      const term = floatingBind.constructedTerm;
+      const key = JSON.stringify([ floatingBind.bind.variable.value, term?.termType, term?.value ]);
+      const groups = groupsByKey.get(key) ?? [];
+      groupsByKey.set(key, groups);
       const matchingGroup = groups.find(group =>
         group[0].inputIndex !== floatingBind.inputIndex &&
         expressionsEqual(group[0].bind.expression, floatingBind.bind.expression));
@@ -599,6 +596,19 @@ function collapseGroup(group: FloatingBind[], representative: 'rise' | 'stay'): 
   for (const [ index, member ] of group.entries()) {
     member.disposition = index === 0 ? representative : 'drop';
   }
+}
+
+/**
+ * Check if a bind may rise out of a join of its operand: it is a constructed term, as a join can give more solutions
+ * than its operands, under (C1) and (C2).
+ * @param floatingBind The bind.
+ * @param operands What each operand binds.
+ * @return If it may rise.
+ */
+function mayRiseOutOfJoin(floatingBind: FloatingBind, operands: readonly CPMeta[]): boolean {
+  return floatingBind.constructedTerm !== undefined &&
+    variableOutOfScopeInOtherOperands(floatingBind, operands) &&
+    readsSameValuesAbove(floatingBind, operands);
 }
 
 /**
