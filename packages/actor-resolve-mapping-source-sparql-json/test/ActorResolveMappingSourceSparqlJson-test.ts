@@ -79,14 +79,16 @@ describe('ActorResolveMappingSourceSparqlJson', () => {
       await expect(referencedValues.toArray()).rejects.toThrow('A reference selected a triple term instead of a value');
     });
 
-    it('should reject data without results', async() => {
+    it('should read results in many chunks', async() => {
+      const results = toResults(Array.from({ length: 100 }, (_, index) =>
+        ({ name: { type: 'literal', value: String(index) }})));
       const { referencedValues } = await actor.run({
         referenceFormulation,
-        data: Readable.from([ '{ "boolean": true }' ]),
-        references: [],
+        data: Readable.from(results.match(/.{1,10}/gu)!),
+        references: [ 'name' ],
         context,
       });
-      await expect(referencedValues.toArray()).rejects.toThrow('No valid SPARQL query results were found.');
+      await expect(referencedValues.toArray()).resolves.toHaveLength(100);
     });
 
     it('should close the data when the solutions are closed', async() => {

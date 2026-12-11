@@ -134,8 +134,8 @@ export function isSameLogicalSource(left?: RmlAlgebra.LogicalSource, right?: Rml
   if (!left || !right) {
     return left === right;
   }
-  return left.sourceType === right.sourceType && left.sourceUrl === right.sourceUrl &&
-    left.referenceFormulation === right.referenceFormulation && left.iterator === right.iterator;
+  return left.sourceUrl === right.sourceUrl && left.referenceFormulation === right.referenceFormulation &&
+    left.iterator === right.iterator;
 }
 
 /**

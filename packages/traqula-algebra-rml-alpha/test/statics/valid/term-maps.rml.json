@@ -14,7 +14,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -71,7 +70,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -133,7 +131,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -198,7 +195,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -266,7 +262,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -328,7 +323,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },

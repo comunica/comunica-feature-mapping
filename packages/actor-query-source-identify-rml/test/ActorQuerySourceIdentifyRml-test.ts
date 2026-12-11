@@ -6,7 +6,7 @@ import { KeysDereference, KeysHttp, KeysInitQuery } from '@comunica/context-entr
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping, MappingAlgebraFactory, mapMappingSources, RmlAlgebra } from '@comunica/utils-mapping';
+import { KeysQueryParseMapping, MappingAlgebraFactory, mapMappingSources } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -47,10 +47,9 @@ describe('ActorQuerySourceIdentifyRml', () => {
   function createConstruct(action: IActionQueryParse, path: string, graph: RDF.Term = DF.defaultGraph()):
   Algebra.Construct {
     const sourceUrl = `${action.context.getSafe(KeysQueryParseMapping.mappingDirectory)}${path}`;
-    const logicalSource = { sourceType: RmlAlgebra.SourceTypes.DOCUMENT, sourceUrl, referenceFormulation: 'ex:CSV' };
     const references = [{ variable: DF.variable('s'), reference: 'id' }];
     return AF.createConstruct(
-      AF.createMappingSource(logicalSource, references),
+      AF.createMappingSource({ sourceUrl, referenceFormulation: 'ex:CSV' }, references),
       [ AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'), graph) ],
     );
   }

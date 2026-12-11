@@ -1,4 +1,4 @@
-import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
+import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediator, TestResult } from '@comunica/core';
 import { Actor, failTest, passTestVoid } from '@comunica/core';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
@@ -98,7 +98,12 @@ IActorResolveMappingSourceOutput,
 TS
 >;
 
-export type MediatorResolveMappingSource = Mediate<
+/**
+ * The mediator of this bus, typed by its actors, so that the media type of a mediated actor is known.
+ */
+export type MediatorResolveMappingSource = Mediator<
+ActorResolveMappingSource,
 IActionResolveMappingSource,
+IActorTest,
 IActorResolveMappingSourceOutput
 >;

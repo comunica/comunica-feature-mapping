@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { RequestListener } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
@@ -54,30 +55,42 @@ describe('System test: RmlEngine', () => {
     ]);
   });
 
-  it('should read a source over HTTP', async() => {
-    const server = createServer((request, response) => {
-      response.setHeader('content-type', 'text/csv');
-      response.end(readFileSync(path.join(assets, 'people.csv')));
-    });
+  /**
+   * Run an HTTP server while a test runs.
+   * @param handler The handler of the requests of the server.
+   * @param test The test, which gets the URL of the server.
+   */
+  async function withServer(handler: RequestListener, test: (url: string) => Promise<void>): Promise<void> {
+    const server = createServer(handler);
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
+      await test(`http://127.0.0.1:${(<AddressInfo> server.address()).port}/`);
+    } finally {
+      server.close();
+    }
+  }
+
+  it('should read a source over HTTP', async() => {
+    await withServer((_, response) => {
+      response.setHeader('content-type', 'text/csv');
+      response.end(readFileSync(path.join(assets, 'people.csv')));
+    }, async(url) => {
       const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .
 <http://example.org/PersonMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`, {
-        mappingDirectory: `http://127.0.0.1:${(<AddressInfo> server.address()).port}/`,
+        mappingDirectory: url,
       });
       await expect(quads.toArray()).resolves
         .toBeRdfIsomorphic([ 1, 2, 3 ].map(id => DF.quad(person(id), ex('a'), ex('b'))));
-    } finally {
-      server.close();
-    }
+    });
   });
 
   it('should read the solutions of a query from a SPARQL endpoint', async() => {
     const requests: { query: string | null; accept?: string }[] = [];
-    const server = createServer((request, response) => {
+    const query = 'SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }';
+    await withServer((request, response) => {
       requests.push({
         query: new URL(request.url!, 'http://localhost').searchParams.get('query'),
         accept: request.headers.accept,
@@ -91,15 +104,12 @@ describe('System test: RmlEngine', () => {
         // A record without a name generates no name
         { person: { type: 'uri', value: 'http://example.org/person/2' }},
       ]}}));
-    });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const query = 'SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }';
-    try {
+    }, async(url) => {
       const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .
 @prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
 <http://example.org/PersonMap> rml:logicalSource [
-    rml:source [ a sd:Service ; sd:endpoint <http://127.0.0.1:${(<AddressInfo> server.address()).port}/sparql> ] ;
+    rml:source [ a sd:Service ; sd:endpoint <${url}sparql> ] ;
     rml:iterator "${query}"
   ] ;
   rml:subjectMap [ rml:reference "person" ] ;
@@ -107,12 +117,10 @@ describe('System test: RmlEngine', () => {
       await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);
-      // The constructs of the default graph and of the other graphs each read the logical source
-      const request = { query, accept: 'application/sparql-results+json' };
-      expect(requests).toEqual([ request, request ]);
-    } finally {
-      server.close();
-    }
+    });
+    // The constructs of the default graph and of the other graphs each read the logical source
+    const request = { query, accept: 'application/sparql-results+json' };
+    expect(requests).toEqual([ request, request ]);
   });
 
   it('should generate the quads of a mapping in JSON-LD', async() => {

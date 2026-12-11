@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
 import { resolve } from 'relative-to-absolute-iri';
-import { RmlAlgebra } from '../rmlAlgebra';
+import type { RmlAlgebra } from '../rmlAlgebra';
 import { FORMATS_SPARQL_RESULTS_JSON, RDF_TYPE, RML_NAMESPACE, RmlVocabulary, SD_ENDPOINT } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
@@ -210,15 +210,17 @@ function expectNoRecordValues(triplesMap: RDF.Term, maps: RmlMap[]): void {
 
 /**
  * Read the logical source of a triples map.
+ * A SPARQL endpoint gives the solutions of its iterator, a query, as the data at the URL of the request of the query.
  * @param triplesMap The triples map.
- * @return The logical source, if the triples map has one, with CSV as default reference formulation of a document and
+ * @return The logical source, if the triples map has one, with CSV as default reference formulation of a path and
  * SPARQL JSON results as that of a SPARQL endpoint.
  * @throws Error if the source is invalid, or is a SPARQL endpoint without a query as iterator.
  * @example triplesMap
  * ```turtle
  * <#PersonMapping> rml:logicalSource [                  # ← this term
  *     rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ;
- *     # whereas rml:source "people.csv" is in the current working directory
+ *     # whereas rml:source "people.csv" is in the current working directory,
+ *     # and rml:source [ a sd:Service ; sd:endpoint <http://example.org/sparql> ] a SPARQL endpoint
  *     rml:referenceFormulation rml:CSV
  * ] .
  * ```
@@ -226,50 +228,21 @@ function expectNoRecordValues(triplesMap: RDF.Term, maps: RmlMap[]): void {
 export const readLogicalSource:
 RmlReadIndir<'readLogicalSource', RmlAlgebra.LogicalSource | undefined, [RDF.Term]> = {
   name: 'readLogicalSource',
-  fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
+  fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
     const logicalSource = mapping.getOptionalObject(triplesMap, RmlVocabulary.logicalSource);
     if (!logicalSource) {
       return;
     }
-
-    const { sourceType, sourceUrl } =
-      SUBRULE(readSource, mapping.getRequiredObject(logicalSource, RmlVocabulary.source));
+    const source = mapping.getRequiredObject(logicalSource, RmlVocabulary.source);
+    const referenceFormulation = mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value;
     const iterator = mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value;
-    if (sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT && iterator === undefined) {
-      throw new Error(`Expected a <${RmlVocabulary.iterator}> with the query of the SPARQL endpoint <${
-        sourceUrl}> on ${logicalSource.value} in the RML mapping`);
-    }
-    return {
-      sourceType,
-      sourceUrl,
-      referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
-        (sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT ? FORMATS_SPARQL_RESULTS_JSON : RmlVocabulary.CSV),
-      iterator,
-    };
-  },
-};
 
-/**
- * Read the source of a logical source: a SPARQL endpoint, or the path of a document.
- * @param source The source.
- * @return The type and URL of the source.
- * @throws Error if the endpoint is not an IRI, or if the root of the path is not the current working directory, the
- * mapping directory or a path.
- * @example source
- * ```turtle
- * [] rml:source [ a sd:Service ; sd:endpoint <http://example.org/sparql> ] .   # ← this term
- * ```
- */
-export const readSource:
-RmlReadIndir<'readSource', Pick<RmlAlgebra.LogicalSource, 'sourceType' | 'sourceUrl'>, [RDF.Term]> = {
-  name: 'readSource',
-  fun: () => ({ mapping, mappingDirectory }, source) => {
     const endpoint = mapping.getOptionalObject(source, SD_ENDPOINT);
     if (endpoint) {
-      if (endpoint.termType !== 'NamedNode') {
-        throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an IRI`);
-      }
-      return { sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT, sourceUrl: endpoint.value };
+      return {
+        sourceUrl: getSparqlQueryUrl(endpoint, iterator, logicalSource),
+        referenceFormulation: referenceFormulation ?? FORMATS_SPARQL_RESULTS_JSON,
+      };
     }
 
     // The source is either a path itself, or a resource with a path and the root to resolve it against
@@ -278,11 +251,33 @@ RmlReadIndir<'readSource', Pick<RmlAlgebra.LogicalSource, 'sourceType' | 'source
       mapping.getRequiredObject(source, RmlVocabulary.path).value;
     const root = mapping.getOptionalObject(source, RmlVocabulary.root);
     return {
-      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
       sourceUrl: resolveSourcePath(sourcePath, root, mappingDirectory),
+      referenceFormulation: referenceFormulation ?? RmlVocabulary.CSV,
+      iterator,
     };
   },
 };
+
+/**
+ * Get the URL of the HTTP GET request of the SPARQL protocol, at which an endpoint gives the solutions of a query.
+ * @param endpoint The SPARQL endpoint.
+ * @param query The query, if any.
+ * @param logicalSource The logical source, to name in an error.
+ * @return The URL of the request.
+ * @throws Error if the endpoint is not an IRI, or if there is no query.
+ */
+function getSparqlQueryUrl(endpoint: RDF.Term, query: string | undefined, logicalSource: RDF.Term): string {
+  if (endpoint.termType !== 'NamedNode') {
+    throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an IRI`);
+  }
+  if (query === undefined) {
+    throw new Error(`Expected a <${RmlVocabulary.iterator}> with the query of the SPARQL endpoint <${
+      endpoint.value}> on ${logicalSource.value} in the RML mapping`);
+  }
+  const url = new URL(endpoint.value);
+  url.searchParams.append('query', query);
+  return url.href;
+}
 
 /**
  * Resolve the path of a source against its root, which is the current working directory by default, following RML-IO.

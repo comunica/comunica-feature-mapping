@@ -42,6 +42,7 @@ The path of a source depends on its root, following [RML-IO](https://w3id.org/rm
 | `[ rml:path "people.csv" ; rml:root rml:MappingDirectory ]` | `file:///mappings/people.csv` with the `mappingDirectory` above, and `people.csv` without one |
 
 A source with an `sd:endpoint` is a SPARQL endpoint, which gives the solutions of the iterator, a SELECT query.
+Its data is at the URL of the GET request of the query in the SPARQL protocol, which the source operator reads without iterator.
 Its reference formulation is `formats:SPARQL_Results_JSON` by default, and a reference is a variable of the query:
 
 ```turtle

@@ -6,12 +6,12 @@ import type {
 } from '@comunica/bus-resolve-mapping-source';
 import {
   ActorResolveMappingSource,
+  mapReferencedValues,
   RML_REFERENCE_FORMULATION_SPARQL_RESULTS_JSON,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
-import type { AsyncIterator } from 'asynciterator';
 import { wrap } from 'asynciterator';
 import type { IBindings } from 'sparqljson-parse';
 import { SparqlJsonParser } from 'sparqljson-parse';
@@ -31,30 +31,17 @@ export class ActorResolveMappingSourceSparqlJson extends ActorResolveMappingSour
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
     const { data, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const parser = new SparqlJsonParser({
-      dataFactory,
-      prefixVariableQuestionMark: false,
-      suppressMissingStreamResultsError: false,
-    });
-    const solutionStream = parser.parseJsonResultsStream(data);
+    // Missing results go undetected, as the parser checks for them when the data ends, before it parsed its buffer
+    const solutionStream = new SparqlJsonParser({ dataFactory }).parseJsonResultsStream(data);
     // The parser only pipes the data into itself, so closing the solutions closes the data here
     solutionStream.on('close', () => (<NodeJS.ReadableStream & { destroy: () => void }> data).destroy());
 
-    const referencedValues: AsyncIterator<MappingReferencedValues> = wrap<IBindings>(
-      solutionStream,
-      { autoStart: false },
-    ).transform({
-      autoStart: false,
-      transform(solution, done, push) {
-        try {
-          push(ActorResolveMappingSourceSparqlJson.getReferencedValues(solution, references, dataFactory));
-        } catch (error: unknown) {
-          referencedValues.destroy(<Error> error);
-        }
-        done();
-      },
-    });
-    return { referencedValues };
+    return {
+      referencedValues: mapReferencedValues(
+        wrap<IBindings>(solutionStream, { autoStart: false }),
+        solution => ActorResolveMappingSourceSparqlJson.getReferencedValues(solution, references, dataFactory),
+      ),
+    };
   }
 
   /**

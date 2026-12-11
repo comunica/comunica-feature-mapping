@@ -32,7 +32,6 @@ export class ActorQueryOperationMappingSource extends ActorQueryOperationTypedMe
   public async runOperation(operation: MappingSource, context: IActionContext): Promise<IQueryOperationResult> {
     const querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource = {
       type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
-      sourceType: operation.sourceType,
       value: operation.sourceUrl,
       referenceFormulation: operation.referenceFormulation,
       context: operation.metadata?.sourceContext,

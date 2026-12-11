@@ -14,7 +14,6 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "document",
                   "sourceUrl": "people.json",
                   "referenceFormulation": "http://w3id.org/rml/JSONPath",
                   "iterator": "$[*]"

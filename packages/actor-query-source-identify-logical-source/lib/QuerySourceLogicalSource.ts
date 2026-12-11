@@ -16,7 +16,7 @@ import type {
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
-import { QuerySourceBindingsOnly, RmlAlgebra, TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
+import { QuerySourceBindingsOnly, TypesMapping, wrapPromisedBindingsStream } from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import { getLocalFileSize } from './getLocalFileSize';
@@ -24,13 +24,11 @@ import { getLocalFileSize } from './getLocalFileSize';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 
 /**
- * A logical source of a mapping: data such as a CSV file or a SPARQL endpoint, which only evaluates the source operator
- * of the RML algebra.
+ * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
  */
 export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
-   * @param referenceValue The URL or path of the data, or the URL of the SPARQL endpoint.
-   * @param sourceType How the data is accessed.
+   * @param referenceValue The URL or path of the data.
    * @param referenceFormulation The IRI of the language that iterators and references are written in.
    * @param referenceFormulationActor The actor that evaluates iterators and references on the data.
    * @param mediatorDereference The mediator to fetch the data with.
@@ -38,7 +36,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
    */
   public constructor(
     public readonly referenceValue: string,
-    public readonly sourceType: RmlAlgebra.SourceTypes,
     public readonly referenceFormulation: string,
     private readonly referenceFormulationActor: ActorResolveMappingSource,
     private readonly mediatorDereference: MediatorDereference,
@@ -69,8 +66,8 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Fetch the data, and bind the referenced values that the actor of the reference formulation selects in its records.
-   * A SPARQL endpoint evaluates the iterator itself, as the query of the solutions that it gives as data.
+   * Fetch the data, in the media type of the actor of the reference formulation if it has one, and bind the referenced
+   * values that the actor selects in its records.
    * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
    * @param variables The variables that the operation binds.
    * @param context The query context.
@@ -85,12 +82,9 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
-    const isSparqlEndpoint = this.sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT;
     const { mediaType } = this.referenceFormulationActor;
     const { data, url, headers } = await this.mediatorDereference.mediate({
-      url: isSparqlEndpoint ?
-        QuerySourceLogicalSource.getSparqlQueryUrl(this.referenceValue, iterator) :
-        this.referenceValue,
+      url: this.referenceValue,
       ...mediaType && { mediaTypes: async() => ({ [mediaType]: 1 }) },
       context,
     });
@@ -100,7 +94,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
         referenceFormulation: this.referenceFormulation,
         data,
         dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
-        iterator: isSparqlEndpoint ? undefined : iterator,
+        iterator,
         references: [ ...new Set(references.map(({ reference }) => reference)) ],
         context,
       };
@@ -146,22 +140,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
         variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },
     };
-  }
-
-  /**
-   * Get the URL that a SPARQL endpoint gives the solutions of a query at, following the SPARQL protocol.
-   * @param endpoint The URL of the SPARQL endpoint.
-   * @param query The SELECT query.
-   * @return The URL of the GET request of the query.
-   * @throws Error if there is no query.
-   */
-  public static getSparqlQueryUrl(endpoint: string, query: string | undefined): string {
-    if (query === undefined) {
-      throw new Error(`The SPARQL endpoint ${endpoint} needs a query as iterator`);
-    }
-    const url = new URL(endpoint);
-    url.searchParams.append('query', query);
-    return url.href;
   }
 
   /**

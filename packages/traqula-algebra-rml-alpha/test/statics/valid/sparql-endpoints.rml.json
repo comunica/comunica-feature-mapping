@@ -14,10 +14,8 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "sparqlEndpoint",
-                  "sourceUrl": "http://example.org/sparql",
-                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_XML",
-                  "iterator": "SELECT ?city WHERE { ?city a <http://example.org/City> }"
+                  "sourceUrl": "http://example.org/sparql?default-graph-uri=http%3A%2F%2Fexample.org%2Fcities&query=SELECT+%3Fcity+WHERE+%7B+%3Fcity+a+%3Chttp%3A%2F%2Fexample.org%2FCity%3E+%7D",
+                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_XML"
                 },
                 "queries": {
                   "a0": "city"
@@ -63,10 +61,8 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceType": "sparqlEndpoint",
-                  "sourceUrl": "http://example.org/sparql",
-                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_JSON",
-                  "iterator": "SELECT ?person WHERE { ?person a <http://example.org/Person> }"
+                  "sourceUrl": "http://example.org/sparql?query=SELECT+%3Fperson+WHERE+%7B+%3Fperson+a+%3Chttp%3A%2F%2Fexample.org%2FPerson%3E+%7D",
+                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_JSON"
                 },
                 "queries": {
                   "a1": "person"

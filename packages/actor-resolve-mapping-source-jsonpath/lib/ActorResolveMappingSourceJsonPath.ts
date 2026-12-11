@@ -6,12 +6,12 @@ import type {
 } from '@comunica/bus-resolve-mapping-source';
 import {
   ActorResolveMappingSource,
+  mapReferencedValues,
   RML_REFERENCE_FORMULATION_JSONPATH,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
-import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
 import { parse, query } from 'jsonpathly';
 
@@ -58,18 +58,10 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
     const records = iteratorEvaluator(ActorResolveMappingSourceJsonPath.parseJson(document.replace(/^\uFEFF/u, '')));
 
     // Evaluate the references on each record, when the record is read from the stream
-    const referencedValues: AsyncIterator<MappingReferencedValues> = new ArrayIterator(records, { autoStart: false })
-      .transform({
-        autoStart: false,
-        transform(record, done, push) {
-          try {
-            push(ActorResolveMappingSourceJsonPath.getReferencedValues(record, referenceEvaluators, dataFactory));
-          } catch (error: unknown) {
-            referencedValues.destroy(<Error> error);
-          }
-          done();
-        },
-      });
+    const referencedValues = mapReferencedValues(
+      new ArrayIterator(records, { autoStart: false }),
+      record => ActorResolveMappingSourceJsonPath.getReferencedValues(record, referenceEvaluators, dataFactory),
+    );
     return { referencedValues, estimatedRecordCount: records.length };
   }
 

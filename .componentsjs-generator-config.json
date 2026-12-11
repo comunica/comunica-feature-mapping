@@ -11,8 +11,7 @@
     "TermFunctionBase",
     "IQuerySource",
     "IQuerySourceView",
-    "QuerySourceBindingsOnly",
-    "QuerySourceLogicalSource"
+    "QuerySourceBindingsOnly"
   ],
   "modulePrefix": {}
 }

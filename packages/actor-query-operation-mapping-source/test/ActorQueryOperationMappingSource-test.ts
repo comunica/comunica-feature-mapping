@@ -8,7 +8,7 @@ import type {
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQueryOperationResult, IQuerySource, IQuerySourceWrapper } from '@comunica/types';
-import { MappingAlgebraFactory, RmlAlgebra } from '@comunica/utils-mapping';
+import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorQueryOperationMappingSource } from '../lib/ActorQueryOperationMappingSource';
@@ -22,11 +22,7 @@ describe('ActorQueryOperationMappingSource', () => {
   let context: IActionContext;
   let mediateQueryOperation: jest.Mock;
   let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
-  const logicalSource = {
-    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
-    sourceUrl: 'people.json',
-    referenceFormulation: 'http://w3id.org/rml/JSONPath',
-  };
+  const logicalSource = { sourceUrl: 'people.json', referenceFormulation: 'http://w3id.org/rml/JSONPath' };
   const operation = AF.createMappingSource({ ...logicalSource, iterator: '$.a[*]' }, []);
   const querySource: IQuerySourceWrapper = { source: <IQuerySource> <unknown> { referenceValue: 'people.json' }};
   const result = <IQueryOperationResult> <unknown> { type: 'bindings' };
@@ -72,7 +68,6 @@ describe('ActorQueryOperationMappingSource', () => {
       const [{ querySourceUnidentified, context: identifyContext }] = mediateQuerySourceIdentify.mock.calls[0];
       expect(querySourceUnidentified).toEqual({
         type: 'logicalSource',
-        sourceType: 'document',
         value: 'people.json',
         referenceFormulation: 'http://w3id.org/rml/JSONPath',
         context: undefined,

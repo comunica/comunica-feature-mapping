@@ -6,7 +6,7 @@ import type {
   IActorQuerySourceIdentifyOutput,
 } from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import type { ActorResolveMappingSource, MediatorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
+import type { MediatorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
@@ -43,24 +43,21 @@ export class ActorQuerySourceIdentifyLogicalSource
 
   public async run(
     action: IActionQuerySourceIdentify,
-    { value, sourceType, referenceFormulation, context }: IQuerySourceUnidentifiedLogicalSource,
+    { value, referenceFormulation, context }: IQuerySourceUnidentifiedLogicalSource,
   ): Promise<IActorQuerySourceIdentifyOutput> {
     // Find the actor of the reference formulation before any data is fetched, so that an unsupported one fails first.
     // An actor on the bus only tests the reference formulation, so it needs no data yet.
-    const referenceFormulationTest = await this.mediatorResolveMappingSource.mediateActor({
+    const referenceFormulationActor = (await this.mediatorResolveMappingSource.mediateActor({
       referenceFormulation,
       data: Readable.from([]),
       references: [],
       context: action.context,
-    });
-    // Only the actors of the bus subscribe to it
-    const referenceFormulationActor = <ActorResolveMappingSource> referenceFormulationTest.getOrThrow();
+    })).getOrThrow();
 
     return {
       querySource: {
         source: new QuerySourceLogicalSource(
           value,
-          sourceType,
           referenceFormulation,
           referenceFormulationActor,
           this.mediatorDereference,

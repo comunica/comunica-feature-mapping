@@ -40,8 +40,8 @@ as the `eval` of a source type in the [RML algebra](https://arxiv.org/abs/2503.1
 The logical source numbers the records in that order, and a blank node map without expression uses that number to identify a record.
 Each normalized triples map of a mapping reads the data on its own, so the numbers have to agree between reads.
 
-A SPARQL endpoint gives the solutions of a query without `ORDER BY` in an order of its choice, which is usually the same.
-If an actor breaks this, or the data changes between reads, only those blank nodes go wrong:
+If an actor breaks this, or the data or its order changes between reads, as a SPARQL endpoint may do for a query without `ORDER BY`,
+only those blank nodes go wrong:
 the triples of one record can get several blank nodes, or the triples of different records one.
 All other terms are generated from values, and stay correct.
 
