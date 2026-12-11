@@ -1,5 +1,6 @@
 import type { IActionInit, IActorInitArgs, IActorOutputInit } from '@comunica/bus-init';
 import { ActorInit } from '@comunica/bus-init';
+import type { MediatorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { MediatorQueryParse } from '@comunica/bus-query-parse';
 import type { IActorTest, TestResult } from '@comunica/core';
@@ -11,11 +12,13 @@ import { passTestVoid } from '@comunica/core';
  */
 export class ActorInitRml extends ActorInit {
   public readonly mediatorQueryParse: MediatorQueryParse;
+  public readonly mediatorOptimizeQueryOperation: MediatorOptimizeQueryOperation;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
 
   public constructor(args: IActorInitRmlArgs) {
     super(args);
     this.mediatorQueryParse = args.mediatorQueryParse;
+    this.mediatorOptimizeQueryOperation = args.mediatorOptimizeQueryOperation;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
   }
 
@@ -33,6 +36,10 @@ export interface IActorInitRmlArgs extends IActorInitArgs {
    * The mediator to translate an RML mapping into an operation with.
    */
   mediatorQueryParse: MediatorQueryParse;
+  /**
+   * The mediator to optimize the operation of an RML mapping with.
+   */
+  mediatorOptimizeQueryOperation: MediatorOptimizeQueryOperation;
   /**
    * The mediator to evaluate the operation of an RML mapping with.
    */

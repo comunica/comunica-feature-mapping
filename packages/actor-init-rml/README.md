@@ -5,7 +5,7 @@
 An [Init](https://github.com/comunica/comunica/tree/master/packages/bus-init) actor
 that holds the mediators to materialize [RML](https://w3id.org/rml/portal) mappings with.
 The actor is not run itself.
-`RmlEngineBase` parses a mapping and evaluates its operation with those mediators.
+`RmlEngineBase` parses a mapping, and optimizes and evaluates its operation with those mediators.
 It is the base class of [`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml).
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
@@ -34,6 +34,7 @@ After installing, this package can be added to your engine's configuration as fo
       "@id": "urn:comunica:default:init/actors#rml",
       "@type": "ActorInitRml",
       "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
+      "mediatorOptimizeQueryOperation": { "@id": "urn:comunica:default:optimize-query-operation/mediators#main" },
       "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" }
     }
   ]
@@ -43,4 +44,5 @@ After installing, this package can be added to your engine's configuration as fo
 ### Config Parameters
 
 * `mediatorQueryParse`: A mediator over the [Query Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-parse).
+* `mediatorOptimizeQueryOperation`: A mediator over the [Optimize Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation).
 * `mediatorQueryOperation`: A mediator over the [Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation).

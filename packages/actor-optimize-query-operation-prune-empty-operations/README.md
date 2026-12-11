@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-optimize-query-operation-prune-empty-operations.svg)](https://www.npmjs.com/package/@comunica/actor-optimize-query-operation-prune-empty-operations)
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
-that replaces every operation without solutions by `FILTER(FALSE)`, so that nothing below it is evaluated.
+that replaces every operation without solutions by the union without operands, which Comunica evaluates as nothing.
 Such an operation is a `FILTER(FALSE)` or a union without operands, a join with one, or an operation over one.
 A union drops such operands, and a GROUP and the solution modifiers of the query are kept.
 After [`@comunica/actor-optimize-query-operation-fold-static-expressions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-fold-static-expressions),

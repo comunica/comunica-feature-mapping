@@ -14,7 +14,7 @@ import { pruneEmptyOperations } from './pruneEmptyOperations';
 
 /**
  * A comunica Prune Empty Operations Optimize Query Operation Actor.
- * It replaces every operation that has no solutions by `FILTER(FALSE)`, so that nothing below it is evaluated.
+ * It replaces every operation that has no solutions by the union without operands, so nothing below it is evaluated.
  */
 export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {

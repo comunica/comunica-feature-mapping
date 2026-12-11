@@ -152,7 +152,7 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 
   it('should empty a VALUES without columns and rows', async() => {
     await expect(prune(AF.createJoin([ AF.createValues([], []), AF.createBgp([]) ]))).resolves
-      .toEqual(AF.createFilter(AF.createBgp([]), AF.createTermExpression(DF.literal('false', DF.namedNode('http://www.w3.org/2001/XMLSchema#boolean')))));
+      .toEqual(AF.createUnion([]));
   });
 
   it('should keep the solution modifiers of the query', async() => {

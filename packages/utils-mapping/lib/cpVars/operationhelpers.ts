@@ -20,6 +20,15 @@ export function isFilterFalse(c: TransformationContext, op: Algebra.Operation): 
 }
 
 /**
+ * Create the union without operands, which Comunica writes for an operation without solutions, and evaluates as such.
+ * @param c The transformation context.
+ * @return The union.
+ */
+export function createEmptyOperation(c: Pick<TransformationContext, 'AF'>): Algebra.Union {
+  return c.AF.createUnion([]);
+}
+
+/**
  * Check if an operation has no solutions by construction: `FILTER(FALSE)`, or the union without operands that Comunica
  * writes for one.
  * @param c The transformation context.

@@ -1,13 +1,15 @@
 import { toAlgebra, toAst } from '@traqula/algebra-sparql-1-2';
-import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { Algebra, AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { GeneratorBuilder } from '@traqula/core';
 import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import { Parser } from '@traqula/parser-sparql-1-2';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
 import type { Query } from '@traqula/rules-sparql-1-2';
+import { createFilterFalse, createTransformationContext, operationTransformer } from '../../lib';
 import { datatypeBoolean, datatypeString } from '../../lib/cpVars/rdfDatatypes';
 
 const parser = new Parser();
+const context = createTransformationContext(new AlgebraFactory());
 const literalRule = sparql12GeneratorBuilder.getRule('rdfLiteral');
 // Booleans and strings are written without their datatype, so expected queries are shorter.
 const shortLiteralRule: typeof literalRule = {
@@ -41,7 +43,11 @@ export function parseQuery(query: string): Algebra.Operation {
  * @return The query.
  */
 export function generateValidQuery(operation: Algebra.Operation): string {
-  const query = generator.queryOrUpdate(<Query> toAst(operation), completeGeneratorContext({}));
+  // SPARQL cannot write the union without operands that Comunica writes for no solutions, so it is FILTER(FALSE) here.
+  const printable = operationTransformer.transformNode<'unsafe', Algebra.Operation>(operation, {
+    [Algebra.Types.UNION]: { transform: union => union.input.length === 0 ? createFilterFalse(context) : union },
+  });
+  const query = generator.queryOrUpdate(<Query> toAst(printable), completeGeneratorContext({}));
   parser.parse(query);
   return query.trim();
 }
