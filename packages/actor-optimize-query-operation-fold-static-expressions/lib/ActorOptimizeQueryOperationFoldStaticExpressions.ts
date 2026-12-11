@@ -40,51 +40,44 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
     if (!algebraUtils.hasOperationType(action.operation, [ Algebra.Types.EXPRESSION ])) {
       return { operation: action.operation, context: action.context };
     }
+
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const algebraFactory = new AlgebraFactory(dataFactory);
     const emptyBindings = new BindingsFactory(dataFactory).bindings();
-    const evaluate = async(expression: Algebra.Expression): Promise<RDF.Term> =>
-      (await this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context: action.context }))
-        .evaluate(emptyBindings);
-    // A post-order traversal folds the arguments of an expression before the expression itself.
-    const operation = await operationTransformer.transformNodeAsync<'unsafe', Algebra.Operation>(
-      <Algebra.Operation> action.operation,
-      { [Algebra.Types.EXPRESSION]: {
-        transform: async expression => foldExpression(algebraFactory, expression, evaluate),
-      }},
-    );
-    return { operation, context: action.context };
-  }
-}
 
-/**
- * Fold an expression whose arguments are folded.
- * @param algebraFactory The factory to create expressions with.
- * @param expression The expression.
- * @param evaluate Evaluates an expression without variables.
- * @return The term it evaluates to, its absorbing operand, or the expression itself.
- */
-async function foldExpression(
-  algebraFactory: AlgebraFactory,
-  expression: Algebra.Expression,
-  evaluate: (expression: Algebra.Expression) => Promise<RDF.Term>,
-): Promise<Algebra.Expression> {
-  if (foldsToConstantTerm(expression)) {
-    try {
-      return algebraFactory.createTermExpression(await evaluate(expression));
-    } catch {
-      // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
-    }
+    const evaluate = async(expression: Algebra.Expression): Promise<RDF.Term> => {
+      const expressionEvaluator = await this.mediatorExpressionEvaluatorFactory
+        .mediate({ algExpr: expression, context: action.context });
+      return expressionEvaluator.evaluate(emptyBindings);
+    };
+
+    // A post-order traversal folds the arguments of an expression before the expression itself.
+    return {
+      context: action.context,
+      operation: await operationTransformer.transformNodeAsync<'unsafe', Algebra.Operation>(
+        <Algebra.Operation> action.operation,
+        { [Algebra.Types.EXPRESSION]: { transform: async(expression) => {
+          if (foldsToConstantTerm(expression)) {
+            try {
+              return algebraFactory.createTermExpression(await evaluate(expression));
+            } catch {
+              // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
+            }
+          }
+
+          // False and anything is false, and true or anything is true, also where the other operand raises an error.
+          if (expression.subType === Algebra.ExpressionTypes.OPERATOR &&
+                (expression.operator === '&&' || expression.operator === '||')) {
+            const absorbing = expression.operator === '||';
+            if (expression.args.some(argument => booleanConstantOf(argument) === absorbing)) {
+              return createBooleanExpression({ AF: algebraFactory }, absorbing);
+            }
+          }
+          return expression;
+        } }},
+      ),
+    };
   }
-  // False and anything is false, and true or anything is true, also where the other operand raises an error.
-  if (expression.subType === Algebra.ExpressionTypes.OPERATOR &&
-    (expression.operator === '&&' || expression.operator === '||')) {
-    const absorbing = expression.operator === '||';
-    if (expression.args.some(argument => booleanConstantOf(argument) === absorbing)) {
-      return createBooleanExpression({ AF: algebraFactory }, absorbing);
-    }
-  }
-  return expression;
 }
 
 export interface IActorOptimizeQueryOperationFoldStaticExpressionsArgs extends IActorOptimizeQueryOperationArgs {
