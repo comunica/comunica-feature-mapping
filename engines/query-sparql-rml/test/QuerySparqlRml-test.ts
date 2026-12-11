@@ -197,6 +197,12 @@ describe('System test: QuerySparqlRml', () => {
     expect(operationTypes).not.toContain('path');
   });
 
+  it('should only read the logical source for the predicate of a pattern', async() => {
+    // The class, foaf:name and foaf:account each read people.csv in a SOURCE operation of their own.
+    const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person foaf:name ?name }', mapping);
+    expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
+  });
+
   it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:livesIn+ ?city }', mapping);
     expect(operationTypes).toContain('path');

@@ -3,6 +3,8 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-assign-sources-exhaustive/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-fold-static-expressions/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-operations/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-unfold-view-sources/^0.0.0/components/context.jsonld"
   ],
@@ -21,6 +23,21 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends",
           "@type": "ActorOptimizeQueryOperationPullUpExtends",
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#fold-static-expressions" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#fold-static-expressions",
+          "@type": "ActorOptimizeQueryOperationFoldStaticExpressions",
+          "mediatorExpressionEvaluatorFactory": { "@id": "urn:comunica:default:expression-evaluator-factory/mediators#main" },
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations",
+          "@type": "ActorOptimizeQueryOperationPruneEmptyOperations",
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#join-bgp" }
           ]

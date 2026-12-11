@@ -7,7 +7,7 @@ that floats every BIND (extend) as high as the plan allows, and deletes the ones
 
 A bind passes an operation when that keeps its solutions and the variables it binds, possibly and certainly,
 which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) computes.
-A bind of a constant term passes a filter by writing the term into the condition; this actor does not simplify the condition.
+A bind of a constant term passes a filter by writing the term into the condition, which [`@comunica/actor-optimize-query-operation-fold-static-expressions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-fold-static-expressions) then evaluates.
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 it moves the constants of a view next to the conditions that the unfolding puts on them.
 

@@ -12,6 +12,7 @@ export * from './cpVars/certainlyBoundVars';
 export * from './cpVars/existenceScopes';
 export * from './cpVars/expressionHelpers';
 export * from './cpVars/extendChain';
+export * from './cpVars/operationhelpers';
 export * from './cpVars/setUtils';
 export * from './cpVars/solutionModifierChain';
 export * from './cpVars/substitution';

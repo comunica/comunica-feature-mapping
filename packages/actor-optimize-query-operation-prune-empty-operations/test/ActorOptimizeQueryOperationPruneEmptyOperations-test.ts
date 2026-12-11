@@ -1,0 +1,164 @@
+import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
+import { KeysInitQuery } from '@comunica/context-entries';
+import { ActionContext, Bus } from '@comunica/core';
+import type { IActionContext } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { DataFactory } from 'rdf-data-factory';
+import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
+import { ActorOptimizeQueryOperationPruneEmptyOperations } from '../lib';
+import '@comunica/utils-jest';
+
+const DF = new DataFactory();
+const AF = new AlgebraFactory(DF);
+const prefixes = 'PREFIX : <ex://>\n';
+
+describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
+  let actor: ActorOptimizeQueryOperationPruneEmptyOperations;
+  let context: IActionContext;
+
+  beforeEach(() => {
+    actor = new ActorOptimizeQueryOperationPruneEmptyOperations({ name: 'actor', bus: new Bus({ name: 'bus' }) });
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+  });
+
+  async function prune(operation: Algebra.Operation): Promise<Algebra.Operation> {
+    return <Algebra.Operation> (await actor.run({ operation, context })).operation;
+  }
+
+  /**
+   * Check the pruned query, and that pruning it again changes nothing.
+   * @param query The query, without prefixes.
+   * @param expected The pruned query.
+   */
+  async function expectPruned(query: string, expected: string): Promise<void> {
+    const pruned = await prune(parseQuery(prefixes + query));
+    expect(generateValidQuery(pruned)).toBe(expected);
+    expect(generateValidQuery(await prune(pruned))).toBe(expected);
+  }
+
+  it('should be an ActorOptimizeQueryOperation', () => {
+    expect(actor).toBeInstanceOf(ActorOptimizeQueryOperation);
+  });
+
+  it('should always test', async() => {
+    await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
+  });
+
+  it('should keep operations that have solutions', async() => {
+    const query = 'SELECT * WHERE { { ?s :p ?o } { ?s :q ?w } MINUS { ?s :r ?v } FILTER EXISTS { ?s :t ?u } }';
+    await expectPruned(query, `SELECT ?o ?s ?w WHERE {
+  ?s <ex://p> ?o .
+  ?s <ex://q> ?w .
+  MINUS {
+    ?s <ex://r> ?v .
+  }
+  FILTER ( EXISTS {
+    ?s <ex://t> ?u .
+  }
+  )
+}`);
+  });
+
+  it('should drop the empty branches of a UNION', async() => {
+    await expectPruned('SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o FILTER(false) } UNION { ?s :r ?o } }', `SELECT ?o ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+  }
+  UNION {
+    ?s <ex://r> ?o .
+  }
+}`);
+    await expectPruned('SELECT * WHERE { { ?s :p ?o } UNION { ?s :r ?o } }', `SELECT ?o ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+  }
+  UNION {
+    ?s <ex://r> ?o .
+  }
+}`);
+    await expectPruned('SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o FILTER(false) } }', `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+}`);
+  });
+
+  it('should empty a JOIN with an empty operand, and what stands on it, up to the query', async() => {
+    await expectPruned('SELECT ?s WHERE { { SELECT DISTINCT ?s ?x WHERE { ?s :p ?o FILTER(false) BIND(:a AS ?x) } } ?s :q ?w }', `SELECT ?s WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should empty a UNION whose branches are all empty, and keep a GROUP over it', async() => {
+    await expectPruned('SELECT (COUNT(*) AS ?c) WHERE { { ?s :p ?o FILTER(false) } UNION { ?s :q ?o FILTER(false) } }', `SELECT ( COUNT( * ) AS ?c ) WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should treat the union without operands that Comunica writes for nothing as empty', async() => {
+    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o'));
+    const pruned = await prune(AF.createProject(AF.createJoin([ pattern, AF.createUnion([]) ]), [ DF.variable('s') ]));
+    expect(generateValidQuery(pruned)).toBe(`SELECT ?s WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should reduce a MINUS or OPTIONAL with an empty right operand to its left operand', async() => {
+    await expectPruned('SELECT * WHERE { ?s :p ?o MINUS { ?s :q ?o FILTER(false) } }', `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+}`);
+    await expectPruned('SELECT * WHERE { ?s :p ?o OPTIONAL { ?s :q ?w FILTER(false) } }', `SELECT ?o ?s ?w WHERE {
+  ?s <ex://p> ?o .
+}`);
+    await expectPruned('SELECT ?s WHERE { ?s :p ?o OPTIONAL { ?s :q ?w } FILTER(false) }', `SELECT ?s WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should reduce an OPTIONAL whose condition is false to its left operand', async() => {
+    const left = AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o'));
+    const right = AF.createPattern(DF.variable('s'), DF.namedNode('ex://q'), DF.variable('w'));
+    const condition = AF.createTermExpression(DF.literal('false', DF.namedNode('http://www.w3.org/2001/XMLSchema#boolean')));
+    await expect(prune(AF.createLeftJoin(left, right, condition))).resolves.toEqual(left);
+  });
+
+  it('should keep a SILENT SERVICE, which gives one solution if its endpoint fails, and empty another', async() => {
+    await expectPruned('SELECT * WHERE { SERVICE SILENT :e { ?s :p ?o FILTER(false) } }', `SELECT ?o ?s WHERE {
+  SERVICE SILENT <ex://e> {
+    {
+      FILTER ( FALSE )
+    }
+  }
+}`);
+    await expectPruned('SELECT ?s WHERE { ?s :q ?w SERVICE :e { ?s :p ?o FILTER(false) } }', `SELECT ?s WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should turn EXISTS of an empty pattern into false, and NOT EXISTS into true', async() => {
+    await expectPruned('SELECT ?s WHERE { ?s :p ?o FILTER(EXISTS { ?s :q ?w FILTER(false) }) }', `SELECT ?s WHERE {
+  FILTER ( FALSE )
+}`);
+    await expectPruned('SELECT ?s WHERE { ?s :p ?o FILTER(NOT EXISTS { ?s :q ?w FILTER(false) }) }', `SELECT ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( TRUE )
+}`);
+  });
+
+  it('should empty an operation that certainly binds a variable to no term, as IRI joined with literal', async() => {
+    await expectPruned('SELECT * WHERE { VALUES ?x { :a } VALUES ?x { "l" } }', `SELECT ?x WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should empty a VALUES without columns and rows', async() => {
+    await expect(prune(AF.createJoin([ AF.createValues([], []), AF.createBgp([]) ]))).resolves
+      .toEqual(AF.createFilter(AF.createBgp([]), AF.createTermExpression(DF.literal('false', DF.namedNode('http://www.w3.org/2001/XMLSchema#boolean')))));
+  });
+
+  it('should keep the solution modifiers of the query', async() => {
+    await expectPruned('SELECT DISTINCT ?s WHERE { ?s :p ?o FILTER(false) } LIMIT 5', `SELECT DISTINCT ?s WHERE {
+  FILTER ( FALSE )
+}
+LIMIT 5`);
+  });
+});
