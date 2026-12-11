@@ -9,7 +9,7 @@ ex:PersonMap rml:logicalSource [
     rml:source [ a sd:Service ; sd:endpoint <http://example.org/sparql> ] ;
     rml:iterator "SELECT ?person WHERE { ?person a <http://example.org/Person> }"
   ] ;
-  rml:subjectMap [ rml:reference "person" ] ;
+  rml:subjectMap [ rml:reference "person.value" ] ;
   rml:predicateObjectMap [ rml:predicate ex:a ; rml:object ex:b ] .
 ex:CityMap rml:logicalSource [
     rml:source [ sd:endpoint <http://example.org/sparql> ] ;

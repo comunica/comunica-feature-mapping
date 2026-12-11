@@ -277,7 +277,10 @@ RmlReadIndir<'readSource', Pick<RmlAlgebra.LogicalSource, 'sourceType' | 'source
   fun: () => ({ mapping, mappingDirectory }, source) => {
     const endpoint = mapping.getOptionalObject(source, SD_ENDPOINT);
     if (endpoint) {
-      if (endpoint.termType !== 'NamedNode' || !URL.canParse(endpoint.value)) {
+      if (endpoint.termType !== 'NamedNode') {
+        throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an IRI`);
+      }
+      if (!URL.canParse(endpoint.value)) {
         throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an absolute IRI`);
       }
       return { sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT, sourceUrl: endpoint.value };

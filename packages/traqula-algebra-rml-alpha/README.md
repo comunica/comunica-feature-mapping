@@ -43,7 +43,7 @@ The path of a source depends on its root, following [RML-IO](https://w3id.org/rm
 
 A source with an `sd:endpoint` is a SPARQL endpoint.
 With a SPARQL results format as reference formulation, such as `formats:SPARQL_Results_JSON`, the iterator is a SELECT query over the source,
-an RDF document or a SPARQL endpoint, and a reference is a variable of the query.
+an RDF document or a SPARQL endpoint, and a reference selects a value in a solution as the format gives it, such as `name.value` in JSON.
 A SPARQL endpoint needs a SPARQL results format, which is `formats:SPARQL_Results_JSON` by default:
 
 ```turtle
@@ -51,8 +51,8 @@ ex:PersonMap rml:logicalSource [
     rml:source [ a sd:Service ; sd:endpoint <http://example.org/sparql> ] ;
     rml:iterator "SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }"
   ] ;
-  rml:subjectMap [ rml:reference "person" ] ;
-  rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .
+  rml:subjectMap [ rml:reference "person.value" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name.value" ] ] .
 ```
 
 The code has a directory per step:

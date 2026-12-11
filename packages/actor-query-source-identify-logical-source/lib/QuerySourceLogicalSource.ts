@@ -3,6 +3,7 @@ import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-
 import type {
   IActionResolveMappingSource,
   IActorResolveMappingSourceOutput,
+  IMappingSourceData,
   MappingReferencedValues,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
@@ -15,15 +16,11 @@ import type {
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
-import type {
-  IBindingsStreamWithMetadata,
-  MappingSource,
-  MappingSourceReference,
-  RmlAlgebra,
-} from '@comunica/utils-mapping';
+import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
 import {
   getMappingSourceVariables,
   QuerySourceBindingsOnly,
+  RmlAlgebra,
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '@comunica/utils-mapping';
@@ -99,17 +96,22 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
-    // The data is only fetched for an actor that reads it, rather than querying the source
+    // The data is only fetched for an actor that reads it, rather than querying the source, and at most once
     let fetchedData: IActorDereferenceOutput['data'] | undefined;
+    const fetchData = async(): Promise<IMappingSourceData> => {
+      if (this.sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT) {
+        throw new Error(`The SPARQL endpoint ${this.referenceValue} has no data of ${this.referenceFormulation}`);
+      }
+      const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
+      fetchedData = data;
+      return { data, dataSize: await QuerySourceLogicalSource.getDataSize(url, headers) };
+    };
+    let fetching: Promise<IMappingSourceData> | undefined;
     const action: IActionResolveMappingSource = {
       referenceFormulation: this.referenceFormulation,
       sourceType: this.sourceType,
       sourceUrl: this.referenceValue,
-      fetchData: async() => {
-        const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-        fetchedData = data;
-        return { data, dataSize: await QuerySourceLogicalSource.getDataSize(url, headers) };
-      },
+      fetchData: () => fetching ??= fetchData(),
       iterator,
       references: [ ...new Set(references.map(({ reference }) => reference)) ],
       context,

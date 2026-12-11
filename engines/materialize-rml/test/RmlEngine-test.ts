@@ -108,8 +108,11 @@ describe('System test: RmlEngine', () => {
     rml:source [ a sd:Service ; sd:endpoint <${url}sparql> ] ;
     rml:iterator "SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }"
   ] ;
-  rml:subjectMap [ rml:reference "person" ] ;
-  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] .`);
+  rml:subjectMap [ rml:reference "person.value" ] ;
+  rml:predicateObjectMap [
+    rml:predicate <http://xmlns.com/foaf/0.1/name> ;
+    rml:objectMap [ rml:reference "name.value" ; rml:languageMap [ rml:reference "name.xml:lang" ] ]
+  ] .`);
       await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);

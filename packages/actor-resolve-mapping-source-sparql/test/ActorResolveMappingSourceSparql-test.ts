@@ -27,7 +27,7 @@ describe('ActorResolveMappingSourceSparql', () => {
   const [ person, age ] = [ 'person', 'age' ].map(name => DF.variable(name));
   // SELECT ?person ?age WHERE { ?person ex:age ?age }
   const pattern = AF.createPattern(person, DF.namedNode('http://example.org/age'), age);
-  const operation = AF.createProject(pattern, [ person, age ]);
+  let operation: Algebra.Operation;
   let actor: ActorResolveMappingSourceSparql;
   let context: IActionContext;
   let selectorShape: FragmentSelectorShape;
@@ -37,11 +37,13 @@ describe('ActorResolveMappingSourceSparql', () => {
   const querySource = <IQuerySource> <unknown> { getSelectorShape: async() => selectorShape };
 
   beforeEach(() => {
+    operation = AF.createProject(pattern, [ person, age ]);
     // A document only answers patterns
     selectorShape = { type: 'operation', operation: { operationType: 'type', type: AlgebraTypes.Types.PATTERN }};
     solutions = [
       [ DF.namedNode('http://example.org/alice'), DF.literal('30', XSD_INTEGER) ],
-      [ DF.namedNode('http://example.org/bob') ],
+      [ DF.blankNode('b0'), DF.literal('Bob', 'en') ],
+      [ DF.namedNode('http://example.org/carol') ],
     ];
     mediateQuerySourceIdentify = jest.fn(async() => ({ querySource: { source: querySource }}));
     mediateQueryOperation = jest.fn(async(): Promise<IQueryOperationResult> => <IQueryOperationResult> <unknown> {
@@ -71,10 +73,18 @@ describe('ActorResolveMappingSourceSparql', () => {
       sourceUrl: 'people.ttl',
       fetchData: () => Promise.reject(new Error('The data is not fetched')),
       iterator: 'SELECT ?person ?age WHERE { ?person <http://example.org/age> ?age }',
-      references: [ 'person', 'age' ],
+      references: [ 'person.value', 'age.value' ],
       context,
       ...options,
     };
+  }
+
+  /**
+   * Get the query that was evaluated.
+   * @return The operation and context of the query.
+   */
+  function getEvaluatedQuery(): { operation: Algebra.Operation; context: IActionContext } {
+    return (<[[{ operation: Algebra.Operation; context: IActionContext }]]> mediateQueryOperation.mock.calls)[0][0];
   }
 
   it('should be an ActorResolveMappingSource', () => {
@@ -82,31 +92,35 @@ describe('ActorResolveMappingSourceSparql', () => {
   });
 
   describe('test', () => {
-    it.each([ 'CSV', 'JSON', 'TSV', 'XML' ])('should pass on SPARQL %s results', async(format) => {
+    it.each([ 'CSV', 'JSON' ])('should pass on SPARQL %s results', async(format) => {
       await expect(actor.test(createAction({ referenceFormulation: `${FORMATS}SPARQL_Results_${format}` })))
         .resolves.toPassTestVoid();
     });
 
     it('should fail on other reference formulations', async() => {
-      await expect(actor.test(createAction({ referenceFormulation: 'http://w3id.org/rml/CSV' }))).resolves
+      await expect(actor.test(createAction({ referenceFormulation: `${FORMATS}SPARQL_Results_XML` }))).resolves
         .toFailTest(`actor only supports the reference formulations ${FORMATS}SPARQL_Results_CSV, ${
-          FORMATS}SPARQL_Results_JSON, ${FORMATS}SPARQL_Results_TSV, ${FORMATS}SPARQL_Results_XML`);
+          FORMATS}SPARQL_Results_JSON`);
     });
   });
 
   describe('run', () => {
-    it('should query a document with its patterns, and give an IRI as string', async() => {
-      const { referencedValues } = await actor.run(createAction());
-      await expect(referencedValues.toArray()).resolves.toEqual([
-        { person: [ DF.literal('http://example.org/alice') ], age: [ DF.literal('30', XSD_INTEGER) ]},
-        { person: [ DF.literal('http://example.org/bob') ]},
-      ]);
+    it('should query a document as a file with its patterns, apart from the options of the outer query', async() => {
+      context = context
+        .set(KeysQueryOperation.unionDefaultGraph, true)
+        .set(KeysQueryOperation.limitIndicator, 1)
+        .set(KeysInitQuery.lenient, true);
+      await actor.run(createAction());
       const [{ querySourceUnidentified }] = <[IActionQuerySourceIdentify]> mediateQuerySourceIdentify.mock.calls[0];
-      expect(querySourceUnidentified).toEqual({ value: 'people.ttl' });
+      expect(querySourceUnidentified).toEqual({ value: 'people.ttl', type: 'file' });
       // Only the pattern is assigned, as the document does not answer the projection
-      const [[{ operation: assigned }]] = <[[{ operation: Algebra.Project }]]> mediateQueryOperation.mock.calls;
+      const { operation: assigned, context: queryContext } = getEvaluatedQuery();
       expect(getOperationSource(assigned)).toBeUndefined();
-      expect(getOperationSource(assigned.input)).toEqual({ source: querySource });
+      expect(getOperationSource((<Algebra.Project> assigned).input)).toEqual({ source: querySource });
+      expect(queryContext.get(KeysQueryOperation.querySources)).toEqual([{ source: querySource }]);
+      expect(queryContext.has(KeysQueryOperation.unionDefaultGraph)).toBe(false);
+      expect(queryContext.has(KeysQueryOperation.limitIndicator)).toBe(false);
+      expect(queryContext.has(KeysInitQuery.lenient)).toBe(false);
     });
 
     it('should query a SPARQL endpoint with the whole query', async() => {
@@ -114,32 +128,75 @@ describe('ActorResolveMappingSourceSparql', () => {
       await actor.run(createAction({ sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT }));
       const [{ querySourceUnidentified }] = <[IActionQuerySourceIdentify]> mediateQuerySourceIdentify.mock.calls[0];
       expect(querySourceUnidentified).toEqual({ value: 'people.ttl', type: 'sparql' });
-      const [[{ operation: assigned, context: queryContext }]] =
-        <[[{ operation: Algebra.Operation; context: IActionContext }]]> mediateQueryOperation.mock.calls;
-      expect(getOperationSource(assigned)).toEqual({ source: querySource });
-      // The query is over the endpoint alone
-      expect(queryContext.get(KeysQueryOperation.querySources)).toEqual([{ source: querySource }]);
+      expect(getOperationSource(getEvaluatedQuery().operation)).toEqual({ source: querySource });
     });
 
-    it('should give literals without datatype in SPARQL CSV results', async() => {
+    it('should give the fields of the terms of SPARQL JSON results', async() => {
+      const { referencedValues } = await actor.run(createAction({
+        references: [ 'person.value', 'person.type', 'age.value', 'age.datatype', 'age.xml:lang' ],
+      }));
+      await expect(referencedValues.toArray()).resolves.toEqual([
+        {
+          'person.value': [ DF.literal('http://example.org/alice') ],
+          'person.type': [ DF.literal('uri') ],
+          'age.value': [ DF.literal('30') ],
+          'age.datatype': [ DF.literal('http://www.w3.org/2001/XMLSchema#integer') ],
+        },
+        {
+          'person.value': [ DF.literal('b0') ],
+          'person.type': [ DF.literal('bnode') ],
+          'age.value': [ DF.literal('Bob') ],
+          'age.xml:lang': [ DF.literal('en') ],
+        },
+        { 'person.value': [ DF.literal('http://example.org/carol') ], 'person.type': [ DF.literal('uri') ]},
+      ]);
+    });
+
+    it('should give the values of SPARQL CSV results', async() => {
       const { referencedValues } = await actor.run(createAction({
         referenceFormulation: `${FORMATS}SPARQL_Results_CSV`,
-        references: [ 'age' ],
+        references: [ 'person', 'age' ],
       }));
-      await expect(referencedValues.toArray()).resolves.toEqual([{ age: [ DF.literal('30') ]}, {}]);
+      await expect(referencedValues.toArray()).resolves.toEqual([
+        { person: [ DF.literal('http://example.org/alice') ], age: [ DF.literal('30') ]},
+        { person: [ DF.literal('_:b0') ], age: [ DF.literal('Bob') ]},
+        { person: [ DF.literal('http://example.org/carol') ]},
+      ]);
     });
 
-    it('should reject a referenced blank node', async() => {
-      solutions = [[ DF.blankNode('b0') ]];
-      const { referencedValues } = await actor.run(createAction());
+    it.each([
+      [ 'CSV', 'person' ],
+      [ 'JSON', 'person.value' ],
+    ])('should reject the value of a triple term in SPARQL %s results', async(format, reference) => {
+      const iri = DF.namedNode('http://example.org/a');
+      solutions = [[ DF.quad(iri, iri, iri) ]];
+      const { referencedValues } = await actor.run(createAction({
+        referenceFormulation: `${FORMATS}SPARQL_Results_${format}`,
+        references: [ reference ],
+      }));
       await expect(referencedValues.toArray()).rejects
-        .toThrow('A reference selected a blank node or triple term, which has no value outside the results');
+        .toThrow('A reference selected a triple term, which has no value as string');
     });
 
-    it('should reject a reference to a variable that the query does not bind, before querying', async() => {
-      await expect(actor.run(createAction({ references: [ '?person' ]}))).rejects
-        .toThrow(`The SPARQL query has no variable '?person', only [person, age]`);
-      expect(mediateQuerySourceIdentify).not.toHaveBeenCalled();
+    it.each([ 'person', 'person.label', 'name.value' ])(
+      'should reject the reference %s in SPARQL JSON results, before querying',
+      async(reference) => {
+        await expect(actor.run(createAction({ references: [ reference ]}))).rejects.toThrow(`The reference '${
+          reference}' is no field of a variable in SPARQL JSON results, such as name.value, of the variables [person, age]`);
+        expect(mediateQuerySourceIdentify).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should reject a reference to a variable that the query does not bind in SPARQL CSV results', async() => {
+      await expect(actor.run(createAction({
+        referenceFormulation: `${FORMATS}SPARQL_Results_CSV`,
+        references: [ '?person' ],
+      }))).rejects.toThrow(`The SPARQL query has no variable '?person', only [person, age]`);
+    });
+
+    it('should reject a query that is no SELECT query', async() => {
+      operation = AF.createAsk(pattern);
+      await expect(actor.run(createAction())).rejects.toThrow('The SPARQL query of people.ttl is no SELECT query');
     });
 
     it('should reject a source without a query as iterator', async() => {

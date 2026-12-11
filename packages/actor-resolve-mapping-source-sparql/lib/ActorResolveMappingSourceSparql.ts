@@ -12,8 +12,6 @@ import {
   mapReferencedValues,
   RML_REFERENCE_FORMULATION_SPARQL_RESULTS_CSV,
   RML_REFERENCE_FORMULATION_SPARQL_RESULTS_JSON,
-  RML_REFERENCE_FORMULATION_SPARQL_RESULTS_TSV,
-  RML_REFERENCE_FORMULATION_SPARQL_RESULTS_XML,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { Bindings, ComunicaDataFactory, IActionContext, IQuerySourceWrapper } from '@comunica/types';
@@ -27,17 +25,56 @@ import {
 } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 
+const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
+
+/**
+ * Selects the value of a reference in a term of a solution, as a string, or undefined if it has none.
+ */
+export type TermValueSelector = (term: RDF.Term) => string | undefined;
+
+/**
+ * The types of terms in SPARQL JSON results.
+ */
+const SPARQL_JSON_TERM_TYPES: Record<string, string> = {
+  NamedNode: 'uri',
+  BlankNode: 'bnode',
+  Literal: 'literal',
+  Quad: 'triple',
+};
+
+/**
+ * The fields of a term in SPARQL JSON results, which a reference such as `name.value` selects.
+ */
+const SPARQL_JSON_FIELDS: Record<string, TermValueSelector> = {
+  type: term => SPARQL_JSON_TERM_TYPES[term.termType],
+  value: term => term.termType === 'Quad' ?
+    ActorResolveMappingSourceSparql.rejectTripleTerm() :
+    term.value,
+  datatype: term => term.termType === 'Literal' && !term.language && term.datatype.value !== XSD_STRING ?
+    term.datatype.value :
+    undefined,
+  'xml:lang': term => term.termType === 'Literal' && term.language ? term.language : undefined,
+};
+
+/**
+ * The root operations of a SELECT query.
+ */
+const SELECT_QUERY_TYPES: ReadonlySet<string> = new Set([
+  Algebra.Types.PROJECT,
+  Algebra.Types.DISTINCT,
+  Algebra.Types.REDUCED,
+  Algebra.Types.SLICE,
+]);
+
 /**
  * A comunica SPARQL Resolve Mapping Source Actor.
  * The iterator is a SELECT query over the source, an RDF document or a SPARQL endpoint, which this engine evaluates.
- * Each solution is a record, and a reference is a variable name.
+ * Each solution is a record, of which a reference selects a value as the results format gives it.
  */
 export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
   public readonly referenceFormulations = [
     RML_REFERENCE_FORMULATION_SPARQL_RESULTS_CSV,
     RML_REFERENCE_FORMULATION_SPARQL_RESULTS_JSON,
-    RML_REFERENCE_FORMULATION_SPARQL_RESULTS_TSV,
-    RML_REFERENCE_FORMULATION_SPARQL_RESULTS_XML,
   ];
 
   public readonly mediatorQueryParse: MediatorQueryParse;
@@ -58,37 +95,96 @@ export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
     }
     const { operation } = await this.mediatorQueryParse
       .mediate({ query: iterator, queryFormat: { language: 'sparql', version: '1.2' }, context });
-
-    // A reference to a variable that the query does not bind would silently give no records
-    const variables = inScopeVariables(operation).map(variable => variable.value);
-    const unknownReference = references.find(reference => !variables.includes(reference));
-    if (unknownReference !== undefined) {
-      throw new Error(`The SPARQL query has no variable '${unknownReference}', only [${variables.join(', ')}]`);
+    if (!SELECT_QUERY_TYPES.has(operation.type)) {
+      throw new Error(`The SPARQL query of ${sourceUrl} is no SELECT query`);
     }
+    const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
+    const variables = inScopeVariables(operation).map(variable => variable.value);
+    const selectors = references.map(reference => ActorResolveMappingSourceSparql
+      .createSelector(reference, referenceFormulation, variables, dataFactory));
 
     const { querySource } = await this.mediatorQuerySourceIdentify.mediate({
       querySourceUnidentified: {
         value: sourceUrl,
-        // A SPARQL endpoint need not describe itself as one
-        ...sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT && { type: 'sparql' },
+        // An endpoint need not describe itself as one, and a document must not make itself one
+        type: sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT ? 'sparql' : 'file',
       },
       context,
     });
-    // The query is over this source alone, which also spares a SPARQL endpoint a description and a count request
-    const queryContext = context.set(KeysQueryOperation.querySources, [ querySource ]);
+    // The query is over this source alone, which spares an endpoint a description and a count request.
+    // The options of a query that the mapping is part of do not change its records.
+    const queryContext = context
+      .set(KeysQueryOperation.querySources, [ querySource ])
+      .delete(KeysQueryOperation.unionDefaultGraph)
+      .delete(KeysQueryOperation.limitIndicator)
+      .delete(KeysInitQuery.lenient);
     const { bindingsStream } = getSafeBindings(await this.mediatorQueryOperation.mediate({
       operation: await ActorResolveMappingSourceSparql.assignSource(operation, querySource, queryContext),
       context: queryContext,
     }));
-
-    const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
-    const referenceVariables = references.map(reference => dataFactory.variable(reference));
-    // SPARQL CSV results give the lexical form of a literal, without its datatype or language
-    const keepsLiterals = referenceFormulation !== RML_REFERENCE_FORMULATION_SPARQL_RESULTS_CSV;
     return {
       referencedValues: mapReferencedValues(bindingsStream, bindings => ActorResolveMappingSourceSparql
-        .getReferencedValues(bindings, referenceVariables, keepsLiterals, dataFactory)),
+        .getReferencedValues(bindings, selectors, dataFactory)),
     };
+  }
+
+  /**
+   * Create the selector of a reference, as the results format gives values: in CSV, a reference is a variable, and in
+   * JSON, a variable and a field of its term, such as `name.value`.
+   * @param reference The reference.
+   * @param referenceFormulation The IRI of the results format.
+   * @param variables The names of the variables that the query binds.
+   * @param dataFactory The factory to create the variable with.
+   * @return The reference, the variable it selects a value of, and the function that selects the value of its term.
+   * @throws Error if the reference selects no value in the results format.
+   */
+  public static createSelector(
+    reference: string,
+    referenceFormulation: string,
+    variables: string[],
+    dataFactory: ComunicaDataFactory,
+  ): [reference: string, variable: RDF.Variable, select: TermValueSelector] {
+    if (referenceFormulation === RML_REFERENCE_FORMULATION_SPARQL_RESULTS_CSV) {
+      if (!variables.includes(reference)) {
+        throw new Error(`The SPARQL query has no variable '${reference}', only [${variables.join(', ')}]`);
+      }
+      return [ reference, dataFactory.variable(reference), ActorResolveMappingSourceSparql.toCsvValue ];
+    }
+    // A variable has no dot, so the first one starts the field
+    const dot = reference.indexOf('.');
+    const variable = reference.slice(0, dot);
+    const field = reference.slice(dot + 1);
+    if (dot < 0 || !Object.hasOwn(SPARQL_JSON_FIELDS, field) || !variables.includes(variable)) {
+      throw new Error(`The reference '${reference}' is no field of a variable in SPARQL JSON results, ` +
+        `such as name.value, of the variables [${variables.join(', ')}]`);
+    }
+    return [ reference, dataFactory.variable(variable), SPARQL_JSON_FIELDS[field] ];
+  }
+
+  /**
+   * Give the value of a term in SPARQL CSV results: an IRI or the lexical form of a literal, or a blank node label.
+   * @param term The term.
+   * @return The value.
+   * @throws Error for a triple term, which has no value as string.
+   */
+  public static toCsvValue(term: RDF.Term): string {
+    switch (term.termType) {
+      case 'BlankNode':
+        return `_:${term.value}`;
+      case 'Quad':
+        return ActorResolveMappingSourceSparql.rejectTripleTerm();
+      default:
+        return term.value;
+    }
+  }
+
+  /**
+   * Reject the value of a triple term, which is no string in the results formats.
+   * @return Never.
+   * @throws Error always.
+   */
+  public static rejectTripleTerm(): never {
+    throw new Error('A reference selected a triple term, which has no value as string');
   }
 
   /**
@@ -119,48 +215,27 @@ export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
   }
 
   /**
-   * Select the referenced variables of a solution.
+   * Select the values of the references in a solution, as plain literals, like the strings of the results format.
    * @param bindings The solution.
-   * @param referenceVariables The variables that the references name.
-   * @param keepsLiterals If literals keep their datatype and language, which SPARQL CSV results do not.
+   * @param selectors The references, each with the variable it selects a value of and the function that selects it.
    * @param dataFactory The factory to create literals with.
-   * @return The referenced values of the solution, where an unbound variable has none.
-   * @throws Error for a blank node or triple term, which has no value outside the results.
+   * @return The referenced values of the solution, where an unbound variable or absent field has none.
+   * @throws Error for the value of a triple term.
    */
   public static getReferencedValues(
     bindings: Bindings,
-    referenceVariables: RDF.Variable[],
-    keepsLiterals: boolean,
+    selectors: [reference: string, variable: RDF.Variable, select: TermValueSelector][],
     dataFactory: ComunicaDataFactory,
   ): MappingReferencedValues {
     const referencedValues: MappingReferencedValues = {};
-    for (const variable of referenceVariables) {
+    for (const [ reference, variable, select ] of selectors) {
       const term = bindings.get(variable);
-      if (term) {
-        referencedValues[variable.value] =
-          [ ActorResolveMappingSourceSparql.toLiteral(term, keepsLiterals, dataFactory) ];
+      const value = term && select(term);
+      if (value !== undefined) {
+        referencedValues[reference] = [ dataFactory.literal(value) ];
       }
     }
     return referencedValues;
-  }
-
-  /**
-   * Convert a term of a solution to a literal.
-   * @param term The term.
-   * @param keepsLiterals If a literal keeps its datatype and language.
-   * @param dataFactory The factory to create literals with.
-   * @return The literal, or the plain literal of its lexical form or of an IRI.
-   * @throws Error for a blank node or triple term, which has no value outside the results.
-   */
-  public static toLiteral(term: RDF.Term, keepsLiterals: boolean, dataFactory: ComunicaDataFactory): RDF.Literal {
-    switch (term.termType) {
-      case 'Literal':
-        return keepsLiterals ? term : dataFactory.literal(term.value);
-      case 'NamedNode':
-        return dataFactory.literal(term.value);
-      default:
-        throw new Error('A reference selected a blank node or triple term, which has no value outside the results');
-    }
   }
 }
 

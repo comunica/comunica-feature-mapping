@@ -6,6 +6,7 @@ Default configuration files for [Comunica Materialize RML](https://github.com/co
 They configure only the actors that evaluate the plan of an RML mapping and the SPARQL queries of its logical sources, reusing those of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql) where possible.
 `config/config-mapping.json` holds the actors that are specific to mappings, for other engines to import.
+Engines that identify hypermedia sources also import `config/query-source-identify/actors-before-hypermedia.json`, which tests logical sources first.
 
 Two files take the place of files of `@comunica/config-query-sparql`:
 

@@ -181,6 +181,30 @@ describe('QuerySourceLogicalSource', () => {
     expect(mediateDereference).not.toHaveBeenCalled();
   });
 
+  it('should fetch the data once for an actor that fetches it more often', async() => {
+    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(async(action) => {
+      await expect(action.fetchData()).resolves.toBe(await action.fetchData());
+      return referenceFormulationActor.output;
+    });
+    await source.queryBindings(RAF.createMappingSource(logicalSource, []), context).toArray();
+    expect(mediateDereference).toHaveBeenCalledTimes(1);
+  });
+
+  it('should fetch no data of a SPARQL endpoint', async() => {
+    source = new QuerySourceLogicalSource(
+      'http://example.org/sparql',
+      RmlAlgebra.SourceTypes.SPARQL_ENDPOINT,
+      'ex:CSV',
+      referenceFormulationActor,
+      <MediatorDereference> <unknown> { mediate: mediateDereference },
+      getMockMediatorMergeBindingsContext(),
+    );
+    const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
+    await expect(bindingsStream.toArray()).rejects
+      .toThrow('The SPARQL endpoint http://example.org/sparql has no data of ex:CSV');
+    expect(mediateDereference).not.toHaveBeenCalled();
+  });
+
   it('should close the data if the reference formulation rejects it', async() => {
     const close = jest.fn();
     data = Object.assign(Readable.from([]), { close });

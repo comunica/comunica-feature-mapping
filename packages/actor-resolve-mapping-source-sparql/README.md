@@ -3,14 +3,16 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-resolve-mapping-source-sparql.svg)](https://www.npmjs.com/package/@comunica/actor-resolve-mapping-source-sparql)
 
 A [Resolve Mapping Source](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) actor
-for the SPARQL results reference formulations, such as `formats:SPARQL_Results_JSON`.
+for the reference formulations `formats:SPARQL_Results_JSON` and `formats:SPARQL_Results_CSV`.
 The iterator is a SELECT query over the source, an RDF document or a SPARQL endpoint, which this engine evaluates as it evaluates a `SERVICE` clause:
-it identifies the source, and sends it the whole query if the source accepts it, and else only its patterns.
+it identifies the source, a document as a plain file, and sends it the whole query if the source accepts it, and else only its patterns.
 The query is over that source alone, so a SPARQL endpoint only gets the query, without a request for its description or a count.
-Each solution is a record, and a reference is a variable name, such as `name` for `?name`.
+Each solution is a record, of which a reference selects a string as the results format gives it, as in the RML test cases:
 
-A literal keeps its datatype and language, except in `formats:SPARQL_Results_CSV`, an IRI is the plain literal of its IRI, and an unbound variable is no value.
-A blank node or triple term is an error, as it has no value outside its results, and so is a reference to a variable that the query does not bind.
+* In JSON, a reference is a field of the term of a variable: `name.value`, `name.type`, `name.datatype` or `name.xml:lang`.
+* In CSV, a reference is a variable, such as `name` for `?name`, and its value is an IRI, the lexical form of a literal, or `_:label` for a blank node.
+
+An unbound variable or absent field is no value, while the value of a triple term, and a reference that names no field or variable of the query, are errors.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

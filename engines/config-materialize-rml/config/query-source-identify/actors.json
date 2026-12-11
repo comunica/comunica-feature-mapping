@@ -12,8 +12,7 @@
       "@type": "ActorQuerySourceIdentifyLogicalSource",
       "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
       "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" },
-      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" },
-      "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
+      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" }
     }
   ]
 }

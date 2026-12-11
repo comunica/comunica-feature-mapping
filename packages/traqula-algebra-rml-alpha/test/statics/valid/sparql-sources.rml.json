@@ -118,7 +118,7 @@
                   "iterator": "SELECT ?person WHERE { ?person a <http://example.org/Person> }"
                 },
                 "queries": {
-                  "a2": "person"
+                  "a2": "person.value"
                 }
               },
               "attribute": "graph",

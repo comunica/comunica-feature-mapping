@@ -260,8 +260,8 @@ describe('System test: QuerySparqlRml', () => {
     rml:source [ a sd:Service ; sd:endpoint <sparql> ] ;
     rml:iterator "SELECT ?person ?name WHERE { ?person <http://example.org/name> ?name }"
   ] ;
-  rml:subjectMap [ rml:reference "person" ] ;
-  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] .`;
+  rml:subjectMap [ rml:reference "person.value" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name.value" ] ] .`;
     const results = { head: { vars: [ 'person', 'name' ]}, results: { bindings: [{
       person: { type: 'uri', value: 'http://example.org/person/1' },
       name: { type: 'literal', value: 'Alice', 'xml:lang': 'en' },
@@ -271,7 +271,7 @@ describe('System test: QuerySparqlRml', () => {
       '/sparql': { mediaType: 'application/sparql-results+json', content: JSON.stringify(results) },
     }, async(url) => {
       await expect(querySolutions('SELECT * WHERE { ?person foaf:name ?name }', [{ type: 'rml', value: `${url}mapping.ttl` }]))
-        .resolves.toEqual([ 'name="Alice"@en person=http://example.org/person/1' ]);
+        .resolves.toEqual([ 'name="Alice" person=http://example.org/person/1' ]);
     });
   });
 
@@ -295,7 +295,7 @@ describe('System test: QuerySparqlRml', () => {
     rml:referenceFormulation formats:SPARQL_Results_JSON ;
     rml:iterator "SELECT ?person WHERE { ?person ?p ?o }"
   ] ;
-  rml:subjectMap [ rml:reference "person" ] ;
+  rml:subjectMap [ rml:reference "person.value" ] ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
     await withServedTurtle(turtle, async(url) => {
       await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', [{ type: 'rml', value: url }]))
