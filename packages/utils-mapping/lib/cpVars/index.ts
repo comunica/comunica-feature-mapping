@@ -6,4 +6,5 @@ export * from './setUtils';
 export * from './solutionModifierChain';
 export * from './substitution';
 export * from './transformContext';
+export * from './typeGuards';
 export * from './utils';

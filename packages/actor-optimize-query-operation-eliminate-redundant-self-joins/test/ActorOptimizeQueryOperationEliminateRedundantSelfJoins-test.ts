@@ -1,0 +1,298 @@
+import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
+import { KeysInitQuery } from '@comunica/context-entries';
+import { ActionContext, Bus } from '@comunica/core';
+import type { IActionContext } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { MappingSource } from '@comunica/utils-mapping';
+import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { assignOperationSource } from '@comunica/utils-query-operation';
+import type * as RDF from '@rdfjs/types';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { DataFactory } from 'rdf-data-factory';
+import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
+import { ActorOptimizeQueryOperationEliminateRedundantSelfJoins } from '../lib';
+import '@comunica/utils-jest';
+
+const DF = new DataFactory();
+const AF = new AlgebraFactory(DF);
+const MAF = new MappingAlgebraFactory(DF);
+const prefixes = 'PREFIX : <ex://>\n';
+
+describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
+  let actor: ActorOptimizeQueryOperationEliminateRedundantSelfJoins;
+  let context: IActionContext;
+
+  beforeEach(() => {
+    actor = new ActorOptimizeQueryOperationEliminateRedundantSelfJoins({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+    });
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+  });
+
+  async function eliminate(operation: Algebra.Operation): Promise<Algebra.Operation> {
+    return <Algebra.Operation> (await actor.run({ operation, context })).operation;
+  }
+
+  /**
+   * Check the query without its redundant self-joins.
+   * @param query The query, without prefixes.
+   * @param expected The query without them.
+   */
+  async function expectEliminated(query: string, expected: string): Promise<void> {
+    await expect(eliminate(parseQuery(prefixes + query)).then(generateValidQuery)).resolves.toBe(expected);
+  }
+
+  /**
+   * Check that a query has no redundant self-joins.
+   * @param query The query, without prefixes.
+   */
+  async function expectKept(query: string): Promise<void> {
+    const operation = parseQuery(prefixes + query);
+    await expect(eliminate(operation)).resolves.toEqual(operation);
+  }
+
+  it('should be an ActorOptimizeQueryOperation', () => {
+    expect(actor).toBeInstanceOf(ActorOptimizeQueryOperation);
+  });
+
+  it('should always test', async() => {
+    await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
+  });
+
+  it('should return an operation without DISTINCT as it is', async() => {
+    const operation = parseQuery(`${prefixes}SELECT * WHERE { ?s a :C ; :name ?n }`);
+    await expect(eliminate(operation)).resolves.toBe(operation);
+  });
+
+  it('should drop a DISTINCT operand that another operand implies', async() => {
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C } } ?s a :C ; :name ?n }',
+      `SELECT ?n ?s WHERE {
+  ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+  ?s <ex://name> ?n .
+}`,
+    );
+  });
+
+  it('should keep one of two DISTINCT operands that imply each other', async() => {
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C } } { SELECT DISTINCT ?s WHERE { ?s a :C } } }',
+      `SELECT ?s WHERE {
+  SELECT DISTINCT ?s WHERE {
+    ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+  }
+}`,
+    );
+  });
+
+  it('should keep an operand that is no DISTINCT, or that the other operands do not imply', async() => {
+    await expectKept('SELECT * WHERE { ?s a :C . { SELECT DISTINCT ?s ?n WHERE { ?s a :C ; :name ?n } } }');
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C } } ?s a :D }');
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s ?o WHERE { ?s :p ?o } } ?s :p <ex://c> ; :q ?o }');
+  });
+
+  it('should keep an operand whose variables either operand may leave unbound', async() => {
+    await expectKept(`SELECT * WHERE {
+      { SELECT DISTINCT ?s ?n WHERE { ?s a :C OPTIONAL { ?s :name ?n } } } ?s a :C ; :name ?n
+    }`);
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C } } ?o :p ?x OPTIONAL { ?s a :C } }');
+  });
+
+  it('should keep an operand if either operand is no conjunctive query', async() => {
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { { ?s a :C } UNION { ?s a :D } } } ?s a :C }');
+    await expectKept(`SELECT * WHERE {
+      { SELECT DISTINCT ?s WHERE { ?s a :C { ?s :p ?o } UNION { ?s :q ?o } } } ?s a :C
+    }`);
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C } } { ?s a :C } UNION { ?s a :C } }');
+  });
+
+  it('should map the binds that the variables and conditions of an operand read onto equal binds', async() => {
+    await expectEliminated(
+      `SELECT * WHERE {
+        { SELECT DISTINCT ?s ?l WHERE { ?s :name ?n BIND(STR(?n) AS ?u) BIND(UCASE(?u) AS ?l) BIND(LCASE(?n) AS ?x) FILTER(bound(?l)) } }
+        { SELECT ?s ?l WHERE { ?s :name ?m ; :age ?a BIND(STR(?m) AS ?v) BIND(UCASE(?v) AS ?l) FILTER(bound(?l)) } }
+      }`,
+      `SELECT ?l ?s WHERE {
+  SELECT ?s ?l WHERE {
+    {
+      ?s <ex://name> ?m .
+      ?s <ex://age> ?a .
+      BIND( STR( ?m ) AS ?v )
+      BIND( UCASE( ?v ) AS ?l )
+    }
+    FILTER ( BOUND( ?l ) )
+  }
+}`,
+    );
+    await expectKept(`SELECT * WHERE {
+      { SELECT DISTINCT ?s ?l WHERE { ?s :name ?n BIND(STR(?n) AS ?l) FILTER(bound(?l)) } }
+      { SELECT ?s ?l WHERE { ?s :name ?m BIND(UCASE(?m) AS ?l) FILTER(bound(?l)) } }
+    }`);
+  });
+
+  it('should only keep an operand with conditions that the other operand does not have', async() => {
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(true) } } ?s a :C }',
+      `SELECT ?s WHERE {
+  ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+}`,
+    );
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(isIRI(?s)) } } ?s a :C }');
+  });
+
+  it('should keep an operand with an expression that reads a variable out of scope, or is unstable', async() => {
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(bound(?x)) } } ?s a :C }');
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C BIND(?x AS ?y) } } ?s a :C }');
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C BIND(RAND() AS ?y) } } ?s a :C }');
+  });
+
+  it('should keep an operand that binds a variable that another of its operations binds too', async() => {
+    await expectKept(`SELECT * WHERE {
+      { SELECT DISTINCT ?s ?n WHERE { { ?s :p ?x BIND(STR(?x) AS ?n) } { ?s :name ?n } } }
+      ?s :p ?x . ?s :name ?n BIND(STR(?x) AS ?m) FILTER(sameTerm(?m, ?n))
+    }`);
+  });
+
+  it('should tell apart the variables that projections hide', async() => {
+    await expectEliminated(
+      `SELECT * WHERE {
+        { SELECT DISTINCT ?s WHERE { { SELECT ?s WHERE { ?s :p ?h } } { SELECT REDUCED ?s WHERE { ?s :q ?h } } } }
+        ?s :p ?a ; :q ?b
+      }`,
+      `SELECT ?a ?b ?s WHERE {
+  ?s <ex://p> ?a .
+  ?s <ex://q> ?b .
+}`,
+    );
+  });
+
+  it('should map the variables within triple terms', async() => {
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p ?y )>> } } ?s :says <<( ?a :p :c )>> }',
+      `SELECT ?a ?s WHERE {
+  ?s <ex://says> <<( ?a <ex://p> <ex://c> )>> .
+}`,
+    );
+    await expectKept(`SELECT * WHERE {
+      { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p ?y )>> } } ?s :says <<( ?a :q :c )>>
+    }`);
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p ?y )>> } } ?s :says ?o }');
+  });
+
+  it('should leave the patterns of an EXISTS as they are', async() => {
+    await expectKept('SELECT * WHERE { ?o :p ?x FILTER EXISTS { { SELECT DISTINCT ?s WHERE { ?s a :C } } ?s a :C } }');
+  });
+
+  describe('with sources', () => {
+    const [ s, n, a, b, c, r ] = [ 's', 'n', 'a', 'b', 'c', 'r' ].map(name => DF.variable(name));
+    const logicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' };
+
+    /**
+     * Create the DISTINCT operation of the subjects that a SOURCE gives.
+     * @param mappingSource The SOURCE, which binds ?a.
+     * @return The operation.
+     */
+    function distinctSubjects(mappingSource: MappingSource): Algebra.Operation {
+      return AF.createDistinct(AF.createProject(AF.createExtend(mappingSource, s, AF.createTermExpression(a)), [ s ]));
+    }
+
+    /**
+     * Create the subjects and names that a SOURCE gives.
+     * @param mappingSource The SOURCE, which binds ?b and ?c.
+     * @return The operation.
+     */
+    function subjectsAndNames(mappingSource: MappingSource): Algebra.Operation {
+      const withName = AF.createExtend(mappingSource, n, AF.createTermExpression(c));
+      return AF.createExtend(withName, s, AF.createTermExpression(b));
+    }
+
+    it('should drop an operand whose SOURCE another one reads the same references of', async() => {
+      const kept = subjectsAndNames(MAF.createMappingSource(logicalSource, [
+        { variable: c, reference: 'name' },
+        { variable: r, reference: 'id' },
+        { variable: b, reference: 'id' },
+      ]));
+      const operation = AF.createJoin([
+        distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
+        kept,
+      ]);
+      await expect(eliminate(operation)).resolves.toEqual(AF.createJoin([ kept ]));
+    });
+
+    it('should map the record variable of a SOURCE onto that of the other one only', async() => {
+      const withRecord = distinctSubjects(
+        MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }], r),
+      );
+      const otherWithRecord = subjectsAndNames(MAF.createMappingSource(logicalSource, [
+        { variable: b, reference: 'id' },
+        { variable: c, reference: 'name' },
+      ], DF.variable('q')));
+      const otherWithoutRecord = subjectsAndNames(MAF.createMappingSource(logicalSource, [
+        { variable: b, reference: 'id' },
+        { variable: c, reference: 'name' },
+      ]));
+      await expect(eliminate(AF.createJoin([ withRecord, otherWithRecord ])))
+        .resolves.toEqual(AF.createJoin([ otherWithRecord ]));
+      const operation = AF.createJoin([ withRecord, otherWithoutRecord ]);
+      await expect(eliminate(operation)).resolves.toEqual(operation);
+    });
+
+    it('should keep an operand whose SOURCE reads other records than that of the other one', async() => {
+      const references = [{ variable: b, reference: 'id' }, { variable: c, reference: 'name' }];
+      for (const other of [
+        { ...logicalSource, sourceUrl: 'other.csv' },
+        { ...logicalSource, referenceFormulation: 'ex:json' },
+        { ...logicalSource, iterator: '$[*]' },
+      ]) {
+        const operation = AF.createJoin([
+          distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
+          subjectsAndNames(MAF.createMappingSource(other, references)),
+        ]);
+        await expect(eliminate(operation)).resolves.toEqual(operation);
+      }
+      const inContext = (mappingSource: MappingSource): MappingSource =>
+        ({ ...mappingSource, metadata: { sourceContext: new ActionContext() }});
+      const operation = AF.createJoin([
+        distinctSubjects(inContext(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }]))),
+        subjectsAndNames(inContext(MAF.createMappingSource(logicalSource, references))),
+      ]);
+      await expect(eliminate(operation)).resolves.toEqual(operation);
+    });
+
+    it('should keep an operand whose atoms only other kinds of atoms read the data of', async() => {
+      const pattern = AF.createPattern(c, DF.namedNode('ex:p'), b);
+      const operation = AF.createJoin([
+        distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
+        AF.createExtend(pattern, s, AF.createTermExpression(b)),
+      ]);
+      await expect(eliminate(operation)).resolves.toEqual(operation);
+    });
+
+    it('should only drop an operand over the same source of quad patterns', async() => {
+      const source = { source: <any> { referenceValue: 'source' }};
+      const otherSource = { source: <any> { referenceValue: 'other' }};
+      const pattern = (subject: RDF.Variable): Algebra.Pattern => AF.createPattern(subject, DF.namedNode('ex:p'), n);
+      const implied = (assigned: typeof source): Algebra.Operation => AF.createDistinct(AF.createProject(
+        assignOperationSource(pattern(s), assigned),
+        [ s ],
+      ));
+      const kept = assignOperationSource(pattern(s), source);
+      await expect(eliminate(AF.createJoin([ implied(source), kept ]))).resolves.toEqual(AF.createJoin([ kept ]));
+      const operation = AF.createJoin([ implied(otherSource), kept ]);
+      await expect(eliminate(operation)).resolves.toEqual(operation);
+    });
+
+    it('should drop the operands of a BGP, which holds the operations of unfolded views', async() => {
+      const kept = subjectsAndNames(MAF.createMappingSource(logicalSource, [
+        { variable: b, reference: 'id' },
+        { variable: c, reference: 'name' },
+      ]));
+      const bgp = AF.createBgp(<Algebra.Pattern[]> [
+        distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
+        kept,
+      ]);
+      await expect(eliminate(bgp)).resolves.toEqual(AF.createBgp(<Algebra.Pattern[]> [ kept ]));
+    });
+  });
+});
