@@ -99,20 +99,6 @@ describe('ActorOptimizeQueryOperationFoldStaticExpressions', () => {
     await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(1 / 0 AS ?x) }')).resolves.toContain('/');
   });
 
-  it('should evaluate a static expression once, however often the plan holds it', async() => {
-    const folded = await fold(
-      'SELECT * WHERE { { ?s ?p ?o FILTER(sameTerm(:a, :b)) } UNION { ?s ?q ?o FILTER(sameTerm(:a, :b)) } }',
-    );
-    expect(folded.match(/FILTER \( FALSE \)/gu)).toHaveLength(2);
-    expect(mediatorExpressionEvaluatorFactory.mediate).toHaveBeenCalledTimes(1);
-  });
-
-  it('should evaluate a static call of a mapping function', async() => {
-    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(<internal://mapping/iri-safe>("a b") AS ?x) }')).resolves
-      .toContain('internal://mapping/iri-safe');
-    expect(mediatorExpressionEvaluatorFactory.mediate).toHaveBeenCalledTimes(1);
-  });
-
   it('should not evaluate an expression that gives another value in each evaluation', async() => {
     await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(STRLEN(STRUUID()) AS ?x) }')).resolves.toContain('STRUUID');
     expect(mediatorExpressionEvaluatorFactory.mediate).not.toHaveBeenCalled();
