@@ -21,17 +21,20 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  getUnidentifiedLogicalSource,
   mapMappingSources,
   isMappingSource,
+  isQuerySourceLogicalSourceView,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
+  RmlAlgebra,
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceView, MappingSource } from '../lib';
+import type { IQuerySourceLogicalSourceView, IQuerySourceView, MappingSource } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -47,9 +50,14 @@ function createQuerySource(referenceValue: string): IQuerySource {
 }
 
 describe('utils-mapping', () => {
+  const logicalSource = {
+    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+    sourceUrl: 'data.csv',
+    referenceFormulation: 'ex:CSV',
+  };
+
   describe('MappingSource', () => {
     const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
-    const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
 
     it('should not be assigned to a query source by its factory', () => {
       expect(getOperationSource(RAF.createMappingSource(logicalSource, []))).toBeUndefined();
@@ -75,7 +83,6 @@ describe('utils-mapping', () => {
 
   describe('isMappingSource', () => {
     it('should only accept SOURCE operations', () => {
-      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
       expect(isMappingSource(RAF.createMappingSource(logicalSource, []))).toBe(true);
       expect(isMappingSource(RAF.createNop())).toBe(false);
       expect(isMappingSource(DF.variable('v'))).toBe(false);
@@ -84,7 +91,7 @@ describe('utils-mapping', () => {
 
   describe('mapMappingSources', () => {
     it('should replace the SOURCE operations within an operation, and keep the rest', () => {
-      const source = RAF.createMappingSource({ sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' }, []);
+      const source = RAF.createMappingSource(logicalSource, []);
       const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
       const operation = RAF.createJoin([ RAF.createProject(source, []), pattern ]);
       const mapped = mapMappingSources(operation, mappingSource => <MappingSource> { ...mappingSource, iterator: '$' });
@@ -139,10 +146,39 @@ describe('utils-mapping', () => {
     });
   });
 
+  describe('isQuerySourceLogicalSourceView', () => {
+    it('should only accept the query sources that unfold SOURCE operations', () => {
+      const view: Pick<IQuerySourceLogicalSourceView, 'unfoldMappingSource'> = { unfoldMappingSource: jest.fn() };
+      const notAView: Pick<IQuerySource, 'referenceValue'> & { unfoldMappingSource: boolean } =
+        { referenceValue: 'data.csv', unfoldMappingSource: true };
+      expect(isQuerySourceLogicalSourceView(<IQuerySourceLogicalSourceView> view)).toBe(true);
+      expect(isQuerySourceLogicalSourceView(createQuerySource('data.csv'))).toBe(false);
+      expect(isQuerySourceLogicalSourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView))
+        .toBe(false);
+    });
+  });
+
+  describe('getUnidentifiedLogicalSource', () => {
+    it('should give the logical source of a SOURCE operation, with the context to read it with', () => {
+      const sourceContext = new ActionContext({ key: 'value' });
+      const mappingSource: MappingSource = {
+        ...RAF.createMappingSource({ ...logicalSource, iterator: 'SELECT * {}' }, []),
+        metadata: { sourceContext },
+      };
+      expect(getUnidentifiedLogicalSource(mappingSource)).toEqual({
+        type: 'logicalSource',
+        sourceType: 'document',
+        value: 'data.csv',
+        referenceFormulation: 'ex:CSV',
+        iterator: 'SELECT * {}',
+        context: sourceContext,
+      });
+    });
+  });
+
   describe('mapOperationVariables', () => {
     it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
       const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
-      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
       const AF = new AlgebraFactory(DF);
       const iri = DF.namedNode('ex:iri');
       const operation = AF.createExtend(

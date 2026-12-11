@@ -7,23 +7,33 @@ import type {
   IActorOptimizeQueryOperationOutput,
 } from '@comunica/bus-optimize-query-operation';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
+import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { IQuerySource } from '@comunica/types';
+import type { IActionContext, IQuerySource } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
-import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { isQuerySourceView } from '@comunica/utils-mapping';
+import type { IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
+import {
+  getUnidentifiedLogicalSource,
+  isQuerySourceLogicalSourceView,
+  isQuerySourceView,
+  mapMappingSources,
+} from '@comunica/utils-mapping';
 import { getOperationSource } from '@comunica/utils-query-operation';
 
 /**
  * A comunica Unfold View Sources Optimize Query Operation Actor.
  * It replaces the quad patterns that are assigned to a view by the operations that define the quads of the view,
- * so that the following optimizations and the query planning see through the view.
+ * and then the SOURCE operations of logical sources that are views, such as SPARQL queries, by those queries.
+ * The following optimizations and the query planning then see through the views, down to the sources they are on.
  */
 export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQueryOperation {
-  public constructor(args: IActorOptimizeQueryOperationArgs) {
+  public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
+
+  public constructor(args: IActorOptimizeQueryOperationUnfoldViewSourcesArgs) {
     super(args);
+    this.mediatorQuerySourceIdentify = args.mediatorQuerySourceIdentify;
   }
 
   public async test(_action: IActionOptimizeQueryOperation): Promise<TestResult<IActorTest>> {
@@ -32,19 +42,62 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const querySources = action.context.get(KeysQueryOperation.querySources) ?? [];
-    if (!querySources.some(({ source }) => getView(source))) {
-      return { operation: action.operation, context: action.context };
-    }
-    const operation = algebraUtils.mapOperation(action.operation, {
-      [Algebra.Types.PATTERN]: {
-        preVisitor: () => ({ continue: false }),
-        transform: pattern => getView(getOperationSource(pattern)?.source)?.unfoldPattern(pattern, action.context) ??
-          pattern,
-      },
-    });
-    return { operation, context: action.context };
+    const { context } = action;
+    const querySources = context.get(KeysQueryOperation.querySources) ?? [];
+    // Without views, the operation is not even copied
+    const operation = querySources.some(({ source }) => getView(source)) ?
+      algebraUtils.mapOperation(action.operation, {
+        [Algebra.Types.PATTERN]: {
+          preVisitor: () => ({ continue: false }),
+          transform: pattern => getView(getOperationSource(pattern)?.source)?.unfoldPattern(pattern, context) ??
+            pattern,
+        },
+      }) :
+      action.operation;
+    return { operation: await this.unfoldMappingSources(operation, context), context };
   }
+
+  /**
+   * Replace the SOURCE operations without query source whose logical sources are views by the operations they unfold
+   * into. The other logical sources are identified again where their SOURCE operations are evaluated.
+   * @param operation An operation.
+   * @param context The query context.
+   * @return The operation with the SOURCE operations over views unfolded, or the operation itself if it has none.
+   */
+  public async unfoldMappingSources(operation: Algebra.Operation, context: IActionContext): Promise<Algebra.Operation> {
+    const mappingSources: MappingSource[] = [];
+    mapMappingSources(operation, (mappingSource) => {
+      if (!getOperationSource(mappingSource)) {
+        mappingSources.push(mappingSource);
+      }
+      return mappingSource;
+    });
+    if (mappingSources.length === 0) {
+      return operation;
+    }
+    const logicalSources = await Promise.all(mappingSources.map(async(mappingSource) => {
+      const querySourceUnidentified = getUnidentifiedLogicalSource(mappingSource);
+      return (await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context })).querySource.source;
+    }));
+    // Both transformations visit the SOURCE operations in the same order
+    let index = 0;
+    return mapMappingSources(operation, (mappingSource) => {
+      if (getOperationSource(mappingSource)) {
+        return mappingSource;
+      }
+      const logicalSource = logicalSources[index++];
+      return isQuerySourceLogicalSourceView(logicalSource) ?
+        logicalSource.unfoldMappingSource(mappingSource) :
+        mappingSource;
+    });
+  }
+}
+
+export interface IActorOptimizeQueryOperationUnfoldViewSourcesArgs extends IActorOptimizeQueryOperationArgs {
+  /**
+   * The mediator to identify the logical sources of SOURCE operations with.
+   */
+  mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
 }
 
 /**

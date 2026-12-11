@@ -264,6 +264,7 @@
     "@comunica/actor-query-source-identify-hypermedia-qpf": "^5.5.0",
     "@comunica/actor-query-source-identify-hypermedia-sparql": "^5.5.0",
     "@comunica/actor-query-source-identify-logical-source": "^0.0.0",
+    "@comunica/actor-query-source-identify-logical-source-sparql": "^0.0.0",
     "@comunica/actor-query-source-identify-rdfjs": "^5.5.0",
     "@comunica/actor-query-source-identify-rml": "^0.0.0",
     "@comunica/actor-query-source-identify-serialized": "^5.5.0",

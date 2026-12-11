@@ -26,6 +26,7 @@ import {
   markVariableNamesUsed,
   outerBinding,
   renameVariables,
+  RmlAlgebra,
   rewriteInExistenceScopesBeforePass,
   sameTermExpression,
   standardExpressionRange,
@@ -288,7 +289,7 @@ describe('binding analysis', () => {
 
   it('binds every variable of a SOURCE operation certainly', () => {
     const source = MAF.createMappingSource(
-      { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' },
+      { sourceType: RmlAlgebra.SourceTypes.DOCUMENT, sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' },
       [{ variable: x, reference: 'x' }],
       DF.variable('record'),
     );

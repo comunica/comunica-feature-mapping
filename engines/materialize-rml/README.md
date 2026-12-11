@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Fmaterialize-rml.svg)](https://www.npmjs.com/package/@comunica/materialize-rml)
 
 A standalone engine that materializes [RML](https://w3id.org/rml/portal) mappings:
-it generates the RDF quads that a mapping defines over non-RDF data, such as CSV and JSON files.
+it generates the RDF quads that a mapping defines over data such as CSV and JSON files or SPARQL endpoints.
 The mapping is translated into the [RML algebra](https://arxiv.org/abs/2503.10385), and that into SPARQL algebra with one extra operation, which reads a logical source.
 The actors that evaluate SPARQL queries evaluate that plan.
 
@@ -66,6 +66,8 @@ The options are all optional:
 * `context`: Additional context entries, such as a logger.
 
 Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
+With a SPARQL results format as reference formulation, the `rml:iterator` is a SPARQL query over an RDF document or a SPARQL endpoint (`sd:Service`),
+which the mapping unfolds into, so that an endpoint gets the query with the references of the mapping in a single request.
 A local mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
 
 ## Conformance
@@ -73,4 +75,6 @@ A local mapping can thus make the engine read any local file, so only materializ
 [RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that
 [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
 A mapping that uses any other property of the RML vocabulary is rejected.
-`yarn run spec` in this package runs the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases).
+`yarn run spec` in this package runs the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases),
+and RMLSTC0003 of the [RML-IO test cases](https://github.com/kg-construct/rml-io/tree/main/test-cases), a SPARQL query over an RDF document.
+That one is taken from before RML-IO expected `xsd:integer` literals in it, which its input and SPARQL CSV results do not have.

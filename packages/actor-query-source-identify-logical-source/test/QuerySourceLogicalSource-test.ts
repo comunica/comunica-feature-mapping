@@ -13,7 +13,7 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
-import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
+import { MappingAlgebraFactory, RmlAlgebra, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
@@ -37,7 +37,11 @@ class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
 }
 
 describe('QuerySourceLogicalSource', () => {
-  const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+  const logicalSource = {
+    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+    sourceUrl: 'data.csv',
+    referenceFormulation: 'ex:CSV',
+  };
   let source: QuerySourceLogicalSource;
   let context: IActionContext;
   let data: Readable;

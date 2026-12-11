@@ -18,8 +18,8 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
 import {
   getMappingSourceVariables,
+  MAPPING_SOURCE_SELECTOR_SHAPE,
   QuerySourceBindingsOnly,
-  TypesMapping,
   wrapPromisedBindingsStream,
 } from '@comunica/utils-mapping';
 import { MetadataValidationState } from '@comunica/utils-metadata';
@@ -60,9 +60,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   public async getSelectorShape(): Promise<FragmentSelectorShape> {
-    // Selector shapes are typed for the operations of SPARQL, but they match any operation type
-    const operationType: string = TypesMapping.MAPPING_SOURCE;
-    return { type: 'operation', operation: { operationType: 'type', type: <Algebra.Types> operationType }};
+    return MAPPING_SOURCE_SELECTOR_SHAPE;
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {

@@ -11,7 +11,8 @@
     "TermFunctionBase",
     "IQuerySource",
     "IQuerySourceView",
-    "QuerySourceBindingsOnly"
+    "QuerySourceBindingsOnly",
+    "QuerySourceLogicalSourceSparql"
   ],
   "modulePrefix": {}
 }

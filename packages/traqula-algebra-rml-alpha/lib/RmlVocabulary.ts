@@ -62,6 +62,20 @@ export const DEFAULT_BASE_IRI = 'http://example.org/';
  */
 export const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}(?:-[a-z\d]{1,8})*|[ix](?:-[a-z\d]{1,8})+)$/iu;
 
+/**
+ * The property of an sd:Service that gives the URL of its SPARQL endpoint.
+ */
+export const SD_ENDPOINT = 'http://www.w3.org/ns/sparql-service-description#endpoint';
+/**
+ * The prefix of the reference formulations of SPARQL results formats, of which the iterator is a SELECT query over the
+ * source, and a reference is a variable.
+ */
+export const FORMATS_SPARQL_RESULTS = 'http://www.w3.org/ns/formats/SPARQL_Results_';
+/**
+ * The reference formulation of SPARQL JSON results.
+ */
+export const FORMATS_SPARQL_RESULTS_JSON = `${FORMATS_SPARQL_RESULTS}JSON`;
+
 export const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 export const RDF_LANG_STRING = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';
 export const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';

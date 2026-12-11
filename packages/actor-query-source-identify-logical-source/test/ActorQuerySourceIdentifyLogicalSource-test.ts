@@ -12,6 +12,7 @@ import { ActionContext, Bus, failTest, passTest } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
+import { RmlAlgebra } from '@comunica/utils-mapping';
 import { ArrayIterator } from 'asynciterator';
 import { ActorQuerySourceIdentifyLogicalSource } from '../lib/ActorQuerySourceIdentifyLogicalSource';
 import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
@@ -56,6 +57,7 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
     context = new ActionContext();
     querySourceUnidentified = {
       type: 'logicalSource',
+      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
       value: 'data.csv',
       referenceFormulation: 'ex:CSV',
       context: new ActionContext({ key: 'value' }),
