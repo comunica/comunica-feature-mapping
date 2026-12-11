@@ -55,23 +55,20 @@ export function toConjunctiveQuery(
     switch (current.type) {
       case Algebra.Types.JOIN:
         return conjoin(current.input.map(flatten));
-      // A BGP holds the operations that views unfold its patterns into, until it becomes a join
       case Algebra.Types.BGP:
         return conjoin(current.patterns.map(flatten));
-      case Algebra.Types.PATTERN:
-        return { atoms: [ current ], binds: [], conditions: []};
-      case Algebra.Types.FILTER: {
-        const input = readsOnlyVariablesInScope(c, current.expression, current.input) ?
-          flatten(current.input) :
+      case Algebra.Types.FILTER:
+        return readsOnlyVariablesInScope(c, current) ?
+          conjoin([
+            flatten(current.input),
+            { atoms: [], binds: [], conditions: splitConjunction(current.expression) },
+          ]) :
           undefined;
-        return input && { ...input, conditions: [ ...input.conditions, ...splitConjunction(current.expression) ]};
-      }
       case Algebra.Types.EXTEND: {
-        const input = readsOnlyVariablesInScope(c, current.expression, current.input) ?
-          flatten(current.input) :
-          undefined;
         const { variable, expression } = current;
-        return input && { ...input, binds: [ ...input.binds, { variable, expression }]};
+        return readsOnlyVariablesInScope(c, current) ?
+          conjoin([ flatten(current.input), { atoms: [], binds: [{ variable, expression }], conditions: []}]) :
+          undefined;
       }
       case Algebra.Types.PROJECT: {
         const input = flatten(current.input);
@@ -82,7 +79,9 @@ export function toConjunctiveQuery(
       case Algebra.Types.REDUCED:
         return flatten(current.input);
       default:
-        return isMappingSource(current) ? { atoms: [ current ], binds: [], conditions: []} : undefined;
+        return current.type === Algebra.Types.PATTERN || isMappingSource(current) ?
+            { atoms: [ current ], binds: [], conditions: []} :
+          undefined;
     }
   }
 
@@ -115,21 +114,16 @@ function conjoin(queries: (ConjunctiveQuery | undefined)[]): ConjunctiveQuery | 
 }
 
 /**
- * Check if an expression gives the same value wherever the solution of its input ends up in a conjunctive query: it is
- * a function of its variables, which are in scope of its input, so their value is the same in the whole query.
+ * Check if the expression of a filter or bind gives the same value wherever its solution ends up in a conjunctive
+ * query: it is a function of its variables, which are in scope of its input, so they have the same value everywhere.
  * @param c The context, with the binding analysis.
- * @param expression The expression of a filter or bind.
- * @param input The input of the filter or bind.
- * @return If it is.
+ * @param reader The filter or bind.
+ * @return If it does.
  */
-function readsOnlyVariablesInScope(
-  c: TransformationContext,
-  expression: Algebra.Expression,
-  input: Algebra.Operation,
-): boolean {
-  const { vRanges } = cpMetaOf(c, input);
-  return isStableExpression(c, expression) &&
-    [ ...collectVariableNames(c.astTransformer, expression) ].every(name => vRanges.has(name));
+function readsOnlyVariablesInScope(c: TransformationContext, reader: Algebra.Filter | Algebra.Extend): boolean {
+  const { vRanges } = cpMetaOf(c, reader.input);
+  return isStableExpression(c, reader.expression) &&
+    [ ...collectVariableNames(c.astTransformer, reader.expression) ].every(name => vRanges.has(name));
 }
 
 /**
@@ -140,9 +134,7 @@ function readsOnlyVariablesInScope(
  * @return If none does.
  */
 function bindsOnlyUnboundVariables(c: TransformationContext, query: ConjunctiveQuery): boolean {
-  const boundNames = [
-    ...query.atoms.flatMap(atom => [ ...collectVariableNames(c.astTransformer, atom) ]),
-    ...query.binds.map(bind => bind.variable.value),
-  ];
-  return query.binds.every(bind => boundNames.filter(name => name === bind.variable.value).length === 1);
+  const atomNames = new Set(query.atoms.flatMap(atom => [ ...collectVariableNames(c.astTransformer, atom) ]));
+  const bindNames = query.binds.map(bind => bind.variable.value);
+  return new Set(bindNames).size === bindNames.length && !bindNames.some(name => atomNames.has(name));
 }

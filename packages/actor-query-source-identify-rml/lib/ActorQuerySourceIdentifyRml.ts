@@ -98,7 +98,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated.
     // The SOURCE operations of a logical source share one, so that optimizations see they read the same records.
     const logicalSourceContexts = new Map<string, IActionContext | undefined>();
-    const getLogicalSourceContext = (sourceUrl: string): IActionContext | undefined => {
+    const sharedLogicalSourceContext = (sourceUrl: string): IActionContext | undefined => {
       if (!logicalSourceContexts.has(sourceUrl)) {
         logicalSourceContexts.set(
           sourceUrl,
@@ -110,7 +110,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     const constructs = ActorQuerySourceIdentifyRml.getConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
         ...mappingSource,
-        metadata: { ...mappingSource.metadata, sourceContext: getLogicalSourceContext(mappingSource.sourceUrl) },
+        metadata: { ...mappingSource.metadata, sourceContext: sharedLogicalSourceContext(mappingSource.sourceUrl) },
       })));
 
     return {

@@ -6,7 +6,6 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
 import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
-import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
@@ -44,12 +43,19 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   }
 
   /**
+   * Check that an operation has no redundant self-joins.
+   * @param operation The operation.
+   */
+  async function expectUnchanged(operation: Algebra.Operation): Promise<void> {
+    await expect(eliminate(operation)).resolves.toEqual(operation);
+  }
+
+  /**
    * Check that a query has no redundant self-joins.
    * @param query The query, without prefixes.
    */
   async function expectKept(query: string): Promise<void> {
-    const operation = parseQuery(prefixes + query);
-    await expect(eliminate(operation)).resolves.toEqual(operation);
+    await expectUnchanged(parseQuery(prefixes + query));
   }
 
   it('should be an ActorOptimizeQueryOperation', () => {
@@ -187,6 +193,8 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   describe('with sources', () => {
     const [ s, n, a, b, c, r ] = [ 's', 'n', 'a', 'b', 'c', 'r' ].map(name => DF.variable(name));
     const logicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' };
+    const idReference = [{ variable: a, reference: 'id' }];
+    const idAndNameReferences = [{ variable: b, reference: 'id' }, { variable: c, reference: 'name' }];
 
     /**
      * Create the DISTINCT operation of the subjects that a SOURCE gives.
@@ -207,92 +215,63 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       return AF.createExtend(withName, s, AF.createTermExpression(b));
     }
 
+    const implied = distinctSubjects(MAF.createMappingSource(logicalSource, idReference));
+
     it('should drop an operand whose SOURCE another one reads the same references of', async() => {
       const kept = subjectsAndNames(MAF.createMappingSource(logicalSource, [
         { variable: c, reference: 'name' },
         { variable: r, reference: 'id' },
         { variable: b, reference: 'id' },
       ]));
-      const operation = AF.createJoin([
-        distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
-        kept,
-      ]);
-      await expect(eliminate(operation)).resolves.toEqual(AF.createJoin([ kept ]));
+      await expect(eliminate(AF.createJoin([ implied, kept ]))).resolves.toEqual(AF.createJoin([ kept ]));
     });
 
     it('should map the record variable of a SOURCE onto that of the other one only', async() => {
-      const withRecord = distinctSubjects(
-        MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }], r),
+      const withRecord = distinctSubjects(MAF.createMappingSource(logicalSource, idReference, r));
+      const otherWithRecord = subjectsAndNames(
+        MAF.createMappingSource(logicalSource, idAndNameReferences, DF.variable('q')),
       );
-      const otherWithRecord = subjectsAndNames(MAF.createMappingSource(logicalSource, [
-        { variable: b, reference: 'id' },
-        { variable: c, reference: 'name' },
-      ], DF.variable('q')));
-      const otherWithoutRecord = subjectsAndNames(MAF.createMappingSource(logicalSource, [
-        { variable: b, reference: 'id' },
-        { variable: c, reference: 'name' },
-      ]));
       await expect(eliminate(AF.createJoin([ withRecord, otherWithRecord ])))
         .resolves.toEqual(AF.createJoin([ otherWithRecord ]));
-      const operation = AF.createJoin([ withRecord, otherWithoutRecord ]);
-      await expect(eliminate(operation)).resolves.toEqual(operation);
+      await expectUnchanged(AF.createJoin([
+        withRecord,
+        subjectsAndNames(MAF.createMappingSource(logicalSource, idAndNameReferences)),
+      ]));
     });
 
     it('should keep an operand whose SOURCE reads other records than that of the other one', async() => {
-      const references = [{ variable: b, reference: 'id' }, { variable: c, reference: 'name' }];
       for (const other of [
         { ...logicalSource, sourceUrl: 'other.csv' },
         { ...logicalSource, referenceFormulation: 'ex:json' },
         { ...logicalSource, iterator: '$[*]' },
       ]) {
-        const operation = AF.createJoin([
-          distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
-          subjectsAndNames(MAF.createMappingSource(other, references)),
-        ]);
-        await expect(eliminate(operation)).resolves.toEqual(operation);
+        await expectUnchanged(AF.createJoin([
+          implied,
+          subjectsAndNames(MAF.createMappingSource(other, idAndNameReferences)),
+        ]));
       }
       const inContext = (mappingSource: MappingSource): MappingSource =>
         ({ ...mappingSource, metadata: { sourceContext: new ActionContext() }});
-      const operation = AF.createJoin([
-        distinctSubjects(inContext(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }]))),
-        subjectsAndNames(inContext(MAF.createMappingSource(logicalSource, references))),
-      ]);
-      await expect(eliminate(operation)).resolves.toEqual(operation);
+      await expectUnchanged(AF.createJoin([
+        distinctSubjects(inContext(MAF.createMappingSource(logicalSource, idReference))),
+        subjectsAndNames(inContext(MAF.createMappingSource(logicalSource, idAndNameReferences))),
+      ]));
     });
 
     it('should keep an operand whose atoms only other kinds of atoms read the data of', async() => {
       const pattern = AF.createPattern(c, DF.namedNode('ex:p'), b);
-      const operation = AF.createJoin([
-        distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
-        AF.createExtend(pattern, s, AF.createTermExpression(b)),
-      ]);
-      await expect(eliminate(operation)).resolves.toEqual(operation);
+      await expectUnchanged(AF.createJoin([ implied, AF.createExtend(pattern, s, AF.createTermExpression(b)) ]));
     });
 
     it('should only drop an operand over the same source of quad patterns', async() => {
       const source = { source: <any> { referenceValue: 'source' }};
       const otherSource = { source: <any> { referenceValue: 'other' }};
-      const pattern = (subject: RDF.Variable): Algebra.Pattern => AF.createPattern(subject, DF.namedNode('ex:p'), n);
-      const implied = (assigned: typeof source): Algebra.Operation => AF.createDistinct(AF.createProject(
-        assignOperationSource(pattern(s), assigned),
-        [ s ],
-      ));
-      const kept = assignOperationSource(pattern(s), source);
-      await expect(eliminate(AF.createJoin([ implied(source), kept ]))).resolves.toEqual(AF.createJoin([ kept ]));
-      const operation = AF.createJoin([ implied(otherSource), kept ]);
-      await expect(eliminate(operation)).resolves.toEqual(operation);
-    });
-
-    it('should drop the operands of a BGP, which holds the operations of unfolded views', async() => {
-      const kept = subjectsAndNames(MAF.createMappingSource(logicalSource, [
-        { variable: b, reference: 'id' },
-        { variable: c, reference: 'name' },
-      ]));
-      const bgp = AF.createBgp(<Algebra.Pattern[]> [
-        distinctSubjects(MAF.createMappingSource(logicalSource, [{ variable: a, reference: 'id' }])),
-        kept,
-      ]);
-      await expect(eliminate(bgp)).resolves.toEqual(AF.createBgp(<Algebra.Pattern[]> [ kept ]));
+      const pattern = AF.createPattern(s, DF.namedNode('ex:p'), n);
+      const impliedOver = (assigned: typeof source): Algebra.Operation =>
+        AF.createDistinct(AF.createProject(assignOperationSource(pattern, assigned), [ s ]));
+      const kept = assignOperationSource(pattern, source);
+      await expect(eliminate(AF.createJoin([ impliedOver(source), kept ]))).resolves.toEqual(AF.createJoin([ kept ]));
+      await expectUnchanged(AF.createJoin([ impliedOver(otherSource), kept ]));
     });
   });
 });

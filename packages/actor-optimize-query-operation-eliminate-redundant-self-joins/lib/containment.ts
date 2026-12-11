@@ -6,21 +6,18 @@ import {
   isMappingSource,
   isRdfVar,
   operationTransformer,
+  readsSameRecords,
 } from '@comunica/utils-mapping';
 import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { matchPatternMappings } from 'rdf-terms';
 import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
  * The term of one conjunctive query that each variable of another one maps to.
  */
 type Homomorphism = ReadonlyMap<string, RDF.Term>;
-
-/**
- * The positions of a quad pattern, and of a triple term.
- */
-const QUAD_POSITIONS = <const> [ 'subject', 'predicate', 'object', 'graph' ];
 
 /**
  * Check if every solution of a conjunctive query is a solution of another one, both restricted to some variables:
@@ -75,7 +72,7 @@ function* mapEach<T>(
 
 /**
  * Give every extension of a homomorphism that maps an atom onto an atom that reads the same data and binds at least
- * as much of it: a quad pattern onto one that it matches, and a SOURCE onto one with the same references for the same
+ * as much of it: a quad pattern onto one that it matches, and a SOURCE onto one with its references, for the same
  * record.
  * @param atom The atom to map.
  * @param target The atom to map it onto.
@@ -87,9 +84,10 @@ function mapAtom(atom: Atom, target: Atom, homomorphism: Homomorphism): Iterable
     return [];
   }
   if (atom.type === Algebra.Types.PATTERN && target.type === Algebra.Types.PATTERN) {
-    return definedOnly(unifyQuads(atom, target, homomorphism));
+    const mappings = matchPatternMappings(target, atom, { returnMappings: true });
+    return definedOnly(mappings && extend(homomorphism, mappings));
   }
-  if (isMappingSource(atom) && isMappingSource(target) && readsSameLogicalSource(atom, target)) {
+  if (isMappingSource(atom) && isMappingSource(target) && readsSameRecords(atom, target)) {
     return mapReferences(atom, target, homomorphism);
   }
   return [];
@@ -97,7 +95,7 @@ function mapAtom(atom: Atom, target: Atom, homomorphism: Homomorphism): Iterable
 
 /**
  * Give every extension of a homomorphism that maps the variables of a SOURCE onto those of another one over the same
- * logical source: its record variable onto the other one, and each of its references onto the same reference.
+ * records: its record variable onto the other one, and each of its references onto the same reference.
  * @param mappingSource The SOURCE to map.
  * @param target The SOURCE to map it onto.
  * @param homomorphism The homomorphism to extend.
@@ -110,7 +108,8 @@ function mapReferences(
 ): Iterable<Homomorphism> {
   // The position of a record is only known to an operation that binds it
   const withRecord = mappingSource.recordVariable ?
-    target.recordVariable && unifyTerm(mappingSource.recordVariable, target.recordVariable, homomorphism) :
+    target.recordVariable &&
+    extend(homomorphism, { [mappingSource.recordVariable.value]: target.recordVariable }) :
     homomorphism;
   if (!withRecord) {
     return [];
@@ -118,24 +117,11 @@ function mapReferences(
   return mapEach(
     mappingSource.references,
     target.references,
-    (reference, targetReference, partial) => reference.reference === targetReference.reference ?
-      definedOnly(unifyTerm(reference.variable, targetReference.variable, partial)) :
+    ({ variable, reference }, targetReference, partial) => reference === targetReference.reference ?
+      definedOnly(extend(partial, { [variable.value]: targetReference.variable })) :
         [],
     withRecord,
   );
-}
-
-/**
- * Check if two SOURCE operations read the same records.
- * @param mappingSource A SOURCE operation.
- * @param other Another SOURCE operation.
- * @return If they have the same logical source, read in the same context.
- */
-function readsSameLogicalSource(mappingSource: MappingSource, other: MappingSource): boolean {
-  return mappingSource.sourceUrl === other.sourceUrl &&
-    mappingSource.referenceFormulation === other.referenceFormulation &&
-    mappingSource.iterator === other.iterator &&
-    mappingSource.metadata?.sourceContext === other.metadata?.sourceContext;
 }
 
 /**
@@ -147,7 +133,7 @@ function readsSameLogicalSource(mappingSource: MappingSource, other: MappingSour
  */
 function mapBind(bind: Bind, target: Bind, homomorphism: Homomorphism): Iterable<Homomorphism> {
   return expressionsEqual(substitute(bind.expression, homomorphism), target.expression) ?
-    definedOnly(unifyTerm(bind.variable, target.variable, homomorphism)) :
+    definedOnly(extend(homomorphism, { [bind.variable.value]: target.variable })) :
       [];
 }
 
@@ -176,16 +162,17 @@ function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Varia
     ...distinguishedVariables.map(variable => variable.value),
     ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
   ]);
+  const readBinds: Bind[] = [];
   // A bind is only read by the binds after it
-  return query.binds.toReversed().filter((bind) => {
-    if (!readNames.has(bind.variable.value)) {
-      return false;
+  for (const bind of query.binds.toReversed()) {
+    if (readNames.has(bind.variable.value)) {
+      readBinds.unshift(bind);
+      for (const name of collectVariableNames(operationTransformer, bind.expression)) {
+        readNames.add(name);
+      }
     }
-    for (const name of collectVariableNames(operationTransformer, bind.expression)) {
-      readNames.add(name);
-    }
-    return true;
-  }).toReversed();
+  }
+  return readBinds;
 }
 
 /**
@@ -202,49 +189,28 @@ function substitute(expression: Algebra.Expression, homomorphism: Homomorphism):
 }
 
 /**
- * Extend a homomorphism to map a term onto another one: a variable onto any term, and any other term onto itself.
- * @param term The term to map.
- * @param target The term to map it onto.
+ * Extend a homomorphism with the terms that some variables map to.
  * @param homomorphism The homomorphism to extend.
- * @return The extension, or undefined if there is none.
+ * @param mappings The term that each variable maps to, by name.
+ * @return The extension, or undefined if the homomorphism maps one of the variables to another term.
  */
-function unifyTerm(term: RDF.Term, target: RDF.Term, homomorphism: Homomorphism): Homomorphism | undefined {
-  if (term.termType === 'Variable') {
-    const image = homomorphism.get(term.value);
-    if (image) {
-      return image.equals(target) ? homomorphism : undefined;
+function extend(homomorphism: Homomorphism, mappings: Record<string, RDF.Term>): Homomorphism | undefined {
+  const extended = new Map(homomorphism);
+  for (const [ name, term ] of Object.entries(mappings)) {
+    const image = extended.get(name);
+    if (image && !image.equals(term)) {
+      return undefined;
     }
-    return new Map(homomorphism).set(term.value, target);
+    extended.set(name, term);
   }
-  if (term.termType === 'Quad' && target.termType === 'Quad') {
-    return unifyQuads(term, target, homomorphism);
-  }
-  return term.equals(target) ? homomorphism : undefined;
-}
-
-/**
- * Extend a homomorphism to map each term of a quad pattern or triple term onto that of another one.
- * @param quad The quad pattern or triple term to map.
- * @param target The one to map it onto.
- * @param homomorphism The homomorphism to extend.
- * @return The extension, or undefined if there is none.
- */
-function unifyQuads(
-  quad: Pick<RDF.BaseQuad, typeof QUAD_POSITIONS[number]>,
-  target: Pick<RDF.BaseQuad, typeof QUAD_POSITIONS[number]>,
-  homomorphism: Homomorphism,
-): Homomorphism | undefined {
-  return QUAD_POSITIONS.reduce<Homomorphism | undefined>(
-    (partial, position) => partial && unifyTerm(quad[position], target[position], partial),
-    homomorphism,
-  );
+  return extended;
 }
 
 /**
  * Give the homomorphism, if any, as the extensions of a mapping that has at most one.
- * @param homomorphism The homomorphism, or undefined.
+ * @param homomorphism The homomorphism, or a falsy value for none.
  * @return The homomorphisms.
  */
-function definedOnly(homomorphism: Homomorphism | undefined): Homomorphism[] {
+function definedOnly(homomorphism: Homomorphism | false | undefined): Homomorphism[] {
   return homomorphism ? [ homomorphism ] : [];
 }

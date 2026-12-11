@@ -43,13 +43,13 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
 }
 
 /**
- * Drop each DISTINCT operand of a join or BGP that another operand implies, bottom-up.
+ * Drop each DISTINCT operand of a join that another operand implies, bottom-up.
  * @param c The context, with the binding analysis.
  * @param dataFactory The factory to create variables with.
  * @param operation The operation.
  * @return The operation without redundant operands.
  */
-export function eliminateRedundantSelfJoins(
+function eliminateRedundantSelfJoins(
   c: TransformationContext,
   dataFactory: ComunicaDataFactory,
   operation: Algebra.Operation,
@@ -81,9 +81,11 @@ export function eliminateRedundantSelfJoins(
       return false;
     }
     const query = conjunctiveQueryOf(operand);
+    if (!query) {
+      return false;
+    }
     const otherQuery = conjunctiveQueryOf(other);
-    return query !== undefined && otherQuery !== undefined &&
-      isContainedIn(otherQuery, query, names.map(name => dataFactory.variable(name)));
+    return otherQuery !== undefined && isContainedIn(otherQuery, query, names.map(name => dataFactory.variable(name)));
   }
 
   function withoutRedundantOperands(operands: Algebra.Operation[]): Algebra.Operation[] {
@@ -99,13 +101,7 @@ export function eliminateRedundantSelfJoins(
 
   return c.astTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(
     operation,
-    {
-      [Algebra.Types.JOIN]: { transform: join => ({ ...join, input: withoutRedundantOperands(join.input) }) },
-      [Algebra.Types.BGP]: { transform: bgp => ({
-        ...bgp,
-        patterns: <Algebra.Pattern[]> withoutRedundantOperands(bgp.patterns),
-      }) },
-    },
+    { [Algebra.Types.JOIN]: { transform: join => ({ ...join, input: withoutRedundantOperands(join.input) }) }},
     {
       [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns },
     },
