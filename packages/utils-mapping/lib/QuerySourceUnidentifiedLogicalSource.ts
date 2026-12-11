@@ -1,4 +1,5 @@
 import type { IQuerySourceUnidentifiedExpanded, QuerySourceUnidentifiedExpanded } from '@comunica/types';
+import { RmlAlgebra } from '@traqula/algebra-rml-alpha';
 
 /**
  * The type of the query sources that are logical sources of a mapping.
@@ -6,12 +7,17 @@ import type { IQuerySourceUnidentifiedExpanded, QuerySourceUnidentifiedExpanded 
 export const QUERY_SOURCE_TYPE_LOGICAL_SOURCE = 'logicalSource';
 
 /**
- * An unidentified logical source of a mapping: non-RDF data, and the language to select values in it.
+ * An unidentified logical source of a mapping: data such as a CSV file or a SPARQL endpoint, and the language to
+ * select values in it.
  */
 export interface IQuerySourceUnidentifiedLogicalSource extends IQuerySourceUnidentifiedExpanded {
   type: typeof QUERY_SOURCE_TYPE_LOGICAL_SOURCE;
   /**
-   * The URL or path of the data to read.
+   * How the data is accessed.
+   */
+  sourceType: RmlAlgebra.SourceTypes;
+  /**
+   * The URL or path of the data to read, or the URL of the SPARQL endpoint.
    * @example `file:///data/people.csv`
    */
   value: string;
@@ -22,15 +28,19 @@ export interface IQuerySourceUnidentifiedLogicalSource extends IQuerySourceUnide
   referenceFormulation: string;
 }
 
+const SOURCE_TYPES: ReadonlySet<unknown> = new Set(Object.values(RmlAlgebra.SourceTypes));
+
 /**
  * Check if an unidentified query source is a logical source of a mapping.
  * @param querySource An unidentified query source.
- * @return If it has the type of logical sources, the URL of its data, and a reference formulation.
+ * @return If it has the type of logical sources, a source type, the URL of its data, and a reference formulation.
  */
 export function isQuerySourceUnidentifiedLogicalSource(
   querySource: QuerySourceUnidentifiedExpanded,
 ): querySource is IQuerySourceUnidentifiedLogicalSource {
   return querySource.type === QUERY_SOURCE_TYPE_LOGICAL_SOURCE &&
+    'sourceType' in querySource &&
+    SOURCE_TYPES.has(querySource.sourceType) &&
     typeof querySource.value === 'string' &&
     'referenceFormulation' in querySource &&
     typeof querySource.referenceFormulation === 'string';

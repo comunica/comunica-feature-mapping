@@ -88,13 +88,9 @@ describe('System test: RmlEngine', () => {
   });
 
   it('should read the solutions of a query from a SPARQL endpoint', async() => {
-    const requests: { query: string | null; accept?: string }[] = [];
-    const query = 'SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }';
+    const queries: (string | null)[] = [];
     await withServer((request, response) => {
-      requests.push({
-        query: new URL(request.url!, 'http://localhost').searchParams.get('query'),
-        accept: request.headers.accept,
-      });
+      queries.push(new URL(request.url!, 'http://localhost').searchParams.get('query'));
       response.setHeader('content-type', 'application/sparql-results+json');
       response.end(JSON.stringify({ head: { vars: [ 'person', 'name' ]}, results: { bindings: [
         {
@@ -110,7 +106,7 @@ describe('System test: RmlEngine', () => {
 @prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
 <http://example.org/PersonMap> rml:logicalSource [
     rml:source [ a sd:Service ; sd:endpoint <${url}sparql> ] ;
-    rml:iterator "${query}"
+    rml:iterator "SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }"
   ] ;
   rml:subjectMap [ rml:reference "person" ] ;
   rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] .`);
@@ -118,8 +114,32 @@ describe('System test: RmlEngine', () => {
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);
     });
-    // The construct of the other graphs is pruned, as the quads are in the default graph, so the query is sent once
-    expect(requests).toEqual([{ query, accept: 'application/sparql-results+json' }]);
+    // The endpoint evaluates the query, which the engine sends as its algebra
+    expect(queries).toContainEqual(expect.stringContaining('?person <http://xmlns.com/foaf/0.1/name> ?name'));
+  });
+
+  it('should read the solutions of a query over an RDF document, as SPARQL CSV results', async() => {
+    const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix formats: <http://www.w3.org/ns/formats/> .
+<http://example.org/PersonMap> rml:logicalSource [
+    rml:source [ rml:root rml:MappingDirectory ; rml:path "people.ttl" ] ;
+    rml:referenceFormulation formats:SPARQL_Results_CSV ;
+    rml:iterator """
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      SELECT * WHERE { ?person foaf:name ?name OPTIONAL { ?person foaf:age ?age } }"""
+  ] ;
+  rml:subjectMap [ rml:reference "person" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] ;
+  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/age> ; rml:objectMap [ rml:reference "age" ] ] .`, {
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+    });
+    // CSV results have no datatypes or languages
+    await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
+      DF.quad(person(1), foaf('name'), DF.literal('Alice')),
+      DF.quad(person(1), foaf('age'), DF.literal('30')),
+      DF.quad(person(2), foaf('name'), DF.literal('Bob')),
+    ]);
   });
 
   it('should generate the quads of a mapping in JSON-LD', async() => {

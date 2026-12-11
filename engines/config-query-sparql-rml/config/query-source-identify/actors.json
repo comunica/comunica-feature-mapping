@@ -2,7 +2,6 @@
   "@context": [
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-rml/^0.0.0/components/context.jsonld"
   ],
   "@graph": [
@@ -19,11 +18,6 @@
           "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
         }
       ]
-    },
-    {
-      "@id": "urn:comunica:default:query-source-identify/actors#logical-source",
-      "@type": "ActorQuerySourceIdentifyLogicalSource",
-      "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
   ]
 }

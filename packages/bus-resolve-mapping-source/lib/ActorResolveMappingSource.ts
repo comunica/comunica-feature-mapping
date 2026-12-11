@@ -1,5 +1,6 @@
-import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediator, TestResult } from '@comunica/core';
+import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
 import { Actor, failTest, passTestVoid } from '@comunica/core';
+import type { RmlAlgebra } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 
@@ -7,8 +8,8 @@ import type { AsyncIterator } from 'asynciterator';
  * A comunica actor for resolve-mapping-source events.
  *
  * Actor types:
- * * Input:  IActionResolveMappingSource:      The data of a logical source, and the references to evaluate on it.
- * * Test:   <none>: an actor passes for the reference formulation it supports
+ * * Input:  IActionResolveMappingSource:      The source of a logical source, and the references to evaluate on it.
+ * * Test:   <none>: an actor passes for the reference formulations it supports
  * * Output: IActorResolveMappingSourceOutput: The referenced values of each record in the data.
  *
  * @see IActionResolveMappingSource
@@ -28,17 +29,13 @@ export abstract class ActorResolveMappingSource<TS = undefined>
   }
 
   /**
-   * The IRI of the reference formulation this actor supports.
+   * The IRIs of the reference formulations this actor supports.
    */
-  public abstract readonly referenceFormulation: string;
-  /**
-   * The media type to request the data in, if the data is negotiated, such as the results of a SPARQL endpoint.
-   */
-  public readonly mediaType?: string;
+  public abstract readonly referenceFormulations: string[];
 
   public async test(action: IActionResolveMappingSource): Promise<TestResult<IActorTest, TS>> {
-    if (action.referenceFormulation !== this.referenceFormulation) {
-      return failTest(`${this.name} only supports the reference formulation ${this.referenceFormulation}`);
+    if (!this.referenceFormulations.includes(action.referenceFormulation)) {
+      return failTest(`${this.name} only supports the reference formulations ${this.referenceFormulations.join(', ')}`);
     }
     return <TestResult<IActorTest, TS>> passTestVoid();
   }
@@ -59,17 +56,21 @@ export interface IActionResolveMappingSource extends IAction {
    */
   referenceFormulation: string;
   /**
-   * The raw data of the logical source, such as the bytes of a CSV file.
-   * The test of an actor must not read it: the logical source tests with an empty stream, before it fetches the data.
+   * How the source is accessed.
    */
-  data: NodeJS.ReadableStream;
+  sourceType: RmlAlgebra.SourceTypes;
   /**
-   * The size of the raw data in bytes, if it is known.
+   * The URL or path of the data, or the URL of the SPARQL endpoint.
    */
-  dataSize?: number;
+  sourceUrl: string;
+  /**
+   * Fetch the raw data of the source, for an actor that reads it rather than querying the source.
+   * The test of an actor must not call it: the logical source tests an actor before it fetches any data.
+   */
+  fetchData: () => Promise<IMappingSourceData>;
   /**
    * The expression selecting the records of the data, if the reference formulation needs one.
-   * @example `$.people[*]` for JSONPath, and none for CSV, where every row is a record.
+   * @example `$.people[*]` for JSONPath, none for CSV, where every row is a record, or a SELECT query for SPARQL.
    */
   iterator?: string;
   /**
@@ -77,6 +78,20 @@ export interface IActionResolveMappingSource extends IAction {
    * @example `[ 'id', 'name' ]` for CSV columns, or `[ '$.id', '$.address.city' ]` for JSONPath.
    */
   references: string[];
+}
+
+/**
+ * The raw data of a source.
+ */
+export interface IMappingSourceData {
+  /**
+   * The raw data, such as the bytes of a CSV file.
+   */
+  data: NodeJS.ReadableStream;
+  /**
+   * The size of the raw data in bytes, if it is known.
+   */
+  dataSize?: number;
 }
 
 export interface IActorResolveMappingSourceOutput extends IActorOutput {
@@ -98,12 +113,7 @@ IActorResolveMappingSourceOutput,
 TS
 >;
 
-/**
- * The mediator of this bus, typed by its actors, so that the media type of a mediated actor is known.
- */
-export type MediatorResolveMappingSource = Mediator<
-ActorResolveMappingSource,
+export type MediatorResolveMappingSource = Mediate<
 IActionResolveMappingSource,
-IActorTest,
 IActorResolveMappingSourceOutput
 >;

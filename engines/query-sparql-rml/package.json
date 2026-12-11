@@ -327,7 +327,7 @@
     "@comunica/actor-rdf-update-quads-rdfjs-store": "^5.5.0",
     "@comunica/actor-resolve-mapping-source-csv": "^0.0.0",
     "@comunica/actor-resolve-mapping-source-jsonpath": "^0.0.0",
-    "@comunica/actor-resolve-mapping-source-sparql-json": "^0.0.0",
+    "@comunica/actor-resolve-mapping-source-sparql": "^0.0.0",
     "@comunica/actor-term-comparator-factory-expression-evaluator": "^5.5.0",
     "@comunica/actor-warmup-queries-sampled": "^5.5.0",
     "@comunica/bus-function-factory": "^5.5.0",

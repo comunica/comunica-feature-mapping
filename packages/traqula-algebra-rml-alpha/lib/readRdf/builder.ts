@@ -13,6 +13,7 @@ import {
   readLogicalSource,
   readMapping,
   readObjectMaps,
+  readSource,
   readSubjectMap,
   readTriplesMap,
 } from './readTriplesMap';
@@ -27,6 +28,7 @@ export const rmlReadBuilder = IndirBuilder
     readActiveGraph,
     readTriplesMap,
     readLogicalSource,
+    readSource,
     readSubjectMap,
     readObjectMaps,
     readJoinExpressionMap,

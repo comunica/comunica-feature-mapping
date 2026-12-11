@@ -9,6 +9,7 @@ import { TypesMapping } from '@traqula/algebra-rml-alpha';
 export {
   createConjunctiveFilter,
   MappingAlgebraFactory,
+  RmlAlgebra,
   TypesMapping,
   WELL_FORMED_LANGUAGE_TAG,
 } from '@traqula/algebra-rml-alpha';

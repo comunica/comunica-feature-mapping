@@ -65,8 +65,8 @@ The options are all optional:
 * `mappingMediaType`: The RDF media type of the mapping, which is `text/turtle` by default.
 * `context`: Additional context entries, such as a logger.
 
-Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath,
-or SPARQL endpoints (`sd:Service`), which give the JSON results of the query in `rml:iterator`.
+Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
+With a SPARQL results format as reference formulation, the `rml:iterator` is a SPARQL query, which the engine evaluates over an RDF document or a SPARQL endpoint (`sd:Service`).
 A local mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
 
 ## Conformance

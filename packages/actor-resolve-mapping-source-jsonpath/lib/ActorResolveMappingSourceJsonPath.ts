@@ -33,7 +33,7 @@ export type JsonPathEvaluator = (json: unknown) => unknown[];
  * both as RFC 9535 JSONPath queries.
  */
 export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource {
-  public readonly referenceFormulation = RML_REFERENCE_FORMULATION_JSONPATH;
+  public readonly referenceFormulations = [ RML_REFERENCE_FORMULATION_JSONPATH ];
 
   public constructor(args: IActorResolveMappingSourceArgs) {
     super(args);
@@ -50,7 +50,8 @@ export class ActorResolveMappingSourceJsonPath extends ActorResolveMappingSource
     // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
     const decoder = new TextDecoder();
     let document = '';
-    for await (const chunk of action.data) {
+    const { data } = await action.fetchData();
+    for await (const chunk of data) {
       document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
     }
     document += decoder.decode();

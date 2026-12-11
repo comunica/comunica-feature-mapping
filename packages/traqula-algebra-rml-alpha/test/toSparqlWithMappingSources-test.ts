@@ -1,5 +1,5 @@
 import { DataFactory } from 'rdf-data-factory';
-import { MappingAlgebraFactory } from '../lib';
+import { MappingAlgebraFactory, RmlAlgebra } from '../lib';
 import { toSparqlWithMappingSources } from './toSparqlWithMappingSources';
 
 const DF = new DataFactory();
@@ -8,7 +8,7 @@ const AF = new MappingAlgebraFactory(DF);
 describe('toSparqlWithMappingSources', () => {
   const [ a0, a1, record, type, graph ] = [ 'a0', 'a1', 'record', 'type', 'graph' ].map(name => DF.variable(name));
   const people = AF.createMappingSource(
-    { sourceUrl: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' },
+    { sourceType: RmlAlgebra.SourceTypes.DOCUMENT, sourceUrl: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' },
     [{ variable: a0, reference: 'id' }, { variable: a1, reference: 'city' }],
   );
 
@@ -26,7 +26,12 @@ describe('toSparqlWithMappingSources', () => {
 
   it('should write the iterator and record variable of a SOURCE operation, and escape its strings', () => {
     const source = AF.createMappingSource(
-      { sourceUrl: 'people.json', referenceFormulation: 'http://example.org/JSON', iterator: '$.people[*]' },
+      {
+        sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+        sourceUrl: 'people.json',
+        referenceFormulation: 'http://example.org/JSON',
+        iterator: '$.people[*]',
+      },
       [{ variable: a0, reference: `$['a "b"']` }],
       record,
     );

@@ -67,7 +67,8 @@ export const WELL_FORMED_LANGUAGE_TAG = /^(?:[a-z]{2,8}(?:-[a-z\d]{1,8})*|[ix](?
  */
 export const SD_ENDPOINT = 'http://www.w3.org/ns/sparql-service-description#endpoint';
 /**
- * The prefix of the reference formulations of SPARQL results formats, in which a reference is a variable.
+ * The prefix of the reference formulations of SPARQL results formats, of which the iterator is a SELECT query over the
+ * source, and a reference is a variable.
  */
 export const FORMATS_SPARQL_RESULTS = 'http://www.w3.org/ns/formats/SPARQL_Results_';
 /**

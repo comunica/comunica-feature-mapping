@@ -11,7 +11,6 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { isQuerySourceUnidentifiedLogicalSource, QUERY_SOURCE_TYPE_LOGICAL_SOURCE } from '@comunica/utils-mapping';
-import { Readable } from 'readable-stream';
 import { QuerySourceLogicalSource } from './QuerySourceLogicalSource';
 
 /**
@@ -43,13 +42,15 @@ export class ActorQuerySourceIdentifyLogicalSource
 
   public async run(
     action: IActionQuerySourceIdentify,
-    { value, referenceFormulation, context }: IQuerySourceUnidentifiedLogicalSource,
+    { value, sourceType, referenceFormulation, context }: IQuerySourceUnidentifiedLogicalSource,
   ): Promise<IActorQuerySourceIdentifyOutput> {
     // Find the actor of the reference formulation before any data is fetched, so that an unsupported one fails first.
-    // An actor on the bus only tests the reference formulation, so it needs no data yet.
+    // An actor on the bus only tests the reference formulation, so it fetches no data yet.
     const referenceFormulationActor = (await this.mediatorResolveMappingSource.mediateActor({
       referenceFormulation,
-      data: Readable.from([]),
+      sourceType,
+      sourceUrl: value,
+      fetchData: () => Promise.reject(new Error('The data of a logical source is not fetched to test an actor')),
       references: [],
       context: action.context,
     })).getOrThrow();
@@ -58,6 +59,7 @@ export class ActorQuerySourceIdentifyLogicalSource
       querySource: {
         source: new QuerySourceLogicalSource(
           value,
+          sourceType,
           referenceFormulation,
           referenceFormulationActor,
           this.mediatorDereference,

@@ -1,1 +1,1 @@
-The reference formulation <http://w3id.org/rml/CSV> of the SPARQL endpoint NamedNode http://example.org/sparql is not a SPARQL results format
+The reference formulation <http://w3id.org/rml/CSV> of the SPARQL endpoint <http://example.org/sparql> is not a SPARQL results format

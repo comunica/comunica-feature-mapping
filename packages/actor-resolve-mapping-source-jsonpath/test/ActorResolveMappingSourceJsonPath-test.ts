@@ -1,7 +1,9 @@
+import type { IActionResolveMappingSource, IMappingSourceData } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
+import { RmlAlgebra } from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceJsonPath } from '../lib/ActorResolveMappingSourceJsonPath';
@@ -10,6 +12,25 @@ import '@comunica/utils-jest';
 const DF = new DataFactory();
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const referenceFormulation = 'http://w3id.org/rml/JSONPath';
+
+/**
+ * Create the action of a document with the given data.
+ * @param action The action, with the data and its size instead of the source.
+ * @param action.data The data of the document.
+ * @param action.dataSize The size of the data, if it is known.
+ * @return The action, with the data as that of a document.
+ */
+function documentAction(
+  { data, dataSize, ...action }: Omit<IActionResolveMappingSource, 'sourceType' | 'sourceUrl' | 'fetchData'> &
+    IMappingSourceData,
+): IActionResolveMappingSource {
+  return {
+    ...action,
+    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+    sourceUrl: 'data',
+    fetchData: async() => ({ data, dataSize }),
+  };
+}
 
 describe('ActorResolveMappingSourceJsonPath', () => {
   let actor: ActorResolveMappingSourceJsonPath;
@@ -26,23 +47,24 @@ describe('ActorResolveMappingSourceJsonPath', () => {
 
   describe('test', () => {
     it('should pass on the JSONPath reference formulation', async() => {
-      await expect(actor.test({ referenceFormulation, data: Readable.from([ '' ]), references: [], context }))
+      const action = documentAction({ referenceFormulation, data: Readable.from([ '' ]), references: [], context });
+      await expect(actor.test(action))
         .resolves.toPassTestVoid();
     });
 
     it('should fail on another reference formulation', async() => {
-      await expect(actor.test({
+      await expect(actor.test(documentAction({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ '' ]),
         references: [],
         context,
-      })).resolves.toFailTest('actor only supports the reference formulation http://w3id.org/rml/JSONPath');
+      }))).resolves.toFailTest('actor only supports the reference formulations http://w3id.org/rml/JSONPath');
     });
   });
 
   describe('run', () => {
     it('should give the referenced values of each record with their natural datatype', async() => {
-      const { referencedValues, estimatedRecordCount } = await actor.run({
+      const { referencedValues, estimatedRecordCount } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ '{ "people": [', `
           { "name": "Alice", "age": 30, "height": 1.75, "member": true, "tags": [ "a", "b" ], "city": null },
@@ -51,7 +73,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
         iterator: '$.people[*]',
         references: [ '$.name', '$.age', '$.height', '$.member', '$.tags[*]', '$.city' ],
         context,
-      });
+      }));
       expect(estimatedRecordCount).toBe(2);
       await expect(referencedValues.toArray()).resolves.toEqual([
         {
@@ -66,34 +88,34 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should give an entry for a record without values, so that the position of each record stays', async() => {
-      const { referencedValues } = await actor.run({
+      const { referencedValues } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ '[ {}, { "name": "Bob" } ]' ]),
         iterator: '$[*]',
         references: [ '$.name' ],
         context,
-      });
+      }));
       await expect(referencedValues.toArray()).resolves.toEqual([{}, { '$.name': [ DF.literal('Bob') ]}]);
     });
 
     it('should take the whole document as single record without iterator', async() => {
-      const { referencedValues } = await actor.run({
+      const { referencedValues } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ '{ "name": "Alice" }' ]),
         references: [ '$.name' ],
         context,
-      });
+      }));
       await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Alice') ]}]);
     });
 
     it('should emit an error on a reference to an object or array', async() => {
-      const { referencedValues } = await actor.run({
+      const { referencedValues } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ '[{ "tags": [ "a", "b" ] }]' ]),
         iterator: '$[*]',
         references: [ '$.tags' ],
         context,
-      });
+      }));
       await expect(referencedValues.toArray()).rejects
         .toThrow('A reference selected a JSON object or array instead of a value: ["a","b"]');
     });
@@ -101,42 +123,43 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     it('should decode characters that are split over chunks, and skip a byte order mark', async() => {
       const bytes = Buffer.from('\uFEFF[{ "name": "Zoë" }]');
       const splitInsideCharacter = bytes.indexOf(Buffer.from('ë')) + 1;
-      const { referencedValues } = await actor.run({
+      const { referencedValues } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ bytes.subarray(0, splitInsideCharacter), bytes.subarray(splitInsideCharacter) ]),
         iterator: '$[*]',
         references: [ '$.name' ],
         context,
-      });
+      }));
       await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
     });
 
     it('should skip a byte order mark in string chunks', async() => {
-      const { referencedValues } = await actor.run({
+      const { referencedValues } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ '\uFEFF[{ "name": "Zoë" }]' ]),
         iterator: '$[*]',
         references: [ '$.name' ],
         context,
-      });
+      }));
       await expect(referencedValues.toArray()).resolves.toEqual([{ '$.name': [ DF.literal('Zoë') ]}]);
     });
 
     it('should reject an invalid iterator before reading the data', async() => {
       const data = Readable.from([ '{}' ]);
-      await expect(actor.run({ referenceFormulation, data, iterator: '$.students[*]]', references: [], context }))
+      const iterator = '$.students[*]]';
+      await expect(actor.run(documentAction({ referenceFormulation, data, iterator, references: [], context })))
         .rejects.toThrow('Invalid JSONPath iterator "$.students[*]]"');
       expect(data.readableEnded).toBe(false);
     });
 
     it('should keep integers that do not fit a number', async() => {
-      const { referencedValues } = await actor.run({
+      const { referencedValues } = await actor.run(documentAction({
         referenceFormulation,
         data: Readable.from([ '[{ "id": 12345678901234567890, "negative": -12345678901234567890, "small": 1 }]' ]),
         iterator: '$[*]',
         references: [ '$.id', '$.negative', '$.small' ],
         context,
-      });
+      }));
       await expect(referencedValues.toArray()).resolves.toEqual([{
         '$.id': [ DF.literal('12345678901234567890', DF.namedNode(`${XSD}integer`)) ],
         '$.negative': [ DF.literal('-12345678901234567890', DF.namedNode(`${XSD}integer`)) ],
@@ -145,7 +168,8 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should reject an invalid reference', async() => {
-      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
+      const data = Readable.from([ '{}' ]);
+      await expect(actor.run(documentAction({ referenceFormulation, data, references: [ 'name' ], context })))
         .rejects.toThrow('Invalid JSONPath reference "name"');
     });
 
@@ -155,7 +179,8 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should reject on invalid JSON', async() => {
-      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{' ]), references: [], context }))
+      const data = Readable.from([ '{' ]);
+      await expect(actor.run(documentAction({ referenceFormulation, data, references: [], context })))
         .rejects.toThrow(SyntaxError);
     });
   });

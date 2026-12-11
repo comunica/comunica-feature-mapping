@@ -152,7 +152,11 @@ describe('the lowering of the RML algebra', () => {
 
   describe('with operators that are not defined on their operands', () => {
     const factory = new RmlAlgebraFactory();
-    const logicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' };
+    const logicalSource = {
+      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+      sourceUrl: 'people.csv',
+      referenceFormulation: 'http://w3id.org/rml/CSV',
+    };
     const source = factory.createSource(logicalSource, { a: 'name' });
     const otherSource = factory.createSource(logicalSource, { b: 'name' });
     const value = factory.createTermExpression(DF.literal('value'));
@@ -239,7 +243,11 @@ describe('the lowering of the RML algebra', () => {
 
 describe('MappingAlgebraFactory', () => {
   const algebraFactory = new MappingAlgebraFactory(DF);
-  const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+  const logicalSource = {
+    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+    sourceUrl: 'data.csv',
+    referenceFormulation: 'ex:CSV',
+  };
 
   it('should create a mapping source that names its logical source', () => {
     const references = [{ variable: DF.variable('v'), reference: 'r' }];

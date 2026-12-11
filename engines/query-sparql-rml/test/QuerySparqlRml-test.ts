@@ -286,6 +286,23 @@ describe('System test: QuerySparqlRml', () => {
     });
   });
 
+  it('should not query local files for a mapping that is no local file', async() => {
+    const turtle = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix formats: <http://www.w3.org/ns/formats/> .
+<http://example.org/PersonMap> rml:logicalSource [
+    rml:source "${pathToFileURL(path.join(__dirname, '../../materialize-rml/test/assets/people.ttl')).href}" ;
+    rml:referenceFormulation formats:SPARQL_Results_JSON ;
+    rml:iterator "SELECT ?person WHERE { ?person ?p ?o }"
+  ] ;
+  rml:subjectMap [ rml:reference "person" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
+    await withServedTurtle(turtle, async(url) => {
+      await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', [{ type: 'rml', value: url }]))
+        .rejects.toThrow('is not allowed within this scope');
+    });
+  });
+
   it('should reject a mapping that can not be read', async() => {
     await expect(engine.queryBindings('SELECT * WHERE { ?s ?p ?o }', {
       sources: [{ type: 'rml', value: pathToFileURL(path.join(assets, 'missing.ttl')).href }],

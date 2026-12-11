@@ -3,7 +3,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { MappingAlgebraFactory, RmlAlgebra } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
@@ -68,7 +68,11 @@ describe('ActorOptimizeQueryOperationPullUpExtends', () => {
   });
 
   it('should float a bind out of a join with a SOURCE operation, which binds its references', async() => {
-    const logicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' };
+    const logicalSource = {
+      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+      sourceUrl: 'people.csv',
+      referenceFormulation: 'ex:csv',
+    };
     const mappingSource = MAF.createMappingSource(logicalSource, [{ variable: DF.variable('x'), reference: 'x' }]);
     const constant = AF.createTermExpression(DF.namedNode('ex:a'));
     const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));

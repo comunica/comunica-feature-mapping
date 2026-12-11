@@ -67,4 +67,4 @@ $ comunica-sparql-rml-http rml@mapping.ttl -p 3000
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
 [`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml),
-with the CSV and JSONPath reference formulations, and SPARQL endpoints that give SPARQL JSON results.
+with the CSV, JSONPath and SPARQL results reference formulations.

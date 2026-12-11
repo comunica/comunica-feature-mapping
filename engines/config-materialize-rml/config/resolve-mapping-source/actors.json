@@ -4,7 +4,7 @@
 
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-csv/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-jsonpath/^0.0.0/components/context.jsonld",
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-sparql-json/^0.0.0/components/context.jsonld"
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-sparql/^0.0.0/components/context.jsonld"
   ],
   "@id": "urn:comunica:default:Runner",
   "@type": "Runner",
@@ -18,8 +18,11 @@
       "@type": "ActorResolveMappingSourceJsonPath"
     },
     {
-      "@id": "urn:comunica:default:resolve-mapping-source/actors#sparql-json",
-      "@type": "ActorResolveMappingSourceSparqlJson"
+      "@id": "urn:comunica:default:resolve-mapping-source/actors#sparql",
+      "@type": "ActorResolveMappingSourceSparql",
+      "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
+      "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
+      "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" }
     }
   ]
 }

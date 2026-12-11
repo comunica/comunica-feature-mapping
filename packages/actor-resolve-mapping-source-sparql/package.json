@@ -1,14 +1,14 @@
 {
-  "name": "@comunica/actor-resolve-mapping-source-sparql-json",
+  "name": "@comunica/actor-resolve-mapping-source-sparql",
   "version": "0.0.0",
-  "description": "A sparql-json resolve-mapping-source actor",
+  "description": "A sparql resolve-mapping-source actor",
   "lsd:module": true,
   "license": "MIT",
   "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/comunica/comunica-feature-mapping.git",
-    "directory": "packages/actor-resolve-mapping-source-sparql-json"
+    "directory": "packages/actor-resolve-mapping-source-sparql"
   },
   "bugs": {
     "url": "https://github.com/comunica/comunica-feature-mapping/issues"
@@ -17,7 +17,7 @@
     "comunica",
     "actor",
     "resolve-mapping-source",
-    "sparql-json"
+    "sparql"
   ],
   "sideEffects": false,
   "main": "lib/index.js",
@@ -37,11 +37,15 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
+    "@comunica/bus-query-operation": "^5.5.0",
+    "@comunica/bus-query-parse": "^5.5.0",
+    "@comunica/bus-query-source-identify": "^5.5.0",
     "@comunica/bus-resolve-mapping-source": "^0.0.0",
     "@comunica/context-entries": "^5.5.0",
     "@comunica/types": "^5.5.0",
-    "@rdfjs/types": "*",
-    "asynciterator": "^3.10.0",
-    "sparqljson-parse": "^3.3.0"
+    "@comunica/utils-algebra": "^5.5.0",
+    "@comunica/utils-mapping": "^0.0.0",
+    "@comunica/utils-query-operation": "^5.5.0",
+    "@rdfjs/types": "*"
   }
 }

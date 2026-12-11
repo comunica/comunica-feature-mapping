@@ -14,8 +14,10 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceUrl": "http://example.org/sparql?default-graph-uri=http%3A%2F%2Fexample.org%2Fcities&flag&query=SELECT%20%3Fcity%20WHERE%20%7B%20%3Fcity%20a%20%3Chttp%3A%2F%2Fexample.org%2FCity%3E%20%7D",
-                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_XML"
+                  "sourceType": "sparqlEndpoint",
+                  "sourceUrl": "http://example.org/sparql?default-graph-uri=http%3A%2F%2Fexample.org%2Fcities",
+                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_XML",
+                  "iterator": "SELECT ?city WHERE { ?city a <http://example.org/City> }"
                 },
                 "queries": {
                   "a0": "city"
@@ -61,11 +63,13 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
-                  "sourceUrl": "http://example.org/sparql?query=SELECT%20%3Fperson%20WHERE%20%7B%20%3Fperson%20a%20%3Chttp%3A%2F%2Fexample.org%2FPerson%3E%20%7D",
-                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_JSON"
+                  "sourceType": "document",
+                  "sourceUrl": "file:///mappings/countries.ttl",
+                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_CSV",
+                  "iterator": "SELECT ?country WHERE { ?country a <http://example.org/Country> }"
                 },
                 "queries": {
-                  "a1": "person"
+                  "a1": "country"
                 }
               },
               "attribute": "graph",
@@ -77,6 +81,55 @@
               "args": [
                 {
                   "attribute": "a1"
+                },
+                "\"http://base.org/\""
+              ]
+            }
+          },
+          "attribute": "predicate",
+          "expression": "http://example.org/a"
+        },
+        "attribute": "object",
+        "expression": "http://example.org/b"
+      },
+      "attributes": [
+        "subject",
+        "predicate",
+        "object",
+        "graph"
+      ]
+    },
+    {
+      "type": "rml-project",
+      "input": {
+        "type": "rml-extend",
+        "input": {
+          "type": "rml-extend",
+          "input": {
+            "type": "rml-extend",
+            "input": {
+              "type": "rml-extend",
+              "input": {
+                "type": "rml-source",
+                "logicalSource": {
+                  "sourceType": "sparqlEndpoint",
+                  "sourceUrl": "http://example.org/sparql",
+                  "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_JSON",
+                  "iterator": "SELECT ?person WHERE { ?person a <http://example.org/Person> }"
+                },
+                "queries": {
+                  "a2": "person"
+                }
+              },
+              "attribute": "graph",
+              "expression": "http://w3id.org/rml/defaultGraph"
+            },
+            "attribute": "subject",
+            "expression": {
+              "function": "toIRI",
+              "args": [
+                {
+                  "attribute": "a2"
                 },
                 "\"http://base.org/\""
               ]
