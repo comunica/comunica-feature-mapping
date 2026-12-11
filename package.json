@@ -40,6 +40,7 @@
     "@traqula/algebra-transformations-1-2": "^1.5.0",
     "@traqula/core": "^1.5.0",
     "@traqula/generator-sparql-1-2": "^1.5.0",
+    "@traqula/parser-sparql-1-2": "^1.5.0",
     "@traqula/rules-sparql-1-1": "^1.5.0",
     "@traqula/rules-sparql-1-2": "^1.5.0",
     "@types/jest": "^30.0.0",

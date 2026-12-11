@@ -11,6 +11,7 @@
       "@id": "urn:comunica:default:init/actors#rml",
       "@type": "ActorInitRml",
       "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
+      "mediatorOptimizeQueryOperation": { "@id": "urn:comunica:default:optimize-query-operation/mediators#main" },
       "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" }
     }
   ]

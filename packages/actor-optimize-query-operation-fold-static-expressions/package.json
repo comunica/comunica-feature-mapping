@@ -1,0 +1,49 @@
+{
+  "name": "@comunica/actor-optimize-query-operation-fold-static-expressions",
+  "version": "0.0.0",
+  "description": "A fold-static-expressions optimize-query-operation actor",
+  "lsd:module": true,
+  "license": "MIT",
+  "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/comunica/comunica-feature-mapping.git",
+    "directory": "packages/actor-optimize-query-operation-fold-static-expressions"
+  },
+  "bugs": {
+    "url": "https://github.com/comunica/comunica-feature-mapping/issues"
+  },
+  "keywords": [
+    "comunica",
+    "actor",
+    "optimize-query-operation",
+    "fold-static-expressions"
+  ],
+  "sideEffects": false,
+  "main": "lib/index.js",
+  "typings": "lib/index",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "components",
+    "lib/**/*.d.ts",
+    "lib/**/*.js",
+    "lib/**/*.js.map"
+  ],
+  "scripts": {
+    "build": "yarn run build:ts && yarn run build:components",
+    "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
+    "build:components": "componentsjs-generator"
+  },
+  "dependencies": {
+    "@comunica/bus-expression-evaluator-factory": "^5.5.0",
+    "@comunica/bus-optimize-query-operation": "^5.5.0",
+    "@comunica/context-entries": "^5.5.0",
+    "@comunica/core": "^5.5.0",
+    "@comunica/utils-algebra": "^5.5.0",
+    "@comunica/utils-bindings-factory": "^5.5.0",
+    "@comunica/utils-mapping": "^0.0.0",
+    "@traqula/algebra-transformations-1-2": "^1.5.0"
+  }
+}

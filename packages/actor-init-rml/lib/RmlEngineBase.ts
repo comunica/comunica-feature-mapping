@@ -49,12 +49,13 @@ export class RmlEngineBase {
    */
   public async materialize(mapping: string, options: IRmlMaterializeOptions = {}): Promise<AsyncIterator<RDF.Quad>> {
     const context = this.prepareContext(options);
-    const { operation } = await this.actorInitRml.mediatorQueryParse.mediate({
+    const { operation: parsed } = await this.actorInitRml.mediatorQueryParse.mediate({
       query: mapping,
       queryFormat: { language: 'rml', version: '1.0' },
       context,
     });
-    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate({ operation, context })).quadStream;
+    const optimized = await this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation: parsed, context });
+    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate(optimized)).quadStream;
   }
 
   /**

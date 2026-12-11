@@ -1,3 +1,6 @@
+import type { RangeSet } from './cpVars/RangeSet';
+import { blankNodeRange, iriRange, literalRange } from './cpVars/RangeSet';
+
 /**
  * The prefix of the names of the dedicated functions of mappings.
  */
@@ -25,3 +28,14 @@ export const FUNCTION_MAPPING_TO_LANGSTR = `${FUNCTION_MAPPING_PREFIX}to-langstr
  * an IRI.
  */
 export const FUNCTION_MAPPING_IRI_SAFE = `${FUNCTION_MAPPING_PREFIX}iri-safe`;
+
+/**
+ * The term types each mapping function gives. A mapping function gives the same term for the same arguments.
+ */
+export const MAPPING_FUNCTION_RANGES: ReadonlyMap<string, RangeSet> = new Map([
+  [ FUNCTION_INTERNAL_BLANK_NODE, blankNodeRange ],
+  [ FUNCTION_MAPPING_TO_IRI, iriRange ],
+  [ FUNCTION_MAPPING_TO_LITERAL, literalRange ],
+  [ FUNCTION_MAPPING_TO_LANGSTR, literalRange ],
+  [ FUNCTION_MAPPING_IRI_SAFE, literalRange ],
+]);
