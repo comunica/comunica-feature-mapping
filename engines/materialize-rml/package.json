@@ -38,7 +38,8 @@
     "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
     "prepare": "comunica-compile-config config/config-default.json urn:comunica:default:init/actors#rml > engine-default.js",
     "spec:rml-core": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-core#304871a73f1f578f9489b350d8ee8af50c39dcb2:test-cases",
-    "spec": "yarn run spec:rml-core"
+    "spec:rml-io": "node spec/rml-test-cases.js https://github.com/kg-construct/rml-io#83333381e9d78c190026e7d78cd9951583d0e0a2:test-cases \"^(?!RMLSTC0003$)\"",
+    "spec": "yarn run spec:rml-core && yarn run spec:rml-io"
   },
   "dependencies": {
     "@comunica/actor-bindings-aggregator-factory-average": "^5.5.0",

@@ -49,6 +49,7 @@ Packages in the [packages directory](./packages):
 ## Conformance
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported, with the choices that [`@traqula/algebra-rml-alpha`](./packages/traqula-algebra-rml-alpha#the-rml-algebra) lists.
+Of [RML-IO](https://w3id.org/rml/io/spec), file paths and their roots, and SPARQL queries over RDF documents and endpoints are supported.
 A mapping that uses any other property of the RML vocabulary is rejected.
 
 ## Performance

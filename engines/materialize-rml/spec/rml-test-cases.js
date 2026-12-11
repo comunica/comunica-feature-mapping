@@ -28,9 +28,14 @@ function toSortedLines(serializedQuads) {
  * @return {Promise<string | undefined>} Why the test case failed, or undefined if it passed.
  */
 async function runTestCase(testCaseDirectory) {
-  const expectedOutputPath = path.join(testCaseDirectory, 'output.nq');
+  // RML-Core names the expected output output.nq, and RML-IO default.nq, after the default target
+  const expectedOutputPath = [ 'output.nq', 'default.nq' ]
+    .map(file => path.join(testCaseDirectory, file))
+    .find(file => fs.existsSync(file));
   // A test case without expected output expects the mapping to be rejected
-  const expectsError = !fs.existsSync(expectedOutputPath);
+  const expectsError = !expectedOutputPath;
+  // A path without root is relative to the current working directory, which is that of the test case
+  process.chdir(testCaseDirectory);
   let quads;
   try {
     const quadStream = await new RmlEngine().materialize(
@@ -84,7 +89,8 @@ function getTestCasesDirectory(testCases) {
   if (!testCases) {
     throw new Error('Usage: rml-test-cases.js <test cases> [regex of test case names to skip]');
   }
-  const testCasesDirectory = getTestCasesDirectory(testCases);
+  // Each test case changes the current working directory
+  const testCasesDirectory = path.resolve(getTestCasesDirectory(testCases));
   const testCaseNames = fs.readdirSync(testCasesDirectory)
     .filter(name => fs.existsSync(path.join(testCasesDirectory, name, 'mapping.ttl')));
   const skipRegex = skipPattern ? new RegExp(skipPattern, 'u') : undefined;
