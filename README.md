@@ -35,6 +35,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-optimize-query-operation-pull-up-extends`](./packages/actor-optimize-query-operation-pull-up-extends): Floats every BIND as high as the plan allows, and deletes the ones nothing above reads.
 * [`@comunica/actor-optimize-query-operation-fold-static-expressions`](./packages/actor-optimize-query-operation-fold-static-expressions): Replaces every expression without variables by the term it evaluates to.
 * [`@comunica/actor-optimize-query-operation-prune-empty-operations`](./packages/actor-optimize-query-operation-prune-empty-operations): Replaces every operation without solutions by the union without operands.
+* [`@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins`](./packages/actor-optimize-query-operation-eliminate-redundant-self-joins): Drops each `DISTINCT` operand of a join that another operand implies.
 * [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for reference formulations, the languages that select records and values in a source.
 * [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
 * [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.

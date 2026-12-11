@@ -95,15 +95,22 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     const { operation } = await this.mediatorQueryParse
       .mediate({ query: mapping, queryFormat: RML_QUERY_FORMAT, baseIRI: url, context });
 
-    // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
+    // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated.
+    // The SOURCE operations of a logical source share one, so that optimizations see they read the same records.
+    const logicalSourceContexts = new Map<string, IActionContext | undefined>();
+    const sharedLogicalSourceContext = (sourceUrl: string): IActionContext | undefined => {
+      if (!logicalSourceContexts.has(sourceUrl)) {
+        logicalSourceContexts.set(
+          sourceUrl,
+          ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, url, sourceContext),
+        );
+      }
+      return logicalSourceContexts.get(sourceUrl);
+    };
     const constructs = ActorQuerySourceIdentifyRml.getConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
         ...mappingSource,
-        metadata: {
-          ...mappingSource.metadata,
-          sourceContext: ActorQuerySourceIdentifyRml
-            .getLogicalSourceContext(mappingSource.sourceUrl, url, sourceContext),
-        },
+        metadata: { ...mappingSource.metadata, sourceContext: sharedLogicalSourceContext(mappingSource.sourceUrl) },
       })));
 
     return {

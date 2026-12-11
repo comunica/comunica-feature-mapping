@@ -3,7 +3,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { MappingSource as MappingSourceBase } from '@traqula/algebra-rml-alpha';
-import { TypesMapping } from '@traqula/algebra-rml-alpha';
+import { isSameLogicalSource, TypesMapping } from '@traqula/algebra-rml-alpha';
 
 // The SPARQL algebra of mappings is that of the RML algebra package, as that of Comunica is that of Traqula
 export {
@@ -50,6 +50,17 @@ export function isMappingSource(object: object): object is MappingSource {
 export function getMappingSourceVariables(mappingSource: MappingSourceBase): RDF.Variable[] {
   const { references, recordVariable } = mappingSource;
   return [ ...references.map(({ variable }) => variable), ...recordVariable ? [ recordVariable ] : [] ];
+}
+
+/**
+ * Check if two SOURCE operations read the same records.
+ * @param mappingSource A SOURCE operation.
+ * @param other Another SOURCE operation.
+ * @return If they have the same logical source and the same context to read it with.
+ */
+export function readsSameRecords(mappingSource: MappingSource, other: MappingSource): boolean {
+  return isSameLogicalSource(mappingSource, other) &&
+    mappingSource.metadata?.sourceContext === other.metadata?.sourceContext;
 }
 
 /**

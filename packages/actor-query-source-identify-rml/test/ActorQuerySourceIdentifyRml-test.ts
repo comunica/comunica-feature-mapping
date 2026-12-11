@@ -217,6 +217,24 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(getContext('https://other.org/people.csv', 'file:///mappings/mapping.ttl')).toBe(credentials);
   });
 
+  it('should read the SOURCE operations of one logical source with one context', async() => {
+    mediateQueryParse.mockImplementation(async action => ({
+      operation: AF.createUnion([ createConstruct(action, 'people.csv'), createConstruct(action, 'people.csv') ]),
+    }));
+    const { view } = await identifyView();
+    const sourceContexts = view.viewDefinitions.map(({ body }) => {
+      let sourceContext: IActionContext | undefined;
+      mapMappingSources(body, (mappingSource) => {
+        sourceContext = mappingSource.metadata?.sourceContext;
+        return mappingSource;
+      });
+      return sourceContext;
+    });
+    expect(sourceContexts).toHaveLength(2);
+    expect(sourceContexts[0]).toBeDefined();
+    expect(sourceContexts[0]).toBe(sourceContexts[1]);
+  });
+
   it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {
     const sourceContext = credentials.set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/ignored/');
     const { logicalSources } = await identifyView({ context: sourceContext });

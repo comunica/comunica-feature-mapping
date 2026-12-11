@@ -93,6 +93,8 @@ describe('System test: QuerySparqlRml', () => {
       }` ],
     [ 'an aggregate', 'SELECT ?p (COUNT(*) AS ?count) WHERE { ?s ?p ?o } GROUP BY ?p' ],
     [ 'a quad that several records generate', 'SELECT * WHERE { ?city ex:country "Belgium" . ?s a foaf:Person }' ],
+    [ 'a class next to properties of its triples map', `
+      SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name ; ex:id ?id }` ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
@@ -200,6 +202,12 @@ describe('System test: QuerySparqlRml', () => {
   it('should only read the logical source for the predicate of a pattern', async() => {
     // The class, foaf:name and foaf:account each read people.csv in a SOURCE operation of their own.
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person foaf:name ?name }', mapping);
+    expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
+  });
+
+  it('should read the logical source once for a class next to a property of its triples map', async() => {
+    const query = 'SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name }';
+    const operationTypes = await getPlanOperationTypes(query, mapping);
     expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
   });
 
