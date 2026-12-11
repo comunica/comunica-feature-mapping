@@ -7,10 +7,10 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { ComunicaDataFactory } from '@comunica/types';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import type { TransformationContext } from '@comunica/utils-mapping';
 import { cpMetaOf, createTransformationContext, leaveExistencePatterns } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { ConjunctiveQuery } from './ConjunctiveQuery';
 import { toConjunctiveQuery } from './ConjunctiveQuery';
@@ -36,7 +36,11 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const context = createTransformationContext(new AlgebraFactory(dataFactory));
     return {
-      operation: eliminateRedundantSelfJoins(context, dataFactory, <Algebra.Operation> action.operation),
+      operation: eliminateRedundantSelfJoins(
+        context,
+        name => dataFactory.variable(name),
+        <Algebra.Operation> action.operation,
+      ),
       context: action.context,
     };
   }
@@ -45,13 +49,13 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
 /**
  * Drop each DISTINCT operand of a join that another operand implies, bottom-up.
  * @param c The context, with the binding analysis.
- * @param dataFactory The factory to create variables with.
+ * @param createVariable Creates the variable of a name.
  * @param operation The operation.
  * @return The operation without redundant operands.
  */
 function eliminateRedundantSelfJoins(
   c: TransformationContext,
-  dataFactory: ComunicaDataFactory,
+  createVariable: (name: string) => RDF.Variable,
   operation: Algebra.Operation,
 ): Algebra.Operation {
   const conjunctiveQueries = new Map<Algebra.Operation, ConjunctiveQuery | undefined>();
@@ -85,7 +89,7 @@ function eliminateRedundantSelfJoins(
       return false;
     }
     const otherQuery = conjunctiveQueryOf(other);
-    return otherQuery !== undefined && isContainedIn(otherQuery, query, names.map(name => dataFactory.variable(name)));
+    return otherQuery !== undefined && isContainedIn(otherQuery, query, names.map(createVariable));
   }
 
   function withoutRedundantOperands(operands: Algebra.Operation[]): Algebra.Operation[] {

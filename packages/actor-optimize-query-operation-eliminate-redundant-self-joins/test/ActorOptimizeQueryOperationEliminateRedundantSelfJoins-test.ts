@@ -6,6 +6,7 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
 import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
+import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
@@ -184,6 +185,34 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p ?y )>> } } ?s :says <<( ?a :q :c )>>
     }`);
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p ?y )>> } } ?s :says ?o }');
+  });
+
+  it('should only map a graph variable onto a named graph', async() => {
+    const [ s, g, h ] = [ 's', 'g', 'h' ].map(name => DF.variable(name));
+    const typePattern = (graph: RDF.Term): Algebra.Pattern =>
+      AF.createPattern(s, DF.namedNode('ex:a'), DF.namedNode('ex:C'), graph);
+    const implied = AF.createDistinct(AF.createProject(typePattern(g), [ s ]));
+    await expect(eliminate(AF.createJoin([ implied, typePattern(h) ])))
+      .resolves.toEqual(AF.createJoin([ typePattern(h) ]));
+    await expectUnchanged(AF.createJoin([ implied, typePattern(DF.defaultGraph()) ]));
+  });
+
+  it('should map variables named like properties of objects', async() => {
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?constructor WHERE { ?constructor :p ?toString } } ?constructor :p ?x }',
+      `SELECT ?constructor ?x WHERE {
+  ?constructor <ex://p> ?x .
+}`,
+    );
+  });
+
+  it('should give up on a search that tries too many homomorphisms', async() => {
+    const star = (predicate: string, count: number): string => Array.from({ length: count }, (_, index) =>
+      `?s ?${predicate}${index} ?${predicate}o${index} .`).join(' ');
+    await expectKept(`SELECT * WHERE {
+      { SELECT DISTINCT ?s WHERE { ${star('p', 8)} FILTER(?po0 = 1) } }
+      ${star('q', 12)}
+    }`);
   });
 
   it('should leave the patterns of an EXISTS as they are', async() => {

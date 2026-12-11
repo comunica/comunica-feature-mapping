@@ -11,13 +11,24 @@ import {
 import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { matchPatternMappings } from 'rdf-terms';
+import { QUAD_TERM_NAMES } from 'rdf-terms';
 import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
  * The term of one conjunctive query that each variable of another one maps to.
  */
 type Homomorphism = ReadonlyMap<string, RDF.Term>;
+
+/**
+ * Gives every extension of a homomorphism that maps an element onto a target.
+ */
+type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
+
+/**
+ * The most extensions that one containment check tries, as the search is exponential in the atoms: past it, the check
+ * finds no homomorphism.
+ */
+const MAX_EXTENSIONS = 1_000;
 
 /**
  * Check if every solution of a conjunctive query is a solution of another one, both restricted to some variables:
@@ -32,10 +43,13 @@ export function isContainedIn(
   containingQuery: ConjunctiveQuery,
   distinguishedVariables: RDF.Variable[],
 ): boolean {
+  let remainingExtensions = MAX_EXTENSIONS;
+  const withinBudget = <T>(mapOne: MapOne<T>): MapOne<T> => (element, target, homomorphism) =>
+    remainingExtensions-- > 0 ? mapOne(element, target, homomorphism) : [];
   const identity: Homomorphism = new Map(distinguishedVariables.map(variable => [ variable.value, variable ]));
   const binds = bindsReadFor(containingQuery, distinguishedVariables);
-  for (const atomMapping of mapEach(containingQuery.atoms, containedQuery.atoms, mapAtom, identity)) {
-    for (const mapping of mapEach(binds, containedQuery.binds, mapBind, atomMapping)) {
+  for (const atomMapping of mapEach(containingQuery.atoms, containedQuery.atoms, withinBudget(mapAtom), identity)) {
+    for (const mapping of mapEach(binds, containedQuery.binds, withinBudget(mapBind), atomMapping)) {
       if (containingQuery.conditions.every(condition => isEntailed(condition, mapping, containedQuery.conditions))) {
         return true;
       }
@@ -55,7 +69,7 @@ export function isContainedIn(
 function* mapEach<T>(
   elements: T[],
   targets: T[],
-  mapOne: (element: T, target: T, homomorphism: Homomorphism) => Iterable<Homomorphism>,
+  mapOne: MapOne<T>,
   homomorphism: Homomorphism,
 ): Generator<Homomorphism> {
   if (elements.length === 0) {
@@ -84,8 +98,7 @@ function mapAtom(atom: Atom, target: Atom, homomorphism: Homomorphism): Iterable
     return [];
   }
   if (atom.type === Algebra.Types.PATTERN && target.type === Algebra.Types.PATTERN) {
-    const mappings = matchPatternMappings(target, atom, { returnMappings: true });
-    return definedOnly(mappings && extend(homomorphism, mappings));
+    return definedOnly(unifyQuads(atom, target, homomorphism));
   }
   if (isMappingSource(atom) && isMappingSource(target) && readsSameRecords(atom, target)) {
     return mapReferences(atom, target, homomorphism);
@@ -108,8 +121,7 @@ function mapReferences(
 ): Iterable<Homomorphism> {
   // The position of a record is only known to an operation that binds it
   const withRecord = mappingSource.recordVariable ?
-    target.recordVariable &&
-    extend(homomorphism, { [mappingSource.recordVariable.value]: target.recordVariable }) :
+    target.recordVariable && extend(homomorphism, mappingSource.recordVariable, target.recordVariable) :
     homomorphism;
   if (!withRecord) {
     return [];
@@ -118,7 +130,7 @@ function mapReferences(
     mappingSource.references,
     target.references,
     ({ variable, reference }, targetReference, partial) => reference === targetReference.reference ?
-      definedOnly(extend(partial, { [variable.value]: targetReference.variable })) :
+      definedOnly(extend(partial, variable, targetReference.variable)) :
         [],
     withRecord,
   );
@@ -133,7 +145,7 @@ function mapReferences(
  */
 function mapBind(bind: Bind, target: Bind, homomorphism: Homomorphism): Iterable<Homomorphism> {
   return expressionsEqual(substitute(bind.expression, homomorphism), target.expression) ?
-    definedOnly(extend(homomorphism, { [bind.variable.value]: target.variable })) :
+    definedOnly(extend(homomorphism, bind.variable, target.variable)) :
       [];
 }
 
@@ -189,28 +201,57 @@ function substitute(expression: Algebra.Expression, homomorphism: Homomorphism):
 }
 
 /**
- * Extend a homomorphism with the terms that some variables map to.
+ * Extend a homomorphism to map each term of a quad pattern or triple term onto that of another one.
+ * @param quad The quad pattern or triple term to map.
+ * @param target The one to map it onto.
  * @param homomorphism The homomorphism to extend.
- * @param mappings The term that each variable maps to, by name.
- * @return The extension, or undefined if the homomorphism maps one of the variables to another term.
+ * @return The extension, or undefined if there is none.
  */
-function extend(homomorphism: Homomorphism, mappings: Record<string, RDF.Term>): Homomorphism | undefined {
-  const extended = new Map(homomorphism);
-  for (const [ name, term ] of Object.entries(mappings)) {
-    const image = extended.get(name);
-    if (image && !image.equals(term)) {
-      return undefined;
-    }
-    extended.set(name, term);
+function unifyQuads(quad: RDF.BaseQuad, target: RDF.BaseQuad, homomorphism: Homomorphism): Homomorphism | undefined {
+  return QUAD_TERM_NAMES.reduce<Homomorphism | undefined>(
+    (partial, position) => partial && unifyTerms(quad[position], target[position], partial),
+    homomorphism,
+  );
+}
+
+/**
+ * Extend a homomorphism to map a term onto another one: a variable onto any term, and any other term onto itself.
+ * @param term The term to map.
+ * @param target The term to map it onto.
+ * @param homomorphism The homomorphism to extend.
+ * @return The extension, or undefined if there is none.
+ */
+function unifyTerms(term: RDF.Term, target: RDF.Term, homomorphism: Homomorphism): Homomorphism | undefined {
+  if (term.termType === 'Variable') {
+    return extend(homomorphism, term, target);
   }
-  return extended;
+  if (term.termType === 'Quad') {
+    return target.termType === 'Quad' ? unifyQuads(term, target, homomorphism) : undefined;
+  }
+  return term.equals(target) ? homomorphism : undefined;
+}
+
+/**
+ * Extend a homomorphism to map a variable onto a term.
+ * @param homomorphism The homomorphism to extend.
+ * @param variable The variable.
+ * @param term The term, which is no default graph: a variable in the graph of a pattern only matches named graphs.
+ * @return The extension, or undefined if the homomorphism maps the variable to another term, or the term is a default
+ *   graph.
+ */
+function extend(homomorphism: Homomorphism, variable: RDF.Variable, term: RDF.Term): Homomorphism | undefined {
+  const image = homomorphism.get(variable.value);
+  if (image) {
+    return image.equals(term) ? homomorphism : undefined;
+  }
+  return term.termType === 'DefaultGraph' ? undefined : new Map(homomorphism).set(variable.value, term);
 }
 
 /**
  * Give the homomorphism, if any, as the extensions of a mapping that has at most one.
- * @param homomorphism The homomorphism, or a falsy value for none.
+ * @param homomorphism The homomorphism, if any.
  * @return The homomorphisms.
  */
-function definedOnly(homomorphism: Homomorphism | false | undefined): Homomorphism[] {
+function definedOnly(homomorphism: Homomorphism | undefined): Homomorphism[] {
   return homomorphism ? [ homomorphism ] : [];
 }
