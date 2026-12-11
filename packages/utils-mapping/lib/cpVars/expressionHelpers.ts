@@ -1,15 +1,8 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import {
-  FUNCTION_INTERNAL_BLANK_NODE,
-  FUNCTION_MAPPING_IRI_SAFE,
-  FUNCTION_MAPPING_TO_IRI,
-  FUNCTION_MAPPING_TO_LANGSTR,
-  FUNCTION_MAPPING_TO_LITERAL,
-} from '../MappingFunctionNames';
+import { MAPPING_FUNCTION_RANGES } from '../MappingFunctionNames';
 import { termFalse, termTrue } from './operationhelpers';
-import type { RangeSet } from './RangeSet';
-import { blankNodeRange, iriRange, literalRange, objectRange, predicateRange, subjectRange } from './RangeSet';
+import { objectRange, predicateRange, subjectRange } from './RangeSet';
 import { DF, tripleTerm } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 import { termIsStaticTerm } from './typeGuards';
@@ -147,18 +140,6 @@ export function unstableFunctionCalledBy(operation: Algebra.Operation): string |
 }
 
 /**
- * The term types each stable extension function gives. The functions of mappings give the same term for the same
- * arguments; every other `named` expression is opaque and so unstable.
- */
-export const stableNamedFunctionRanges: ReadonlyMap<string, RangeSet> = new Map([
-  [ FUNCTION_INTERNAL_BLANK_NODE, blankNodeRange ],
-  [ FUNCTION_MAPPING_TO_IRI, iriRange ],
-  [ FUNCTION_MAPPING_TO_LITERAL, literalRange ],
-  [ FUNCTION_MAPPING_TO_LANGSTR, literalRange ],
-  [ FUNCTION_MAPPING_IRI_SAFE, literalRange ],
-]);
-
-/**
  * Whether an expression is a pure function of the variables it reads: asked twice about the same values, it
  * gives the same answer. Strictly weaker than "the same value in every solution", which is
  * `isStableExpression(c, e) && collectVariableNames(c.astTransformer, e).size === 0`.
@@ -172,7 +153,8 @@ export function isStableExpression(c: TransformationContext, expression: Algebra
       return unstableOperators.has(held.operator);
     }
     if (held.subType === Algebra.ExpressionTypes.NAMED) {
-      return !stableNamedFunctionRanges.has(held.name.value);
+      // Of the extension functions, only those of mappings are known, any other is opaque.
+      return !MAPPING_FUNCTION_RANGES.has(held.name.value);
     }
     // An EXISTS is stable per solution, but it reads `vars(P)` of a nested pattern rather than anything
     // visible in the expression tree, and it is evaluated against the active graph. Nothing holding one
@@ -221,7 +203,7 @@ export function foldsToConstantTerm(expression: Algebra.Expression): boolean {
       return expression.operator !== 'now' && !unstableOperators.has(expression.operator) &&
         argumentsAreConstant(expression.args);
     case Algebra.ExpressionTypes.NAMED:
-      return stableNamedFunctionRanges.has(expression.name.value) && argumentsAreConstant(expression.args);
+      return MAPPING_FUNCTION_RANGES.has(expression.name.value) && argumentsAreConstant(expression.args);
     default:
       // A term already is a constant; an EXISTS, aggregate, or wildcard never folds to one.
       return false;

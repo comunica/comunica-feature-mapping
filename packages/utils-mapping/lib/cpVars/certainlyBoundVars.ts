@@ -2,7 +2,8 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
 import { getMappingSourceVariables, isMappingSource } from '../Algebra';
-import { constructedTermOf, splitConjunction, splitDisjunction, stableNamedFunctionRanges } from './expressionHelpers';
+import { MAPPING_FUNCTION_RANGES } from '../MappingFunctionNames';
+import { constructedTermOf, splitConjunction, splitDisjunction } from './expressionHelpers';
 import {
   asAssertableTermType,
   blankNodeRange,
@@ -271,7 +272,7 @@ export function standardExpressionRange(
     }
     case ExpressionTypes.NAMED: {
       // A function of the XSD namespace is a cast to one of its datatypes.
-      return stableNamedFunctionRanges.get(expression.name.value) ??
+      return MAPPING_FUNCTION_RANGES.get(expression.name.value) ??
         (expression.name.value.startsWith(xsd) ? literalRange : objectRange);
     }
     default: {
