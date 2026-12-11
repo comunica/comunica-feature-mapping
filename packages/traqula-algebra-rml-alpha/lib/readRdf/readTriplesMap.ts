@@ -1,8 +1,8 @@
 import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
 import { resolve } from 'relative-to-absolute-iri';
-import type { RmlAlgebra } from '../rmlAlgebra';
-import { RDF_TYPE, RML_NAMESPACE, RmlVocabulary } from '../RmlVocabulary';
+import { RmlAlgebra } from '../rmlAlgebra';
+import { FORMATS_SPARQL_RESULTS_JSON, RDF_TYPE, RML_NAMESPACE, RmlVocabulary, SD_ENDPOINT } from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
   RmlExpressionMap,
@@ -211,8 +211,9 @@ function expectNoRecordValues(triplesMap: RDF.Term, maps: RmlMap[]): void {
 /**
  * Read the logical source of a triples map.
  * @param triplesMap The triples map.
- * @return The logical source, with CSV as default reference formulation, if the triples map has one.
- * @throws Error if the root of the source is not the current working directory, the mapping directory or a path.
+ * @return The logical source, if the triples map has one, with CSV as default reference formulation of a document and
+ * SPARQL JSON results as that of a SPARQL endpoint.
+ * @throws Error if the source is invalid, or is a SPARQL endpoint without a query as iterator.
  * @example triplesMap
  * ```turtle
  * <#PersonMapping> rml:logicalSource [                  # ← this term
@@ -225,24 +226,60 @@ function expectNoRecordValues(triplesMap: RDF.Term, maps: RmlMap[]): void {
 export const readLogicalSource:
 RmlReadIndir<'readLogicalSource', RmlAlgebra.LogicalSource | undefined, [RDF.Term]> = {
   name: 'readLogicalSource',
-  fun: () => ({ mapping, mappingDirectory }, triplesMap) => {
+  fun: ({ SUBRULE }) => ({ mapping }, triplesMap) => {
     const logicalSource = mapping.getOptionalObject(triplesMap, RmlVocabulary.logicalSource);
     if (!logicalSource) {
       return;
     }
 
+    const { sourceType, sourceUrl } =
+      SUBRULE(readSource, mapping.getRequiredObject(logicalSource, RmlVocabulary.source));
+    const iterator = mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value;
+    if (sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT && iterator === undefined) {
+      throw new Error(`Expected a <${RmlVocabulary.iterator}> with the query of the SPARQL endpoint <${
+        sourceUrl}> on ${logicalSource.value} in the RML mapping`);
+    }
+    return {
+      sourceType,
+      sourceUrl,
+      referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
+        (sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT ? FORMATS_SPARQL_RESULTS_JSON : RmlVocabulary.CSV),
+      iterator,
+    };
+  },
+};
+
+/**
+ * Read the source of a logical source: a SPARQL endpoint, or the path of a document.
+ * @param source The source.
+ * @return The type and URL of the source.
+ * @throws Error if the endpoint is not an IRI, or if the root of the path is not the current working directory, the
+ * mapping directory or a path.
+ * @example source
+ * ```turtle
+ * [] rml:source [ a sd:Service ; sd:endpoint <http://example.org/sparql> ] .   # ← this term
+ * ```
+ */
+export const readSource:
+RmlReadIndir<'readSource', Pick<RmlAlgebra.LogicalSource, 'sourceType' | 'sourceUrl'>, [RDF.Term]> = {
+  name: 'readSource',
+  fun: () => ({ mapping, mappingDirectory }, source) => {
+    const endpoint = mapping.getOptionalObject(source, SD_ENDPOINT);
+    if (endpoint) {
+      if (endpoint.termType !== 'NamedNode') {
+        throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an IRI`);
+      }
+      return { sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT, sourceUrl: endpoint.value };
+    }
+
     // The source is either a path itself, or a resource with a path and the root to resolve it against
-    const source = mapping.getRequiredObject(logicalSource, RmlVocabulary.source);
     const sourcePath = source.termType === 'Literal' ?
       source.value :
       mapping.getRequiredObject(source, RmlVocabulary.path).value;
     const root = mapping.getOptionalObject(source, RmlVocabulary.root);
-
     return {
+      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
       sourceUrl: resolveSourcePath(sourcePath, root, mappingDirectory),
-      referenceFormulation: mapping.getOptionalObject(logicalSource, RmlVocabulary.referenceFormulation)?.value ??
-          RmlVocabulary.CSV,
-      iterator: mapping.getOptionalObject(logicalSource, RmlVocabulary.iterator)?.value,
     };
   },
 };

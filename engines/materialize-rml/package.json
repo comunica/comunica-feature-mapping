@@ -180,6 +180,7 @@
     "@comunica/actor-rdf-parse-xml-rdfa": "^5.5.0",
     "@comunica/actor-resolve-mapping-source-csv": "^0.0.0",
     "@comunica/actor-resolve-mapping-source-jsonpath": "^0.0.0",
+    "@comunica/actor-resolve-mapping-source-sparql-json": "^0.0.0",
     "@comunica/actor-term-comparator-factory-expression-evaluator": "^5.5.0",
     "@comunica/bus-function-factory": "^5.5.0",
     "@comunica/bus-http-invalidate": "^5.5.0",

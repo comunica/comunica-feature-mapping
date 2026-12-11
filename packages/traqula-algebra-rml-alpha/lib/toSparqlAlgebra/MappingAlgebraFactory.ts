@@ -11,7 +11,7 @@ import { TypesMapping } from './TypesMapping';
 export class MappingAlgebraFactory extends AlgebraFactory {
   /**
    * Create the SOURCE operation of a logical source.
-   * @param logicalSource The data and the iterator of the logical source.
+   * @param logicalSource The source, reference formulation and iterator of the logical source.
    * @param references The references to evaluate on each record, with the variables to bind their values to.
    * @param recordVariable The variable to bind the position of each record to, if any.
    * @return The operation.
@@ -21,9 +21,10 @@ export class MappingAlgebraFactory extends AlgebraFactory {
     references: MappingSourceReference[],
     recordVariable?: RDF.Variable,
   ): MappingSource {
-    const { sourceUrl, referenceFormulation, iterator } = logicalSource;
+    const { sourceType, sourceUrl, referenceFormulation, iterator } = logicalSource;
     return {
       type: TypesMapping.MAPPING_SOURCE,
+      sourceType,
       sourceUrl,
       referenceFormulation,
       iterator,

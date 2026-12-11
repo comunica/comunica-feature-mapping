@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Fmaterialize-rml.svg)](https://www.npmjs.com/package/@comunica/materialize-rml)
 
 A standalone engine that materializes [RML](https://w3id.org/rml/portal) mappings:
-it generates the RDF quads that a mapping defines over non-RDF data, such as CSV and JSON files.
+it generates the RDF quads that a mapping defines over data such as CSV and JSON files or SPARQL endpoints.
 The mapping is translated into the [RML algebra](https://arxiv.org/abs/2503.10385), and that into SPARQL algebra with one extra operation, which reads a logical source.
 The actors that evaluate SPARQL queries evaluate that plan.
 
@@ -65,7 +65,8 @@ The options are all optional:
 * `mappingMediaType`: The RDF media type of the mapping, which is `text/turtle` by default.
 * `context`: Additional context entries, such as a logger.
 
-Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
+Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath,
+or SPARQL endpoints (`sd:Service`), which give the JSON results of the query in `rml:iterator`.
 A local mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
 
 ## Conformance

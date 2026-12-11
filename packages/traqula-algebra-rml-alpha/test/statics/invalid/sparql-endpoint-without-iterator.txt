@@ -1,0 +1,1 @@
+Expected a <http://w3id.org/rml/iterator> with the query of the SPARQL endpoint <http://example.org/sparql> on http://example.org/PeopleSource in the RML mapping

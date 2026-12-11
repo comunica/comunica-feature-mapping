@@ -18,7 +18,7 @@ import type {
 import { gram } from '@traqula/rules-sparql-1-1';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
 import type { MappingSource } from '../lib';
-import { RML_NAMESPACE, TypesMapping } from '../lib';
+import { RML_NAMESPACE, RmlAlgebra, TypesMapping } from '../lib';
 
 // Generates SPARQL queries from the SPARQL algebra of mappings, for tests to compare against: Traqula generates SPARQL
 // algebra, patched to also generate SOURCE operations, and the graphs of construct templates, which SPARQL has not.
@@ -37,6 +37,7 @@ interface PatternMappingSource extends Node {
   type: 'pattern';
   subType: 'mappingSource';
   referenceFormulation: TermIriFull;
+  isSparqlEndpoint: boolean;
   sourceUrl: TermLiteralStr;
   iterator?: TermLiteralStr;
   references: { variable: TermVariable; reference: TermLiteralStr }[];
@@ -62,7 +63,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         if (op.type !== TypesMapping.MAPPING_SOURCE) {
           return translateSinglePattern12(c, op);
         }
-        const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
+        const { referenceFormulation, sourceType, sourceUrl, iterator, references, recordVariable } =
+          <MappingSource> <unknown> op;
         const { astFactory: F } = c;
         const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
           <TermVariable> SUBRULE(translateAlgTerm, variable);
@@ -71,6 +73,7 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
           type: 'pattern',
           subType: 'mappingSource',
           referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
+          isSparqlEndpoint: sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT,
           sourceUrl: toString(sourceUrl),
           iterator: iterator === undefined ? undefined : toString(iterator),
           references: references
@@ -130,6 +133,9 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
         F.printFilter(ast, () => {
           PRINT_ON_EMPTY('SOURCE ');
           SUBRULE(gram.iri, ast.referenceFormulation);
+          if (ast.isSparqlEndpoint) {
+            PRINT_WORD('ENDPOINT');
+          }
           SUBRULE(gram.rdfLiteral, ast.sourceUrl);
           if (ast.iterator) {
             PRINT_WORD('ITERATOR');
@@ -181,7 +187,8 @@ function printIri(iri: string): string {
 /**
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
  * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
- * without ITERATOR if it has none, and with `RECORD ?r .` in the block if it binds the position of each record to ?r.
+ * with ENDPOINT before a source that is a SPARQL endpoint, without ITERATOR if it has none, and with `RECORD ?r .` in
+ * the block if it binds the position of each record to ?r.
  * @param operation The operation.
  * @return The query.
  */

@@ -132,11 +132,29 @@ export interface Relation {
 }
 
 /**
+ * The ways to access the data of a logical source.
+ */
+export enum SourceTypes {
+  /**
+   * A document at a URL or path, such as a CSV file.
+   */
+  DOCUMENT = 'document',
+  /**
+   * A SPARQL endpoint (an sd:Service), which gives the solutions of the iterator, a SELECT query, as data.
+   */
+  SPARQL_ENDPOINT = 'sparqlEndpoint',
+}
+
+/**
  * A logical source: the data source s and the query q of a source operator (Definition 6).
  */
 export interface LogicalSource {
   /**
-   * The URL or path of the data.
+   * How the data is accessed.
+   */
+  sourceType: SourceTypes;
+  /**
+   * The URL or path of the data, or the URL of the SPARQL endpoint.
    */
   sourceUrl: string;
   /**
@@ -145,8 +163,8 @@ export interface LogicalSource {
    */
   referenceFormulation: string;
   /**
-   * The query q, an expression in the reference formulation that selects the records in the data.
-   * Reference formulations with a fixed notion of records, such as the rows of CSV, need none.
+   * The query q, an expression in the reference formulation that selects the records in the data, or the query of a
+   * SPARQL endpoint. Reference formulations with a fixed notion of records, such as the rows of CSV, need none.
    * @example `$.people[*]` for JSONPath.
    */
   iterator?: string;

@@ -28,6 +28,7 @@ import {
   mapOperationVariables,
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
+  RmlAlgebra,
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
@@ -49,7 +50,11 @@ function createQuerySource(referenceValue: string): IQuerySource {
 describe('utils-mapping', () => {
   describe('MappingSource', () => {
     const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
-    const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+    const logicalSource = {
+      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+      sourceUrl: 'data.csv',
+      referenceFormulation: 'ex:CSV',
+    };
 
     it('should not be assigned to a query source by its factory', () => {
       expect(getOperationSource(RAF.createMappingSource(logicalSource, []))).toBeUndefined();
@@ -75,7 +80,11 @@ describe('utils-mapping', () => {
 
   describe('isMappingSource', () => {
     it('should only accept SOURCE operations', () => {
-      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+      const logicalSource = {
+        sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+        sourceUrl: 'data.csv',
+        referenceFormulation: 'ex:CSV',
+      };
       expect(isMappingSource(RAF.createMappingSource(logicalSource, []))).toBe(true);
       expect(isMappingSource(RAF.createNop())).toBe(false);
       expect(isMappingSource(DF.variable('v'))).toBe(false);
@@ -84,7 +93,11 @@ describe('utils-mapping', () => {
 
   describe('mapMappingSources', () => {
     it('should replace the SOURCE operations within an operation, and keep the rest', () => {
-      const source = RAF.createMappingSource({ sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' }, []);
+      const source = RAF.createMappingSource({
+        sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+        sourceUrl: 'data.csv',
+        referenceFormulation: 'ex:CSV',
+      }, []);
       const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
       const operation = RAF.createJoin([ RAF.createProject(source, []), pattern ]);
       const mapped = mapMappingSources(operation, mappingSource => <MappingSource> { ...mappingSource, iterator: '$' });
@@ -142,7 +155,11 @@ describe('utils-mapping', () => {
   describe('mapOperationVariables', () => {
     it('should replace the variables of a copy, which shares the metadata and the other terms', () => {
       const querySource: IQuerySourceWrapper = { source: createQuerySource('data.csv') };
-      const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+      const logicalSource = {
+        sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+        sourceUrl: 'data.csv',
+        referenceFormulation: 'ex:CSV',
+      };
       const AF = new AlgebraFactory(DF);
       const iri = DF.namedNode('ex:iri');
       const operation = AF.createExtend(

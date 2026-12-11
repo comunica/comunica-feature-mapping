@@ -1,12 +1,16 @@
 import { join } from 'node:path';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
-import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
+import {
+  RML_REFERENCE_FORMULATION_CSV,
+  RML_REFERENCE_FORMULATION_SPARQL_RESULTS_JSON,
+} from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import {
+  FORMATS_SPARQL_RESULTS_JSON,
   lowerRmlOperation,
   MappingAlgebraFactory,
   RmlAlgebra,
@@ -123,9 +127,10 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
     });
   });
 
-  // The RML algebra package does not import Comunica, so it has its own default reference formulation
-  it('should share its default reference formulation with the reference formulation actors', () => {
+  // The RML algebra package does not import Comunica, so it has its own default reference formulations
+  it('should share its default reference formulations with the reference formulation actors', () => {
     expect(RmlVocabulary.CSV).toBe(RML_REFERENCE_FORMULATION_CSV);
+    expect(FORMATS_SPARQL_RESULTS_JSON).toBe(RML_REFERENCE_FORMULATION_SPARQL_RESULTS_JSON);
   });
 });
 

@@ -31,6 +31,10 @@ export abstract class ActorResolveMappingSource<TS = undefined>
    * The IRI of the reference formulation this actor supports.
    */
   public abstract readonly referenceFormulation: string;
+  /**
+   * The media type to request the data in, if the data is negotiated, such as the results of a SPARQL endpoint.
+   */
+  public readonly mediaType?: string;
 
   public async test(action: IActionResolveMappingSource): Promise<TestResult<IActorTest, TS>> {
     if (action.referenceFormulation !== this.referenceFormulation) {

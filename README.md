@@ -1,7 +1,7 @@
 # Comunica RML
 
 A [Comunica](https://comunica.dev/) feature monorepo for [RML](https://w3id.org/rml/portal) mappings,
-which define RDF quads over non-RDF data, such as CSV and JSON files.
+which define RDF quads over data such as CSV and JSON files, or the solutions of a query to a SPARQL endpoint.
 It has two engines, whose READMEs show how to use them:
 
 * [`@comunica/materialize-rml`](./engines/materialize-rml) generates the quads of a mapping.
@@ -35,6 +35,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for reference formulations, the languages that select records and values in a source.
 * [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
 * [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.
+* [`@comunica/actor-resolve-mapping-source-sparql-json`](./packages/actor-resolve-mapping-source-sparql-json): The SPARQL JSON results reference formulation, such as of a SPARQL endpoint.
 * [`@comunica/actor-function-factory-expression-mapping-to-iri`](./packages/actor-function-factory-expression-mapping-to-iri): The function that generates IRIs.
 * [`@comunica/actor-function-factory-expression-mapping-to-langstr`](./packages/actor-function-factory-expression-mapping-to-langstr): The function that generates language-tagged strings.
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.

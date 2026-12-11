@@ -45,14 +45,18 @@ describe('System test: QuerySparqlRml', () => {
   }
 
   /**
-   * Serve a Turtle document over HTTP while a test runs.
-   * @param turtle The document.
-   * @param test The test, which gets the URL of the document.
+   * Serve documents over HTTP while a test runs.
+   * @param documents The media type and content of each document, by path.
+   * @param test The test, which gets the URL of the server.
    */
-  async function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
-    const server = createServer((_, response) => {
-      response.setHeader('content-type', 'text/turtle');
-      response.end(turtle);
+  async function withServedDocuments(
+    documents: Record<string, { mediaType: string; content: string }>,
+    test: (url: string) => Promise<void>,
+  ): Promise<void> {
+    const server = createServer((request, response) => {
+      const { mediaType, content } = documents[new URL(request.url!, 'http://localhost').pathname];
+      response.setHeader('content-type', mediaType);
+      response.end(content);
     });
     await new Promise<void>(resolve => server.listen(0, resolve));
     try {
@@ -60,6 +64,15 @@ describe('System test: QuerySparqlRml', () => {
     } finally {
       server.close();
     }
+  }
+
+  /**
+   * Serve a Turtle document over HTTP while a test runs.
+   * @param turtle The document.
+   * @param test The test, which gets the URL of the document.
+   */
+  async function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
+    await withServedDocuments({ '/': { mediaType: 'text/turtle', content: turtle }}, test);
   }
 
   beforeAll(async() => {
@@ -226,6 +239,29 @@ describe('System test: QuerySparqlRml', () => {
         expect(operationTypes.filter(operationType => operationType === 'pattern')).toHaveLength(1);
         expect(operationTypes).toContain('mappingsource');
       });
+    });
+  });
+
+  it('should answer a query over a mapping of a SPARQL endpoint', async() => {
+    const mappingTurtle = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
+<http://example.org/PersonMap> rml:logicalSource [
+    rml:source [ a sd:Service ; sd:endpoint <sparql> ] ;
+    rml:iterator "SELECT ?person ?name WHERE { ?person <http://example.org/name> ?name }"
+  ] ;
+  rml:subjectMap [ rml:reference "person" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] .`;
+    const results = { head: { vars: [ 'person', 'name' ]}, results: { bindings: [{
+      person: { type: 'uri', value: 'http://example.org/person/1' },
+      name: { type: 'literal', value: 'Alice', 'xml:lang': 'en' },
+    }]}};
+    await withServedDocuments({
+      '/mapping.ttl': { mediaType: 'text/turtle', content: mappingTurtle },
+      '/sparql': { mediaType: 'application/sparql-results+json', content: JSON.stringify(results) },
+    }, async(url) => {
+      await expect(querySolutions('SELECT * WHERE { ?person foaf:name ?name }', [{ type: 'rml', value: `${url}mapping.ttl` }]))
+        .resolves.toEqual([ 'name="Alice"@en person=http://example.org/person/1' ]);
     });
   });
 

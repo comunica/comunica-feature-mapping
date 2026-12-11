@@ -41,6 +41,18 @@ The path of a source depends on its root, following [RML-IO](https://w3id.org/rm
 | `[ rml:path "people.csv" ; rml:root "/data" ]` | `/data/people.csv` |
 | `[ rml:path "people.csv" ; rml:root rml:MappingDirectory ]` | `file:///mappings/people.csv` with the `mappingDirectory` above, and `people.csv` without one |
 
+A source with an `sd:endpoint` is a SPARQL endpoint, which gives the solutions of the iterator, a SELECT query.
+Its reference formulation is `formats:SPARQL_Results_JSON` by default, and a reference is a variable of the query:
+
+```turtle
+ex:PersonMap rml:logicalSource [
+    rml:source [ a sd:Service ; sd:endpoint <http://example.org/sparql> ] ;
+    rml:iterator "SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }"
+  ] ;
+  rml:subjectMap [ rml:reference "person" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:name ; rml:objectMap [ rml:reference "name" ] ] .
+```
+
 The code has a directory per step:
 
 * [`lib/readRdf`](./lib/readRdf) reads the mapping graph into a typed model of triples maps, and checks it.

@@ -3,17 +3,20 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-query-source-identify-logical-source.svg)](https://www.npmjs.com/package/@comunica/actor-query-source-identify-logical-source)
 
 A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify) actor
-that identifies the logical sources of mappings: non-RDF data, such as a CSV or JSON file.
+that identifies the logical sources of mappings: data such as a CSV or JSON file, or a SPARQL endpoint.
 Such a source only evaluates the `SOURCE` operation, which is the source operator of the [RML algebra](https://arxiv.org/abs/2503.10385):
 it binds the values that the references select in each record to variables
 ([definition and example](https://github.com/comunica/comunica-feature-mapping/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#2-the-source-operation)).
 
-It handles the query sources of type `logicalSource`, with the URL or path of the data as value, and a `referenceFormulation`,
+It handles the query sources of type `logicalSource`, with a `sourceType`, the URL or path of the data as value, and a `referenceFormulation`,
 see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping):
 
 ```typescript
-{ type: 'logicalSource', value: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' }
+{ type: 'logicalSource', sourceType: 'document', value: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' }
 ```
+
+A source of type `sparqlEndpoint` has the URL of a SPARQL endpoint as value.
+Its data is the result of an HTTP GET request of the SPARQL protocol, with the iterator of the `SOURCE` operation as query.
 
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source)
 has them identified for the `SOURCE` operations that name them.

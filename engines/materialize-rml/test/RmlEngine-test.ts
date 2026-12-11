@@ -75,6 +75,46 @@ describe('System test: RmlEngine', () => {
     }
   });
 
+  it('should read the solutions of a query from a SPARQL endpoint', async() => {
+    const requests: { query: string | null; accept?: string }[] = [];
+    const server = createServer((request, response) => {
+      requests.push({
+        query: new URL(request.url!, 'http://localhost').searchParams.get('query'),
+        accept: request.headers.accept,
+      });
+      response.setHeader('content-type', 'application/sparql-results+json');
+      response.end(JSON.stringify({ head: { vars: [ 'person', 'name' ]}, results: { bindings: [
+        {
+          person: { type: 'uri', value: 'http://example.org/person/1' },
+          name: { type: 'literal', value: 'Alice', 'xml:lang': 'en' },
+        },
+        // A record without a name generates no name
+        { person: { type: 'uri', value: 'http://example.org/person/2' }},
+      ]}}));
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const query = 'SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }';
+    try {
+      const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
+<http://example.org/PersonMap> rml:logicalSource [
+    rml:source [ a sd:Service ; sd:endpoint <http://127.0.0.1:${(<AddressInfo> server.address()).port}/sparql> ] ;
+    rml:iterator "${query}"
+  ] ;
+  rml:subjectMap [ rml:reference "person" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] .`);
+      await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
+        DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
+      ]);
+      // The constructs of the default graph and of the other graphs each read the logical source
+      const request = { query, accept: 'application/sparql-results+json' };
+      expect(requests).toEqual([ request, request ]);
+    } finally {
+      server.close();
+    }
+  });
+
   it('should generate the quads of a mapping in JSON-LD', async() => {
     const quads = await engine.materialize(JSON.stringify({
       '@context': { '@vocab': 'http://w3id.org/rml/' },

@@ -3,7 +3,8 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-csv/^0.0.0/components/context.jsonld",
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-jsonpath/^0.0.0/components/context.jsonld"
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-jsonpath/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-resolve-mapping-source-sparql-json/^0.0.0/components/context.jsonld"
   ],
   "@id": "urn:comunica:default:Runner",
   "@type": "Runner",
@@ -15,6 +16,10 @@
     {
       "@id": "urn:comunica:default:resolve-mapping-source/actors#jsonpath",
       "@type": "ActorResolveMappingSourceJsonPath"
+    },
+    {
+      "@id": "urn:comunica:default:resolve-mapping-source/actors#sparql-json",
+      "@type": "ActorResolveMappingSourceSparqlJson"
     }
   ]
 }

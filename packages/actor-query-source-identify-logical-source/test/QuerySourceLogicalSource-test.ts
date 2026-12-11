@@ -13,7 +13,7 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
-import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
+import { MappingAlgebraFactory, RmlAlgebra, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
@@ -37,18 +37,23 @@ class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
 }
 
 describe('QuerySourceLogicalSource', () => {
-  const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
+  const logicalSource = {
+    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+    sourceUrl: 'data.csv',
+    referenceFormulation: 'ex:CSV',
+  };
   let source: QuerySourceLogicalSource;
   let context: IActionContext;
   let data: Readable;
   let mediateDereference: jest.Mock<Promise<IActorDereferenceOutput>, [IActionDereference]>;
+  let mediatorDereference: MediatorDereference;
   let referenceFormulationActor: ActorResolveMappingSourceRecords;
 
   beforeEach(() => {
     data = Readable.from([]);
     mediateDereference = jest.fn<Promise<IActorDereferenceOutput>, [IActionDereference]>(async() =>
       ({ data, url: 'http://example.org/data.csv', exists: true, requestTime: 0, status: 200 }));
-    const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
+    mediatorDereference = <MediatorDereference> <Pick<MediatorDereference, 'mediate'>> { mediate: mediateDereference };
     referenceFormulationActor = new ActorResolveMappingSourceRecords({ name: 'actor', bus: new Bus({ name: 'bus' }) });
     referenceFormulationActor.output = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([
@@ -59,9 +64,10 @@ describe('QuerySourceLogicalSource', () => {
     };
     source = new QuerySourceLogicalSource(
       'data.csv',
+      RmlAlgebra.SourceTypes.DOCUMENT,
       'ex:CSV',
       referenceFormulationActor,
-      <MediatorDereference> mediatorDereference,
+      mediatorDereference,
       getMockMediatorMergeBindingsContext(),
     );
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
@@ -149,6 +155,44 @@ describe('QuerySourceLogicalSource', () => {
       .map(position => BF.bindings([[ DF.variable('record'), DF.literal(position, xsdInteger) ]])));
   });
 
+  describe('on a SPARQL endpoint', () => {
+    const query = 'SELECT ?id WHERE { ?id a <http://example.org/Person> }';
+    const endpointSource = { ...logicalSource, sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT };
+
+    beforeEach(() => {
+      Object.assign(referenceFormulationActor, { mediaType: 'application/sparql-results+json' });
+      source = new QuerySourceLogicalSource(
+        'http://example.org/sparql',
+        RmlAlgebra.SourceTypes.SPARQL_ENDPOINT,
+        'ex:CSV',
+        referenceFormulationActor,
+        mediatorDereference,
+        getMockMediatorMergeBindingsContext(),
+      );
+    });
+
+    it('should request the solutions of the iterator in the media type of the reference formulation', async() => {
+      const run = jest.spyOn(referenceFormulationActor, 'run');
+      const operation = RAF.createMappingSource(
+        { ...endpointSource, iterator: query },
+        [{ variable: DF.variable('id'), reference: 'id' }],
+      );
+      await expect(source.queryBindings(operation, context).toArray()).resolves.toHaveLength(3);
+      const [[{ url, mediaTypes }]] = mediateDereference.mock.calls;
+      expect(url).toBe(QuerySourceLogicalSource.getSparqlQueryUrl('http://example.org/sparql', query));
+      await expect(mediaTypes?.()).resolves.toEqual({ 'application/sparql-results+json': 1 });
+      // The endpoint evaluated the iterator
+      expect(run).toHaveBeenCalledWith(expect.objectContaining({ iterator: undefined }), undefined);
+    });
+
+    it('should fail the bindings without a query as iterator', async() => {
+      const bindingsStream = source.queryBindings(RAF.createMappingSource(endpointSource, []), context);
+      await expect(bindingsStream.toArray()).rejects
+        .toThrow('The SPARQL endpoint http://example.org/sparql needs a query as iterator');
+      expect(mediateDereference).not.toHaveBeenCalled();
+    });
+  });
+
   it('should fail the bindings after their metadata if the data can not be read', async() => {
     mediateDereference.mockRejectedValue(new Error('data.csv does not exist'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
@@ -191,6 +235,13 @@ describe('QuerySourceLogicalSource', () => {
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
       .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});
+  });
+
+  describe('getSparqlQueryUrl', () => {
+    it('should add the encoded query to the parameters of the endpoint', () => {
+      expect(QuerySourceLogicalSource.getSparqlQueryUrl('http://example.org/sparql?graph=a', 'SELECT * { ?s ?p ?o }'))
+        .toBe('http://example.org/sparql?graph=a&query=SELECT+*+%7B+%3Fs+%3Fp+%3Fo+%7D');
+    });
   });
 
   describe('getDataSize', () => {
