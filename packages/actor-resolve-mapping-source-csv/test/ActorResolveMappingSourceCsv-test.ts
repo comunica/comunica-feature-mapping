@@ -1,34 +1,14 @@
-import type { IActionResolveMappingSource, IMappingSourceData } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { RmlAlgebra } from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
+import { documentAction } from '../../bus-resolve-mapping-source/test/action-util';
 import { ActorResolveMappingSourceCsv } from '../lib/ActorResolveMappingSourceCsv';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
-
-/**
- * Create the action of a document with the given data.
- * @param action The action, with the data and its size instead of the source.
- * @param action.data The data of the document.
- * @param action.dataSize The size of the data, if it is known.
- * @return The action, with the data as that of a document.
- */
-function documentAction(
-  { data, dataSize, ...action }: Omit<IActionResolveMappingSource, 'sourceType' | 'sourceUrl' | 'fetchData'> &
-    IMappingSourceData,
-): IActionResolveMappingSource {
-  return {
-    ...action,
-    sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
-    sourceUrl: 'data',
-    fetchData: async() => ({ data, dataSize }),
-  };
-}
 
 describe('ActorResolveMappingSourceCsv', () => {
   let bus: any;

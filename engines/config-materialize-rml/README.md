@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Fconfig-materialize-rml.svg)](https://www.npmjs.com/package/@comunica/config-materialize-rml)
 
 Default configuration files for [Comunica Materialize RML](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml).
-They configure only the actors that evaluate the plan of an RML mapping, reusing those of
+They configure only the actors that evaluate the plan of an RML mapping and the SPARQL queries of its logical sources, reusing those of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql) where possible.
 `config/config-mapping.json` holds the actors that are specific to mappings, for other engines to import.
 
@@ -11,6 +11,7 @@ Two files take the place of files of `@comunica/config-query-sparql`:
 
 * `config/rdf-join/actors-inner.json` only has the hash, symmetric hash and nested loop joins, and the actors for joins of zero, one or many entries.
   It has no bind joins, as the `SOURCE` operation can not be evaluated with bindings substituted into it.
+  The optional joins, which include a bind join, only join the SPARQL queries of logical sources, as a plan has no optional.
   It has no merge joins, as no operation of a plan reports the order of its results.
 * `config/http/mediators.json` mediates over the default HTTP bus.
   The fallback bus of Comunica only has an actor for the Wayback Machine, which this engine does not use.

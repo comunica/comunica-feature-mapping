@@ -80,8 +80,7 @@ export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
     }));
 
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
-    const referenceVariables = references.map<[string, RDF.Variable]>(reference =>
-      [ reference, dataFactory.variable(reference) ]);
+    const referenceVariables = references.map(reference => dataFactory.variable(reference));
     // SPARQL CSV results give the lexical form of a literal, without its datatype or language
     const keepsLiterals = referenceFormulation !== RML_REFERENCE_FORMULATION_SPARQL_RESULTS_CSV;
     return {
@@ -120,7 +119,7 @@ export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
   /**
    * Select the referenced variables of a solution.
    * @param bindings The solution.
-   * @param referenceVariables The references, each with the variable of its name.
+   * @param referenceVariables The variables that the references name.
    * @param keepsLiterals If literals keep their datatype and language, which SPARQL CSV results do not.
    * @param dataFactory The factory to create literals with.
    * @return The referenced values of the solution, where an unbound variable has none.
@@ -128,15 +127,16 @@ export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
    */
   public static getReferencedValues(
     bindings: Bindings,
-    referenceVariables: [reference: string, variable: RDF.Variable][],
+    referenceVariables: RDF.Variable[],
     keepsLiterals: boolean,
     dataFactory: ComunicaDataFactory,
   ): MappingReferencedValues {
     const referencedValues: MappingReferencedValues = {};
-    for (const [ reference, variable ] of referenceVariables) {
+    for (const variable of referenceVariables) {
       const term = bindings.get(variable);
       if (term) {
-        referencedValues[reference] = [ ActorResolveMappingSourceSparql.toLiteral(term, keepsLiterals, dataFactory) ];
+        referencedValues[variable.value] =
+          [ ActorResolveMappingSourceSparql.toLiteral(term, keepsLiterals, dataFactory) ];
       }
     }
     return referencedValues;

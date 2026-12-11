@@ -30,7 +30,8 @@ The source operator of a mapping does work that is the same for every format, an
   evaluates the references, gives the values their natural datatype, and estimates the number of records.
 
 A format actor therefore needs no algebra, bindings or metadata, and is tested on plain streams.
-It can only optimize with what the action carries: the data, the iterator and the references.
+It can only optimize with what the action carries: the data it fetches, the iterator and the references.
+The SPARQL actor instead queries the source with the mediators of this engine.
 
 ## The order of records
 

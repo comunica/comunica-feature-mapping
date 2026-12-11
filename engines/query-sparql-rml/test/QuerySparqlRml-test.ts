@@ -291,7 +291,7 @@ describe('System test: QuerySparqlRml', () => {
 @prefix rml: <http://w3id.org/rml/> .
 @prefix formats: <http://www.w3.org/ns/formats/> .
 <http://example.org/PersonMap> rml:logicalSource [
-    rml:source "${pathToFileURL(path.join(__dirname, '../../materialize-rml/test/assets/people.ttl')).href}" ;
+    rml:source "${pathToFileURL(path.join(assets, 'people.ttl')).href}" ;
     rml:referenceFormulation formats:SPARQL_Results_JSON ;
     rml:iterator "SELECT ?person WHERE { ?person ?p ?o }"
   ] ;

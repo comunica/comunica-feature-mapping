@@ -40,7 +40,7 @@ export type ReferenceFormulationActor =
   Actor<IActionResolveMappingSource, IActorTest, IActorResolveMappingSourceOutput>;
 
 /**
- * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
+ * A logical source of a mapping, which only evaluates the source operator of the RML algebra.
  */
 export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
@@ -75,7 +75,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const mappingSource = <MappingSource> operation;
     const variables = getMappingSourceVariables(mappingSource);
-    // The data is fetched right away, as the metadata of the bindings is asked for before they are read
+    // The records are read right away, as the metadata of the bindings is asked for before they are read
     return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
 

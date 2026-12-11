@@ -37,6 +37,16 @@ class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
   }
 }
 
+/**
+ * Fetch the data of an action, and reject it as a reference formulation that rejects the references.
+ * @param action The action.
+ * @return A promise that rejects.
+ */
+async function fetchAndReject(action: IActionResolveMappingSource): Promise<never> {
+  await action.fetchData();
+  throw new Error('Invalid reference');
+}
+
 describe('QuerySourceLogicalSource', () => {
   const logicalSource = {
     sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
@@ -174,10 +184,7 @@ describe('QuerySourceLogicalSource', () => {
   it('should close the data if the reference formulation rejects it', async() => {
     const close = jest.fn();
     data = Object.assign(Readable.from([]), { close });
-    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(async(action) => {
-      await action.fetchData();
-      throw new Error('Invalid reference');
-    });
+    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(fetchAndReject);
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
     expect(close).toHaveBeenCalledTimes(1);
@@ -195,10 +202,7 @@ describe('QuerySourceLogicalSource', () => {
 
   it('should keep the error of the reference formulation if closing the data fails', async() => {
     data = Object.assign(Readable.from([]), { close: jest.fn().mockRejectedValue(new Error('Can not close')) });
-    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(async(action) => {
-      await action.fetchData();
-      throw new Error('Invalid reference');
-    });
+    jest.spyOn(referenceFormulationActor, 'run').mockImplementation(fetchAndReject);
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
   });

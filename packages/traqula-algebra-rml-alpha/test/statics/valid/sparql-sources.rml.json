@@ -15,7 +15,7 @@
                 "type": "rml-source",
                 "logicalSource": {
                   "sourceType": "sparqlEndpoint",
-                  "sourceUrl": "http://example.org/sparql?default-graph-uri=http%3A%2F%2Fexample.org%2Fcities",
+                  "sourceUrl": "http://example.org/sparql",
                   "referenceFormulation": "http://www.w3.org/ns/formats/SPARQL_Results_XML",
                   "iterator": "SELECT ?city WHERE { ?city a <http://example.org/City> }"
                 },
