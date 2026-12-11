@@ -20,6 +20,7 @@ import {
   rewriteExistenceExpressionsOf,
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { forEveryNodeType } from '@traqula/core';
 
 /**
  * A comunica Prune Empty Operations Optimize Query Operation Actor.
@@ -97,12 +98,12 @@ function pruneEmptyOperations(
     !sealed.has(original) && isEmpty(single.input) ? empty() : single;
   const absorbEmptyInput = pruneBy(absorb);
 
-  return operationTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(operation, {
-    // A closed list of the operation types, as the traversal also meets typed nodes outside the algebra, like the
-    // wildcard of `COUNT(*)`. A pattern is no operand of its BGP, which is checked instead.
-    ...Object.fromEntries(Object.values(Algebra.Types)
-      .filter(type => type !== Algebra.Types.PATTERN && type !== Algebra.Types.EXPRESSION)
-      .map(type => [ type, pruneBy(unchanged => unchanged) ])),
+  const pruneByType = forEveryNodeType(pruneBy(unchanged => unchanged), {
+    // A pattern is no operand of its BGP, which is checked instead, and an expression, or the wildcard of `COUNT(*)`
+    // in it, is no operation.
+    [Algebra.Types.PATTERN]: {},
+    [Algebra.Types.EXPRESSION]: {},
+    wildcard: {},
     [Algebra.Types.JOIN]: pruneBy((join: Algebra.Join) => join.input.some(isEmpty) ? empty() : join),
     [Algebra.Types.UNION]: pruneBy((union: Algebra.Union) => {
       const branches = union.input.filter(branch => !isEmpty(branch));
@@ -130,7 +131,10 @@ function pruneEmptyOperations(
       leftJoin.input[0] :
       leftJoin),
     [Algebra.Types.VALUES]: pruneBy((values: Algebra.Values) => values.bindings.length === 0 ? empty() : values),
-  }, { [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns }});
+  });
+  return operationTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(operation, pruneByType, {
+    [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns },
+  });
 }
 
 /**
