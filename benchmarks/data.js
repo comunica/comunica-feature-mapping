@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796928115080,
+  "lastUpdate": 1797005431565,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -212,6 +212,78 @@ window.BENCHMARK_DATA = {
             "value": 6,
             "unit": "instances",
             "extra": "GTFS-Madrid-Bench - q1 failed on the current commit\nGTFS-Madrid-Bench - q12 failed on the current commit\nGTFS-Madrid-Bench - q13 failed on the current commit\nGTFS-Madrid-Bench - q18 failed on the current commit\nGTFS-Madrid-Bench - q3 failed on the current commit\nGTFS-Madrid-Bench - q4 failed on the current commit"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2b18af73546e6f7fa06dd9985cc4c51a1038f940",
+          "message": "Prune mappings on constants: pull up extends, fold static expressions, prune empty operations (#35)\n\n* init cpVars from view-unfold work\n\n* Add an optimize actor that pulls up extends\n\nMove pullUpExtends of the view unfolding into its own actor, and register it\nafter the unfolding of views. It substitutes terms into the expressions it\npasses without simplifying them, which is left to another actor.\n\nThe analysis of cpVars caches per optimization instead of in the metadata of\noperations, which Comunica uses for sources, traverses with the transformer of\nComunica, and handles SOURCE and other operations of extensions.\n\n* Simplify the pull-up of extends\n\n- Float through every operation with one driver, which skips operations\n  without binds, and rebuild an operation by copying it, which keeps its\n  metadata, such as its source.\n- Type Comunica's transformer with the SPARQL algebra once, instead of\n  casting in every callback.\n- Return queries without extends and orderings as they are.\n- Create variable names only for transformations that coin variables.\n- Share the variables of a SOURCE operation, and reuse the cached sets of\n  an input instead of copying them.\n\n* Keep a bind where its term cannot be written into a reader\n\n- A term that a triple term cannot hold in a position, such as a literal\n  subject, makes the construction raise; written in, it would be a ground\n  term that does not. admitsTermSubstitution refuses it, and bound of an\n  uncertain variable.\n- Cache what an operation binds per expression range and generalized RDF.\n- Keep an OPTIONAL without condition without an expression key.\n\n* Fold static expressions and prune empty operations after pulling up extends\n\nTwo optimize actors run after the pull-up of extends:\n- fold-static-expressions evaluates every expression without variables\n  through the expression evaluator factory, and folds a conjunction with a\n  false operand and a disjunction with a true one;\n- prune-empty-operations, the filterFalse pass of the view unfolding,\n  replaces every operation without solutions by FILTER(FALSE), and also\n  treats the union without operands that Comunica writes as empty.\n\nA pattern with a constant predicate over a view then only reads the\nlogical sources of the triples maps that generate that predicate.\n\n* Drop the type-only @rdfjs/types dependency of fold-static-expressions\n\n* Optimize the operation of a mapping before materializing it\n\nThe materialize engine now passes the parsed mapping through the optimize\nbus, with the pull-up of extends, the folding of static expressions and the\npruning of empty operations. A constant graph then empties the construct of\na relation for the other kind of graph, so its logical source is no longer\nread twice.\n\nAn operation without solutions is now the union without operands, which\nComunica evaluates as nothing, instead of FILTER(FALSE) over the empty BGP,\nwhich the materialize engine cannot evaluate.\n\n* cleanup\n\n* Prune empty operations within the actor, from its action context\n\nThe pruning moves into the actor and only needs the factories of the action\ncontext. It no longer prunes an operation that certainly binds a variable\nto an empty range, which needed the binding analysis; it prunes on\nFILTER(FALSE), empty operands and VALUES without rows. An EXISTS pattern is\npruned in the same traversal, as nothing depends on its scope any more.\n\n* Prune by what an operation binds again, with an analysis context\n\nThe actor builds operations from its action context, and only creates the\ncontext of the binding analysis for cpMetaOf. An operation that certainly\nbinds a variable to no term is empty again, and an EXISTS pattern is read in\nthe solution it is evaluated for, which the analysis needs.\n\n* Give every operation type the default prune callback with forEveryNodeType\n\n* Export cpVars through its own index, and keep the ranges of mapping functions with their names\n\n* cleaner\n\n* Simplify the optimize actors, and fold each static expression once\n\n* Leave SERVICE patterns as they are, and keep a variable part of to-iri\n\n* revert early optimization",
+          "timestamp": "2026-12-11T16:47:56+01:00",
+          "tree_id": "2b42bac5da2de4ae6d74d3d0e71073a0cc0f2254",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/2b18af73546e6f7fa06dd9985cc4c51a1038f940"
+        },
+        "date": 1797005431314,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.5545648142088752,
+            "unit": "ratio to reference",
+            "extra": "Current: 5519.17 ms, 98460e8: 9952.25 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.5681779955055584,
+            "unit": "ratio to reference",
+            "extra": "Current: 2314.01 ms, 98460e8: 4072.68 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.5625172071065402,
+            "unit": "ratio to reference",
+            "extra": "Current: 15427.99 ms, 98460e8: 27426.69 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.5008250131556061,
+            "unit": "ratio to reference",
+            "extra": "Current: 4498.17 ms, 98460e8: 8981.53 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.5233403199405332,
+            "unit": "ratio to reference",
+            "extra": "Current: 5373.12 ms, 98460e8: 10266.98 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.5581192294367426,
+            "unit": "ratio to reference",
+            "extra": "Current: 7739.75 ms, 98460e8: 13867.56 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.48810338807294124,
+            "unit": "ratio to reference",
+            "extra": "Current: 10665.87 ms, 98460e8: 21851.65 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 6,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q12 has no duration on 98460e8\nGTFS-Madrid-Bench - q13 has no duration on 98460e8\nGTFS-Madrid-Bench - q18 has no duration on 98460e8\nGTFS-Madrid-Bench - q3 has no duration on 98460e8\nGTFS-Madrid-Bench - q4 has no duration on 98460e8\nGTFS-Madrid-Bench - q1 failed on the current commit"
           }
         ]
       }
