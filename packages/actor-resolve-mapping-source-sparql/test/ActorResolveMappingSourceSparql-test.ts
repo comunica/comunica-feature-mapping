@@ -3,7 +3,7 @@ import type { MediatorQueryParse } from '@comunica/bus-query-parse';
 import type { IActionQuerySourceIdentify, MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { IActionResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { FragmentSelectorShape, IActionContext, IQueryOperationResult, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
@@ -114,8 +114,11 @@ describe('ActorResolveMappingSourceSparql', () => {
       await actor.run(createAction({ sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT }));
       const [{ querySourceUnidentified }] = <[IActionQuerySourceIdentify]> mediateQuerySourceIdentify.mock.calls[0];
       expect(querySourceUnidentified).toEqual({ value: 'people.ttl', type: 'sparql' });
-      const [[{ operation: assigned }]] = <[[{ operation: Algebra.Operation }]]> mediateQueryOperation.mock.calls;
+      const [[{ operation: assigned, context: queryContext }]] =
+        <[[{ operation: Algebra.Operation; context: IActionContext }]]> mediateQueryOperation.mock.calls;
       expect(getOperationSource(assigned)).toEqual({ source: querySource });
+      // The query is over the endpoint alone
+      expect(queryContext.get(KeysQueryOperation.querySources)).toEqual([{ source: querySource }]);
     });
 
     it('should give literals without datatype in SPARQL CSV results', async() => {

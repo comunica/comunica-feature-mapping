@@ -114,8 +114,8 @@ describe('System test: RmlEngine', () => {
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);
     });
-    // The endpoint evaluates the query, which the engine sends as its algebra
-    expect(queries).toContainEqual(expect.stringContaining('?person <http://xmlns.com/foaf/0.1/name> ?name'));
+    // The endpoint gets the query alone, without a request for its description or a count
+    expect(queries).toEqual([ expect.stringContaining('?person <http://xmlns.com/foaf/0.1/name> ?name') ]);
   });
 
   it('should read the solutions of a query over an RDF document, as SPARQL CSV results', async() => {

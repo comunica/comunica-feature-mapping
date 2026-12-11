@@ -6,6 +6,7 @@ A [Resolve Mapping Source](https://github.com/comunica/comunica-feature-mapping/
 for the SPARQL results reference formulations, such as `formats:SPARQL_Results_JSON`.
 The iterator is a SELECT query over the source, an RDF document or a SPARQL endpoint, which this engine evaluates as it evaluates a `SERVICE` clause:
 it identifies the source, and sends it the whole query if the source accepts it, and else only its patterns.
+The query is over that source alone, so a SPARQL endpoint only gets the query, without a request for its description or a count.
 Each solution is a record, and a reference is a variable name, such as `name` for `?name`.
 
 A literal keeps its datatype and language, except in `formats:SPARQL_Results_CSV`, an IRI is the plain literal of its IRI, and an unbound variable is no value.

@@ -15,7 +15,7 @@ import {
   RML_REFERENCE_FORMULATION_SPARQL_RESULTS_TSV,
   RML_REFERENCE_FORMULATION_SPARQL_RESULTS_XML,
 } from '@comunica/bus-resolve-mapping-source';
-import { KeysInitQuery } from '@comunica/context-entries';
+import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { Bindings, ComunicaDataFactory, IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra, algebraUtils, inScopeVariables } from '@comunica/utils-algebra';
 import { RmlAlgebra } from '@comunica/utils-mapping';
@@ -74,9 +74,11 @@ export class ActorResolveMappingSourceSparql extends ActorResolveMappingSource {
       },
       context,
     });
+    // The query is over this source alone, which also spares a SPARQL endpoint a description and a count request
+    const queryContext = context.set(KeysQueryOperation.querySources, [ querySource ]);
     const { bindingsStream } = getSafeBindings(await this.mediatorQueryOperation.mediate({
-      operation: await ActorResolveMappingSourceSparql.assignSource(operation, querySource, context),
-      context,
+      operation: await ActorResolveMappingSourceSparql.assignSource(operation, querySource, queryContext),
+      context: queryContext,
     }));
 
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
