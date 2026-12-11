@@ -6,7 +6,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 
 * `MappingSource`: The `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) as a Comunica operation, with metadata.
   `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory`, `createConjunctiveFilter` and `WELL_FORMED_LANGUAGE_TAG` are those of that package.
-* `isMappingSource`, `mapMappingSources`: Recognize the `SOURCE` operations within an operation, and replace them.
+* `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`: Recognize the `SOURCE` operations within an operation,
+  replace them, and get the variables they bind.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to.
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
@@ -17,10 +18,14 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:
   The names of the functions that the expressions of a mapping call.
   They start with `FUNCTION_MAPPING_PREFIX`, which is `internal://mapping/`, except for the blank node function, `internal://blank`.
+  `MAPPING_FUNCTION_RANGES` gives the term types each of them gives.
 * `concatenateMappingArguments`: Concatenates the string values of the arguments of such a function, which are the parts of a template or reference.
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 * `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:
   how each encodes referenced values, and if it checks the result as an IRI or a URI.
+* `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,
+  with the term types each can be bound to, and the helpers of the passes that rewrite operations by it,
+  like `peelExtends`, `substituteTermInExpression` and `rewriteExistenceExpressionsOf`.
 
 ## Install
 

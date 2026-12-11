@@ -40,6 +40,9 @@
     "@comunica/utils-metadata": "^5.5.0",
     "@rdfjs/types": "*",
     "@traqula/algebra-rml-alpha": "^0.0.0",
-    "asynciterator": "^3.10.0"
+    "@traqula/algebra-transformations-1-2": "^1.5.0",
+    "@traqula/core": "^1.5.0",
+    "asynciterator": "^3.10.0",
+    "rdf-data-factory": "^2.1.0"
   }
 }

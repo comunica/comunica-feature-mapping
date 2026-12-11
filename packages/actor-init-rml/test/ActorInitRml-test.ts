@@ -13,15 +13,25 @@ const quad = DF.quad(DF.namedNode('ex:s'), DF.namedNode('ex:p'), DF.namedNode('e
 describe('ActorInitRml', () => {
   let actor: ActorInitRml;
   let mediatorQueryParse: any;
+  let mediatorOptimizeQueryOperation: any;
   let mediatorQueryOperation: any;
 
   beforeEach(() => {
     mediatorQueryParse = { mediate: jest.fn(async() => ({ operation: 'operation' })) };
+    mediatorOptimizeQueryOperation = {
+      mediate: jest.fn(async({ context }) => ({ operation: 'optimized', context })),
+    };
     mediatorQueryOperation = {
       mediate: jest.fn(async() => ({ type: 'quads', quadStream: new ArrayIterator([ quad ], { autoStart: false }) })),
     };
     const bus: any = new Bus({ name: 'bus' });
-    actor = new ActorInitRml({ name: 'actor', bus, mediatorQueryParse, mediatorQueryOperation });
+    actor = new ActorInitRml({
+      name: 'actor',
+      bus,
+      mediatorQueryParse,
+      mediatorOptimizeQueryOperation,
+      mediatorQueryOperation,
+    });
   });
 
   it('should be an ActorInit', () => {
@@ -59,7 +69,8 @@ describe('ActorInitRml', () => {
       expect(context.has(KeysInitQuery.baseIRI)).toBe(false);
       expect(context.has(KeysQueryParseMapping.mappingDirectory)).toBe(false);
       expect(context.has(KeysQueryParseMapping.mappingMediaType)).toBe(false);
-      expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
+      expect(mediatorOptimizeQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
+      expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'optimized', context });
     });
 
     it('should pass the options through the context', async() => {

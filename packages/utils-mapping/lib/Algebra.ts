@@ -1,6 +1,7 @@
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { algebraUtils } from '@comunica/utils-algebra';
+import type * as RDF from '@rdfjs/types';
 import type { MappingSource as MappingSourceBase } from '@traqula/algebra-rml-alpha';
 import { TypesMapping } from '@traqula/algebra-rml-alpha';
 
@@ -39,6 +40,16 @@ export type MappingSource = Algebra.Opened<MappingSourceUnopened>;
  */
 export function isMappingSource(object: object): object is MappingSource {
   return 'type' in object && object.type === TypesMapping.MAPPING_SOURCE;
+}
+
+/**
+ * Get the variables that a SOURCE operation binds, in every solution.
+ * @param mappingSource The SOURCE operation.
+ * @return The variables of its references, and its record variable.
+ */
+export function getMappingSourceVariables(mappingSource: MappingSourceBase): RDF.Variable[] {
+  const { references, recordVariable } = mappingSource;
+  return [ ...references.map(({ variable }) => variable), ...recordVariable ? [ recordVariable ] : [] ];
 }
 
 /**
