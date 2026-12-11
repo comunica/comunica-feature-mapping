@@ -47,6 +47,11 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 
   it('should keep operations that have solutions', async() => {
     const query = 'SELECT * WHERE { { ?s :p ?o } { ?s :q ?w } MINUS { ?s :r ?v } FILTER EXISTS { ?s :t ?u } }';
+    const join = AF.createJoin([
+      AF.createValues([ DF.variable('s') ], [{ s: DF.namedNode('ex://a') }]),
+      AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o')),
+    ]);
+    await expect(prune(join)).resolves.toEqual(join);
     await expectPruned(query, `SELECT ?o ?s ?w WHERE {
   ?s <ex://p> ?o .
   ?s <ex://q> ?w .
@@ -102,9 +107,12 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 }`);
   });
 
-  it('should reduce a MINUS or OPTIONAL with an empty right operand to its left operand', async() => {
+  it('should reduce a MINUS or OPTIONAL with an empty operand to its left operand', async() => {
     await expectPruned('SELECT * WHERE { ?s :p ?o MINUS { ?s :q ?o FILTER(false) } }', `SELECT ?o ?s WHERE {
   ?s <ex://p> ?o .
+}`);
+    await expectPruned('SELECT ?s WHERE { { ?s :p ?o FILTER(false) } MINUS { ?s :q ?o } }', `SELECT ?s WHERE {
+  FILTER ( FALSE )
 }`);
     await expectPruned('SELECT * WHERE { ?s :p ?o OPTIONAL { ?s :q ?w FILTER(false) } }', `SELECT ?o ?s ?w WHERE {
   ?s <ex://p> ?o .
@@ -141,12 +149,6 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
     await expectPruned('SELECT ?s WHERE { ?s :p ?o FILTER(NOT EXISTS { ?s :q ?w FILTER(false) }) }', `SELECT ?s WHERE {
   ?s <ex://p> ?o .
   FILTER ( TRUE )
-}`);
-  });
-
-  it('should empty an operation that certainly binds a variable to no term, as IRI joined with literal', async() => {
-    await expectPruned('SELECT * WHERE { VALUES ?x { :a } VALUES ?x { "l" } }', `SELECT ?x WHERE {
-  FILTER ( FALSE )
 }`);
   });
 

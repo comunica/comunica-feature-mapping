@@ -5,7 +5,8 @@ import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import { Parser } from '@traqula/parser-sparql-1-2';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
 import type { Query } from '@traqula/rules-sparql-1-2';
-import { createFilterFalse, createTransformationContext, operationTransformer } from '../../lib';
+import { createTransformationContext, operationTransformer } from '../../lib';
+import { createFilterFalse } from '../../lib/cpVars/operationhelpers';
 import { datatypeBoolean, datatypeString } from '../../lib/cpVars/rdfDatatypes';
 
 const parser = new Parser();
