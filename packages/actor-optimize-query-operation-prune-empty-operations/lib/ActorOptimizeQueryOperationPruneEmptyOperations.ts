@@ -7,17 +7,28 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
+import type { ComunicaDataFactory } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { booleanConstantOf, operationTransformer, solutionModifierChainOf } from '@comunica/utils-mapping';
+import type { RangeContext } from '@comunica/utils-mapping';
+import {
+  booleanConstantOf,
+  cpMetaOf,
+  createTransformationContext,
+  leaveExistencePatterns,
+  operationTransformer,
+  querySolutionModifiersOf,
+  rewriteExistenceExpressionsOf,
+} from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 
 /**
  * A comunica Prune Empty Operations Optimize Query Operation Actor.
  * It replaces every operation without solutions by the union without operands, bottom-up, so nothing below it is
- * evaluated. A FILTER(FALSE), a JOIN with an empty operand, a VALUES without rows, and an operation over a single empty
- * input are empty. A UNION drops its empty operands, a MINUS or OPTIONAL with an empty operand or a false condition
- * becomes its left operand, and EXISTS of an empty pattern becomes false. A GROUP is kept, as an aggregate
- * over nothing gives one solution, and so are the solution modifiers of the query, whose variables are its answer.
+ * evaluated. An operation that certainly binds a variable to no term, a FILTER(FALSE), a JOIN with an empty operand, a
+ * VALUES without rows, and an operation over a single empty input are empty. A UNION drops its empty operands, a MINUS
+ * or OPTIONAL with an empty operand or a false condition becomes its left operand, and EXISTS of an empty pattern
+ * becomes false. A GROUP is kept, as an aggregate over nothing gives one solution, and so are the solution modifiers of
+ * the query, whose variables are its answer.
  */
 export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {
@@ -31,56 +42,106 @@ export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimi
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const algebraFactory = new AlgebraFactory(dataFactory);
-    const operation = <Algebra.Operation> action.operation;
-    const sealed = solutionModifierChainOf(operation);
-    const empty = (): Algebra.Operation => algebraFactory.createUnion([]);
-    const absorbEmptyInput = {
-      transform: (single: Algebra.Operation & Algebra.Single, original: Algebra.Operation) =>
-        !sealed.has(original) && isEmpty(single.input) ? empty() : single,
+    // What an operation binds is computed, and cached, in the context of the binding analysis.
+    const rangeContext = createTransformationContext(algebraFactory);
+    return {
+      operation: pruneEmptyOperations(rangeContext, algebraFactory, dataFactory, <Algebra.Operation> action.operation),
+      context: action.context,
     };
-
-    const pruned = operationTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(operation, {
-      [Algebra.Types.JOIN]: { transform: join => join.input.some(isEmpty) ? empty() : join },
-      [Algebra.Types.UNION]: { transform: (union) => {
-        const branches = union.input.filter(branch => !isEmpty(branch));
-        if (branches.length === union.input.length) {
-          return union;
-        }
-        return branches.length === 1 ? branches[0] : { ...union, input: branches };
-      } },
-      [Algebra.Types.FILTER]: {
-        transform: (filter, original) => isEmpty(filter) ? empty() : absorbEmptyInput.transform(filter, original),
-      },
-      // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
-      [Algebra.Types.SERVICE]: {
-        transform: (service, original) => service.silent ? service : absorbEmptyInput.transform(service, original),
-      },
-      [Algebra.Types.PROJECT]: absorbEmptyInput,
-      [Algebra.Types.EXTEND]: absorbEmptyInput,
-      [Algebra.Types.FROM]: absorbEmptyInput,
-      [Algebra.Types.DISTINCT]: absorbEmptyInput,
-      [Algebra.Types.REDUCED]: absorbEmptyInput,
-      [Algebra.Types.SLICE]: absorbEmptyInput,
-      [Algebra.Types.GRAPH]: absorbEmptyInput,
-      [Algebra.Types.ORDER_BY]: absorbEmptyInput,
-      [Algebra.Types.MINUS]: { transform: minus => minus.input.some(isEmpty) ? minus.input[0] : minus },
-      [Algebra.Types.LEFT_JOIN]: {
-        transform: leftJoin => leftJoin.input.some(isEmpty) ||
-          (leftJoin.expression !== undefined && booleanConstantOf(leftJoin.expression) === false) ?
-          leftJoin.input[0] :
-          leftJoin,
-      },
-      [Algebra.Types.VALUES]: { transform: values => values.bindings.length === 0 ? empty() : values },
-    }, { [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: {
-      transform: existence => isEmpty(existence.input) ?
-        algebraFactory.createTermExpression(dataFactory.literal(
-          String(existence.not),
-          dataFactory.namedNode('http://www.w3.org/2001/XMLSchema#boolean'),
-        )) :
-        existence,
-    }}});
-    return { operation: pruned, context: action.context };
   }
+}
+
+/**
+ * Replace every operation without solutions by the union without operands, bottom-up.
+ * @param rangeContext The context of the binding analysis, with the solution of the EXISTS the operation is in.
+ * @param algebraFactory The factory to create operations with.
+ * @param dataFactory The factory to create terms with.
+ * @param operation The operation.
+ * @return The pruned operation.
+ */
+function pruneEmptyOperations(
+  rangeContext: RangeContext,
+  algebraFactory: AlgebraFactory,
+  dataFactory: ComunicaDataFactory,
+  operation: Algebra.Operation,
+): Algebra.Operation {
+  const sealed = querySolutionModifiersOf(rangeContext, operation);
+  const empty = (): Algebra.Operation => algebraFactory.createUnion([]);
+
+  /**
+   * Create the callback that prunes an operation, once its operands and the patterns of its EXISTS are pruned.
+   * @param rule Prunes the operation if what it binds does not.
+   * @return The callback.
+   */
+  function pruneBy<T extends Algebra.Operation>(
+    rule: (operation: T, original: Algebra.Operation) => Algebra.Operation,
+  ): { transform: typeof rule } {
+    return { transform: (copy, original) => {
+      // The copy is new, so the patterns of its EXISTS are pruned in place, each in the solution it is evaluated for.
+      const pruned = rewriteExistenceExpressionsOf(rangeContext, copy, (scoped, existence) => {
+        const pattern = pruneEmptyOperations(scoped, algebraFactory, dataFactory, existence.input);
+        return isEmpty(pattern) ?
+          algebraFactory.createTermExpression(dataFactory.literal(
+            String(existence.not),
+            dataFactory.namedNode('http://www.w3.org/2001/XMLSchema#boolean'),
+          )) :
+            { ...existence, input: pattern };
+      });
+      return !sealed.has(original) && certainlyBindsUnbindableVariable(rangeContext, pruned) ?
+        empty() :
+        rule(pruned, original);
+    } };
+  }
+
+  const absorb = (single: Algebra.Operation & Algebra.Single, original: Algebra.Operation): Algebra.Operation =>
+    !sealed.has(original) && isEmpty(single.input) ? empty() : single;
+  const absorbEmptyInput = pruneBy(absorb);
+
+  return operationTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(operation, {
+    // A closed list of the operation types, as the traversal also meets typed nodes outside the algebra, like the
+    // wildcard of `COUNT(*)`. A pattern is no operand of its BGP, which is checked instead.
+    ...Object.fromEntries(Object.values(Algebra.Types)
+      .filter(type => type !== Algebra.Types.PATTERN && type !== Algebra.Types.EXPRESSION)
+      .map(type => [ type, pruneBy(unchanged => unchanged) ])),
+    [Algebra.Types.JOIN]: pruneBy((join: Algebra.Join) => join.input.some(isEmpty) ? empty() : join),
+    [Algebra.Types.UNION]: pruneBy((union: Algebra.Union) => {
+      const branches = union.input.filter(branch => !isEmpty(branch));
+      if (branches.length === union.input.length) {
+        return union;
+      }
+      return branches.length === 1 ? branches[0] : { ...union, input: branches };
+    }),
+    [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
+      isEmpty(filter) ? empty() : absorb(filter, original)),
+    // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
+    [Algebra.Types.SERVICE]: pruneBy((service: Algebra.Service, original) =>
+      service.silent ? service : absorb(service, original)),
+    [Algebra.Types.PROJECT]: absorbEmptyInput,
+    [Algebra.Types.EXTEND]: absorbEmptyInput,
+    [Algebra.Types.FROM]: absorbEmptyInput,
+    [Algebra.Types.DISTINCT]: absorbEmptyInput,
+    [Algebra.Types.REDUCED]: absorbEmptyInput,
+    [Algebra.Types.SLICE]: absorbEmptyInput,
+    [Algebra.Types.GRAPH]: absorbEmptyInput,
+    [Algebra.Types.ORDER_BY]: absorbEmptyInput,
+    [Algebra.Types.MINUS]: pruneBy((minus: Algebra.Minus) => minus.input.some(isEmpty) ? minus.input[0] : minus),
+    [Algebra.Types.LEFT_JOIN]: pruneBy((leftJoin: Algebra.LeftJoin) => leftJoin.input.some(isEmpty) ||
+      (leftJoin.expression !== undefined && booleanConstantOf(leftJoin.expression) === false) ?
+      leftJoin.input[0] :
+      leftJoin),
+    [Algebra.Types.VALUES]: pruneBy((values: Algebra.Values) => values.bindings.length === 0 ? empty() : values),
+  }, { [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns }});
+}
+
+/**
+ * Check if an operation certainly binds a variable to no term, which no solution can do.
+ * @param rangeContext The context of the binding analysis.
+ * @param operation The operation, whose operands are pruned.
+ * @return If it has no solutions.
+ */
+function certainlyBindsUnbindableVariable(rangeContext: RangeContext, operation: Algebra.Operation): boolean {
+  const { cVars, vRanges } = cpMetaOf(rangeContext, operation);
+  return [ ...cVars ].some(name => vRanges.neverBinds(name));
 }
 
 /**

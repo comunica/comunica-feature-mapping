@@ -152,6 +152,31 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 }`);
   });
 
+  it('should empty an operation that certainly binds a variable to no term, as IRI joined with literal', async() => {
+    await expectPruned('SELECT * WHERE { VALUES ?x { :a } VALUES ?x { "l" } }', `SELECT ?x WHERE {
+  FILTER ( FALSE )
+}`);
+  });
+
+  it('should read an EXISTS pattern in the solution it is evaluated for', async() => {
+    // Alone, the pattern certainly binds ?x to no term; the solution of the EXISTS binds it to a literal.
+    const query = 'SELECT * WHERE { VALUES ?x { "l" } FILTER EXISTS { VALUES ?y { 1 } FILTER(isLiteral(?x)) } }';
+    await expectPruned(query, `SELECT ?x WHERE {
+  VALUES ?x {
+    "l"
+  }
+  FILTER ( EXISTS {
+    {
+      VALUES ?y {
+        "1"^^<http://www.w3.org/2001/XMLSchema#integer>
+      }
+      FILTER ( ISLITERAL( ?x ) )
+    }
+  }
+  )
+}`);
+  });
+
   it('should empty a VALUES without columns and rows', async() => {
     await expect(prune(AF.createJoin([ AF.createValues([], []), AF.createBgp([]) ]))).resolves
       .toEqual(AF.createUnion([]));
