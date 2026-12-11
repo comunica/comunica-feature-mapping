@@ -113,9 +113,12 @@ function pruneEmptyOperations(
       }),
       [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
         isEmpty(filter) ? empty() : absorb(filter, original)),
+      // A SERVICE sends its pattern to its endpoint as SPARQL, which has no empty union, so the pattern is kept.
       // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
-      [Algebra.Types.SERVICE]: pruneBy((service: Algebra.Service, original) =>
-        service.silent ? service : absorb(service, original)),
+      [Algebra.Types.SERVICE]: {
+        ...pruneBy((service: Algebra.Service, original) => service.silent ? service : absorb(service, original)),
+        preVisitor: () => ({ continue: false }),
+      },
       [Algebra.Types.PROJECT]: absorbEmptyInput,
       [Algebra.Types.EXTEND]: absorbEmptyInput,
       [Algebra.Types.FROM]: absorbEmptyInput,

@@ -32,7 +32,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * - (C3) readers: what the operation reads does not read `?x`, or gets `e` written in its place.
  * A bind is deleted at a PROJECT or GROUP that discards its variable, which keeps the solutions as an EXTEND is total,
  * and at a JOIN or UNION where an identical bind of another operand stands for it.
- * Nothing rises into the solution modifiers of the query, nor out of a SERVICE or an EXISTS.
+ * Nothing rises into the solution modifiers of the query, nor out of an EXISTS, and nothing moves within a SERVICE,
+ * whose endpoint gets its pattern as SPARQL, which has no empty projection.
  */
 
 /** What a bind does with the operation it stands under. */
@@ -121,6 +122,7 @@ function floatBinds(
     [Algebra.Types.SLICE]: solutionPreserving,
     [Algebra.Types.FROM]: solutionPreserving,
     [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
+    [Algebra.Types.SERVICE]: { preVisitor: () => ({ continue: false }) },
   });
 }
 

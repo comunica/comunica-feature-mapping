@@ -35,7 +35,7 @@ export function leaveExistencePatternsPreOrder(expression: Algebra.Expression): 
 
 /**
  * Rewrites an operation with a pass, then the pattern of each EXISTS in it with the solution it is evaluated for as
- * `existenceScope`.
+ * `existenceScope`. A `SERVICE` is left as it stands, as its endpoint evaluates its pattern.
  * @param c - The context to rewrite in
  * @param op - The operation to rewrite, which is left untouched
  * @param pass - The pass, which leaves EXISTS patterns alone
@@ -47,7 +47,7 @@ export function rewriteInExistenceScopes<C extends RangeContext, T extends Algeb
   pass: ExistenceScopedPass<C>,
 ): T {
   const rewriteTree: ExistenceScopedPass<C> = (context, tree) =>
-    rewriteExistencePatternsOf(context, pass(context, tree), rewriteTree, true);
+    rewriteExistencePatternsOf(context, pass(context, tree), rewriteTree);
   // A plan without EXISTS, the common case, skips the walk over the plan.
   return <T> (holdsExistence(op) ? rewriteTree(c, op) : pass(c, op));
 }
@@ -70,7 +70,7 @@ export function rewriteInExistenceScopesBeforePass<C extends RangeContext, T ext
     return <T> pass(c, op);
   }
   const rewriteTree: ExistenceScopedPass<C> = (context, tree) =>
-    pass(context, rewriteExistencePatternsOf(context, tree, rewriteTree, false));
+    pass(context, rewriteExistencePatternsOf(context, tree, rewriteTree));
   return <T> rewriteTree(c, op);
 }
 
@@ -100,27 +100,25 @@ export function holdsExistence(op: Algebra.Operation): boolean {
 }
 
 /**
- * Rewrites the pattern of each EXISTS in an operation, with the solution it is evaluated for as `existenceScope`.
+ * Rewrites the pattern of each EXISTS in an operation outside a `SERVICE`, with the solution it is evaluated for as
+ * `existenceScope`.
  * @param c - The context the operation is in
  * @param op - The operation
  * @param rewritePattern - The rewrite of one pattern, in its scope
- * @param enterServices - Whether to rewrite the patterns inside a `SERVICE` too
  * @returns the rewritten operation, a new tree
  */
 function rewriteExistencePatternsOf<C extends RangeContext>(
   c: C,
   op: Algebra.Operation,
   rewritePattern: ExistenceScopedPass<C>,
-  enterServices: boolean,
 ): Algebra.Operation {
-  const skipped = enterServices ? {} : { [Types.SERVICE]: { preVisitor: () => ({ continue: false }) }};
   return operationTransformer.transformNode<'unsafe', Algebra.Operation>(
     op,
     forEveryNodeType(
       // The copy is new, so it is changed in place; each EXISTS gets a pattern of its own.
       { transform: (copy: Algebra.Operation) => rewriteExistenceExpressionsOf(c, copy, (context, existence) =>
         ({ ...existence, input: rewritePattern(context, existence.input) })) },
-      { [Types.EXPRESSION]: leaveExistencePatterns, ...skipped },
+      { [Types.EXPRESSION]: leaveExistencePatterns, [Types.SERVICE]: { preVisitor: () => ({ continue: false }) }},
     ),
   );
 }

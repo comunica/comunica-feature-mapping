@@ -1019,6 +1019,22 @@ ORDER BY ASC ( ?x )`,
       );
     });
 
+    it('moves nothing within a SERVICE, whose endpoint gets its pattern as SPARQL without empty projections', () => {
+      expectTransform(
+        'SELECT * WHERE { SERVICE <ex://e> { ?s :q ?w { SELECT ?x WHERE { ?s :p ?o BIND(:a AS ?x) } } } }',
+        `SELECT ?s ?w ?x WHERE {
+  SERVICE <ex://e> {
+    ?s <ex://q> ?w .
+    {
+      SELECT ( <ex://a> AS ?x ) WHERE {
+        ?s <ex://p> ?o .
+      }
+    }
+  }
+}`,
+      );
+    });
+
     it('is a barrier at a SERVICE', () => {
       expectTransform(
         'SELECT * WHERE { { SERVICE <ex://e> { ?s :p ?o BIND(:a AS ?x) } } { ?a :q ?b } }',
@@ -1036,6 +1052,16 @@ ORDER BY ASC ( ?x )`,
   });
 
   describe('order within a chain', () => {
+    it('keeps a bind that to-iri reads as a part, as it only encodes a variable', () => {
+      expectTransform(
+        'SELECT ?i WHERE { ?s :p ?o BIND("a b" AS ?x) BIND(<internal://mapping/to-iri>("ex:", "iri", ?x) AS ?i) }',
+        `SELECT ( <internal://mapping/to-iri> ( "ex:" , "iri" , ?x ) AS ?i ) WHERE {
+  ?s <ex://p> ?o .
+  BIND( "a b" AS ?x )
+}`,
+      );
+    });
+
     it('writes a risen term into the bind that stays above it', () => {
       expectTransform(
         'SELECT * WHERE { { ?s :p ?o BIND(:a AS ?x) BIND(CONCAT(STR(?x), STR(RAND())) AS ?y) } { ?a :q ?b } }',

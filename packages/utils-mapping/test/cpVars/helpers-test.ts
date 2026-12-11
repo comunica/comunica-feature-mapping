@@ -120,6 +120,14 @@ describe('admitsTermSubstitution', () => {
       .toBe(true);
   });
 
+  it('refuses a variable part of to-iri, which it encodes, but not its base', () => {
+    const toIri = (base: Algebra.Expression, part: Algebra.Expression): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, term(DF.literal('iri')), part ]);
+    const value = DF.literal('a b');
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true)).toBe(false);
+    expect(admitsTermSubstitution(c, toIri(term(x), term(s)), 'x', DF.literal('ex:'), true)).toBe(true);
+  });
+
   it('refuses bound of a variable that is not certainly bound', () => {
     const bound = AF.createOperatorExpression('bound', [ term(x) ]);
     expect(admitsTermSubstitution(c, bound, 'x', a, false)).toBe(false);

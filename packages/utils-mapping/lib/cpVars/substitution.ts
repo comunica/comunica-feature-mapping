@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { FUNCTION_MAPPING_TO_IRI } from '../MappingFunctionNames';
 import { asAccess, componentOf } from './accesses';
 import { termVars } from './certainlyBoundVars';
 import { asksBoundOfVariable, createBooleanExpression, holdsExpression } from './expressionHelpers';
@@ -9,8 +10,8 @@ import type { TransformationContext } from './transformContext';
 
 /**
  * Check if a term can be written into an expression in place of a variable, see {@link substituteTermInExpression}.
- * `bound` of the variable needs it to be certainly bound, and a triple term needs each component in a position that
- * admits it, as the construction would raise otherwise.
+ * `bound` of the variable needs it to be certainly bound, a triple term needs each component in a position that
+ * admits it, as the construction would raise otherwise, and `to-iri` only encodes a part that is a variable.
  * @param c The context, with whether triple terms are generalized.
  * @param expression The expression.
  * @param variableName The variable.
@@ -26,8 +27,21 @@ export function admitsTermSubstitution(
   certainlyBound: boolean,
 ): boolean {
   return (certainlyBound || !asksBoundOfVariable(expression, variableName)) &&
-    !holdsExpression(expression, held => held.subType === Algebra.ExpressionTypes.TERM &&
-      !tripleTermAdmits(c, held.term, variableName, term));
+    !holdsExpression(expression, held => encodesAsReferencedValue(held, variableName) ||
+      (held.subType === Algebra.ExpressionTypes.TERM && !tripleTermAdmits(c, held.term, variableName, term)));
+}
+
+/**
+ * Check if an expression is a call of `to-iri` with a variable as a part, which it encodes as a referenced value.
+ * @param expression The expression.
+ * @param variableName The variable.
+ * @return If the call would not encode a term written in its place.
+ */
+function encodesAsReferencedValue(expression: Algebra.Expression, variableName: string): boolean {
+  // The parts follow the base IRI and the encoding.
+  return expression.subType === Algebra.ExpressionTypes.NAMED && expression.name.value === FUNCTION_MAPPING_TO_IRI &&
+    expression.args.slice(2).some(part => part.subType === Algebra.ExpressionTypes.TERM &&
+      part.term.termType === 'Variable' && part.term.value === variableName);
 }
 
 /**

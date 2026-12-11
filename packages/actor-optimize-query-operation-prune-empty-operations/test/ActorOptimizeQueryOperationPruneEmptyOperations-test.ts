@@ -133,6 +133,7 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
     await expectPruned('SELECT * WHERE { SERVICE SILENT :e { ?s :p ?o FILTER(false) } }', `SELECT ?o ?s WHERE {
   SERVICE SILENT <ex://e> {
     {
+      ?s <ex://p> ?o .
       FILTER ( FALSE )
     }
   }
@@ -140,6 +141,13 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
     await expectPruned('SELECT ?s WHERE { ?s :q ?w SERVICE :e { ?s :p ?o FILTER(false) } }', `SELECT ?s WHERE {
   FILTER ( FALSE )
 }`);
+  });
+
+  it('should leave the pattern of a SERVICE as it is, as its endpoint gets it as SPARQL', async() => {
+    const query = 'SELECT * WHERE { SERVICE :e { SELECT (COUNT(*) AS ?c) WHERE { ?s :p ?o FILTER(false) } } }';
+    const pruned = await prune(parseQuery(prefixes + query));
+    expect(JSON.stringify(pruned)).not.toContain('"input":[]');
+    expect(generateValidQuery(pruned)).toContain('?s <ex://p> ?o .');
   });
 
   it('should turn EXISTS of an empty pattern into false, and NOT EXISTS into true', async() => {
