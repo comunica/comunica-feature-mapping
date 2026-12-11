@@ -82,6 +82,16 @@ describe('the translation of an RML mapping', () => {
     expect(translateSourceUrl('file:///mappings/')).toBe('file:///mappings/people.csv');
   });
 
+  it('should reject a relative SPARQL endpoint, which a mapping without base IRI can have', () => {
+    const endpointMapping = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
+<http://example.org/PersonMap> rml:logicalSource [ rml:source [ sd:endpoint <sparql> ] ; rml:iterator "SELECT * {}" ] ;
+  rml:subject <http://example.org/person> .`;
+    expect(() => translateToRmlAlgebra(parseMapping(endpointMapping)))
+      .toThrow('The SPARQL endpoint NamedNode sparql is not an absolute IRI');
+  });
+
   describe('on the static tests', () => {
     const options = { baseIRI: STATICS_BASE_IRI, mappingDirectory: STATICS_MAPPING_DIRECTORY };
 

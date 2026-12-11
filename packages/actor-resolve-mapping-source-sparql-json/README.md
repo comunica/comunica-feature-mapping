@@ -7,8 +7,8 @@ that reads [SPARQL JSON results](https://www.w3.org/TR/sparql11-results-json/), 
 such as those of a SPARQL endpoint to the query of its logical source.
 Each solution is a record, and a reference is a variable name, such as `name` for `?name`.
 
-A literal keeps its datatype or language, an IRI or blank node is the plain literal of its IRI or label,
-an unbound variable is no value, and a triple term is an error.
+A literal keeps its datatype or language, an IRI is the plain literal of its IRI, and an unbound variable is no value.
+A blank node or triple term is an error, as it has no value outside the results, and so is a reference to a variable that the results do not have.
 The solutions are streamed in the order of the results, and the data is requested as `application/sparql-results+json`.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

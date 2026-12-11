@@ -31,10 +31,20 @@ export class ActorResolveMappingSourceSparqlJson extends ActorResolveMappingSour
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
     const { data, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    // Missing results go undetected, as the parser checks for them when the data ends, before it parsed its buffer
+    // Missing results go undetected, as the parser checks for them when the data ends, before it parsed its buffer.
+    // Results without the variables of the references, such as those of an ASK query, are rejected instead.
     const solutionStream = new SparqlJsonParser({ dataFactory }).parseJsonResultsStream(data);
-    // The parser only pipes the data into itself, so closing the solutions closes the data here
-    solutionStream.on('close', () => (<NodeJS.ReadableStream & { destroy: () => void }> data).destroy());
+    solutionStream.on('variables', (variables: RDF.Variable[]) => {
+      const names = variables.map(variable => variable.value);
+      const unknownReference = references.find(reference => !names.includes(reference));
+      if (unknownReference !== undefined) {
+        solutionStream.emit('error', new Error(`The SPARQL results have no variable '${unknownReference}', only [${
+          names.join(', ')}]`));
+      }
+    });
+    // The parser only pipes the data into itself, so the data is closed here when the solutions close or fail
+    const destroyData = (): void => (<NodeJS.ReadableStream & { destroy: () => void }> data).destroy();
+    solutionStream.on('close', destroyData).on('error', destroyData);
 
     return {
       referencedValues: mapReferencedValues(
@@ -50,7 +60,7 @@ export class ActorResolveMappingSourceSparqlJson extends ActorResolveMappingSour
    * @param references The variable names to select.
    * @param dataFactory The factory to create literals with.
    * @return The referenced values of the solution, where an unbound variable has none.
-   * @throws Error for a triple term, which has no value as literal.
+   * @throws Error for a blank node or triple term, which has no value outside the results.
    */
   public static getReferencedValues(
     solution: IBindings,
@@ -59,7 +69,8 @@ export class ActorResolveMappingSourceSparqlJson extends ActorResolveMappingSour
   ): MappingReferencedValues {
     const referencedValues: MappingReferencedValues = {};
     for (const reference of references) {
-      const term = solution[reference];
+      // A solution is a plain object, of which inherited members such as `constructor` are no variables
+      const term = Object.hasOwn(solution, reference) ? solution[reference] : undefined;
       if (term) {
         referencedValues[reference] = [ ActorResolveMappingSourceSparqlJson.toLiteral(term, dataFactory) ];
       }
@@ -71,18 +82,17 @@ export class ActorResolveMappingSourceSparqlJson extends ActorResolveMappingSour
    * Convert a term of a solution to a literal.
    * @param term The term.
    * @param dataFactory The factory to create literals with.
-   * @return The literal itself, or the string of an IRI or the label of a blank node.
-   * @throws Error for a triple term, which has no value as literal.
+   * @return The literal itself, or the string of an IRI.
+   * @throws Error for a blank node or triple term, which has no value outside the results.
    */
   public static toLiteral(term: RDF.Term, dataFactory: ComunicaDataFactory): RDF.Literal {
     switch (term.termType) {
       case 'Literal':
         return term;
       case 'NamedNode':
-      case 'BlankNode':
         return dataFactory.literal(term.value);
       default:
-        throw new Error('A reference selected a triple term instead of a value');
+        throw new Error('A reference selected a blank node or triple term, which has no value outside the results');
     }
   }
 }

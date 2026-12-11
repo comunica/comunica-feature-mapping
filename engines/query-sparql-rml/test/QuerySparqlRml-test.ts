@@ -54,9 +54,13 @@ describe('System test: QuerySparqlRml', () => {
     test: (url: string) => Promise<void>,
   ): Promise<void> {
     const server = createServer((request, response) => {
-      const { mediaType, content } = documents[new URL(request.url!, 'http://localhost').pathname];
-      response.setHeader('content-type', mediaType);
-      response.end(content);
+      const document = documents[new URL(request.url!, 'http://localhost').pathname];
+      if (document) {
+        response.setHeader('content-type', document.mediaType);
+      } else {
+        response.statusCode = 404;
+      }
+      response.end(document?.content);
     });
     await new Promise<void>(resolve => server.listen(0, resolve));
     try {

@@ -2,7 +2,14 @@ import type * as RDF from '@rdfjs/types';
 import { termToString } from 'rdf-string';
 import { resolve } from 'relative-to-absolute-iri';
 import type { RmlAlgebra } from '../rmlAlgebra';
-import { FORMATS_SPARQL_RESULTS_JSON, RDF_TYPE, RML_NAMESPACE, RmlVocabulary, SD_ENDPOINT } from '../RmlVocabulary';
+import {
+  FORMATS_SPARQL_RESULTS,
+  FORMATS_SPARQL_RESULTS_JSON,
+  RDF_TYPE,
+  RML_NAMESPACE,
+  RmlVocabulary,
+  SD_ENDPOINT,
+} from '../RmlVocabulary';
 import type { RmlReadIndir } from './core';
 import type {
   RmlExpressionMap,
@@ -214,7 +221,8 @@ function expectNoRecordValues(triplesMap: RDF.Term, maps: RmlMap[]): void {
  * @param triplesMap The triples map.
  * @return The logical source, if the triples map has one, with CSV as default reference formulation of a path and
  * SPARQL JSON results as that of a SPARQL endpoint.
- * @throws Error if the source is invalid, or is a SPARQL endpoint without a query as iterator.
+ * @throws Error if the source is invalid, or is a SPARQL endpoint without a query as iterator or without a SPARQL
+ * results format as reference formulation.
  * @example triplesMap
  * ```turtle
  * <#PersonMapping> rml:logicalSource [                  # ← this term
@@ -239,6 +247,10 @@ RmlReadIndir<'readLogicalSource', RmlAlgebra.LogicalSource | undefined, [RDF.Ter
 
     const endpoint = mapping.getOptionalObject(source, SD_ENDPOINT);
     if (endpoint) {
+      if (referenceFormulation !== undefined && !referenceFormulation.startsWith(FORMATS_SPARQL_RESULTS)) {
+        throw new Error(`The reference formulation <${referenceFormulation}> of the SPARQL endpoint ${
+          describeMappingTerm(endpoint)} is not a SPARQL results format`);
+      }
       return {
         sourceUrl: getSparqlQueryUrl(endpoint, iterator, logicalSource),
         referenceFormulation: referenceFormulation ?? FORMATS_SPARQL_RESULTS_JSON,
@@ -264,18 +276,19 @@ RmlReadIndir<'readLogicalSource', RmlAlgebra.LogicalSource | undefined, [RDF.Ter
  * @param query The query, if any.
  * @param logicalSource The logical source, to name in an error.
  * @return The URL of the request.
- * @throws Error if the endpoint is not an IRI, or if there is no query.
+ * @throws Error if the endpoint is not an absolute IRI, or if there is no query.
  */
 function getSparqlQueryUrl(endpoint: RDF.Term, query: string | undefined, logicalSource: RDF.Term): string {
-  if (endpoint.termType !== 'NamedNode') {
-    throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an IRI`);
+  if (endpoint.termType !== 'NamedNode' || !URL.canParse(endpoint.value)) {
+    throw new Error(`The SPARQL endpoint ${describeMappingTerm(endpoint)} is not an absolute IRI`);
   }
   if (query === undefined) {
     throw new Error(`Expected a <${RmlVocabulary.iterator}> with the query of the SPARQL endpoint <${
       endpoint.value}> on ${logicalSource.value} in the RML mapping`);
   }
+  // The parameters of the endpoint are kept as they are written
   const url = new URL(endpoint.value);
-  url.searchParams.append('query', query);
+  url.search += `${url.search ? '&' : ''}query=${encodeURIComponent(query)}`;
   return url.href;
 }
 
