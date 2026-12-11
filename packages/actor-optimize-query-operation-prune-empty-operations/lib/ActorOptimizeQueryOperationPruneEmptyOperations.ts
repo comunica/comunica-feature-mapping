@@ -94,47 +94,53 @@ function pruneEmptyOperations(
     } };
   }
 
-  const absorb = (single: Algebra.Operation & Algebra.Single, original: Algebra.Operation): Algebra.Operation =>
-    !sealed.has(original) && isEmpty(single.input) ? empty() : single;
+  const absorb = (
+    single: Algebra.Operation & Algebra.Single,
+    original: Algebra.Operation,
+  ): Algebra.Operation => !sealed.has(original) && isEmpty(single.input) ? empty() : single;
+
   const absorbEmptyInput = pruneBy(absorb);
 
-  const pruneByType = forEveryNodeType(pruneBy(unchanged => unchanged), {
-    // A pattern is no operand of its BGP, which is checked instead, and an expression, or the wildcard of `COUNT(*)`
-    // in it, is no operation.
-    [Algebra.Types.PATTERN]: {},
-    [Algebra.Types.EXPRESSION]: {},
-    wildcard: {},
-    [Algebra.Types.JOIN]: pruneBy((join: Algebra.Join) => join.input.some(isEmpty) ? empty() : join),
-    [Algebra.Types.UNION]: pruneBy((union: Algebra.Union) => {
-      const branches = union.input.filter(branch => !isEmpty(branch));
-      if (branches.length === union.input.length) {
-        return union;
-      }
-      return branches.length === 1 ? branches[0] : { ...union, input: branches };
+  return operationTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(
+    operation,
+    forEveryNodeType(pruneBy(unchanged => unchanged), {
+      // A pattern is no operand of its BGP, which is checked instead, and an expression, or the wildcard of `COUNT(*)`
+      // in it, is no operation.
+      [Algebra.Types.PATTERN]: {},
+      [Algebra.Types.EXPRESSION]: {},
+      wildcard: {},
+      [Algebra.Types.JOIN]: pruneBy((join: Algebra.Join) => join.input.some(isEmpty) ? empty() : join),
+      [Algebra.Types.UNION]: pruneBy((union: Algebra.Union) => {
+        const branches = union.input.filter(branch => !isEmpty(branch));
+        if (branches.length === union.input.length) {
+          return union;
+        }
+        return branches.length === 1 ? branches[0] : { ...union, input: branches };
+      }),
+      [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
+        isEmpty(filter) ? empty() : absorb(filter, original)),
+      // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
+      [Algebra.Types.SERVICE]: pruneBy((service: Algebra.Service, original) =>
+        service.silent ? service : absorb(service, original)),
+      [Algebra.Types.PROJECT]: absorbEmptyInput,
+      [Algebra.Types.EXTEND]: absorbEmptyInput,
+      [Algebra.Types.FROM]: absorbEmptyInput,
+      [Algebra.Types.DISTINCT]: absorbEmptyInput,
+      [Algebra.Types.REDUCED]: absorbEmptyInput,
+      [Algebra.Types.SLICE]: absorbEmptyInput,
+      [Algebra.Types.GRAPH]: absorbEmptyInput,
+      [Algebra.Types.ORDER_BY]: absorbEmptyInput,
+      [Algebra.Types.MINUS]: pruneBy((minus: Algebra.Minus) => minus.input.some(isEmpty) ? minus.input[0] : minus),
+      [Algebra.Types.LEFT_JOIN]: pruneBy((leftJoin: Algebra.LeftJoin) => leftJoin.input.some(isEmpty) ||
+    (leftJoin.expression !== undefined && booleanConstantOf(leftJoin.expression) === false) ?
+        leftJoin.input[0] :
+        leftJoin),
+      [Algebra.Types.VALUES]: pruneBy((values: Algebra.Values) => values.bindings.length === 0 ? empty() : values),
     }),
-    [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
-      isEmpty(filter) ? empty() : absorb(filter, original)),
-    // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
-    [Algebra.Types.SERVICE]: pruneBy((service: Algebra.Service, original) =>
-      service.silent ? service : absorb(service, original)),
-    [Algebra.Types.PROJECT]: absorbEmptyInput,
-    [Algebra.Types.EXTEND]: absorbEmptyInput,
-    [Algebra.Types.FROM]: absorbEmptyInput,
-    [Algebra.Types.DISTINCT]: absorbEmptyInput,
-    [Algebra.Types.REDUCED]: absorbEmptyInput,
-    [Algebra.Types.SLICE]: absorbEmptyInput,
-    [Algebra.Types.GRAPH]: absorbEmptyInput,
-    [Algebra.Types.ORDER_BY]: absorbEmptyInput,
-    [Algebra.Types.MINUS]: pruneBy((minus: Algebra.Minus) => minus.input.some(isEmpty) ? minus.input[0] : minus),
-    [Algebra.Types.LEFT_JOIN]: pruneBy((leftJoin: Algebra.LeftJoin) => leftJoin.input.some(isEmpty) ||
-      (leftJoin.expression !== undefined && booleanConstantOf(leftJoin.expression) === false) ?
-      leftJoin.input[0] :
-      leftJoin),
-    [Algebra.Types.VALUES]: pruneBy((values: Algebra.Values) => values.bindings.length === 0 ? empty() : values),
-  });
-  return operationTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(operation, pruneByType, {
-    [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns },
-  });
+    {
+      [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns },
+    },
+  );
 }
 
 /**
