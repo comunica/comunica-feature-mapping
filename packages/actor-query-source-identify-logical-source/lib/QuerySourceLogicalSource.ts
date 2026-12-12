@@ -135,12 +135,10 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       }),
       metadata: {
         state: new MetadataValidationState(),
-        // Join actors order their inputs by cardinality.
-        // It is never zero, as join actors take an input without results as proof of an empty join.
-        // TODO: the zero would be valid if Comunica releases the fix.
+        // Join actors order their inputs by cardinality
         cardinality: {
           type: 'estimate',
-          value: Math.max(1, records.estimatedRecordCount ?? Number.POSITIVE_INFINITY),
+          value: records.estimatedRecordCount ?? Number.POSITIVE_INFINITY,
         },
         variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },

@@ -183,14 +183,14 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
   });
 
-  it.each([[ 12, 12 ], [ 0, 1 ]])('should estimate %s records as a cardinality of %s', async(records, cardinality) => {
+  it.each([ 12, 0 ])('should estimate %s records as the cardinality', async(records) => {
     referenceFormulationActor.output = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
       estimatedRecordCount: records,
     };
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
-      .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});
+      .toMatchObject({ cardinality: { type: 'estimate', value: records }});
   });
 
   describe('getDataSize', () => {

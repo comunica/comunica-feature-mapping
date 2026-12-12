@@ -154,6 +154,15 @@ describe('System test: QuerySparqlRml', () => {
       await expect(getAccounts()).resolves.toEqual(await getAccounts(value));
     });
 
+    it.each([
+      [ 'a minus', 'MINUS { ?person foaf:knows ?known }' ],
+      [ 'an optional', 'OPTIONAL { ?person foaf:knows ?known }' ],
+      [ 'a filter on patterns that do not exist', 'FILTER NOT EXISTS { ?person foaf:knows ?known }' ],
+    ])('should keep the solutions of %s over a logical source of zero estimated records', async(_, pattern) => {
+      await expect(querySolutions(`SELECT * WHERE { ?person a foaf:Person ${pattern} }`, [ getSource({}) ]))
+        .resolves.toEqual([ 'person=http://example.org/person/1', 'person=http://example.org/person/2' ]);
+    });
+
     // TODO: waits for Comunica to tell sources with the same URL and other options apart in its source cache
     // eslint-disable-next-line jest/no-disabled-tests
     it.skip('should tell the sources of one mapping with other options apart', async() => {
