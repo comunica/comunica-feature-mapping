@@ -6,7 +6,7 @@ import type {
 } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource, RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
-import type { ComunicaDataFactory } from '@comunica/types';
+import type { ComunicaDataFactory, QueryResultCardinality } from '@comunica/types';
 import type { AsyncIterator } from 'asynciterator';
 import { wrap } from 'asynciterator';
 import { parse } from 'csv-parse';
@@ -48,9 +48,19 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
     return {
       referencedValues: rows
         .map(row => ActorResolveMappingSourceCsv.getReferencedValues(row, references, dataFactory)),
-      // A rough estimate is enough to order the sources of a join by size
-      estimatedRecordCount: dataSize === undefined ? undefined : Math.ceil(dataSize / this.estimatedBytesPerRecord),
+      recordCount: this.estimateRecordCount(dataSize),
     };
+  }
+
+  /**
+   * Estimate the number of records from the size of the data, which is enough to order the sources of a join by size.
+   * @param dataSize The size of the data in bytes, if known.
+   * @return An exact zero for data without bytes, an estimate otherwise, or undefined for an unknown size.
+   */
+  public estimateRecordCount(dataSize?: number): QueryResultCardinality | undefined {
+    if (dataSize !== undefined) {
+      return { type: dataSize === 0 ? 'exact' : 'estimate', value: Math.ceil(dataSize / this.estimatedBytesPerRecord) };
+    }
   }
 
   /**

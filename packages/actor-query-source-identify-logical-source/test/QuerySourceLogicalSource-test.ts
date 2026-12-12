@@ -10,7 +10,7 @@ import type {
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, QueryResultCardinality } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
@@ -183,14 +183,25 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
   });
 
-  it.each([ 12, 0 ])('should estimate %s records as the cardinality', async(records) => {
+  it('should take the cardinality from the number of records', async() => {
     referenceFormulationActor.output = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
-      estimatedRecordCount: records,
+      recordCount: { type: 'exact', value: 12 },
     };
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
-      .toMatchObject({ cardinality: { type: 'estimate', value: records }});
+      .toMatchObject({ cardinality: { type: 'estimate', value: 12 }});
+  });
+
+  describe('getCardinality', () => {
+    it.each<[QueryResultCardinality | undefined, QueryResultCardinality]>([
+      [{ type: 'exact', value: 0 }, { type: 'exact', value: 0 }],
+      [{ type: 'estimate', value: 0 }, { type: 'estimate', value: 0 }],
+      [{ type: 'exact', value: 12 }, { type: 'estimate', value: 12 }],
+      [ undefined, { type: 'estimate', value: Number.POSITIVE_INFINITY }],
+    ])('should map the record count %o to the cardinality %o', (recordCount, cardinality) => {
+      expect(QuerySourceLogicalSource.getCardinality(recordCount)).toEqual(cardinality);
+    });
   });
 
   describe('getDataSize', () => {
