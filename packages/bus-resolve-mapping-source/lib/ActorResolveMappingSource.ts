@@ -1,5 +1,6 @@
 import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
 import { Actor, failTest, passTestVoid } from '@comunica/core';
+import type { QueryResultCardinality } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 
@@ -82,9 +83,9 @@ export interface IActorResolveMappingSourceOutput extends IActorOutput {
    */
   referencedValues: AsyncIterator<MappingReferencedValues>;
   /**
-   * An estimate of the number of records, if the actor can make one without reading all data.
+   * The number of records, if the actor can determine or estimate it without reading all data.
    */
-  estimatedRecordCount?: number;
+  recordCount?: QueryResultCardinality;
 }
 
 export type IActorResolveMappingSourceArgs<TS = undefined> = IActorArgs<

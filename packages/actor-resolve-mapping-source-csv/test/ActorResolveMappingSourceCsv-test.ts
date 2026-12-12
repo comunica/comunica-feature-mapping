@@ -46,13 +46,13 @@ describe('ActorResolveMappingSourceCsv', () => {
 
   describe('run', () => {
     it('should give the referenced cells of each row', async() => {
-      const { referencedValues, estimatedRecordCount } = await actor.run({
+      const { referencedValues, recordCount } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id,name,city\n1,"Alice, PhD",Ghent\n\n2,Bob,\n' ]),
         references: [ 'id', 'city' ],
         context,
       });
-      expect(estimatedRecordCount).toBeUndefined();
+      expect(recordCount).toBeUndefined();
       await expect(referencedValues.toArray()).resolves.toEqual([
         { id: [ DF.literal('1') ], city: [ DF.literal('Ghent') ]},
         { id: [ DF.literal('2') ]},
@@ -69,15 +69,18 @@ describe('ActorResolveMappingSourceCsv', () => {
       await expect(referencedValues.toArray()).resolves.toEqual([{}, { city: [ DF.literal('Ghent') ]}]);
     });
 
-    it('should estimate the number of records from the size of the data', async() => {
-      const { estimatedRecordCount } = await actor.run({
+    it.each([
+      [ 45, { type: 'estimate', value: 5 }],
+      [ 0, { type: 'exact', value: 0 }],
+    ])('should determine the number of records from a data size of %s', async(dataSize, expectedRecordCount) => {
+      const { recordCount } = await actor.run({
         referenceFormulation: 'http://w3id.org/rml/CSV',
         data: Readable.from([ 'id\n1\n' ]),
-        dataSize: 45,
+        dataSize,
         references: [],
         context,
       });
-      expect(estimatedRecordCount).toBe(5);
+      expect(recordCount).toEqual(expectedRecordCount);
     });
 
     it('should emit an error on a reference to an unknown column', async() => {
