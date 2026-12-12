@@ -1540,6 +1540,19 @@
     "@rdfjs/types" "*"
     rdf-terms "^2.0.0"
 
+"@comunica/actor-optimize-query-operation-filter-equality-join@^5.6.0":
+  version "5.6.0"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-filter-equality-join/-/actor-optimize-query-operation-filter-equality-join-5.6.0.tgz#6a4a71fe09e58d62119bc40c3c9d676ce622bb10"
+  integrity sha512-07kl8/7yqLvJ+WomP7LbxoGnnXyKnFMq1SQbYC7ObJeV6lcNDELKKUblPmpy937NF31I/AJzHb337Kg43zLfEg==
+  dependencies:
+    "@comunica/bus-optimize-query-operation" "^5.6.0"
+    "@comunica/context-entries" "^5.6.0"
+    "@comunica/core" "^5.6.0"
+    "@comunica/types" "^5.6.0"
+    "@comunica/utils-algebra" "^5.6.0"
+    "@comunica/utils-query-operation" "^5.6.0"
+    "@rdfjs/types" "*"
+
 "@comunica/actor-optimize-query-operation-filter-pushdown@^5.6.0":
   version "5.6.0"
   resolved "https://registry.yarnpkg.com/@comunica/actor-optimize-query-operation-filter-pushdown/-/actor-optimize-query-operation-filter-pushdown-5.6.0.tgz#3a1db7e8699347508076867ccff2a80e3515227f"
@@ -2644,6 +2657,18 @@
     "@comunica/bus-rdf-join-entries-sort" "^5.6.0"
     "@comunica/core" "^5.6.0"
 
+"@comunica/actor-rdf-join-entries-sort-free-variables@^5.6.0":
+  version "5.6.0"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-entries-sort-free-variables/-/actor-rdf-join-entries-sort-free-variables-5.6.0.tgz#c6f115af240e213696e8321c1de6ec598f43f627"
+  integrity sha512-Hr4Q7v8522LgU2V9AusvflgN/ATyrm1ryk1FGl07leYqMduHYZu8aYD30EDrYAZCxLDXr6yQKJiOVBVXwfr31Q==
+  dependencies:
+    "@comunica/actor-rdf-join-selectivity-variable-counting" "^5.6.0"
+    "@comunica/bus-rdf-join-entries-sort" "^5.6.0"
+    "@comunica/core" "^5.6.0"
+    "@comunica/types" "^5.6.0"
+    "@comunica/utils-algebra" "^5.6.0"
+    "@comunica/utils-query-operation" "^5.6.0"
+
 "@comunica/actor-rdf-join-entries-sort-selectivity@^5.6.0":
   version "5.6.0"
   resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-entries-sort-selectivity/-/actor-rdf-join-entries-sort-selectivity-5.6.0.tgz#4cd84fcb7f18819d73631c212abb155485a72614"
@@ -2857,6 +2882,26 @@
     "@comunica/utils-iterator" "^5.6.0"
     "@comunica/utils-metadata" "^5.6.0"
     "@rdfjs/types" "*"
+    rdf-string "^2.0.1"
+
+"@comunica/actor-rdf-join-optional-bind-source@^5.6.0":
+  version "5.6.0"
+  resolved "https://registry.yarnpkg.com/@comunica/actor-rdf-join-optional-bind-source/-/actor-rdf-join-optional-bind-source-5.6.0.tgz#b8e3a20b5003798f5ad7e4eca9e1f0d7e2ab326a"
+  integrity sha512-y+7z2vt5KUT98ykBB+/MeKFvVtq+yxIwj2+dvJa1aHx+J8edZf7OVaXcVAK0TWdhFM+FRVAKVPNNqMCZvoLORg==
+  dependencies:
+    "@comunica/actor-rdf-join-optional-bind" "^5.6.0"
+    "@comunica/bus-query-operation" "^5.6.0"
+    "@comunica/bus-rdf-join" "^5.6.0"
+    "@comunica/context-entries" "^5.6.0"
+    "@comunica/core" "^5.6.0"
+    "@comunica/mediatortype-join-coefficients" "^5.6.0"
+    "@comunica/types" "^5.6.0"
+    "@comunica/utils-algebra" "^5.6.0"
+    "@comunica/utils-bindings-factory" "^5.6.0"
+    "@comunica/utils-iterator" "^5.6.0"
+    "@comunica/utils-query-operation" "^5.6.0"
+    "@rdfjs/types" "*"
+    asynciterator "^3.12.0"
     rdf-string "^2.0.1"
 
 "@comunica/actor-rdf-join-optional-bind@^5.6.0":
