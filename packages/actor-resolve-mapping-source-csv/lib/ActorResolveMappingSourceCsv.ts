@@ -58,8 +58,11 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
    * @return An exact zero for data without bytes, an estimate otherwise, or undefined for an unknown size.
    */
   public estimateRecordCount(dataSize?: number): QueryResultCardinality | undefined {
+    if (dataSize === 0) {
+      return { type: 'exact', value: 0 };
+    }
     if (dataSize !== undefined) {
-      return { type: dataSize === 0 ? 'exact' : 'estimate', value: Math.ceil(dataSize / this.estimatedBytesPerRecord) };
+      return { type: 'estimate', value: Math.ceil(dataSize / this.estimatedBytesPerRecord) };
     }
   }
 

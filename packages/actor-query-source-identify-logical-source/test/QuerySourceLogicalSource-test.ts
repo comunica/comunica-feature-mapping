@@ -196,7 +196,7 @@ describe('QuerySourceLogicalSource', () => {
   describe('getCardinality', () => {
     it.each<[QueryResultCardinality | undefined, QueryResultCardinality]>([
       [{ type: 'exact', value: 0 }, { type: 'exact', value: 0 }],
-      [{ type: 'estimate', value: 0 }, { type: 'estimate', value: 0 }],
+      [{ type: 'estimate', value: 0 }, { type: 'estimate', value: 1 }],
       [{ type: 'exact', value: 12 }, { type: 'estimate', value: 12 }],
       [ undefined, { type: 'estimate', value: Number.POSITIVE_INFINITY }],
     ])('should map the record count %o to the cardinality %o', (recordCount, cardinality) => {
@@ -217,6 +217,11 @@ describe('QuerySourceLogicalSource', () => {
 
     it('should give no size for something that is not a regular file', async() => {
       await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(__dirname).href)).resolves.toBeUndefined();
+    });
+
+    it('should give no size for a file of zero bytes, as virtual files report it although they give data', async() => {
+      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(join(__dirname, 'assets/empty.csv')).href))
+        .resolves.toBeUndefined();
     });
 
     it('should give no size for a missing file or another URL', async() => {

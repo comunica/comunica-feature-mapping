@@ -11,7 +11,7 @@
     rml:objectMap [ rml:template "account {id}" ; rml:termType rml:BlankNode ]
   ] .
 
-# An empty file, which estimates zero records
+# An empty file
 <#AcquaintanceMap> a rml:TriplesMap ;
   rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "empty.csv" ] ] ;
   rml:subjectMap [ rml:template "person/{id}" ] ;

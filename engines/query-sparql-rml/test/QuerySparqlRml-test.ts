@@ -158,7 +158,7 @@ describe('System test: QuerySparqlRml', () => {
       [ 'a minus', 'MINUS { ?person foaf:knows ?known }' ],
       [ 'an optional', 'OPTIONAL { ?person foaf:knows ?known }' ],
       [ 'a filter on patterns that do not exist', 'FILTER NOT EXISTS { ?person foaf:knows ?known }' ],
-    ])('should keep the solutions of %s over a logical source of zero estimated records', async(_, pattern) => {
+    ])('should keep the solutions of %s over an empty logical source', async(_, pattern) => {
       await expect(querySolutions(`SELECT * WHERE { ?person a foaf:Person ${pattern} }`, [ getSource({}) ]))
         .resolves.toEqual(people);
     });

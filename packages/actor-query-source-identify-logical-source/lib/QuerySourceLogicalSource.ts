@@ -145,13 +145,14 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * Determine the cardinality of the bindings from the number of records, by which join actors order their inputs.
    * @param recordCount The number of records, if known or estimated.
-   * @return An exact zero for no records, as a record can give zero or several bindings, and an estimate otherwise.
+   * @return An exact zero for certainly no records, and otherwise an estimate above zero, as a record can give zero or
+   *   several bindings, and join actors take a zero of any type as proof of an empty join.
    */
   public static getCardinality(recordCount?: QueryResultCardinality): QueryResultCardinality {
     if (recordCount?.type === 'exact' && recordCount.value === 0) {
-      return recordCount;
+      return { type: 'exact', value: 0 };
     }
-    return { type: 'estimate', value: recordCount?.value ?? Number.POSITIVE_INFINITY };
+    return { type: 'estimate', value: Math.max(1, recordCount?.value ?? Number.POSITIVE_INFINITY) };
   }
 
   /**
