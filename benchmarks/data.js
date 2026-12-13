@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797005431565,
+  "lastUpdate": 1797158786809,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -278,6 +278,78 @@ window.BENCHMARK_DATA = {
             "value": 0.48810338807294124,
             "unit": "ratio to reference",
             "extra": "Current: 10665.87 ms, 98460e8: 21851.65 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 6,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q12 has no duration on 98460e8\nGTFS-Madrid-Bench - q13 has no duration on 98460e8\nGTFS-Madrid-Bench - q18 has no duration on 98460e8\nGTFS-Madrid-Bench - q3 has no duration on 98460e8\nGTFS-Madrid-Bench - q4 has no duration on 98460e8\nGTFS-Madrid-Bench - q1 failed on the current commit"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "61959ba213c0b0a5df00e9acb09807360dbd5b93",
+          "message": "Bump Comunica to 5.6.0 (#38)\n\n* Bump Comunica to 5.6.0\n\nComunica 5.6.0 keeps the solutions of a MINUS or OFFSET over an input\nthat estimates zero results, so logical sources now report a zero\nestimate instead of one.\n\n* Use the default configuration of Comunica 5.6.0 in the query engine\n\nThis adds the filter equality join, the optional bind source join and\nthe free variables join entry sort.\n\n* Share the expected people of the relative IRI mapping between its tests\n\n* Let reference formulation actors report the type of their record count\n\nThe bus gives a QueryResultCardinality instead of an estimated number,\nso an empty CSV or JSON source gives an exact zero cardinality, which\nlets Comunica skip the other inputs of a join with it.\n\n* Only trust a zero record count that is exact\n\nEstimates stay above zero, as join actors take any zero as an empty\njoin, and local files of zero bytes give no size, as virtual files\nreport zero bytes although they give data.",
+          "timestamp": "2026-12-13T11:20:51+01:00",
+          "tree_id": "11dcc7077cbf8230569bf0b0ac76fd97ec22e339",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/61959ba213c0b0a5df00e9acb09807360dbd5b93"
+        },
+        "date": 1797158785736,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.41915982665167695,
+            "unit": "ratio to reference",
+            "extra": "Current: 6007.84 ms, 98460e8: 14333.06 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.4186828844784379,
+            "unit": "ratio to reference",
+            "extra": "Current: 2563.05 ms, 98460e8: 6121.69 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.4363980172970675,
+            "unit": "ratio to reference",
+            "extra": "Current: 17922.66 ms, 98460e8: 41069.53 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4207080851557101,
+            "unit": "ratio to reference",
+            "extra": "Current: 5527.98 ms, 98460e8: 13139.71 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4323578369790308,
+            "unit": "ratio to reference",
+            "extra": "Current: 6589.64 ms, 98460e8: 15241.17 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4683372100147288,
+            "unit": "ratio to reference",
+            "extra": "Current: 9486.69 ms, 98460e8: 20256.1 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.4332765671331429,
+            "unit": "ratio to reference",
+            "extra": "Current: 13274.77 ms, 98460e8: 30638.11 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
