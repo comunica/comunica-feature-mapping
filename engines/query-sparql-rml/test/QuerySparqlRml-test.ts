@@ -124,12 +124,12 @@ describe('System test: QuerySparqlRml', () => {
   describe('for a mapping with relative IRIs, in which two records generate the same quads', () => {
     const value = pathToFileURL(path.join(__dirname, 'assets/mapping.ttl')).href;
     const query = 'SELECT * WHERE { ?person a foaf:Person }';
+    const people = [ 'person=http://example.org/person/1', 'person=http://example.org/person/2' ];
     const getSource = (options: Partial<IQuerySourceUnidentifiedRml>): IQuerySourceUnidentifiedRml =>
       ({ type: 'rml', value, ...options });
 
     it('should prepend the default base IRI to relative IRIs, and match each quad once', async() => {
-      await expect(querySolutions(query, [ getSource({}) ])).resolves
-        .toEqual([ 'person=http://example.org/person/1', 'person=http://example.org/person/2' ]);
+      await expect(querySolutions(query, [ getSource({}) ])).resolves.toEqual(people);
     });
 
     it('should prepend the base IRI of the source to generated relative IRIs', async() => {
@@ -152,6 +152,15 @@ describe('System test: QuerySparqlRml', () => {
       await expect(getAccounts('other scope')).resolves.not.toEqual(accounts);
       // The scope is the URL of the mapping by default
       await expect(getAccounts()).resolves.toEqual(await getAccounts(value));
+    });
+
+    it.each([
+      [ 'a minus', 'MINUS { ?person foaf:knows ?known }' ],
+      [ 'an optional', 'OPTIONAL { ?person foaf:knows ?known }' ],
+      [ 'a filter on patterns that do not exist', 'FILTER NOT EXISTS { ?person foaf:knows ?known }' ],
+    ])('should keep the solutions of %s over an empty logical source', async(_, pattern) => {
+      await expect(querySolutions(`SELECT * WHERE { ?person a foaf:Person ${pattern} }`, [ getSource({}) ]))
+        .resolves.toEqual(people);
     });
 
     // TODO: waits for Comunica to tell sources with the same URL and other options apart in its source cache

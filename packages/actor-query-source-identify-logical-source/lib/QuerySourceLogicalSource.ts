@@ -12,6 +12,7 @@ import type {
   BindingsStream,
   FragmentSelectorShape,
   IActionContext,
+  QueryResultCardinality,
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
@@ -135,16 +136,23 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       }),
       metadata: {
         state: new MetadataValidationState(),
-        // Join actors order their inputs by cardinality.
-        // It is never zero, as join actors take an input without results as proof of an empty join.
-        // TODO: the zero would be valid if Comunica releases the fix.
-        cardinality: {
-          type: 'estimate',
-          value: Math.max(1, records.estimatedRecordCount ?? Number.POSITIVE_INFINITY),
-        },
+        cardinality: QuerySourceLogicalSource.getCardinality(records.recordCount),
         variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },
     };
+  }
+
+  /**
+   * Determine the cardinality of the bindings from the number of records, by which join actors order their inputs.
+   * @param recordCount The number of records, if known or estimated.
+   * @return An exact zero for certainly no records, and otherwise an estimate above zero, as a record can give zero or
+   *   several bindings, and join actors take a zero of any type as proof of an empty join.
+   */
+  public static getCardinality(recordCount?: QueryResultCardinality): QueryResultCardinality {
+    if (recordCount?.type === 'exact' && recordCount.value === 0) {
+      return { type: 'exact', value: 0 };
+    }
+    return { type: 'estimate', value: Math.max(1, recordCount?.value ?? Number.POSITIVE_INFINITY) };
   }
 
   /**
