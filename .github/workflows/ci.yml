@@ -10,8 +10,6 @@ env:
   NODE_VERSION_LOWEST: 22.x
   # The directory of the performance history on the gh-pages branch
   PERFORMANCE_HISTORY_PATH: benchmarks
-  # The directory of the KROWN instances, where yarn run explain-query-plans reads them
-  KROWN_INSTANCES_PATH: head/performance/krown-instances
 
 jobs:
 
@@ -165,8 +163,8 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            ${{ env.KROWN_INSTANCES_PATH }}/instances
-            ${{ env.KROWN_INSTANCES_PATH }}/instances.json
+            head/performance/krown-instances/instances
+            head/performance/krown-instances/instances.json
           key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
       # The data only changes with the pinned commit of the benchmark, or its selection and conversion
       - name: Load the GTFS-Madrid-Bench data cache
@@ -186,7 +184,7 @@ jobs:
           done
       - name: Generate the KROWN instances
         if: steps.krown-cache.outputs.cache-hit != 'true'
-        run: node head/performance/bin/generate-krown-instances.js "$KROWN_INSTANCES_PATH"
+        run: node head/performance/bin/generate-krown-instances.js head/performance/krown-instances
       - name: Generate the GTFS-Madrid-Bench data
         if: steps.gtfs-madrid-bench-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated
@@ -198,7 +196,7 @@ jobs:
         run: |
           for sha in $(jq -r 'keys[]' baselines.json); do
             jq --arg sha "$sha" --slurpfile baselines baselines.json 'map(select(.name | IN($baselines[0][$sha][])))' \
-              "$KROWN_INSTANCES_PATH/instances.json" > "krown-instances-$sha.json"
+              head/performance/krown-instances/instances.json > "krown-instances-$sha.json"
             if [ "$(jq length "krown-instances-$sha.json")" -gt 0 ]; then
               node head/performance/bin/run-benchmarks.js "krown-instances-$sha.json" 2 "results/krown/$sha" \
                 head=head "baseline=baselines/$sha"

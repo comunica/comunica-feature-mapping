@@ -6,7 +6,10 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { QueryStringContext } from '@comunica/types';
 import type { RmlEngine } from '../../engines/materialize-rml/lib/RmlEngine';
 import type { QueryEngine } from '../../engines/query-sparql-rml/lib/QueryEngine';
-import { toSparqlWithMappingSources } from '../../packages/traqula-algebra-rml-alpha/lib';
+import {
+  toSparqlQueriesWithMappingSources,
+  toSparqlWithMappingSources,
+} from '../../packages/traqula-algebra-rml-alpha/lib';
 import { mappingDirectoryUrl } from './benchmarkRunner';
 
 /**
@@ -31,7 +34,7 @@ export async function explainOptimizedConstructs(engine: RmlEngine, mappingFile:
   const constructs = await engine.explainConstructs(readFileSync(mappingFile, 'utf8'), {
     mappingDirectory: mappingDirectoryUrl(mappingFile),
   });
-  return relativizeSources(constructs.map(toSparqlWithMappingSources).join('\n\n'), mappingFile);
+  return relativizeSources(toSparqlQueriesWithMappingSources(constructs), mappingFile);
 }
 
 /**

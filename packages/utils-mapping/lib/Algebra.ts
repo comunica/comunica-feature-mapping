@@ -1,6 +1,6 @@
 import type { IActionContext } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
-import { algebraUtils } from '@comunica/utils-algebra';
+import type { AlgebraFactory } from '@comunica/utils-algebra';
+import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { MappingSource as MappingSourceBase } from '@traqula/algebra-rml-alpha';
 import { isSameLogicalSource, TypesMapping } from '@traqula/algebra-rml-alpha';
@@ -90,4 +90,35 @@ export function mapMappingSources<T extends Algebra.Operation>(
     // Terms hold no operations, and are kept as they are
     original => 'termType' in original ? { continue: false, copy: false } : {},
   );
+}
+
+/**
+ * Combine constructs into one operation that gives each of their quads once, which Comunica can evaluate, though
+ * SPARQL has no union or distinct of quads.
+ * @param constructs The constructs.
+ * @param algebraFactory The factory of the SPARQL algebra.
+ * @return The distinct union of the constructs.
+ */
+export function createDistinctQuads(constructs: Algebra.Construct[], algebraFactory: AlgebraFactory): Algebra.Distinct {
+  if (constructs.length === 0) {
+    return algebraFactory.createDistinct(algebraFactory.createConstruct(algebraFactory.createValues([], []), []));
+  }
+  const quads = constructs.length === 1 ? constructs[0] : algebraFactory.createUnion(constructs);
+  return algebraFactory.createDistinct(quads);
+}
+
+/**
+ * Get the outermost constructs within an operation, such as those that {@link createDistinctQuads} combined.
+ * @param operation An operation.
+ * @return The outermost constructs, in order.
+ */
+export function getOutermostConstructs(operation: Algebra.Operation): Algebra.Construct[] {
+  const constructs: Algebra.Construct[] = [];
+  algebraUtils.visitOperation(operation, {
+    [Algebra.Types.CONSTRUCT]: { preVisitor: (construct) => {
+      constructs.push(construct);
+      return { continue: false };
+    } },
+  });
+  return constructs;
 }

@@ -2,8 +2,8 @@ import type { IActorOptimizeQueryOperationOutput } from '@comunica/bus-optimize-
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { FunctionArgumentsCache, IActionContext } from '@comunica/types';
-import { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import type { Algebra } from '@comunica/utils-algebra';
+import { getOutermostConstructs, KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { getSafeQuads } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
@@ -61,7 +61,7 @@ export class RmlEngineBase {
    * @return The constructs, whose distinct quads are those of the mapping.
    */
   public async explainConstructs(mapping: string, options: IRmlMaterializeOptions = {}): Promise<Algebra.Construct[]> {
-    return constructsOf((await this.translateAndOptimize(mapping, options)).operation);
+    return getOutermostConstructs((await this.translateAndOptimize(mapping, options)).operation);
   }
 
   /**
@@ -103,24 +103,5 @@ export class RmlEngineBase {
       context = context.set(KeysQueryParseMapping.mappingMediaType, options.mappingMediaType);
     }
     return context;
-  }
-}
-
-/**
- * Collect the constructs of a distinct union of constructs, which the optimizers may have pruned.
- * @param operation The distinct union of constructs.
- * @return The constructs, in order.
- * @throws Error if the operation is not a distinct union of constructs.
- */
-function constructsOf(operation: Algebra.Operation): Algebra.Construct[] {
-  switch (operation.type) {
-    case Algebra.Types.CONSTRUCT:
-      return [ <Algebra.Construct> operation ];
-    case Algebra.Types.DISTINCT:
-      return constructsOf((<Algebra.Distinct> operation).input);
-    case Algebra.Types.UNION:
-      return (<Algebra.Union> operation).input.flatMap(constructsOf);
-    default:
-      throw new Error(`Expected a distinct union of constructs, but got a ${operation.type} operation`);
   }
 }

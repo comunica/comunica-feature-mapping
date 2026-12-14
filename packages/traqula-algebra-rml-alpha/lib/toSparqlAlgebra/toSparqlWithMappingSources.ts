@@ -107,6 +107,7 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
       };
     },
   })
+  // TODO: remove once Traqula translates a union without operands, which Comunica's optimizers create
   .patchRule({
     name: translateUnion.name,
     fun: ($) => {
@@ -200,4 +201,13 @@ function printIri(iri: string): string {
 export function toSparqlWithMappingSources(operation: Algebra.BaseOperation): string {
   const ast = toAstWithMappingSources.algToSparql(createAstContext(), <Algebra.Operation> operation);
   return generatorWithMappingSources.queryOrUpdate(ast, completeGeneratorContext({})).trim();
+}
+
+/**
+ * Generate the SPARQL queries of operations of the SPARQL algebra of mappings, as {@link toSparqlWithMappingSources}.
+ * @param operations The operations, such as the constructs of a mapping.
+ * @return The queries, separated by blank lines.
+ */
+export function toSparqlQueriesWithMappingSources(operations: Algebra.BaseOperation[]): string {
+  return operations.map(toSparqlWithMappingSources).join('\n\n');
 }

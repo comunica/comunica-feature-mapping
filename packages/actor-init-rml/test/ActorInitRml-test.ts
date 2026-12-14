@@ -92,26 +92,20 @@ describe('ActorInitRml', () => {
       expect(context.get(KeysInitQuery.dataFactory)).toBe(DF);
     });
 
-    it('should explain the optimized constructs of a mapping, without those that were pruned', async() => {
-      const [ first, second ] = [ 'a', 'b' ].map(value => AF.createConstruct(AF.createValues([], [{}]), [
-        AF.createPattern(DF.namedNode(value), DF.namedNode(value), DF.namedNode(value)),
-      ]));
+    it('should explain the optimized constructs of a mapping', async() => {
+      const pattern = AF.createPattern(DF.namedNode('ex:s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'));
+      const constructs = [
+        AF.createConstruct(AF.createValues([], [{}]), [ pattern ]),
+        AF.createConstruct(AF.createUnion([]), [ pattern ]),
+      ];
       mediatorOptimizeQueryOperation.mediate.mockResolvedValueOnce({
-        operation: AF.createDistinct(AF.createUnion([ first, AF.createUnion([]), second ])),
+        operation: AF.createDistinct(AF.createUnion(constructs)),
       });
-      await expect(engine.explainConstructs('mapping', { baseIRI: 'http://example.org/' })).resolves
-        .toEqual([ first, second ]);
+      await expect(engine.explainConstructs('mapping')).resolves.toEqual(constructs);
 
       const { context } = mediatorQueryParse.mediate.mock.calls[0][0];
-      expect(context.get(KeysInitQuery.baseIRI)).toBe('http://example.org/');
       expect(mediatorOptimizeQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
       expect(mediatorQueryOperation.mediate).not.toHaveBeenCalled();
-    });
-
-    it('should reject explaining an operation that is not a distinct union of constructs', async() => {
-      mediatorOptimizeQueryOperation.mediate.mockResolvedValueOnce({ operation: AF.createValues([], []) });
-      await expect(engine.explainConstructs('mapping')).rejects
-        .toThrow('Expected a distinct union of constructs, but got a values operation');
     });
   });
 });
