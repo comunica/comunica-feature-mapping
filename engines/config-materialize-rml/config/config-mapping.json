@@ -11,6 +11,8 @@
     "ccmr:config/query-operation/actors-mapping-source.json",
     "ccmr:config/query-parse/actors.json",
     "ccmr:config/query-source-identify/actors.json",
+    "ccmr:config/query-source-identify-logical-source/actors.json",
+    "ccmr:config/query-source-identify-logical-source/mediators.json",
     "ccmr:config/resolve-mapping-source/actors.json",
     "ccmr:config/resolve-mapping-source/mediators.json"
   ]

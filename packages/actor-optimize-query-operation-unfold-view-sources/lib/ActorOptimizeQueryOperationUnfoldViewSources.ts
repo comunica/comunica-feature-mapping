@@ -8,14 +8,13 @@ import type {
 } from '@comunica/bus-optimize-query-operation';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
 import {
-  identifyLogicalSource,
+  getUnidentifiedLogicalSource,
   isQuerySourceLogicalSourceView,
   isQuerySourceView,
   mapMappingSources,
@@ -25,8 +24,9 @@ import { getOperationSource } from '@comunica/utils-query-operation';
 /**
  * A comunica Unfold View Sources Optimize Query Operation Actor.
  * It replaces the quad patterns that are assigned to a view by the operations that define the quads of the view,
- * and then the SOURCE operations of logical sources that are views, such as SPARQL queries, by those queries.
- * The following optimizations and the query planning then see through the views, down to the sources they are on.
+ * and the SOURCE operations of logical sources that are views, such as SPARQL queries, by those queries, and so on in
+ * what they unfold into. The following optimizations and the query planning then see through the views, down to the
+ * sources they are on.
  */
 export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQueryOperation {
   public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
@@ -42,24 +42,49 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const { context } = action;
-    const querySources = context.get(KeysQueryOperation.querySources) ?? [];
-    // Without views, the operation is not even copied
-    const operation = querySources.some(({ source }) => getView(source)) ?
-      algebraUtils.mapOperation(action.operation, {
-        [Algebra.Types.PATTERN]: {
-          preVisitor: () => ({ continue: false }),
-          transform: pattern => getView(getOperationSource(pattern)?.source)?.unfoldPattern(pattern, context) ??
-            pattern,
+    return { operation: await this.unfoldViews(action.operation, action.context), context: action.context };
+  }
+
+  /**
+   * Unfold the views within an operation, and those within what they unfold into, until none is left, so a view must
+   * not unfold into itself.
+   * @param operation An operation.
+   * @param context The query context.
+   * @return The operation without views, or the operation itself if it has none.
+   */
+  public async unfoldViews(operation: Algebra.Operation, context: IActionContext): Promise<Algebra.Operation> {
+    return this.unfoldMappingSources(this.unfoldPatterns(operation, context), context);
+  }
+
+  /**
+   * Replace the quad patterns that are assigned to a view by the operations they unfold into, of which the patterns
+   * are unfolded in turn.
+   * @param operation An operation.
+   * @param context The query context.
+   * @return The operation with the patterns over views unfolded, or the operation itself if it has none.
+   */
+  public unfoldPatterns(operation: Algebra.Operation, context: IActionContext): Algebra.Operation {
+    let isUnfolded = false;
+    const unfolded = algebraUtils.mapOperation(operation, {
+      [Algebra.Types.PATTERN]: {
+        preVisitor: () => ({ continue: false }),
+        transform: (pattern) => {
+          const view = getView(getOperationSource(pattern)?.source);
+          if (!view) {
+            return pattern;
+          }
+          isUnfolded = true;
+          return this.unfoldPatterns(view.unfoldPattern(pattern, context), context);
         },
-      }) :
-      action.operation;
-    return { operation: await this.unfoldMappingSources(operation, context), context };
+      },
+    });
+    return isUnfolded ? unfolded : operation;
   }
 
   /**
    * Replace the SOURCE operations without query source whose logical sources are views by the operations they unfold
-   * into. The other logical sources are identified again where their SOURCE operations are evaluated.
+   * into, of which the views are unfolded in turn. The other logical sources are identified again where their SOURCE
+   * operations are evaluated.
    * @param operation An operation.
    * @param context The query context.
    * @return The operation with the SOURCE operations over views unfolded, or the operation itself if it has none.
@@ -75,19 +100,19 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
     if (mappingSources.length === 0) {
       return operation;
     }
-    const logicalSources = await Promise.all(mappingSources.map(async mappingSource =>
-      (await identifyLogicalSource(this.mediatorQuerySourceIdentify, mappingSource, context)).source));
+    const unfoldings = await Promise.all(mappingSources.map(async(mappingSource) => {
+      const querySourceUnidentified = getUnidentifiedLogicalSource(mappingSource);
+      const { source } = (await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context }))
+        .querySource;
+      return isQuerySourceLogicalSourceView(source) ?
+        this.unfoldViews(source.unfoldMappingSource(mappingSource), context) :
+        mappingSource;
+    }));
     // Both transformations visit the SOURCE operations in the same order
     let index = 0;
-    return mapMappingSources(operation, (mappingSource) => {
-      if (getOperationSource(mappingSource)) {
-        return mappingSource;
-      }
-      const logicalSource = logicalSources[index++];
-      return isQuerySourceLogicalSourceView(logicalSource) ?
-        logicalSource.unfoldMappingSource(mappingSource) :
-        mappingSource;
-    });
+    return mapMappingSources(operation, mappingSource => getOperationSource(mappingSource) ?
+      mappingSource :
+      unfoldings[index++]);
   }
 }
 

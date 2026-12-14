@@ -1,19 +1,18 @@
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { MediatorQueryParse } from '@comunica/bus-query-parse';
+import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type {
-  IActionQuerySourceIdentify,
-  IActorQuerySourceIdentifyArgs,
-  IActorQuerySourceIdentifyOutput,
-  MediatorQuerySourceIdentify,
-} from '@comunica/bus-query-source-identify';
-import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
+  IActionQuerySourceIdentifyLogicalSource,
+  IActorQuerySourceIdentifyLogicalSourceArgs,
+  IActorQuerySourceIdentifyLogicalSourceOutput,
+} from '@comunica/bus-query-source-identify-logical-source';
+import { ActorQuerySourceIdentifyLogicalSource } from '@comunica/bus-query-source-identify-logical-source';
 import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
+import { ActionContext, failTest, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
-import { isQuerySourceUnidentifiedLogicalSource, RmlAlgebra } from '@comunica/utils-mapping';
+import { RmlAlgebra } from '@comunica/utils-mapping';
 import { getSourceSelectorShape } from '@comunica/utils-query-operation';
 import { QuerySourceLogicalSourceSparql } from './QuerySourceLogicalSourceSparql';
 import {
@@ -53,8 +52,8 @@ const SELECT_QUERY_TYPES: ReadonlySet<string> = new Set([
  * It identifies the logical sources whose iterator is a SELECT query over an RDF document or a SPARQL endpoint, of
  * which each solution is a record, as views that a SOURCE operation unfolds into.
  */
-export class ActorQuerySourceIdentifyLogicalSourceSparql
-  extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedLogicalSource> {
+export class ActorQuerySourceIdentifyLogicalSourceSparql extends ActorQuerySourceIdentifyLogicalSource {
+  public readonly sourceTypes: string[] = Object.keys(QUERY_SOURCE_TYPES);
   public readonly mediatorQueryParse: MediatorQueryParse;
   public readonly mediatorQuerySourceIdentify: MediatorQuerySourceIdentify;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
@@ -66,27 +65,20 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql
     this.mediatorQueryOperation = args.mediatorQueryOperation;
   }
 
-  public async test(
-    action: IActionQuerySourceIdentify,
-  ): Promise<TestResult<IActorTest, IQuerySourceUnidentifiedLogicalSource>> {
-    const { querySourceUnidentified } = action;
-    if (!isQuerySourceUnidentifiedLogicalSource(querySourceUnidentified) ||
-      !REFERENCE_FORMULATIONS.has(querySourceUnidentified.referenceFormulation)) {
-      return failTest(`${this.name} requires a logical source with the reference formulation ` +
-        `${[ ...REFERENCE_FORMULATIONS ].join(' or ')}.`);
+  public async testLogicalSource(
+    { logicalSource }: IActionQuerySourceIdentifyLogicalSource,
+  ): Promise<TestResult<IActorTest>> {
+    if (!REFERENCE_FORMULATIONS.has(logicalSource.referenceFormulation)) {
+      return failTest(`${this.name} only supports the reference formulations ${
+        [ ...REFERENCE_FORMULATIONS ].join(', ')}, not ${logicalSource.referenceFormulation}`);
     }
-    if (!Object.hasOwn(QUERY_SOURCE_TYPES, querySourceUnidentified.sourceType)) {
-      return failTest(`${this.name} does not support source type ${querySourceUnidentified.sourceType}, only ${
-        Object.keys(QUERY_SOURCE_TYPES).join(' and ')}.`);
-    }
-    return passTestVoidWithSideData(querySourceUnidentified);
+    return passTestVoid();
   }
 
   public async run(
-    action: IActionQuerySourceIdentify,
-    logicalSource: IQuerySourceUnidentifiedLogicalSource,
-  ): Promise<IActorQuerySourceIdentifyOutput> {
-    const { value, sourceType, referenceFormulation, iterator, context: sourceContext } = logicalSource;
+    action: IActionQuerySourceIdentifyLogicalSource,
+  ): Promise<IActorQuerySourceIdentifyLogicalSourceOutput> {
+    const { value, sourceType, referenceFormulation, iterator, context: sourceContext } = action.logicalSource;
     if (iterator === undefined) {
       throw new Error(`The SPARQL results of ${value} need a query as iterator`);
     }
@@ -100,18 +92,15 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql
     const querySource = await this
       .identifyQuerySource(value, QUERY_SOURCE_TYPES[sourceType], sourceContext, context);
     return {
-      querySource: {
-        source: new QuerySourceLogicalSourceSparql(
-          value,
-          referenceFormulation,
-          query,
-          querySource,
-          await getSourceSelectorShape(querySource, context),
-          context.getSafe(KeysInitQuery.dataFactory),
-          this.mediatorQueryOperation,
-        ),
-        context: sourceContext,
-      },
+      source: new QuerySourceLogicalSourceSparql(
+        value,
+        referenceFormulation,
+        query,
+        querySource,
+        await getSourceSelectorShape(querySource, context),
+        context.getSafe(KeysInitQuery.dataFactory),
+        this.mediatorQueryOperation,
+      ),
     };
   }
 
@@ -145,8 +134,7 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql
   }
 }
 
-export interface IActorQuerySourceIdentifyLogicalSourceSparqlArgs
-  extends IActorQuerySourceIdentifyArgs<IQuerySourceUnidentifiedLogicalSource> {
+export interface IActorQuerySourceIdentifyLogicalSourceSparqlArgs extends IActorQuerySourceIdentifyLogicalSourceArgs {
   /**
    * The mediator to parse the query of the iterator with.
    */

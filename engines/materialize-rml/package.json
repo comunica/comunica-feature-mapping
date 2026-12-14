@@ -197,6 +197,7 @@
     "@comunica/actor-query-source-identify-hypermedia-qpf": "^5.6.0",
     "@comunica/actor-query-source-identify-hypermedia-sparql": "^5.6.0",
     "@comunica/actor-query-source-identify-logical-source": "^0.0.0",
+    "@comunica/actor-query-source-identify-logical-source-document": "^0.0.0",
     "@comunica/actor-query-source-identify-logical-source-sparql": "^0.0.0",
     "@comunica/actor-rdf-join-entries-sort-cardinality": "^5.6.0",
     "@comunica/actor-rdf-join-entries-sort-selectivity": "^5.6.0",

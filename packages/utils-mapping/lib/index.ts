@@ -1,6 +1,5 @@
 export * from './Algebra';
 export * from './KeysQueryParseMapping';
-export * from './LogicalSourceIdentification';
 export * from './MappingFunctionArguments';
 export * from './MappingFunctionNames';
 export * from './PromisedBindingsStream';

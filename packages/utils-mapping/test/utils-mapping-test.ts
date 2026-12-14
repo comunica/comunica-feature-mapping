@@ -1,4 +1,3 @@
-import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { ActionContext } from '@comunica/core';
 import type {
   Bindings,
@@ -23,8 +22,6 @@ import {
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   getUnidentifiedLogicalSource,
-  identifyLogicalSource,
-  isQuerySourceLogicalSource,
   isQuerySourceUnidentifiedLogicalSource,
   mapMappingSources,
   isMappingSource,
@@ -39,7 +36,6 @@ import {
   wrapPromisedBindingsStream,
 } from '../lib';
 import type {
-  IQuerySourceLogicalSource,
   IQuerySourceLogicalSourceView,
   IQuerySourceUnidentifiedLogicalSource,
   IQuerySourceView,
@@ -199,48 +195,6 @@ describe('utils-mapping', () => {
       expect(isQuerySourceUnidentifiedLogicalSource(withoutSourceType)).toBe(false);
       const numberSourceType: object = { ...withoutSourceType, sourceType: 1 };
       expect(isQuerySourceUnidentifiedLogicalSource(<typeof withoutSourceType> numberSourceType)).toBe(false);
-    });
-  });
-
-  describe('identifyLogicalSource', () => {
-    const mappingSource = RAF.createMappingSource({ ...logicalSource, sourceType: 'database' }, []);
-    const logical: Pick<IQuerySourceLogicalSource, 'referenceFormulation'> = { referenceFormulation: 'ex:CSV' };
-    const logicalSourceQuerySource = <IQuerySourceLogicalSource> logical;
-
-    /**
-     * Create a mediator that identifies every query source as the given one.
-     * @param source The identified query source.
-     * @return The mediator.
-     */
-    function createMediator(source: IQuerySource): MediatorQuerySourceIdentify {
-      const mediator: Pick<MediatorQuerySourceIdentify, 'mediate'> =
-        { mediate: async() => ({ querySource: { source }}) };
-      return <MediatorQuerySourceIdentify> mediator;
-    }
-
-    it('should give the query source of the logical source of a SOURCE operation', async() => {
-      const context = new ActionContext();
-      const mediator = createMediator(logicalSourceQuerySource);
-      jest.spyOn(mediator, 'mediate');
-      await expect(identifyLogicalSource(mediator, mappingSource, context)).resolves
-        .toEqual({ source: logicalSourceQuerySource });
-      expect(mediator.mediate)
-        .toHaveBeenCalledWith({ querySourceUnidentified: getUnidentifiedLogicalSource(mappingSource), context });
-    });
-
-    it('should reject a query source that is no logical source, as for a source type without actor', async() => {
-      const mediator = createMediator(createQuerySource('data.csv'));
-      await expect(identifyLogicalSource(mediator, mappingSource, new ActionContext()))
-        .rejects.toThrow('No configured actor supports source type database with reference formulation ex:CSV, ' +
-          'of the logical source data.csv');
-    });
-  });
-
-  describe('isQuerySourceLogicalSource', () => {
-    it('should only accept the query sources with a reference formulation', () => {
-      const logical: Pick<IQuerySourceLogicalSource, 'referenceFormulation'> = { referenceFormulation: 'ex:CSV' };
-      expect(isQuerySourceLogicalSource(<IQuerySourceLogicalSource> logical)).toBe(true);
-      expect(isQuerySourceLogicalSource(createQuerySource('data.csv'))).toBe(false);
     });
   });
 

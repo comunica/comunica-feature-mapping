@@ -2,7 +2,7 @@
 
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-query-source-identify-logical-source-sparql.svg)](https://www.npmjs.com/package/@comunica/actor-query-source-identify-logical-source-sparql)
 
-A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify) actor
+A [Query Source Identify Logical Source](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-query-source-identify-logical-source) actor
 that identifies the logical sources with the reference formulation `formats:SPARQL_Results_JSON` or `formats:SPARQL_Results_CSV`,
 and the source type `document` or `sparqlEndpoint`.
 Their iterator is a SELECT query over the source, an RDF document or a SPARQL endpoint, of which each solution is a record.
@@ -50,18 +50,15 @@ After installing, this package can be added to your engine's configuration as fo
   "actors": [
     ...
     {
-      "@id": "urn:comunica:default:query-source-identify/actors#logical-source-sparql",
+      "@id": "urn:comunica:default:query-source-identify-logical-source/actors#sparql",
       "@type": "ActorQuerySourceIdentifyLogicalSourceSparql",
       "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
       "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
-      "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
-      "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#logical-source" }
+      "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" }
     }
   ]
 }
 ```
-
-It must come before the actor of the other logical sources, and that one before the hypermedia actor, as these also accept its sources.
 
 ### Config Parameters
 

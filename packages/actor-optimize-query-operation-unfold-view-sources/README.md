@@ -13,6 +13,7 @@ This actor must run after the actor that assigns sources to patterns.
 The `SOURCE` operations of a mapping are unfolded in turn if their logical source is a view, which implements `IQuerySourceLogicalSourceView`,
 such as a SPARQL query of [`@comunica/actor-query-source-identify-logical-source-sparql`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-logical-source-sparql).
 A pattern over a mapping of a SPARQL query thus unfolds twice: into the mapping, and then into the query over its source.
+The views in what a view unfolds into are unfolded in turn, until none is left, so a view must not unfold into itself.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

@@ -1,7 +1,6 @@
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingSource } from './Algebra';
-import type { IQuerySourceLogicalSource } from './LogicalSourceIdentification';
 
 /**
  * A query source whose quads are defined by operations over other sources, such as the mapping of non-RDF data.
@@ -28,7 +27,7 @@ export function isQuerySourceView(querySource: IQuerySource): querySource is IQu
 /**
  * A logical source whose records are the solutions of an operation over other sources, such as a SPARQL query.
  */
-export interface IQuerySourceLogicalSourceView extends IQuerySourceLogicalSource {
+export interface IQuerySourceLogicalSourceView extends IQuerySource {
   /**
    * Rewrite a SOURCE operation over the logical source into an operation over the sources of its records.
    * @param mappingSource The SOURCE operation.

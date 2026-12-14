@@ -29,7 +29,9 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-init-rml`](./packages/actor-init-rml): The init actor and the base class of the materialization engine.
 * [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Parses an RML mapping into an operation that constructs its quads, with the functions of Comunica.
 * [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates a `SOURCE` operation on the logical source that it names.
-* [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
+* [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which the actor of their source type and reference formulation identifies.
+* [`@comunica/bus-query-source-identify-logical-source`](./packages/bus-query-source-identify-logical-source): A bus for the kinds of logical sources, by source type and reference formulation.
+* [`@comunica/actor-query-source-identify-logical-source-document`](./packages/actor-query-source-identify-logical-source-document): Logical sources of documents, which read the records for a `SOURCE` operation.
 * [`@comunica/actor-query-source-identify-logical-source-sparql`](./packages/actor-query-source-identify-logical-source-sparql): Logical sources of SPARQL queries over RDF documents and SPARQL endpoints, as views that a `SOURCE` operation unfolds into.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
 * [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view, and the `SOURCE` operations over a logical source that is a view, by the operations that define them.

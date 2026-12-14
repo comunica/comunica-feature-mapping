@@ -5,7 +5,7 @@ import type {
   IActorQuerySourceIdentifyOutput,
   MediatorQuerySourceIdentify,
 } from '@comunica/bus-query-source-identify';
-import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
+import { ActorQuerySourceIdentifyLogicalSource } from '@comunica/bus-query-source-identify-logical-source';
 import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, ActionContextKey, Bus } from '@comunica/core';
 import type { FragmentSelectorShape, IActionContext, IQuerySource } from '@comunica/types';
@@ -62,33 +62,30 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
     };
   });
 
-  it('should be an ActorQuerySourceIdentify', () => {
-    expect(actor).toBeInstanceOf(ActorQuerySourceIdentify);
+  it('should be an ActorQuerySourceIdentifyLogicalSource', () => {
+    expect(actor).toBeInstanceOf(ActorQuerySourceIdentifyLogicalSource);
   });
 
   describe('test', () => {
-    it.each([ 'CSV', 'JSON' ])('should pass on logical sources of SPARQL %s results', async(format) => {
-      const querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource =
-        { ...logicalSource, referenceFormulation: `${FORMATS}SPARQL_Results_${format}` };
-      const result = await actor.test({ querySourceUnidentified, context });
-      expect(result).toPassTestVoid();
-      expect(result.getSideData()).toBe(querySourceUnidentified);
+    it.each([
+      [ 'SPARQL CSV results', RmlAlgebra.SourceTypes.DOCUMENT, `${FORMATS}SPARQL_Results_CSV` ],
+      [ 'SPARQL JSON results', RmlAlgebra.SourceTypes.SPARQL_ENDPOINT, `${FORMATS}SPARQL_Results_JSON` ],
+    ])('should pass on logical sources of %s of a %s', async(_, sourceType, referenceFormulation) => {
+      await expect(actor.test({ logicalSource: { ...logicalSource, sourceType, referenceFormulation }, context }))
+        .resolves.toPassTestVoid();
     });
 
-    it('should fail on other reference formulations and query sources', async() => {
-      const message = `actor requires a logical source with the reference formulation ${
-        FORMATS}SPARQL_Results_CSV or ${FORMATS}SPARQL_Results_JSON.`;
-      const csvLogicalSource: IQuerySourceUnidentifiedLogicalSource =
-        { ...logicalSource, referenceFormulation: 'http://w3id.org/rml/CSV' };
-      await expect(actor.test({ querySourceUnidentified: csvLogicalSource, context })).resolves.toFailTest(message);
-      await expect(actor.test({ querySourceUnidentified: { type: 'sparql', value: 'people.ttl' }, context }))
-        .resolves.toFailTest(message);
+    it('should fail on other reference formulations', async() => {
+      await expect(actor.test({
+        logicalSource: { ...logicalSource, referenceFormulation: 'http://w3id.org/rml/CSV' },
+        context,
+      })).resolves.toFailTest(`actor only supports the reference formulations ${FORMATS}SPARQL_Results_CSV, ${
+        FORMATS}SPARQL_Results_JSON, not http://w3id.org/rml/CSV`);
     });
 
     it('should fail on other source types than documents and SPARQL endpoints', async() => {
-      const databaseLogicalSource: IQuerySourceUnidentifiedLogicalSource = { ...logicalSource, sourceType: 'database' };
-      await expect(actor.test({ querySourceUnidentified: databaseLogicalSource, context }))
-        .resolves.toFailTest('actor does not support source type database, only document and sparqlEndpoint.');
+      await expect(actor.test({ logicalSource: { ...logicalSource, sourceType: 'database' }, context }))
+        .resolves.toFailTest('actor only supports the source types document, sparqlEndpoint, not database');
     });
   });
 
@@ -96,8 +93,7 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
     it('should identify a document as a file, of which the query is over the default graph alone', async() => {
       const sourceContext = new ActionContext({ [KEY.name]: 'value' });
       logicalSource.context = sourceContext;
-      const { querySource: logicalSourceWrapper } = await actor
-        .run({ querySourceUnidentified: logicalSource, context }, logicalSource);
+      const { source } = await actor.run({ logicalSource, context });
 
       const [{ query: iterator, context: parseContext }] = mediateQueryParse.mock.calls[0];
       expect(iterator).toBe(logicalSource.iterator);
@@ -108,8 +104,6 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
       expect(querySourceUnidentified.context!.get(KeysQueryOperation.unionDefaultGraph)).toBe(false);
       expect(identifyContext.get(KEY)).toBe('value');
 
-      expect(logicalSourceWrapper.context).toBe(sourceContext);
-      const source = <QuerySourceLogicalSourceSparql> logicalSourceWrapper.source;
       expect(source).toBeInstanceOf(QuerySourceLogicalSourceSparql);
       expect(source).toMatchObject({
         referenceValue: 'people.ttl',
@@ -120,7 +114,7 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
 
     it('should identify an endpoint as a SPARQL endpoint', async() => {
       logicalSource.sourceType = RmlAlgebra.SourceTypes.SPARQL_ENDPOINT;
-      await actor.run({ querySourceUnidentified: logicalSource, context }, logicalSource);
+      await actor.run({ logicalSource, context });
       const [{ querySourceUnidentified }] = mediateQuerySourceIdentify.mock.calls[0];
       expect(querySourceUnidentified).toMatchObject({ value: 'people.ttl', type: 'sparql' });
     });
@@ -134,13 +128,13 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
 
     it('should reject a logical source without query', async() => {
       delete logicalSource.iterator;
-      await expect(actor.run({ querySourceUnidentified: logicalSource, context }, logicalSource))
+      await expect(actor.run({ logicalSource, context }))
         .rejects.toThrow('The SPARQL results of people.ttl need a query as iterator');
     });
 
     it('should reject a query that is no SELECT query', async() => {
       query = AF.createAsk(pattern);
-      await expect(actor.run({ querySourceUnidentified: logicalSource, context }, logicalSource))
+      await expect(actor.run({ logicalSource, context }))
         .rejects.toThrow('The SPARQL query of people.ttl is no SELECT query');
     });
   });

@@ -28,10 +28,7 @@ describe('ActorQueryOperationMappingSource', () => {
     referenceFormulation: 'http://w3id.org/rml/JSONPath',
   };
   const operation = AF.createMappingSource({ ...logicalSource, iterator: '$.a[*]' }, []);
-  const querySource: IQuerySourceWrapper = { source: <IQuerySource> <unknown> {
-    referenceValue: 'people.json',
-    referenceFormulation: 'http://w3id.org/rml/JSONPath',
-  }};
+  const querySource: IQuerySourceWrapper = { source: <IQuerySource> <unknown> { referenceValue: 'people.json' }};
   const result = <IQueryOperationResult> <unknown> { type: 'bindings' };
 
   beforeEach(() => {

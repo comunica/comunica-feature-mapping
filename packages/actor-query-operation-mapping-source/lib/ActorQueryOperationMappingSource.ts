@@ -5,7 +5,7 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQueryOperationResult } from '@comunica/types';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { identifyLogicalSource, TypesMapping } from '@comunica/utils-mapping';
+import { getUnidentifiedLogicalSource, TypesMapping } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 
 /**
@@ -30,7 +30,8 @@ export class ActorQueryOperationMappingSource extends ActorQueryOperationTypedMe
   }
 
   public async runOperation(operation: MappingSource, context: IActionContext): Promise<IQueryOperationResult> {
-    const querySource = await identifyLogicalSource(this.mediatorQuerySourceIdentify, operation, context);
+    const querySourceUnidentified = getUnidentifiedLogicalSource(operation);
+    const { querySource } = await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context });
     return this.mediatorQueryOperation.mediate({ operation: assignOperationSource(operation, querySource), context });
   }
 }

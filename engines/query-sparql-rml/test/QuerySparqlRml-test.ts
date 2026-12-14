@@ -335,8 +335,8 @@ describe('System test: QuerySparqlRml', () => {
       );
       const query = new AlgebraFactory(DF).createProject(mappingSource, [ variable ]);
       await expect(engine.queryBindings(query, { sources: []}))
-        .rejects.toThrow(`No configured actor supports source type database with reference formulation ${
-          'http://w3id.org/rml/CSV'}, of the logical source ${url}`);
+        .rejects.toThrow('Identifying a logical source failed: no configured actor supports source type database ' +
+          'with reference formulation http://w3id.org/rml/CSV');
     });
     expect(requests).toEqual([]);
   });

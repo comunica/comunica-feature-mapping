@@ -10,8 +10,6 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   replace them, and get the variables they bind.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`, `getUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to, of which the source type is any string.
-* `IQuerySourceLogicalSource`, `isQuerySourceLogicalSource`, `identifyLogicalSource`: The query source of a logical source, and its identification,
-  which fails as no actor supports a source type or reference formulation, also when actors of other sources, such as the hypermedia actor, accept its URL.
 * `MAPPING_SOURCE_SELECTOR_SHAPE`: The selector shape of the query sources that evaluate `SOURCE` operations.
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `IQuerySourceLogicalSourceView`, `isQuerySourceLogicalSourceView`: A logical source whose records are defined by an operation over other sources, such as a SPARQL query.
