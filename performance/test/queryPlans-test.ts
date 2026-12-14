@@ -11,7 +11,7 @@ describe('queryPlans', () => {
     const query = 'SELECT * WHERE { ?s ?p ?o }';
 
     it('explains the plan of a query, naming the sources relative to the mapping directory', async() => {
-      const { plan, timedOutAfterMs } = await explainPhysicalPlan(engine, query, mappingFile, 60_000);
+      const { plan, timedOutAfterMs } = await explainPhysicalPlan(engine, query, mappingFile, 10_000);
       expect(timedOutAfterMs).toBeUndefined();
       expect(plan).toMatch(/^project \(o,p,s\)\n/u);
       expect(plan).toContain('mappingsource src:0');
@@ -33,7 +33,7 @@ describe('queryPlans', () => {
         engine,
         query,
         join(__dirname, 'assets', 'missing-source', 'mapping.rml.ttl'),
-        60_000,
+        10_000,
       )).rejects.toThrow('Could not dereference');
     });
   });

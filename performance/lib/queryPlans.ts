@@ -43,24 +43,29 @@ export async function explainPhysicalPlan(
     sources: [{ type: 'rml', value: pathToFileURL(mappingFile).href }],
     [KeysInitQuery.physicalQueryPlanLogger.name]: physicalQueryPlanLogger,
   });
-  const timedOut = await new Promise<boolean>((onSettled, onError) => {
-    const timeout = setTimeout(() => {
-      bindingsStream.destroy();
-      onSettled(true);
-    }, timeoutMs);
-    bindingsStream.on('data', () => {
-      // Only the plan of the solutions is kept
+  let timedOut: boolean;
+  try {
+    timedOut = await new Promise<boolean>((onSettled, onError) => {
+      const timeout = setTimeout(() => {
+        bindingsStream.destroy();
+        onSettled(true);
+      }, timeoutMs);
+      bindingsStream.on('data', () => {
+        // Only the plan of the solutions is kept
+      });
+      bindingsStream.on('end', () => {
+        clearTimeout(timeout);
+        onSettled(false);
+      });
+      bindingsStream.on('error', (error: Error) => {
+        clearTimeout(timeout);
+        onError(error);
+      });
     });
-    bindingsStream.on('end', () => {
-      clearTimeout(timeout);
-      onSettled(false);
-    });
-    bindingsStream.on('error', (error: Error) => {
-      clearTimeout(timeout);
-      onError(error);
-    });
-  });
-  await physicalQueryPlanLogger.finalize();
+  } finally {
+    // Stops the operations that still run, also of a failed query
+    await physicalQueryPlanLogger.finalize();
+  }
   const plan = physicalQueryPlanLogger.toCompactString(false)
     .replaceAll(`${pathToFileURL(dirname(mappingFile)).href}/`, '');
   return timedOut ? { plan, timedOutAfterMs: timeoutMs } : { plan };

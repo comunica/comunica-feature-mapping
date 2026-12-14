@@ -236,7 +236,9 @@ jobs:
           name: performance-history
           path: benchmark-history.json
       - name: Check the GTFS-Madrid-Bench query plans
-        # Last, so that outdated plans do not hold back the comparison or the history
+        # On pull requests only, so that the main branch, which only gets checked plans, always stores its history,
+        # and last, so that outdated plans do not hold back the comparison
+        if: github.event_name == 'pull_request'
         run: |
           node head/performance/bin/explain-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated \
             head/performance/gtfs-madrid-bench-query-plans.md
