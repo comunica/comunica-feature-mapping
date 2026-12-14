@@ -1,3 +1,4 @@
+import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { ActionContext } from '@comunica/core';
 import type {
   Bindings,
@@ -22,6 +23,9 @@ import {
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   getUnidentifiedLogicalSource,
+  identifyLogicalSource,
+  isQuerySourceLogicalSource,
+  isQuerySourceUnidentifiedLogicalSource,
   mapMappingSources,
   isMappingSource,
   isQuerySourceLogicalSourceView,
@@ -34,7 +38,13 @@ import {
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceLogicalSourceView, IQuerySourceView, MappingSource } from '../lib';
+import type {
+  IQuerySourceLogicalSource,
+  IQuerySourceLogicalSourceView,
+  IQuerySourceUnidentifiedLogicalSource,
+  IQuerySourceView,
+  MappingSource,
+} from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -173,6 +183,64 @@ describe('utils-mapping', () => {
         iterator: 'SELECT * {}',
         context: sourceContext,
       });
+    });
+  });
+
+  describe('isQuerySourceUnidentifiedLogicalSource', () => {
+    const unidentified: IQuerySourceUnidentifiedLogicalSource =
+      { type: 'logicalSource', sourceType: 'database', value: 'data.csv', referenceFormulation: 'ex:CSV' };
+
+    it('should accept a logical source of any source type, which actors support or not', () => {
+      expect(isQuerySourceUnidentifiedLogicalSource(unidentified)).toBe(true);
+    });
+
+    it('should reject a logical source without a source type as string', () => {
+      const { sourceType: _sourceType, ...withoutSourceType } = unidentified;
+      expect(isQuerySourceUnidentifiedLogicalSource(withoutSourceType)).toBe(false);
+      const numberSourceType: object = { ...withoutSourceType, sourceType: 1 };
+      expect(isQuerySourceUnidentifiedLogicalSource(<typeof withoutSourceType> numberSourceType)).toBe(false);
+    });
+  });
+
+  describe('identifyLogicalSource', () => {
+    const mappingSource = RAF.createMappingSource({ ...logicalSource, sourceType: 'database' }, []);
+    const logical: Pick<IQuerySourceLogicalSource, 'referenceFormulation'> = { referenceFormulation: 'ex:CSV' };
+    const logicalSourceQuerySource = <IQuerySourceLogicalSource> logical;
+
+    /**
+     * Create a mediator that identifies every query source as the given one.
+     * @param source The identified query source.
+     * @return The mediator.
+     */
+    function createMediator(source: IQuerySource): MediatorQuerySourceIdentify {
+      const mediator: Pick<MediatorQuerySourceIdentify, 'mediate'> =
+        { mediate: async() => ({ querySource: { source }}) };
+      return <MediatorQuerySourceIdentify> mediator;
+    }
+
+    it('should give the query source of the logical source of a SOURCE operation', async() => {
+      const context = new ActionContext();
+      const mediator = createMediator(logicalSourceQuerySource);
+      jest.spyOn(mediator, 'mediate');
+      await expect(identifyLogicalSource(mediator, mappingSource, context)).resolves
+        .toEqual({ source: logicalSourceQuerySource });
+      expect(mediator.mediate)
+        .toHaveBeenCalledWith({ querySourceUnidentified: getUnidentifiedLogicalSource(mappingSource), context });
+    });
+
+    it('should reject a query source that is no logical source, as for a source type without actor', async() => {
+      const mediator = createMediator(createQuerySource('data.csv'));
+      await expect(identifyLogicalSource(mediator, mappingSource, new ActionContext()))
+        .rejects.toThrow('No configured actor supports source type database with reference formulation ex:CSV, ' +
+          'of the logical source data.csv');
+    });
+  });
+
+  describe('isQuerySourceLogicalSource', () => {
+    it('should only accept the query sources with a reference formulation', () => {
+      const logical: Pick<IQuerySourceLogicalSource, 'referenceFormulation'> = { referenceFormulation: 'ex:CSV' };
+      expect(isQuerySourceLogicalSource(<IQuerySourceLogicalSource> logical)).toBe(true);
+      expect(isQuerySourceLogicalSource(createQuerySource('data.csv'))).toBe(false);
     });
   });
 

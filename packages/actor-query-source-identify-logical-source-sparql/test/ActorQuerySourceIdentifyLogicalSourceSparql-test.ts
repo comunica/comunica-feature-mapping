@@ -84,6 +84,12 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
       await expect(actor.test({ querySourceUnidentified: { type: 'sparql', value: 'people.ttl' }, context }))
         .resolves.toFailTest(message);
     });
+
+    it('should fail on other source types than documents and SPARQL endpoints', async() => {
+      const databaseLogicalSource: IQuerySourceUnidentifiedLogicalSource = { ...logicalSource, sourceType: 'database' };
+      await expect(actor.test({ querySourceUnidentified: databaseLogicalSource, context }))
+        .resolves.toFailTest('actor does not support source type database, only document and sparqlEndpoint.');
+    });
   });
 
   describe('run', () => {
@@ -112,12 +118,15 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
       });
     });
 
-    it('should identify an endpoint as a SPARQL endpoint, which is the only source of the query', async() => {
+    it('should identify an endpoint as a SPARQL endpoint', async() => {
       logicalSource.sourceType = RmlAlgebra.SourceTypes.SPARQL_ENDPOINT;
-      const querySourceAlone = await actor
-        .identifyQuerySource('http://example.org/sparql', logicalSource.sourceType, undefined, context);
+      await actor.run({ querySourceUnidentified: logicalSource, context }, logicalSource);
       const [{ querySourceUnidentified }] = mediateQuerySourceIdentify.mock.calls[0];
-      expect(querySourceUnidentified).toMatchObject({ value: 'http://example.org/sparql', type: 'sparql' });
+      expect(querySourceUnidentified).toMatchObject({ value: 'people.ttl', type: 'sparql' });
+    });
+
+    it('should identify the source of the query as its only source', async() => {
+      const querySourceAlone = await actor.identifyQuerySource('http://example.org/sparql', 'sparql', undefined, context);
       expect(querySourceAlone.source).toBe(querySource);
       expect(querySourceAlone.context!.get(KeysQueryOperation.querySources)).toEqual([ querySourceAlone ]);
       expect(querySourceAlone.context!.get(KeysQueryOperation.unionDefaultGraph)).toBe(false);

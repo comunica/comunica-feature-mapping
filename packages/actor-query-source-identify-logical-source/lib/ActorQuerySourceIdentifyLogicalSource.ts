@@ -10,7 +10,11 @@ import type { MediatorResolveMappingSource } from '@comunica/bus-resolve-mapping
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
-import { isQuerySourceUnidentifiedLogicalSource, QUERY_SOURCE_TYPE_LOGICAL_SOURCE } from '@comunica/utils-mapping';
+import {
+  isQuerySourceUnidentifiedLogicalSource,
+  QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
+  RmlAlgebra,
+} from '@comunica/utils-mapping';
 import { Readable } from 'readable-stream';
 import { QuerySourceLogicalSource } from './QuerySourceLogicalSource';
 
@@ -37,6 +41,11 @@ export class ActorQuerySourceIdentifyLogicalSource
     const { querySourceUnidentified } = action;
     if (!isQuerySourceUnidentifiedLogicalSource(querySourceUnidentified)) {
       return failTest(`${this.name} requires a query source of type ${QUERY_SOURCE_TYPE_LOGICAL_SOURCE}.`);
+    }
+    // The data of other source types, such as SPARQL endpoints, is not a document to read
+    if (querySourceUnidentified.sourceType !== RmlAlgebra.SourceTypes.DOCUMENT) {
+      return failTest(`${this.name} does not support source type ${querySourceUnidentified.sourceType}, only ${
+        RmlAlgebra.SourceTypes.DOCUMENT}.`);
     }
     return passTestVoidWithSideData(querySourceUnidentified);
   }

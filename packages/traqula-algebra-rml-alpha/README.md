@@ -41,7 +41,9 @@ The path of a source depends on its root, following [RML-IO](https://w3id.org/rm
 | `[ rml:path "people.csv" ; rml:root "/data" ]` | `/data/people.csv` |
 | `[ rml:path "people.csv" ; rml:root rml:MappingDirectory ]` | `file:///mappings/people.csv` with the `mappingDirectory` above, and `people.csv` without one |
 
-A source with an `sd:endpoint` of the [SPARQL Service Description](https://www.w3.org/TR/sparql11-service-description/) is a SPARQL endpoint.
+The `sourceType` of a logical source says how its data is accessed. It is a string, like the type of an operation:
+this package reads the source types of `RmlAlgebra.SourceTypes` from mappings, and engines can support others.
+A source with an `sd:endpoint` of the [SPARQL Service Description](https://www.w3.org/TR/sparql11-service-description/) is a SPARQL endpoint (`sparqlEndpoint`), and any other source a document (`document`).
 With a SPARQL results format of [RML-IO](https://w3id.org/rml/io/spec) as reference formulation, such as `formats:SPARQL_Results_JSON`, the iterator is a SELECT query over the source,
 an RDF document or a SPARQL endpoint, and a reference selects a value in a solution as the format gives it,
 such as `name.value` in JSON, as in the [RML-Core test cases](https://w3id.org/rml/core/test-cases), and `name` in CSV, as in the [RML-IO test cases](https://w3id.org/rml/io/test-cases).

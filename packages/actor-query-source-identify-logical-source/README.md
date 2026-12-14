@@ -8,12 +8,14 @@ Such a source only evaluates the `SOURCE` operation, which is the source operato
 it binds the values that the references select in each record to variables
 ([definition and example](https://github.com/comunica/comunica-feature-mapping/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#2-the-source-operation)).
 
-It handles the query sources of type `logicalSource`, with the URL or path of the data as value, and a `referenceFormulation`,
+It handles the query sources of type `logicalSource` with the source type `document`, the URL or path of the data as value, and a `referenceFormulation`,
 see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping):
 
 ```typescript
-{ type: 'logicalSource', value: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' }
+{ type: 'logicalSource', sourceType: 'document', value: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' }
 ```
+
+Logical sources of other source types, such as SPARQL endpoints, are left to other actors.
 
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source)
 has them identified for the `SOURCE` operations that name them.

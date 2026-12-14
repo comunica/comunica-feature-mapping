@@ -1,5 +1,4 @@
 import type { IQuerySourceUnidentifiedExpanded, QuerySourceUnidentifiedExpanded } from '@comunica/types';
-import { RmlAlgebra } from '@traqula/algebra-rml-alpha';
 import type { MappingSource } from './Algebra';
 
 /**
@@ -14,9 +13,9 @@ export const QUERY_SOURCE_TYPE_LOGICAL_SOURCE = 'logicalSource';
 export interface IQuerySourceUnidentifiedLogicalSource extends IQuerySourceUnidentifiedExpanded {
   type: typeof QUERY_SOURCE_TYPE_LOGICAL_SOURCE;
   /**
-   * How the data is accessed.
+   * How the data is accessed, such as one of `RmlAlgebra.SourceTypes`.
    */
-  sourceType: RmlAlgebra.SourceTypes;
+  sourceType: string;
   /**
    * The URL or path of the data to read, or the URL of the SPARQL endpoint.
    * @example `file:///data/people.csv`
@@ -34,8 +33,6 @@ export interface IQuerySourceUnidentifiedLogicalSource extends IQuerySourceUnide
   iterator?: string;
 }
 
-const SOURCE_TYPES: ReadonlySet<unknown> = new Set(Object.values(RmlAlgebra.SourceTypes));
-
 /**
  * Check if an unidentified query source is a logical source of a mapping.
  * @param querySource An unidentified query source.
@@ -46,7 +43,7 @@ export function isQuerySourceUnidentifiedLogicalSource(
 ): querySource is IQuerySourceUnidentifiedLogicalSource {
   return querySource.type === QUERY_SOURCE_TYPE_LOGICAL_SOURCE &&
     'sourceType' in querySource &&
-    SOURCE_TYPES.has(querySource.sourceType) &&
+    typeof querySource.sourceType === 'string' &&
     typeof querySource.value === 'string' &&
     'referenceFormulation' in querySource &&
     typeof querySource.referenceFormulation === 'string';

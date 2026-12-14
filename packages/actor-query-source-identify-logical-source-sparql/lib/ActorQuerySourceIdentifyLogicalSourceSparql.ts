@@ -30,6 +30,15 @@ const REFERENCE_FORMULATIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The type of the Comunica query source of each source type that a query can be over: an endpoint need not describe
+ * itself as one, and a document must not make itself one.
+ */
+const QUERY_SOURCE_TYPES: Readonly<Record<string, string>> = {
+  [RmlAlgebra.SourceTypes.DOCUMENT]: 'file',
+  [RmlAlgebra.SourceTypes.SPARQL_ENDPOINT]: 'sparql',
+};
+
+/**
  * The root operations of a SELECT query.
  */
 const SELECT_QUERY_TYPES: ReadonlySet<string> = new Set([
@@ -66,6 +75,10 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql
       return failTest(`${this.name} requires a logical source with the reference formulation ` +
         `${[ ...REFERENCE_FORMULATIONS ].join(' or ')}.`);
     }
+    if (!Object.hasOwn(QUERY_SOURCE_TYPES, querySourceUnidentified.sourceType)) {
+      return failTest(`${this.name} does not support source type ${querySourceUnidentified.sourceType}, only ${
+        Object.keys(QUERY_SOURCE_TYPES).join(' and ')}.`);
+    }
     return passTestVoidWithSideData(querySourceUnidentified);
   }
 
@@ -84,7 +97,8 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql
     if (!SELECT_QUERY_TYPES.has(query.type)) {
       throw new Error(`The SPARQL query of ${value} is no SELECT query`);
     }
-    const querySource = await this.identifyQuerySource(value, sourceType, sourceContext, context);
+    const querySource = await this
+      .identifyQuerySource(value, QUERY_SOURCE_TYPES[sourceType], sourceContext, context);
     return {
       querySource: {
         source: new QuerySourceLogicalSourceSparql(
@@ -104,22 +118,21 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql
   /**
    * Identify the RDF document or SPARQL endpoint that the query of a logical source is over.
    * @param value The URL or path of the document, or the URL of the endpoint.
-   * @param sourceType How the source is accessed.
+   * @param querySourceType The type of the Comunica query source: `file` for a document, or `sparql` for an endpoint.
    * @param sourceContext The context of the logical source, if any.
    * @param context The context to identify the source with.
    * @return The source, with the context that its operations are evaluated with.
    */
   public async identifyQuerySource(
     value: string,
-    sourceType: RmlAlgebra.SourceTypes,
+    querySourceType: string,
     sourceContext: IActionContext | undefined,
     context: IActionContext,
   ): Promise<IQuerySourceWrapper> {
     const { querySource } = await this.mediatorQuerySourceIdentify.mediate({
       querySourceUnidentified: {
         value,
-        // An endpoint need not describe itself as one, and a document must not make itself one
-        type: sourceType === RmlAlgebra.SourceTypes.SPARQL_ENDPOINT ? 'sparql' : 'file',
+        type: querySourceType,
         // The query is over the default graph of the source, also within a query over the union of all graphs
         context: (sourceContext ?? new ActionContext()).set(KeysQueryOperation.unionDefaultGraph, false),
       },

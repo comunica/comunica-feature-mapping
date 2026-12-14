@@ -3,7 +3,8 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-query-source-identify-logical-source-sparql.svg)](https://www.npmjs.com/package/@comunica/actor-query-source-identify-logical-source-sparql)
 
 A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify) actor
-that identifies the logical sources with the reference formulation `formats:SPARQL_Results_JSON` or `formats:SPARQL_Results_CSV`.
+that identifies the logical sources with the reference formulation `formats:SPARQL_Results_JSON` or `formats:SPARQL_Results_CSV`,
+and the source type `document` or `sparqlEndpoint`.
 Their iterator is a SELECT query over the source, an RDF document or a SPARQL endpoint, of which each solution is a record.
 
 Such a logical source is a view, like the mapping itself: a `SOURCE` operation over it unfolds into the query, under a bind per reference.

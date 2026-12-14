@@ -15,7 +15,7 @@ import type { IActionContext, IQuerySource } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
 import {
-  getUnidentifiedLogicalSource,
+  identifyLogicalSource,
   isQuerySourceLogicalSourceView,
   isQuerySourceView,
   mapMappingSources,
@@ -75,10 +75,8 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
     if (mappingSources.length === 0) {
       return operation;
     }
-    const logicalSources = await Promise.all(mappingSources.map(async(mappingSource) => {
-      const querySourceUnidentified = getUnidentifiedLogicalSource(mappingSource);
-      return (await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context })).querySource.source;
-    }));
+    const logicalSources = await Promise.all(mappingSources.map(async mappingSource =>
+      (await identifyLogicalSource(this.mediatorQuerySourceIdentify, mappingSource, context)).source));
     // Both transformations visit the SOURCE operations in the same order
     let index = 0;
     return mapMappingSources(operation, (mappingSource) => {

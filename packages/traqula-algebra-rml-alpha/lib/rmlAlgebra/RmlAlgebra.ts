@@ -132,7 +132,8 @@ export interface Relation {
 }
 
 /**
- * The ways to access the data of a logical source.
+ * The source types of logical sources that this package reads from mappings. As with the types of operations, other
+ * source types can exist, for engines that support them.
  */
 export enum SourceTypes {
   /**
@@ -150,9 +151,9 @@ export enum SourceTypes {
  */
 export interface LogicalSource {
   /**
-   * How the data is accessed.
+   * How the data is accessed, such as one of {@link SourceTypes}.
    */
-  sourceType: SourceTypes;
+  sourceType: string;
   /**
    * The URL or path of the data, or the URL of the SPARQL endpoint.
    */

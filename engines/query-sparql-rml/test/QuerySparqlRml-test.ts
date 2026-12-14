@@ -5,6 +5,8 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IQuerySourceUnidentifiedRml } from '@comunica/actor-query-source-identify-rml';
 import type { QuerySourceUnidentified } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -321,6 +323,22 @@ describe('System test: QuerySparqlRml', () => {
       await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', [{ type: 'rml', value: url }]))
         .rejects.toThrow('is not allowed within this scope');
     });
+  });
+
+  it('should reject a logical source of a source type that no actor supports, without reading it', async() => {
+    // The RML parser only gives documents and SPARQL endpoints, unlike other producers of SOURCE operations
+    const variable = DF.variable('id');
+    const requests = await withSparqlEndpoint([], async(url) => {
+      const mappingSource = new MappingAlgebraFactory().createMappingSource(
+        { sourceType: 'database', sourceUrl: url, referenceFormulation: 'http://w3id.org/rml/CSV' },
+        [{ variable, reference: 'id' }],
+      );
+      const query = new AlgebraFactory(DF).createProject(mappingSource, [ variable ]);
+      await expect(engine.queryBindings(query, { sources: []}))
+        .rejects.toThrow(`No configured actor supports source type database with reference formulation ${
+          'http://w3id.org/rml/CSV'}, of the logical source ${url}`);
+    });
+    expect(requests).toEqual([]);
   });
 
   it('should reject a mapping that can not be read', async() => {

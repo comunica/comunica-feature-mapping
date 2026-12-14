@@ -12,7 +12,12 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { IQuerySourceLogicalSourceView, IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
+import type {
+  IQuerySourceLogicalSource,
+  IQuerySourceLogicalSourceView,
+  IQuerySourceView,
+  MappingSource,
+} from '@comunica/utils-mapping';
 import { getUnidentifiedLogicalSource, MappingAlgebraFactory, RmlAlgebra } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
@@ -46,17 +51,22 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
   let viewSource: IQuerySourceView;
   let otherSource: IQuerySource;
   let logicalSourceView: IQuerySourceLogicalSourceView;
+  let otherLogicalSource: IQuerySourceLogicalSource;
   let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
 
   beforeEach(() => {
     // The logical source view.csv is a view, which unfolds into no values of the variable of its reference
-    const logicalView: Pick<IQuerySourceLogicalSourceView, 'unfoldMappingSource'> = {
+    const logicalView: Pick<IQuerySourceLogicalSourceView, 'referenceFormulation' | 'unfoldMappingSource'> = {
+      referenceFormulation: 'ex:formulation',
       unfoldMappingSource: mappingSource => AF.createValues([ mappingSource.references[0].variable ], []),
     };
     logicalSourceView = <IQuerySourceLogicalSourceView> logicalView;
+    const otherLogical: Pick<IQuerySourceLogicalSource, 'referenceFormulation'> =
+      { referenceFormulation: 'ex:formulation' };
+    otherLogicalSource = <IQuerySourceLogicalSource> otherLogical;
     mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
       async({ querySourceUnidentified }) => ({ querySource: {
-        source: querySourceUnidentified.value === 'view.csv' ? logicalSourceView : otherSource,
+        source: querySourceUnidentified.value === 'view.csv' ? logicalSourceView : otherLogicalSource,
       }}),
     );
     const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =

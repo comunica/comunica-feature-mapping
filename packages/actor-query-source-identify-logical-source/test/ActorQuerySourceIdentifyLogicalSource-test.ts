@@ -83,6 +83,13 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
       .resolves.toFailTest(message);
   });
 
+  it('should not test on a logical source of another source type than a document', async() => {
+    const databaseLogicalSource: IQuerySourceUnidentifiedLogicalSource =
+      { ...querySourceUnidentified, sourceType: 'database' };
+    await expect(actor.test({ querySourceUnidentified: databaseLogicalSource, context }))
+      .resolves.toFailTest('actor does not support source type database, only document.');
+  });
+
   it('should identify a logical source with the actor of its reference formulation, before fetching data', async() => {
     const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
     expect(querySource.source).toBeInstanceOf(QuerySourceLogicalSource);
