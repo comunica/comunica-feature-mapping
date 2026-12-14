@@ -8,11 +8,14 @@ CI measures the engines of this repository against an earlier commit of this rep
 Each commit is compared as follows:
 
 * A pull request is compared with its base commit, in a comment by the `performance-comparison` of [`@comunica/utils-monorepo`](https://github.com/comunica/comunica/tree/master/packages/utils-monorepo).
-* The main branch is compared with a fixed reference commit, `PERFORMANCE_REFERENCE_SHA` in [`ci.yml`](../.github/workflows/ci.yml).
+* The main branch compares each instance with its reference commit, under which [`references.json`](./references.json) lists it,
+  and the instances of a reference are measured together, with one build of it.
   The ratios are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
-  as they vary less between runners than durations. Changing the reference starts new series.
+  as they vary less between runners than durations. Changing the reference of an instance starts a new series of it only.
+  An instance that a pull request adds takes the base commit of the pull request as its reference,
+  or a later commit if that one cannot answer it, as a ratio to a timeout only bounds the duration.
   A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
-  An instance without a duration, or that times out on both commits, is counted in the omitted instances, which say why.
+  An instance without a duration, or that times out on both commits, is counted in the omitted instances of its reference, which say why.
   The SPARQL benchmark runner stops a GTFS-Madrid-Bench query after 60 s, before the endpoint would after 70 s,
   as only its error says that the query timed out.
   psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.

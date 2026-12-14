@@ -11,6 +11,12 @@ export const GTFS_MADRID_BENCH_HARNESS = {
 };
 
 /**
+ * The suite that the names of the queries start with, as CI labels the results of psbr,
+ * which Comunica's performance-comparison groups them by.
+ */
+export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
+
+/**
  * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, and the mapping of its CSV files.
  */
 export const GTFS_MADRID_BENCH_FILES = {
