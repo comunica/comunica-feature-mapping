@@ -13,6 +13,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 
 /**
  * An operation that reads data and binds each of its variables: a quad pattern, or a SOURCE operation.
+ * Comunica parses GRAPH into the graphs of patterns, and only leaves paths that repeat or negate, which no conjunctive
+ * query expresses. A SERVICE would need a containment check of its pattern, and gives a solution if SILENT and failing.
  */
 export type Atom = Algebra.Pattern | MappingSource;
 
@@ -121,6 +123,8 @@ function conjoin(queries: (ConjunctiveQuery | undefined)[]): ConjunctiveQuery | 
  * @return If it does.
  */
 function readsOnlyVariablesInScope(c: TransformationContext, reader: Algebra.Filter | Algebra.Extend): boolean {
+  // The keys are the variables in scope. An empty range only adds that the input never binds one, so no other atom or
+  // bind does, and it is unbound in the whole query too.
   const { vRanges } = cpMetaOf(c, reader.input);
   return isStableExpression(c, reader.expression) &&
     [ ...collectVariableNames(c.astTransformer, reader.expression) ].every(name => vRanges.has(name));

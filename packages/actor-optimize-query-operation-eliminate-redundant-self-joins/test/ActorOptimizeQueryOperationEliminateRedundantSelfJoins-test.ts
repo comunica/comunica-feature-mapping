@@ -279,11 +279,11 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
           subjectsAndNames(MAF.createMappingSource(other, idAndNameReferences)),
         ]));
       }
-      const inContext = (mappingSource: MappingSource): MappingSource =>
-        ({ ...mappingSource, metadata: { sourceContext: new ActionContext() }});
+      const inContext = (mappingSource: MappingSource, user: string): MappingSource =>
+        ({ ...mappingSource, metadata: { sourceContext: new ActionContext({ user }) }});
       await expectUnchanged(AF.createJoin([
-        distinctSubjects(inContext(MAF.createMappingSource(logicalSource, idReference))),
-        subjectsAndNames(inContext(MAF.createMappingSource(logicalSource, idAndNameReferences))),
+        distinctSubjects(inContext(MAF.createMappingSource(logicalSource, idReference), 'a')),
+        subjectsAndNames(inContext(MAF.createMappingSource(logicalSource, idAndNameReferences), 'b')),
       ]));
     });
 
