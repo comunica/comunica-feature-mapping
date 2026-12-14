@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797158786809,
+  "lastUpdate": 1797257518274,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -350,6 +350,78 @@ window.BENCHMARK_DATA = {
             "value": 0.4332765671331429,
             "unit": "ratio to reference",
             "extra": "Current: 13274.77 ms, 98460e8: 30638.11 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 6,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q12 has no duration on 98460e8\nGTFS-Madrid-Bench - q13 has no duration on 98460e8\nGTFS-Madrid-Bench - q18 has no duration on 98460e8\nGTFS-Madrid-Bench - q3 has no duration on 98460e8\nGTFS-Madrid-Bench - q4 has no duration on 98460e8\nGTFS-Madrid-Bench - q1 failed on the current commit"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8ba3cd035830f5e76ae8ccea19206c69dd1202c5",
+          "message": "Track the optimized and physical query plans of the GTFS-Madrid-Bench queries (#40)\n\n* Track the physical query plans of the GTFS-Madrid-Bench queries\n\nA committed file holds the plan of each query that CI measures, which CI\nchecks is up to date, so that a diff shows how a change affects them.\n\n* Simplify the query plans\n\nFormat the sections only, with the timeout on each plan, share the layout of\nthe generated directory, stop queries after 10 s rather than the endpoint's\n60 s, and check the plans after the history is converted.\n\n* Check the query plans on pull requests only, and stop failed queries\n\nThe main branch only gets plans that a pull request checked, so it always\nstores its history, and the operations of a failed query are stopped too.\n\n* Write the optimized and physical plan of each query to its own file\n\nThe optimized plan, as SPARQL with SOURCE operations, shows what each\noperation evaluates, which the physical plan does not. The SPARQL generator\nof the static tests moves into the RML algebra package to be reused, and\nyarn run update-query-plans updates the plans.\n\n* Explain the query plans from the generated data in CI\n\nCI already has the data of the benchmarks, so it only explains the plans.\n\n* Only allow patch updates of Traqula in the RML algebra package",
+          "timestamp": "2026-12-14T14:46:31+01:00",
+          "tree_id": "232bb05e06fa8796c3d2a35b2b02db0bc5bfbe67",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/8ba3cd035830f5e76ae8ccea19206c69dd1202c5"
+        },
+        "date": 1797257517989,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.4268342750976668,
+            "unit": "ratio to reference",
+            "extra": "Current: 5767.04 ms, 98460e8: 13511.19 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.4095845740009063,
+            "unit": "ratio to reference",
+            "extra": "Current: 2381.44 ms, 98460e8: 5814.29 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.45144699679064415,
+            "unit": "ratio to reference",
+            "extra": "Current: 17119.8 ms, 98460e8: 37922.06 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4259202584935727,
+            "unit": "ratio to reference",
+            "extra": "Current: 5262.3 ms, 98460e8: 12355.12 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4353454912745958,
+            "unit": "ratio to reference",
+            "extra": "Current: 6520.73 ms, 98460e8: 14978.29 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.45752163200035956,
+            "unit": "ratio to reference",
+            "extra": "Current: 9631.03 ms, 98460e8: 21050.43 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.40238927241993566,
+            "unit": "ratio to reference",
+            "extra": "Current: 13351.71 ms, 98460e8: 33181.08 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
