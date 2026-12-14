@@ -1,0 +1,16 @@
+@base <http://ex.com/> .
+@prefix ex: <http://example.com/> .
+@prefix rml: <http://w3id.org/rml/> .
+
+<http://ex.com/#TriplesMap1> a rml:TriplesMap ;
+    rml:logicalSource [ a rml:LogicalSource ;
+            rml:referenceFormulation rml:CSV ;
+            rml:source [ a rml:RelativePathSource ;
+                    rml:path "data.csv" ;
+                    rml:root rml:MappingDirectory ] ] ;
+    rml:predicateObjectMap [ a rml:PredicateObjectMap ;
+            rml:objectMap [ a rml:ObjectMap ;
+                    rml:reference "p1" ] ;
+            rml:predicateMap [ a rml:PredicateMap ;
+                    rml:constant ex:p1 ] ] ;
+    rml:subjectMap [ rml:template "http://ex.com/table/{id}" ] .
