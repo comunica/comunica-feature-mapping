@@ -28,7 +28,7 @@ The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/
 
 [`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes the physical plans of these queries, with the engine of the current commit,
 to [`gtfs-madrid-bench-query-plans.md`](./gtfs-madrid-bench-query-plans.md), which CI checks is up to date, so that a diff shows how a change affects them.
-A query is stopped after the timeout of the SPARQL endpoint, so its plan only holds the operations that started.
+A query that does not finish within 10 s is stopped, so its plan only holds the operations that started.
 
 Renovate proposes updates of the KROWN generator's Python dependencies, and of the commits of both benchmarks on approval in the Dependency Dashboard.
 

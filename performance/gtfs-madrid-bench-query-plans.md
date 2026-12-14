@@ -1,10 +1,10 @@
 # GTFS-Madrid-Bench query plans
 
-The physical plans of the GTFS-Madrid-Bench queries that CI measures, without measurements. CI checks that they are up to date, so that a diff shows how a change affects them, see the [README](./README.md).
+The physical plans of the GTFS-Madrid-Bench queries that CI measures, without measurements, see the [README](./README.md).
 
 ## q1
 
-Timed out after 60 s, so the plan only holds the operations that started.
+Timed out after 10 s, so the plan only holds the operations that started.
 
 ```sparql
 #Q1: List all shapes. 

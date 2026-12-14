@@ -5,16 +5,15 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { QueryEngine } from '../../engines/query-sparql-rml/lib/QueryEngine';
 
 /**
- * The time after which a query is stopped to explain its plan, which is the timeout of the benchmark's SPARQL endpoint.
- */
-export const QUERY_PLAN_TIMEOUT_MS = 60_000;
-
-/**
  * The physical plan of a query, without measurements, so that it only changes with how the query is executed.
  */
 export interface PhysicalPlan {
   plan: string;
-  timedOut: boolean;
+  /**
+   * The time after which the query was stopped, if it did not finish, so that the plan only holds the operations
+   * that started.
+   */
+  timedOutAfterMs?: number;
 }
 
 /**
@@ -64,28 +63,21 @@ export async function explainPhysicalPlan(
   await physicalQueryPlanLogger.finalize();
   const plan = physicalQueryPlanLogger.toCompactString(false)
     .replaceAll(`${pathToFileURL(dirname(mappingFile)).href}/`, '');
-  return { plan, timedOut };
+  return timedOut ? { plan, timedOutAfterMs: timeoutMs } : { plan };
 }
 
 /**
- * Format the physical plans of queries as a Markdown document, with each query above its plan.
- * @param title The title of the document.
- * @param introduction The paragraph below the title.
- * @param plans The plans, in the order of the document.
- * @param timeoutMs The time after which the queries were stopped.
- * @return The Markdown document.
+ * Format the physical plans of queries as Markdown sections, with each query above its plan.
+ * @param plans The plans, in the order of the sections.
+ * @return The Markdown sections.
  */
-export function formatPhysicalPlans(
-  title: string,
-  introduction: string,
-  plans: NamedPhysicalPlan[],
-  timeoutMs: number,
-): string {
-  const sections = plans.map(({ name, query, plan, timedOut }) => [
+export function formatPhysicalPlans(plans: NamedPhysicalPlan[]): string {
+  return plans.map(({ name, query, plan, timedOutAfterMs }) => [
     `## ${name}`,
-    ...timedOut ? [ `Timed out after ${timeoutMs / 1_000} s, so the plan only holds the operations that started.` ] : [],
+    ...timedOutAfterMs === undefined ?
+        [] :
+        [ `Timed out after ${timedOutAfterMs / 1_000} s, so the plan only holds the operations that started.` ],
     `\`\`\`sparql\n${query}\n\`\`\``,
     `\`\`\`text\n${plan}\n\`\`\``,
-  ].join('\n\n'));
-  return `${[ `# ${title}`, introduction, ...sections ].join('\n\n')}\n`;
+  ].join('\n\n')).join('\n\n');
 }

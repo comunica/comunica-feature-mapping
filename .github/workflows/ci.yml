@@ -225,12 +225,6 @@ jobs:
           path: |
             comparison-comment.md
             comparison-pull-request.txt
-      - name: Check the GTFS-Madrid-Bench query plans
-        # After the comparison, so that outdated plans do not hold it back
-        run: |
-          node head/performance/bin/explain-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated \
-            head/performance/gtfs-madrid-bench-query-plans.md
-          git -C head diff --exit-code -- performance/gtfs-madrid-bench-query-plans.md
       - name: Convert the results for the history
         if: github.event_name == 'push'
         run: >-
@@ -241,6 +235,12 @@ jobs:
         with:
           name: performance-history
           path: benchmark-history.json
+      - name: Check the GTFS-Madrid-Bench query plans
+        # Last, so that outdated plans do not hold back the comparison or the history
+        run: |
+          node head/performance/bin/explain-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated \
+            head/performance/gtfs-madrid-bench-query-plans.md
+          git -C head diff --exit-code -- performance/gtfs-madrid-bench-query-plans.md
 
   performance-history:
     name: Store performance history
