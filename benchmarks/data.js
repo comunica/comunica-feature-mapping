@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797264655602,
+  "lastUpdate": 1797275935088,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -536,6 +536,126 @@ window.BENCHMARK_DATA = {
             "value": 0.41542005724758924,
             "unit": "ratio to reference",
             "extra": "Current: 12195.84 ms, 98460e8: 29357.85 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "151ef1d3d8c15ccc1232cbd41ff400c096833074",
+          "message": "Eliminate redundant self-joins of DISTINCT operands (#37)\n\n* Eliminate redundant self-joins of DISTINCT operands\n\nAdd an optimize actor that drops each DISTINCT operand of a join that\nanother operand implies. Both operands are flattened into conjunctive\nqueries over quad patterns and SOURCE operations, and a homomorphism that\nkeeps the variables of the operand maps its atoms, binds and conditions\ninto the other one. After view unfolding, a class pattern next to a\nproperty of the same triples map then no longer reads its logical source.\n\nThe SOURCE operations of one logical source now share their context, so\nthat they are recognized as reading the same records.\n\n* Simplify the self-join elimination, and unfold BGPs into joins\n\n- Unfolding a pattern of a BGP turns the BGP into a join, as a BGP only\n  holds patterns, so later optimizations see the unfolded operations.\n  The self-join elimination then only handles joins.\n- Compare logical sources with readsSameRecords of utils-mapping, which\n  reuses isSameLogicalSource, and match quad patterns with\n  matchPatternMappings of rdf-terms.\n- Flatten filters and binds through conjoin, and only export the actor.\n\n* Keep graph variables off the default graph, and bound the containment search\n\n- A variable in the graph of a pattern only matches named graphs, so a\n  homomorphism no longer maps a variable onto the default graph.\n- Match quad patterns with a Map again, as matchPatternMappings keeps its\n  mappings in a plain object, which ?constructor or ?toString break.\n- Give up after 1000 extensions, as the search is exponential in the atoms.\n\n* Compare the contexts of SOURCE operations by their values\n\n- readsSameRecords compares the entries of two contexts, rather than the\n  contexts themselves, so the RML identify actor no longer has to share\n  one context per logical source.\n- Explain why SERVICE, GRAPH and paths are no atoms, and what an empty\n  range of a variable in scope means for a condition or bind.\n\n* style\n\n* Explain why GRAPH is no atom without relying on Comunica\n\nComunica may keep GRAPH as an operation of its own, so the reason not to\nflatten it is what it does to the patterns within.\n\n* Keep the budget of the containment search generic\n\nThe type parameter of withinBudget went missing, so the package did not\ncompile, and two lines did not pass lint.\n\n* style\n\n* Compare the entries of the other context in readsSameRecords\n\nInlining the comparison of contexts left it reading the entries of the\nother SOURCE operation instead of its context, which does not compile.",
+          "timestamp": "2026-12-14T20:05:29+01:00",
+          "tree_id": "5a3fb90b2fea43eb87b07172e30a798f6f895ab5",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/151ef1d3d8c15ccc1232cbd41ff400c096833074"
+        },
+        "date": 1797275934815,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.8338960162052668,
+            "unit": "ratio to reference",
+            "extra": "Current: 617.5 ms, 61959ba: 740.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.9926888708367181,
+            "unit": "ratio to reference",
+            "extra": "Current: 1222 ms, 61959ba: 1231 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.9709257842387146,
+            "unit": "ratio to reference",
+            "extra": "Current: 634.5 ms, 61959ba: 653.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.9221987315010571,
+            "unit": "ratio to reference",
+            "extra": "Current: 1090.5 ms, 61959ba: 1182.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.9666080843585237,
+            "unit": "ratio to reference",
+            "extra": "Current: 550 ms, 61959ba: 569 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 1.0175905676523724,
+            "unit": "ratio to reference",
+            "extra": "Current: 5351 ms, 61959ba: 5258.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.9337979094076655,
+            "unit": "ratio to reference",
+            "extra": "Current: 670 ms, 61959ba: 717.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.4261185563171731,
+            "unit": "ratio to reference",
+            "extra": "Current: 5177.36 ms, 98460e8: 12150.05 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.44673737435634553,
+            "unit": "ratio to reference",
+            "extra": "Current: 2093.24 ms, 98460e8: 4685.61 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.45044256563166957,
+            "unit": "ratio to reference",
+            "extra": "Current: 14868.04 ms, 98460e8: 33007.62 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4360690992151257,
+            "unit": "ratio to reference",
+            "extra": "Current: 4556.18 ms, 98460e8: 10448.29 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4450487343039958,
+            "unit": "ratio to reference",
+            "extra": "Current: 5268.24 ms, 98460e8: 11837.44 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4810968730391249,
+            "unit": "ratio to reference",
+            "extra": "Current: 7835.24 ms, 98460e8: 16286.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.41941888995309,
+            "unit": "ratio to reference",
+            "extra": "Current: 11069.59 ms, 98460e8: 26392.69 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs 98460e8",
