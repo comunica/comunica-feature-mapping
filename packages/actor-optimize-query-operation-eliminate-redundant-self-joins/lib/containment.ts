@@ -43,10 +43,14 @@ export function isContainedIn(
   containingQuery: ConjunctiveQuery,
   distinguishedVariables: RDF.Variable[],
 ): boolean {
+  // Manage budget
   let remainingExtensions = MAX_EXTENSIONS;
-  const withinBudget = <T>(mapOne: MapOne<T>): MapOne<T> => (element, target, homomorphism) =>
+  const withinBudget: MapOne<T> = mapOne =>
+    (element, target, homomorphism) =>
     remainingExtensions-- > 0 ? mapOne(element, target, homomorphism) : [];
+
   const identity: Homomorphism = new Map(distinguishedVariables.map(variable => [ variable.value, variable ]));
+
   const binds = bindsReadFor(containingQuery, distinguishedVariables);
   for (const atomMapping of mapEach(containingQuery.atoms, containedQuery.atoms, withinBudget(mapAtom), identity)) {
     for (const mapping of mapEach(binds, containedQuery.binds, withinBudget(mapBind), atomMapping)) {
@@ -174,11 +178,13 @@ function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Varia
     ...distinguishedVariables.map(variable => variable.value),
     ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
   ]);
+
   const readBinds: Bind[] = [];
   // A bind is only read by the binds after it
   for (const bind of query.binds.toReversed()) {
     if (readNames.has(bind.variable.value)) {
       readBinds.unshift(bind);
+      // Collect vars in expression, not very expensive since it does not traverse the input over and over again.
       for (const name of collectVariableNames(operationTransformer, bind.expression)) {
         readNames.add(name);
       }

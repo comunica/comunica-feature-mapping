@@ -33,8 +33,10 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
     if (!algebraUtils.hasOperationType(action.operation, [ Algebra.Types.DISTINCT ])) {
       return { operation: action.operation, context: action.context };
     }
+
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
     const context = createTransformationContext(new AlgebraFactory(dataFactory));
+
     return {
       operation: eliminateRedundantSelfJoins(
         context,
@@ -106,8 +108,6 @@ function eliminateRedundantSelfJoins(
   return c.astTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(
     operation,
     { [Algebra.Types.JOIN]: { transform: join => ({ ...join, input: withoutRedundantOperands(join.input) }) }},
-    {
-      [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns },
-    },
+    {[Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns }},
   );
 }

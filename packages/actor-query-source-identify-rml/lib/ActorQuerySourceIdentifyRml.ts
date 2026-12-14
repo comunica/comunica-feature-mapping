@@ -107,6 +107,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       }
       return logicalSourceContexts.get(sourceUrl);
     };
+
     const constructs = ActorQuerySourceIdentifyRml.getConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
         ...mappingSource,
