@@ -15,7 +15,8 @@ A `SOURCE` operation that is evaluated without that, such as one of a mapping th
 As in a `SERVICE` clause, the source gets the whole unfolded operation if it accepts it, such as a SPARQL endpoint, which then also selects the values of the references.
 Else it only gets the patterns, and the rest is evaluated here.
 A document is identified as a plain file, so that it can not make itself an endpoint.
-The query is over the source alone, so a SPARQL endpoint only gets the query, without a request for its description or a count.
+The query is over the default graph of the source, also within a query over the union of all graphs.
+As in a `SERVICE` clause, an endpoint may first get a request for its description, and a count of the query, which engines can turn off with the `cardinalityCountQueries` of the SPARQL hypermedia actor.
 
 A reference selects a string as the results format gives it, as in the RML test cases:
 

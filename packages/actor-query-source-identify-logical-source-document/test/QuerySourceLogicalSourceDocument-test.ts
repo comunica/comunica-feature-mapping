@@ -18,7 +18,7 @@ import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
-import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
+import { QuerySourceLogicalSourceDocument } from '../lib/QuerySourceLogicalSourceDocument';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -36,13 +36,13 @@ class ActorResolveMappingSourceRecords extends ActorResolveMappingSource {
   }
 }
 
-describe('QuerySourceLogicalSource', () => {
+describe('QuerySourceLogicalSourceDocument', () => {
   const logicalSource = {
     sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
     sourceUrl: 'data.csv',
     referenceFormulation: 'ex:CSV',
   };
-  let source: QuerySourceLogicalSource;
+  let source: QuerySourceLogicalSourceDocument;
   let context: IActionContext;
   let data: Readable;
   let mediateDereference: jest.Mock<Promise<IActorDereferenceOutput>, [IActionDereference]>;
@@ -61,7 +61,7 @@ describe('QuerySourceLogicalSource', () => {
         { id: [ DF.literal('3') ], tag: []},
       ], { autoStart: false }),
     };
-    source = new QuerySourceLogicalSource(
+    source = new QuerySourceLogicalSourceDocument(
       'data.csv',
       'ex:CSV',
       referenceFormulationActor,
@@ -73,7 +73,7 @@ describe('QuerySourceLogicalSource', () => {
 
   it('should describe itself', async() => {
     expect(source.referenceValue).toBe('data.csv');
-    expect(source.toString()).toBe('QuerySourceLogicalSource(data.csv)');
+    expect(source.toString()).toBe('QuerySourceLogicalSourceDocument(data.csv)');
     await expect(source.getFilterFactor()).resolves.toBe(0);
   });
 
@@ -173,7 +173,8 @@ describe('QuerySourceLogicalSource', () => {
   it('should close the data if its size can not be determined', async() => {
     const close = jest.fn();
     data = Object.assign(Readable.from([]), { close });
-    const getDataSize = jest.spyOn(QuerySourceLogicalSource, 'getDataSize').mockRejectedValue(new Error('No size'));
+    const getDataSize = jest.spyOn(QuerySourceLogicalSourceDocument, 'getDataSize')
+      .mockRejectedValue(new Error('No size'));
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(bindingsStream.toArray()).rejects.toThrow('No size');
     expect(close).toHaveBeenCalledTimes(1);
@@ -204,35 +205,37 @@ describe('QuerySourceLogicalSource', () => {
       [{ type: 'exact', value: 12 }, { type: 'estimate', value: 12 }],
       [ undefined, { type: 'estimate', value: Number.POSITIVE_INFINITY }],
     ])('should map the record count %o to the cardinality %o', (recordCount, cardinality) => {
-      expect(QuerySourceLogicalSource.getCardinality(recordCount)).toEqual(cardinality);
+      expect(QuerySourceLogicalSourceDocument.getCardinality(recordCount)).toEqual(cardinality);
     });
   });
 
   describe('getDataSize', () => {
     it('should take the content length of a response', async() => {
       const headers = new Headers({ 'content-length': '123' });
-      await expect(QuerySourceLogicalSource.getDataSize('http://example.org/data.csv', headers)).resolves.toBe(123);
+      await expect(QuerySourceLogicalSourceDocument.getDataSize('http://example.org/data.csv', headers)).resolves.toBe(123);
     });
 
     it('should take the size of a local file', async() => {
-      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(__filename).href))
+      await expect(QuerySourceLogicalSourceDocument.getDataSize(pathToFileURL(__filename).href))
         .resolves.toBe(statSync(__filename).size);
     });
 
     it('should give no size for something that is not a regular file', async() => {
-      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(__dirname).href)).resolves.toBeUndefined();
+      await expect(QuerySourceLogicalSourceDocument.getDataSize(pathToFileURL(__dirname).href)).resolves
+        .toBeUndefined();
     });
 
     it('should give no size for a file of zero bytes, as virtual files report it although they give data', async() => {
-      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(join(__dirname, 'assets/empty.csv')).href))
+      const emptyFile = pathToFileURL(join(__dirname, 'assets/empty.csv')).href;
+      await expect(QuerySourceLogicalSourceDocument.getDataSize(emptyFile))
         .resolves.toBeUndefined();
     });
 
     it('should give no size for a missing file or another URL', async() => {
-      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(join(__dirname, 'missing.csv')).href))
+      await expect(QuerySourceLogicalSourceDocument.getDataSize(pathToFileURL(join(__dirname, 'missing.csv')).href))
         .resolves.toBeUndefined();
-      await expect(QuerySourceLogicalSource.getDataSize('file:///missing/data.csv')).resolves.toBeUndefined();
-      await expect(QuerySourceLogicalSource.getDataSize('http://example.org/data.csv', new Headers()))
+      await expect(QuerySourceLogicalSourceDocument.getDataSize('file:///missing/data.csv')).resolves.toBeUndefined();
+      await expect(QuerySourceLogicalSourceDocument.getDataSize('http://example.org/data.csv', new Headers()))
         .resolves.toBeUndefined();
     });
   });

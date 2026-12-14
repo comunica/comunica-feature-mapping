@@ -56,6 +56,14 @@ describe('toSparqlWithMappingSources', () => {
 }`);
   });
 
+  it('should ignore the metadata of operations, such as a query source that refers to itself', () => {
+    const querySource: Record<string, unknown> = {};
+    querySource.self = querySource;
+    const assigned = { ...people, metadata: { scopedSource: querySource }};
+    expect(toSparqlWithMappingSources(AF.createProject(assigned, [ a0 ])))
+      .toBe(toSparqlWithMappingSources(AF.createProject(people, [ a0 ])));
+  });
+
   it('should write the quads of a construct template in their graph, in order', () => {
     const city = DF.namedNode('http://example.org/city');
     const construct = AF.createConstruct(people, [

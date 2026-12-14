@@ -24,7 +24,7 @@ async function readQuery(request: IncomingMessage): Promise<string | undefined> 
  * Serve a SPARQL endpoint while a test runs, which the SPARQL engine of mappings answers over the given quads.
  * @param quads The quads of the endpoint.
  * @param test The test, which gets the URL of the endpoint.
- * @return The query of each request that the endpoint got, or undefined for a request without query.
+ * @return The query of each request that the endpoint got, or undefined for a request for its description.
  */
 export async function withSparqlEndpoint(
   quads: RDF.Quad[],
@@ -37,8 +37,12 @@ export async function withSparqlEndpoint(
     readQuery(request)
       .then(async(query) => {
         queries.push(query);
+        // An endpoint describes itself for a request without query, which can be cached
         if (query === undefined) {
-          throw new Error('The request has no query');
+          response.setHeader('cache-control', 'max-age=60');
+          response.setHeader('content-type', 'text/turtle');
+          response.end('<> a <http://www.w3.org/ns/sparql-service-description#Service> .');
+          return;
         }
         const { data } = await engine
           .resultToString(await engine.query(query, { sources: [ store ]}), 'application/sparql-results+json');

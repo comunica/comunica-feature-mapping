@@ -38,7 +38,7 @@ export type ReferenceFormulationActor =
 /**
  * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
  */
-export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
+export class QuerySourceLogicalSourceDocument extends QuerySourceBindingsOnly {
   /**
    * @param referenceValue The URL or path of the data.
    * @param referenceFormulation The IRI of the language that iterators and references are written in.
@@ -72,7 +72,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   public toString(): string {
-    return `QuerySourceLogicalSource(${this.referenceValue})`;
+    return `QuerySourceLogicalSourceDocument(${this.referenceValue})`;
   }
 
   /**
@@ -97,7 +97,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       const action: IActionResolveMappingSource = {
         referenceFormulation: this.referenceFormulation,
         data,
-        dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
+        dataSize: await QuerySourceLogicalSourceDocument.getDataSize(url, headers),
         iterator,
         references: [ ...new Set(references.map(({ reference }) => reference)) ],
         context,
@@ -124,7 +124,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
               [[ recordVariable, dataFactory.literal(String(recordPosition), xsdInteger) ]] :
               [];
           recordPosition++;
-          const recordBindings = QuerySourceLogicalSource
+          const recordBindings = QuerySourceLogicalSourceDocument
             .getRecordBindings(recordValues, references, bindingsFactory, recordEntries);
           for (const bindings of recordBindings) {
             push(bindings);
@@ -134,7 +134,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       }),
       metadata: {
         state: new MetadataValidationState(),
-        cardinality: QuerySourceLogicalSource.getCardinality(records.recordCount),
+        cardinality: QuerySourceLogicalSourceDocument.getCardinality(records.recordCount),
         variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },
     };

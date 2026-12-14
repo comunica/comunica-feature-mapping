@@ -8,7 +8,7 @@ import type {
 import { ActorQuerySourceIdentifyLogicalSource } from '@comunica/bus-query-source-identify-logical-source';
 import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, ActionContextKey, Bus } from '@comunica/core';
-import type { FragmentSelectorShape, IActionContext, IQuerySource } from '@comunica/types';
+import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
@@ -25,11 +25,7 @@ const KEY = new ActionContextKey<string>('key');
 
 describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
   const pattern = AF.createPattern(DF.variable('person'), DF.namedNode('ex:age'), DF.variable('age'));
-  const selectorShape: FragmentSelectorShape = { type: 'operation', operation: { operationType: 'wildcard' }};
-  const querySource = <IQuerySource> <unknown> {
-    referenceValue: 'people.ttl',
-    getSelectorShape: async() => selectorShape,
-  };
+  const querySource = <IQuerySource> <unknown> { referenceValue: 'people.ttl' };
   let query: Algebra.Operation;
   let actor: ActorQuerySourceIdentifyLogicalSourceSparql;
   let context: IActionContext;
@@ -108,7 +104,6 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
       expect(source).toMatchObject({
         referenceValue: 'people.ttl',
         referenceFormulation: `${FORMATS}SPARQL_Results_JSON`,
-        selectorShape,
       });
     });
 
@@ -119,23 +114,16 @@ describe('ActorQuerySourceIdentifyLogicalSourceSparql', () => {
       expect(querySourceUnidentified).toMatchObject({ value: 'people.ttl', type: 'sparql' });
     });
 
-    it('should identify the source of the query as its only source', async() => {
-      const querySourceAlone = await actor.identifyQuerySource('http://example.org/sparql', 'sparql', undefined, context);
-      expect(querySourceAlone.source).toBe(querySource);
-      expect(querySourceAlone.context!.get(KeysQueryOperation.querySources)).toEqual([ querySourceAlone ]);
-      expect(querySourceAlone.context!.get(KeysQueryOperation.unionDefaultGraph)).toBe(false);
-    });
-
     it('should reject a logical source without query', async() => {
       delete logicalSource.iterator;
       await expect(actor.run({ logicalSource, context }))
         .rejects.toThrow('The SPARQL results of people.ttl need a query as iterator');
     });
 
-    it('should reject a query that is no SELECT query', async() => {
+    it('should reject a query that is not a SELECT query', async() => {
       query = AF.createAsk(pattern);
       await expect(actor.run({ logicalSource, context }))
-        .rejects.toThrow('The SPARQL query of people.ttl is no SELECT query');
+        .rejects.toThrow('The SPARQL query of people.ttl is not a SELECT query');
     });
   });
 });

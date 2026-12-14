@@ -12,16 +12,14 @@ project (accName,name,parStation,stop)
                       project (parStation,name)
                         extend
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            mappingsource src:0
                 extend
                   extend
                     filter
                       project (parStation,name)
                         extend
                           extend
-                            mappingsource
-                              mappingsource src:1
+                            mappingsource src:1
           join-inner(hash-undef)
             distinct
               project (parStation)
@@ -31,8 +29,7 @@ project (accName,name,parStation,stop)
                       filter
                         project (parStation)
                           extend
-                            mappingsource
-                              mappingsource src:1
+                            mappingsource src:1
             join-inner(hash-undef)
               leftjoin
                 join-optional(hash-undef-blocking)
@@ -46,8 +43,7 @@ project (accName,name,parStation,stop)
                                 filter
                                   project (stop)
                                     extend
-                                      mappingsource
-                                        mappingsource src:1
+                                      mappingsource src:1
                       distinct
                         project (stop,parStation)
                           extend
@@ -60,13 +56,11 @@ project (accName,name,parStation,stop)
                                         extend
                                           filter
                                             extend
-                                              mappingsource
-                                                mappingsource src:1
+                                              mappingsource src:1
                                         filter
                                           extend
                                             extend
-                                              mappingsource
-                                                mappingsource src:1
+                                              mappingsource src:1
                   distinct
                     project (stop,accName)
                       union
@@ -76,16 +70,14 @@ project (accName,name,parStation,stop)
                               project (stop,accName)
                                 extend
                                   extend
-                                    mappingsource
-                                      mappingsource src:0
+                                    mappingsource src:0
                         extend
                           extend
                             filter
                               project (stop,accName)
                                 extend
                                   extend
-                                    mappingsource
-                                      mappingsource src:1
+                                    mappingsource src:1
               distinct
                 project (stop)
                   extend
@@ -94,9 +86,8 @@ project (accName,name,parStation,stop)
                         project (stop,view336)
                           extend
                             extend
-                              mappingsource
-                                mappingsource src:1
+                              mappingsource src:1
 
 sources:
-  0: QuerySourceLogicalSource(AGENCY.csv)
-  1: QuerySourceLogicalSource(STOPS.csv)
+  0: QuerySourceLogicalSourceDocument(AGENCY.csv)
+  1: QuerySourceLogicalSourceDocument(STOPS.csv)

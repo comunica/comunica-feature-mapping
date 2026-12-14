@@ -107,6 +107,16 @@ describe('utils-mapping', () => {
       expect(source.iterator).toBeUndefined();
       expect((<typeof pattern> mapped.input[1]).predicate).toBe(pattern.predicate);
     });
+
+    it('should give the SOURCE operations themselves next to their copies', () => {
+      const source = RAF.createMappingSource(logicalSource, []);
+      const originals: MappingSource[] = [];
+      mapMappingSources(RAF.createProject(source, []), (copy, original) => {
+        originals.push(original);
+        return copy;
+      });
+      expect(originals[0]).toBe(source);
+    });
   });
 
   describe('QuerySourceBindingsOnly', () => {

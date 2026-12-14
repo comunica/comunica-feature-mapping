@@ -10,7 +10,7 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
-import type { IActionContext, IQuerySource } from '@comunica/types';
+import type { IActionContext, IQuerySource, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
 import {
@@ -19,7 +19,7 @@ import {
   isQuerySourceView,
   mapMappingSources,
 } from '@comunica/utils-mapping';
-import { getOperationSource } from '@comunica/utils-query-operation';
+import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 
 /**
  * A comunica Unfold View Sources Optimize Query Operation Actor.
@@ -82,38 +82,77 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
   }
 
   /**
-   * Replace the SOURCE operations without query source whose logical sources are views by the operations they unfold
-   * into, of which the views are unfolded in turn. The other logical sources are identified again where their SOURCE
-   * operations are evaluated.
+   * Replace the SOURCE operations without query source by what they unfold into if their logical source is a view, of
+   * which the views are unfolded in turn, and else assign them their logical source, which evaluates them.
    * @param operation An operation.
    * @param context The query context.
-   * @return The operation with the SOURCE operations over views unfolded, or the operation itself if it has none.
+   * @return The operation with its SOURCE operations unfolded or assigned, or the operation itself if it has none.
    */
   public async unfoldMappingSources(operation: Algebra.Operation, context: IActionContext): Promise<Algebra.Operation> {
-    const mappingSources: MappingSource[] = [];
-    mapMappingSources(operation, (mappingSource) => {
+    const identifyLogicalSource = createLogicalSourceIdentifier(this.mediatorQuerySourceIdentify, context);
+    const replacements = new Map<MappingSource, Promise<Algebra.Operation>>();
+    mapMappingSources(operation, (copy, mappingSource) => {
       if (!getOperationSource(mappingSource)) {
-        mappingSources.push(mappingSource);
+        replacements.set(mappingSource, this.replaceMappingSource(mappingSource, identifyLogicalSource, context));
       }
-      return mappingSource;
+      return copy;
     });
-    if (mappingSources.length === 0) {
+    if (replacements.size === 0) {
       return operation;
     }
-    const unfoldings = await Promise.all(mappingSources.map(async(mappingSource) => {
-      const querySourceUnidentified = getUnidentifiedLogicalSource(mappingSource);
-      const { source } = (await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context }))
-        .querySource;
-      return isQuerySourceLogicalSourceView(source) ?
-        this.unfoldViews(source.unfoldMappingSource(mappingSource), context) :
-        mappingSource;
-    }));
-    // Both transformations visit the SOURCE operations in the same order
-    let index = 0;
-    return mapMappingSources(operation, mappingSource => getOperationSource(mappingSource) ?
-      mappingSource :
-      unfoldings[index++]);
+    const replaced = new Map(await Promise.all([ ...replacements ]
+      .map(async([ mappingSource, replacement ]) => <const> [ mappingSource, await replacement ])));
+    return mapMappingSources(operation, (copy, mappingSource) => replaced.get(mappingSource) ?? copy);
   }
+
+  /**
+   * Unfold a SOURCE operation if its logical source is a view, and the views it unfolds into, or else assign the
+   * logical source to it.
+   * @param mappingSource The SOURCE operation.
+   * @param identifyLogicalSource Gives the query source of the logical source of a SOURCE operation.
+   * @param context The query context.
+   * @return What the SOURCE operation unfolds into, or the SOURCE operation with its logical source.
+   */
+  public async replaceMappingSource(
+    mappingSource: MappingSource,
+    identifyLogicalSource: (mappingSource: MappingSource) => Promise<IQuerySourceWrapper>,
+    context: IActionContext,
+  ): Promise<Algebra.Operation> {
+    const querySource = await identifyLogicalSource(mappingSource);
+    return isQuerySourceLogicalSourceView(querySource.source) ?
+      this.unfoldViews(await querySource.source.unfoldMappingSource(mappingSource, context), context) :
+      assignOperationSource(mappingSource, querySource);
+  }
+}
+
+/**
+ * Create a function that identifies each distinct logical source once, as Comunica identifies each source of a query
+ * once: the SOURCE operations of the same source, reference formulation, iterator and context share it.
+ * @param mediatorQuerySourceIdentify The mediator to identify query sources with.
+ * @param context The query context.
+ * @return Gives the query source of the logical source of a SOURCE operation.
+ */
+function createLogicalSourceIdentifier(
+  mediatorQuerySourceIdentify: MediatorQuerySourceIdentify,
+  context: IActionContext,
+): (mappingSource: MappingSource) => Promise<IQuerySourceWrapper> {
+  // The SOURCE operations of a mapping share the context of each kind of logical source
+  const contextNumbers = new Map<IActionContext | undefined, number>();
+  const querySources = new Map<string, Promise<IQuerySourceWrapper>>();
+  return (mappingSource) => {
+    const querySourceUnidentified = getUnidentifiedLogicalSource(mappingSource);
+    const { sourceType, value, referenceFormulation, iterator, context: sourceContext } = querySourceUnidentified;
+    if (!contextNumbers.has(sourceContext)) {
+      contextNumbers.set(sourceContext, contextNumbers.size);
+    }
+    const contextNumber = contextNumbers.get(sourceContext);
+    const key = JSON.stringify([ sourceType, value, referenceFormulation, iterator, contextNumber ]);
+    if (!querySources.has(key)) {
+      querySources.set(key, mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context })
+        .then(({ querySource }) => querySource));
+    }
+    return querySources.get(key)!;
+  };
 }
 
 export interface IActorOptimizeQueryOperationUnfoldViewSourcesArgs extends IActorOptimizeQueryOperationArgs {

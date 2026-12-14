@@ -31,9 +31,10 @@ export interface IQuerySourceLogicalSourceView extends IQuerySource {
   /**
    * Rewrite a SOURCE operation over the logical source into an operation over the sources of its records.
    * @param mappingSource The SOURCE operation.
+   * @param context The query context.
    * @return An operation that binds the variables of the SOURCE operation, of which only those are in scope.
    */
-  unfoldMappingSource: (mappingSource: MappingSource) => Algebra.Operation;
+  unfoldMappingSource: (mappingSource: MappingSource, context: IActionContext) => Promise<Algebra.Operation>;
 }
 
 /**

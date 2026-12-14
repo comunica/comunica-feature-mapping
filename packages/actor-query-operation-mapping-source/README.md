@@ -6,7 +6,7 @@ A [Query Operation](https://github.com/comunica/comunica/tree/master/packages/bu
 that evaluates the `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha#the-lowering-into-sparql),
 which reads the records of a logical source of a mapping.
 
-Such an operation only names its logical source.
+Such an operation only names its logical source, unless [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources) assigned it one while optimizing.
 This actor has that logical source identified as a query source of type `logicalSource`,
 assigns the operation to it, and has it evaluated as any operation with a query source.
 The `sourceContext` in the metadata of the operation, if it has one, is the context of that query source.

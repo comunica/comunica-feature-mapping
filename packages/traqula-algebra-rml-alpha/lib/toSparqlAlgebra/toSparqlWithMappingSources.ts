@@ -3,7 +3,7 @@ import type { Algebra } from '@traqula/algebra-transformations-1-1';
 import { translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
 import type { Node } from '@traqula/core';
-import { GeneratorBuilder, IndirBuilder, traqulaIndentation } from '@traqula/core';
+import { GeneratorBuilder, IndirBuilder, TransformerObject, traqulaIndentation } from '@traqula/core';
 import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import type {
   Pattern,
@@ -189,6 +189,26 @@ function printIri(iri: string): string {
 }
 
 /**
+ * Copy an operation without the metadata of its operations, such as the query sources that an engine assigns them,
+ * which are no part of the query, and which the translation would traverse.
+ * @param operation The operation.
+ * @return The copy, which shares the terms of the operation.
+ */
+function withoutMetadata(operation: Algebra.BaseOperation): Algebra.Operation {
+  return <Algebra.Operation> new TransformerObject({ ignoreKeys: new Set([ 'metadata' ]) }).transformObject(
+    operation,
+    (copy) => {
+      if (!('metadata' in copy)) {
+        return copy;
+      }
+      const { metadata: _metadata, ...rest } = copy;
+      return rest;
+    },
+    original => 'termType' in original ? { continue: false, copy: false } : {},
+  );
+}
+
+/**
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
  * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
  * without ITERATOR if it has none, and with `RECORD ?r .` in the block if it binds the position of each record to ?r.
@@ -196,6 +216,6 @@ function printIri(iri: string): string {
  * @return The query.
  */
 export function toSparqlWithMappingSources(operation: Algebra.BaseOperation): string {
-  const ast = toAstWithMappingSources.algToSparql(createAstContext(), <Algebra.Operation> operation);
+  const ast = toAstWithMappingSources.algToSparql(createAstContext(), withoutMetadata(operation));
   return generatorWithMappingSources.queryOrUpdate(ast, completeGeneratorContext({})).trim();
 }

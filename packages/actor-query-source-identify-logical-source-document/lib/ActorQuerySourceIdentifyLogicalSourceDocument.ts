@@ -11,8 +11,8 @@ import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoidWithSideData } from '@comunica/core';
 import { RmlAlgebra } from '@comunica/utils-mapping';
 import { Readable } from 'readable-stream';
-import type { ReferenceFormulationActor } from './QuerySourceLogicalSource';
-import { QuerySourceLogicalSource } from './QuerySourceLogicalSource';
+import type { ReferenceFormulationActor } from './QuerySourceLogicalSourceDocument';
+import { QuerySourceLogicalSourceDocument } from './QuerySourceLogicalSourceDocument';
 
 /**
  * A comunica Document Query Source Identify Logical Source Actor.
@@ -54,7 +54,7 @@ export class ActorQuerySourceIdentifyLogicalSourceDocument
     referenceFormulationActor: ReferenceFormulationActor,
   ): Promise<IActorQuerySourceIdentifyLogicalSourceOutput> {
     return {
-      source: new QuerySourceLogicalSource(
+      source: new QuerySourceLogicalSourceDocument(
         logicalSource.value,
         logicalSource.referenceFormulation,
         referenceFormulationActor,

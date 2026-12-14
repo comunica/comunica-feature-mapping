@@ -101,7 +101,7 @@ export function selectReference(
   const variable = reference.slice(0, dot);
   const field = reference.slice(dot + 1);
   if (dot < 0 || !Object.hasOwn(SPARQL_JSON_FIELDS, field) || !variables.includes(variable)) {
-    throw new Error(`The reference '${reference}' is no field of a variable in SPARQL JSON results, ` +
+    throw new Error(`The reference '${reference}' is not a field of a variable in SPARQL JSON results, ` +
       `such as name.value, of the variables [${variables.join(', ')}]`);
   }
   return [ variable, SPARQL_JSON_FIELDS[field] ];

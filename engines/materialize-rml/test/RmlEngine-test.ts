@@ -110,9 +110,9 @@ describe('System test: RmlEngine', () => {
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);
     });
-    // The endpoint gets a single query, which also selects the values of the references, without a request for its
-    // description or a count
-    expect(queries).toEqual([ expect.stringContaining('( LANG( ?name ) AS ') ]);
+    // The endpoint gets a request for its description, and a single query, which also selects the values of the
+    // references, without a count
+    expect(queries).toEqual([ undefined, expect.stringContaining('( LANG( ?name ) AS ') ]);
   });
 
   it('should give the fields of the terms of SPARQL JSON results, which a blank node has no value of', async() => {
@@ -161,6 +161,34 @@ ${fieldMaps.join('\n')}`);
       DF.quad(person(1), foaf('age'), DF.literal('30')),
       DF.quad(person(2), foaf('name'), DF.literal('Bob')),
     ]);
+  });
+
+  it('should read an RDF document once for the triples maps of its SPARQL logical source', async() => {
+    let requests = 0;
+    await withServer((_, response) => {
+      requests++;
+      response.setHeader('content-type', 'text/turtle');
+      response.setHeader('cache-control', 'max-age=60');
+      response.end(readFileSync(path.join(assets, 'people.ttl')));
+    }, async(url) => {
+      const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix formats: <http://www.w3.org/ns/formats/> .
+@prefix ex: <http://example.org/> .
+ex:People rml:source [ rml:root rml:MappingDirectory ; rml:path "people.ttl" ] ;
+  rml:referenceFormulation formats:SPARQL_Results_CSV ;
+  rml:iterator "SELECT * WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }" .
+ex:NameMap rml:logicalSource ex:People ;
+  rml:subjectMap [ rml:reference "person" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://xmlns.com/foaf/0.1/name> ; rml:objectMap [ rml:reference "name" ] ] .
+ex:PersonMap rml:logicalSource ex:People ;
+  rml:subjectMap [ rml:reference "person" ; rml:class <http://xmlns.com/foaf/0.1/Person> ] .`, { mappingDirectory: url });
+      await expect(quads.toArray()).resolves.toBeRdfIsomorphic([ 1, 2 ].flatMap(id => [
+        DF.quad(person(id), foaf('name'), DF.literal(id === 1 ? 'Alice' : 'Bob')),
+        DF.quad(person(id), DF.namedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#type'), foaf('Person')),
+      ]));
+    });
+    expect(requests).toBe(1);
   });
 
   it('should generate the quads of a mapping in JSON-LD', async() => {

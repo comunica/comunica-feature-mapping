@@ -14,7 +14,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceLogicalSourceView, IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
 import { getUnidentifiedLogicalSource, MappingAlgebraFactory, RmlAlgebra } from '@comunica/utils-mapping';
-import { assignOperationSource } from '@comunica/utils-query-operation';
+import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import {
@@ -45,13 +45,13 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
   let unfoldPattern: jest.Mock<Algebra.Operation, [Algebra.Pattern, IActionContext]>;
   let viewSource: IQuerySourceView;
   let otherSource: IQuerySource;
-  let unfoldMappingSource: jest.Mock<Algebra.Operation, [MappingSource]>;
+  let unfoldMappingSource: jest.Mock<Promise<Algebra.Operation>, [MappingSource, IActionContext]>;
   let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
 
   beforeEach(() => {
     // The logical source view.csv is a view, which unfolds into no values of the variable of its reference
-    unfoldMappingSource = jest.fn<Algebra.Operation, [MappingSource]>(
-      mappingSource => AF.createValues([ mappingSource.references[0].variable ], []),
+    unfoldMappingSource = jest.fn<Promise<Algebra.Operation>, [MappingSource, IActionContext]>(
+      async mappingSource => AF.createValues([ mappingSource.references[0].variable ], []),
     );
     const logicalView: Pick<IQuerySourceLogicalSourceView, 'unfoldMappingSource'> = { unfoldMappingSource };
     mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
@@ -144,7 +144,7 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     }
   });
 
-  it('should unfold the SOURCE operations of logical sources that are views, and keep the others', async() => {
+  it('should unfold the SOURCE operations of logical sources that are views, and assign the others', async() => {
     const viewMappingSource = createMappingSource('view.csv', 'a');
     const otherMappingSource = createMappingSource('other.csv', 'b');
     const assignedMappingSource = assignOperationSource(createMappingSource('view.csv', 'c'), { source: otherSource });
@@ -154,13 +154,31 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     });
     expect(operation).toEqual(AF.createJoin([
       AF.createValues([ DF.variable('a') ], []),
-      otherMappingSource,
+      assignOperationSource(otherMappingSource, { source: otherSource }),
       assignedMappingSource,
     ]));
     // A SOURCE operation with a query source is evaluated on that source
     expect(mediateQuerySourceIdentify.mock.calls.map(([{ querySourceUnidentified }]) => querySourceUnidentified))
       .toEqual([ viewMappingSource, otherMappingSource ].map(getUnidentifiedLogicalSource));
     expect(mediateQuerySourceIdentify.mock.calls[0][0].context).toBe(context);
+    expect(unfoldMappingSource).toHaveBeenCalledWith(viewMappingSource, context);
+  });
+
+  it('should identify a logical source once for the SOURCE operations of it in the same context', async() => {
+    const sourceContext = new ActionContext();
+    const withContext = (mappingSource: MappingSource, otherContext?: ActionContext): MappingSource =>
+      ({ ...mappingSource, metadata: { sourceContext: otherContext ?? sourceContext }});
+    const mappingSources = [
+      withContext(createMappingSource('other.csv', 'a')),
+      withContext(createMappingSource('other.csv', 'b')),
+      withContext(createMappingSource('other.csv', 'c'), new ActionContext()),
+      withContext({ ...createMappingSource('other.csv', 'd'), iterator: '$' }),
+    ];
+    const { operation } = await actor.run({ operation: AF.createJoin(mappingSources), context });
+    // The first two share their identification, unlike those of another context or iterator
+    expect(mediateQuerySourceIdentify).toHaveBeenCalledTimes(3);
+    expect(getOperationSource((<Algebra.Join> operation).input[0]))
+      .toBe(getOperationSource((<Algebra.Join> operation).input[1]));
   });
 
   it('should unfold the SOURCE operations that the patterns of a view unfold into', async() => {
@@ -189,7 +207,7 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
   it('should unfold the views that a SOURCE operation of a view unfolds into', async() => {
     // The logical source view.csv unfolds into a pattern over the view of patterns, which unfolds into no values
     const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
-    unfoldMappingSource.mockReturnValue(assignOperationSource(pattern, { source: viewSource }));
+    unfoldMappingSource.mockResolvedValue(assignOperationSource(pattern, { source: viewSource }));
     // A view of a query need not be among the sources of the query
     const { operation } = await actor.run({
       operation: createMappingSource('view.csv', 'a'),

@@ -1,2 +1,2 @@
 export * from './ActorQuerySourceIdentifyLogicalSourceDocument';
-export * from './QuerySourceLogicalSource';
+export * from './QuerySourceLogicalSourceDocument';

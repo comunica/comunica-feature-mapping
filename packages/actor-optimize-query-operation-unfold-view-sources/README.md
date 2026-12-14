@@ -15,6 +15,10 @@ such as a SPARQL query of [`@comunica/actor-query-source-identify-logical-source
 A pattern over a mapping of a SPARQL query thus unfolds twice: into the mapping, and then into the query over its source.
 The views in what a view unfolds into are unfolded in turn, until none is left, so a view must not unfold into itself.
 
+As Comunica identifies each source of a query once, this actor identifies each distinct logical source once,
+for the `SOURCE` operations with the same source, reference formulation, iterator and context.
+A `SOURCE` operation whose logical source is no view gets that logical source assigned, which then evaluates it.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 

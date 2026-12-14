@@ -22,8 +22,9 @@ import {
 } from '@comunica/utils-mapping';
 import {
   assignOperationSource,
-  doesShapeAcceptOperation,
+  doesShapeAcceptOperationInContext,
   getSafeBindings,
+  getSourceSelectorShape,
 } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { IReferenceExpressions } from './SparqlResultsReferences';
@@ -49,7 +50,6 @@ export class QuerySourceLogicalSourceSparql extends QuerySourceBindingsOnly impl
    * @param referenceFormulation The IRI of the results format, which defines the references.
    * @param query The SELECT query of the iterator.
    * @param querySource The RDF document or SPARQL endpoint.
-   * @param selectorShape The selector shape of the document or endpoint.
    * @param dataFactory The factory to create terms with.
    * @param mediatorQueryOperation The mediator to evaluate the SOURCE operations with that optimizing did not unfold.
    */
@@ -58,7 +58,6 @@ export class QuerySourceLogicalSourceSparql extends QuerySourceBindingsOnly impl
     public readonly referenceFormulation: string,
     private readonly query: Algebra.Operation,
     private readonly querySource: IQuerySourceWrapper,
-    private readonly selectorShape: FragmentSelectorShape,
     private readonly dataFactory: ComunicaDataFactory,
     private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
@@ -80,12 +79,13 @@ export class QuerySourceLogicalSourceSparql extends QuerySourceBindingsOnly impl
     return MAPPING_SOURCE_SELECTOR_SHAPE;
   }
 
-  public unfoldMappingSource(mappingSource: MappingSource): Algebra.Operation {
+  public async unfoldMappingSource(mappingSource: MappingSource, context: IActionContext): Promise<Algebra.Operation> {
     // As in a SERVICE clause, the source gets the whole operation if it accepts it, such as a SPARQL endpoint, and else
     // its patterns. These are assigned in both cases, so that an optimization that rebuilds the operation keeps them.
     const unfolded = this.unfold(mappingSource);
     const assigned = QuerySourceLogicalSourceSparql.assignLeaves(unfolded, this.querySource);
-    return doesShapeAcceptOperation(this.selectorShape, unfolded) ?
+    const selectorShape = await getSourceSelectorShape(this.querySource, context);
+    return doesShapeAcceptOperationInContext(selectorShape, unfolded, context) ?
       assignOperationSource(assigned, this.querySource) :
       assigned;
   }
@@ -171,7 +171,7 @@ export class QuerySourceLogicalSourceSparql extends QuerySourceBindingsOnly impl
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
     const { bindingsStream, metadata } = getSafeBindings(await this.mediatorQueryOperation.mediate({
-      operation: this.unfoldMappingSource(mappingSource),
+      operation: await this.unfoldMappingSource(mappingSource, context),
       context,
     }));
     return { bindingsStream, metadata: await metadata() };

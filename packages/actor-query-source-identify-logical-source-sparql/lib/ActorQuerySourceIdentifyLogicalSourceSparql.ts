@@ -13,7 +13,6 @@ import { ActionContext, failTest, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
 import { RmlAlgebra } from '@comunica/utils-mapping';
-import { getSourceSelectorShape } from '@comunica/utils-query-operation';
 import { QuerySourceLogicalSourceSparql } from './QuerySourceLogicalSourceSparql';
 import {
   REFERENCE_FORMULATION_SPARQL_RESULTS_CSV,
@@ -87,7 +86,7 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql extends ActorQuerySourc
     const { operation: query } = await this.mediatorQueryParse
       .mediate({ query: iterator, queryFormat: { language: 'sparql', version: '1.2' }, context });
     if (!SELECT_QUERY_TYPES.has(query.type)) {
-      throw new Error(`The SPARQL query of ${value} is no SELECT query`);
+      throw new Error(`The SPARQL query of ${value} is not a SELECT query`);
     }
     const querySource = await this
       .identifyQuerySource(value, QUERY_SOURCE_TYPES[sourceType], sourceContext, context);
@@ -97,7 +96,6 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql extends ActorQuerySourc
         referenceFormulation,
         query,
         querySource,
-        await getSourceSelectorShape(querySource, context),
         context.getSafe(KeysInitQuery.dataFactory),
         this.mediatorQueryOperation,
       ),
@@ -112,7 +110,7 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql extends ActorQuerySourc
    * @param context The context to identify the source with.
    * @return The source, with the context that its operations are evaluated with.
    */
-  public async identifyQuerySource(
+  protected async identifyQuerySource(
     value: string,
     querySourceType: string,
     sourceContext: IActionContext | undefined,
@@ -127,10 +125,7 @@ export class ActorQuerySourceIdentifyLogicalSourceSparql extends ActorQuerySourc
       },
       context,
     });
-    // The query is over this source alone, which spares an endpoint a request for its description and a count
-    const querySourceAlone: IQuerySourceWrapper = { source: querySource.source };
-    querySourceAlone.context = querySource.context!.set(KeysQueryOperation.querySources, [ querySourceAlone ]);
-    return querySourceAlone;
+    return querySource;
   }
 }
 

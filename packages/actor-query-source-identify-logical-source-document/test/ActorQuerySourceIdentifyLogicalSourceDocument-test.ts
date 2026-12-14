@@ -15,7 +15,7 @@ import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapp
 import { RmlAlgebra } from '@comunica/utils-mapping';
 import { ArrayIterator } from 'asynciterator';
 import { ActorQuerySourceIdentifyLogicalSourceDocument } from '../lib/ActorQuerySourceIdentifyLogicalSourceDocument';
-import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
+import { QuerySourceLogicalSourceDocument } from '../lib/QuerySourceLogicalSourceDocument';
 
 /**
  * A reference formulation without records.
@@ -91,7 +91,7 @@ describe('ActorQuerySourceIdentifyLogicalSourceDocument', () => {
 
   it('should identify a document as a logical source that the actor of its reference formulation reads', async() => {
     const { source } = await actor.run({ logicalSource, context }, referenceFormulationActor);
-    expect(source).toBeInstanceOf(QuerySourceLogicalSource);
+    expect(source).toBeInstanceOf(QuerySourceLogicalSourceDocument);
     expect(source)
       .toMatchObject({ referenceValue: 'data.csv', referenceFormulation: 'ex:CSV', referenceFormulationActor });
     expect(mediateDereference).not.toHaveBeenCalled();
