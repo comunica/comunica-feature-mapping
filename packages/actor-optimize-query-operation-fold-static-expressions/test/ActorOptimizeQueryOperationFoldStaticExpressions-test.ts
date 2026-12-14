@@ -103,7 +103,7 @@ describe('ActorOptimizeQueryOperationFoldStaticExpressions', () => {
   });
 
   it('should drop a FILTER whose condition folds to true', async() => {
-    await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :a)) }')).resolves
+    await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :a) && sameTerm(:b, :b)) }')).resolves
       .toBe(`SELECT ?s WHERE {
   ?s ?p ?o .
 }`);

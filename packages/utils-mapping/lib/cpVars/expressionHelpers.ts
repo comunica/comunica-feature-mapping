@@ -92,11 +92,11 @@ export function disjunctionOf(
 
 /**
  * The boolean an expression is the constant for.
- * @param expression - The expression to read
+ * @param expression - The expression to read, or `undefined` for an absent condition
  * @returns the boolean, or `undefined` when it is not a boolean constant
  */
-export function booleanConstantOf(expression: Algebra.Expression): boolean | undefined {
-  if (expression.subType !== Algebra.ExpressionTypes.TERM) {
+export function booleanConstantOf(expression: Algebra.Expression | undefined): boolean | undefined {
+  if (expression?.subType !== Algebra.ExpressionTypes.TERM) {
     return undefined;
   }
   if (expression.term.equals(termTrue)) {

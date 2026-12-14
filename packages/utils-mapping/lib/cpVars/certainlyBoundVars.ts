@@ -223,19 +223,21 @@ VRanges {
 }
 
 /** The range of the value of each operator its arguments do not decide; an operator missing here can be any term. */
-const operatorRanges = new Map(([
-  [ literalRange, [ ...booleanOperators ].join(' ') ],
-  [ literalRange, `
-    * + - / abs ceil day floor hours minutes month rand round seconds strlen uminus uplus year
-    concat encode_for_uri lang langdir lcase md5 replace sha1 sha256 sha384 sha512 str strafter strbefore struuid
-    substr tz ucase
-    now strdt strlang strlangdir timezone
-  ` ],
-  [ iriRange, 'datatype iri uri uuid' ],
-  [ blankNodeRange, 'bnode' ],
-  [ tripleTermRange, 'triple' ],
-] satisfies [RangeSet, string][]).flatMap(([ range, operators ]) =>
-  operators.trim().split(/\s+/u).map(operator => <const> [ operator, range ])));
+const operatorRanges = new Map<string, RangeSet>([
+  ...[ ...booleanOperators ].map(operator => <const> [ operator, literalRange ]),
+  ...([
+    [ literalRange, `
+      * + - / abs ceil day floor hours minutes month rand round seconds strlen uminus uplus year
+      concat encode_for_uri lang langdir lcase md5 replace sha1 sha256 sha384 sha512 str strafter strbefore struuid
+      substr tz ucase
+      now strdt strlang strlangdir timezone
+    ` ],
+    [ iriRange, 'datatype iri uri uuid' ],
+    [ blankNodeRange, 'bnode' ],
+    [ tripleTermRange, 'triple' ],
+  ] satisfies [RangeSet, string][]).flatMap(([ range, operators ]) =>
+    operators.trim().split(/\s+/u).map(operator => <const> [ operator, range ])),
+]);
 
 /** What the range analysis reads of a {@link TransformationContext}. */
 export type RangeContext =

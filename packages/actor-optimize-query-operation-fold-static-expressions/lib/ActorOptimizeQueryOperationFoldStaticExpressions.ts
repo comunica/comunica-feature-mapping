@@ -22,9 +22,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 
 /**
  * A comunica Fold Static Expressions Optimize Query Operation Actor.
- * It replaces every expression without variables by the term it evaluates to, a conjunction with a false operand,
- * or a disjunction with a true one, by that operand, and drops a true conjunct or false disjunct beside a boolean.
- * A FILTER or OPTIONAL whose condition folds to true loses that condition.
+ * It replaces every expression without variables by the term it evaluates to, simplifies `&&` and `||` with a constant
+ * operand, and drops a FILTER or OPTIONAL condition that folds to true.
  */
 export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptimizeQueryOperation {
   public readonly mediatorExpressionEvaluatorFactory: MediatorExpressionEvaluatorFactory;
@@ -53,33 +52,31 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
       return expressionEvaluator.evaluate(emptyBindings);
     };
 
-    const foldExpression = async(expression: Algebra.Expression): Promise<Algebra.Expression> => {
-      if (foldsToConstantTerm(expression)) {
-        try {
-          return algebraFactory.createTermExpression(await evaluate(expression));
-        } catch {
-          // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
-        }
-      }
-
+    const foldExpression = (expression: Algebra.Expression): Algebra.Expression | Promise<Algebra.Expression> => {
       // False and anything is false, and true or anything is true, also where the other operand raises an error.
-      // True and a boolean is that boolean, and so is false or one; for any other operand, it is its truth value.
+      // `true && b` and `false || b` are `b` where `b` is boolean-valued, and its effective boolean value otherwise.
       if (expression.subType === Algebra.ExpressionTypes.OPERATOR &&
             (expression.operator === '&&' || expression.operator === '||')) {
-        const absorbing = expression.operator === '||';
-        if (expression.args.some(argument => booleanConstantOf(argument) === absorbing)) {
-          return createBooleanExpression({ AF: algebraFactory }, absorbing);
+        const absorbingValue = expression.operator === '||';
+        if (expression.args.some(argument => booleanConstantOf(argument) === absorbingValue)) {
+          return createBooleanExpression({ AF: algebraFactory }, absorbingValue);
         }
-        const operands = expression.args.filter(argument => booleanConstantOf(argument) !== !absorbing);
-        if (operands.length === 1 && isBooleanValued(operands[0])) {
-          return operands[0];
+        const nonIdentityOperands = expression.args.filter(argument => booleanConstantOf(argument) === undefined);
+        if (nonIdentityOperands.length === 0) {
+          return createBooleanExpression({ AF: algebraFactory }, !absorbingValue);
+        }
+        if (nonIdentityOperands.length === 1 && isBooleanValued(nonIdentityOperands[0])) {
+          return nonIdentityOperands[0];
         }
       }
-      return expression;
+      // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
+      return foldsToConstantTerm(expression) ?
+        evaluate(expression).then(term => algebraFactory.createTermExpression(term), () => expression) :
+        expression;
     };
 
-    // A post-order traversal folds the arguments of an expression before the expression itself,
-    // and the condition of a FILTER or OPTIONAL before the operation; a condition that folds to true is dropped.
+    // A post-order traversal folds the arguments of an expression, and the condition of a FILTER or OPTIONAL,
+    // before the node itself.
     return {
       context: action.context,
       operation: await operationTransformer.transformNodeAsync<'unsafe', Algebra.Operation>(
@@ -88,10 +85,12 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
           [Algebra.Types.EXPRESSION]: { transform: foldExpression },
           [Algebra.Types.FILTER]: { transform: filter =>
             booleanConstantOf(filter.expression) === true ? filter.input : filter },
-          [Algebra.Types.LEFT_JOIN]: { transform: leftJoin =>
-            leftJoin.expression !== undefined && booleanConstantOf(leftJoin.expression) === true ?
-              algebraFactory.createLeftJoin(leftJoin.input[0], leftJoin.input[1]) :
-              leftJoin },
+          [Algebra.Types.LEFT_JOIN]: { transform: (leftJoin) => {
+            if (booleanConstantOf(leftJoin.expression) === true) {
+              delete leftJoin.expression;
+            }
+            return leftJoin;
+          } },
         },
       ),
     };
