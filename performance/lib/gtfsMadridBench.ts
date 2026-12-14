@@ -27,10 +27,14 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   'q3',
   // A join of two triples maps
   'q4',
+  // COUNT(DISTINCT), over a class next to properties of its triples map
+  'q10',
   // Aggregation over four triples maps
   'q12',
   // A join of a triples map with itself
   'q13',
+  // ORDER BY, over a class next to properties of its triples map
+  'q14',
   // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
   'q18',
 ];
