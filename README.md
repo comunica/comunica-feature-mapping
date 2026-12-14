@@ -1,5 +1,7 @@
 # Comunica RML
 
+[![Performance Benchmarks](https://img.shields.io/badge/performance-benchmarks-orange)](https://comunica.github.io/comunica-feature-mapping/benchmarks/)
+
 A [Comunica](https://comunica.dev/) feature monorepo for [RML](https://w3id.org/rml/portal) mappings,
 which define RDF quads over data such as CSV and JSON files, or the solutions of SPARQL queries over RDF documents and SPARQL endpoints.
 It has two engines, whose READMEs show how to use them:

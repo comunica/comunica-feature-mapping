@@ -1,0 +1,21 @@
+{
+  "98460e8da59688c8f9fd9b4fb388d33517cce433": [
+    "KROWN - number-of-members#10K",
+    "KROWN - number-of-properties#1",
+    "KROWN - mappings#1TM5POM",
+    "KROWN - joins/percentage/1-1#50",
+    "KROWN - joins/duplicate/1-1#50",
+    "KROWN - joins/relation/5-3#50",
+    "KROWN - joins/multiple/1-1#5JC"
+  ],
+  "61959ba213c0b0a5df00e9acb09807360dbd5b93": [
+    "GTFS-Madrid-Bench - q1",
+    "GTFS-Madrid-Bench - q3",
+    "GTFS-Madrid-Bench - q4",
+    "GTFS-Madrid-Bench - q10",
+    "GTFS-Madrid-Bench - q12",
+    "GTFS-Madrid-Bench - q13",
+    "GTFS-Madrid-Bench - q14",
+    "GTFS-Madrid-Bench - q18"
+  ]
+}
