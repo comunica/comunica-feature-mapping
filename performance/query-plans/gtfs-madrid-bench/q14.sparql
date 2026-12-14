@@ -32,7 +32,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view132 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view131 )
@@ -69,7 +69,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view324 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view323 )
@@ -109,7 +109,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stop ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?stop ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view339 )
       BIND( <http://vocab.gtfs.org/terms#stop> AS ?view338 )
@@ -128,7 +128,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?sequence ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?sequence ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view294 )
       BIND( <http://vocab.gtfs.org/terms#stopSequence> AS ?view293 )
@@ -144,7 +144,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) )
       }
       BIND( rml:defaultGraph AS ?view293 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view291 )
@@ -161,7 +161,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) )
       }
       BIND( rml:defaultGraph AS ?view438 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view436 )
@@ -199,7 +199,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?route ) && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?route ) && ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view400 )
       BIND( <http://vocab.gtfs.org/terms#route> AS ?view399 )
@@ -218,7 +218,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopName ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopName ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view8 )
           BIND( <http://xmlns.com/foaf/0.1/name> AS ?view7 )
@@ -233,7 +233,7 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopName ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopName ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view250 )
           BIND( <http://xmlns.com/foaf/0.1/name> AS ?view249 )
