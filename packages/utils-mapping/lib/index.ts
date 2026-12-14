@@ -1,4 +1,5 @@
 export * from './Algebra';
+export * from './ConjunctiveQuery';
 export * from './KeysQueryParseMapping';
 export * from './MappingFunctionArguments';
 export * from './MappingFunctionNames';

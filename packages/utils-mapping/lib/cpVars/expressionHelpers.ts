@@ -285,6 +285,22 @@ export function asksBoundOfVariable(expression: Algebra.Expression, name: string
     argument.term.value === name));
 }
 
+/**
+ * The variable of a `bound(?x)` expression, if that is what it is.
+ * @param expression - The expression to read
+ * @returns the name of the variable, or `undefined` for any other expression
+ */
+export function variableOfBound(expression: Algebra.Expression): string | undefined {
+  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.operator === 'bound' &&
+    expression.args.length === 1) {
+    const [ argument ] = expression.args;
+    if (argument.subType === Algebra.ExpressionTypes.TERM && argument.term.termType === 'Variable') {
+      return argument.term.value;
+    }
+  }
+  return undefined;
+}
+
 /** The term types each position of a triple term admits, in the order `TRIPLE()` takes its arguments. */
 const triplePositionRanges = [ subjectRange, predicateRange, objectRange ];
 

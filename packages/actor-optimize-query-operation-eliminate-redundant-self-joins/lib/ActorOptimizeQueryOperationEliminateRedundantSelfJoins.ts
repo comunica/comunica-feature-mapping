@@ -8,12 +8,15 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { TransformationContext } from '@comunica/utils-mapping';
-import { cpMetaOf, createTransformationContext, leaveExistencePatterns } from '@comunica/utils-mapping';
+import type { ConjunctiveQuery, TransformationContext } from '@comunica/utils-mapping';
+import {
+  cpMetaOf,
+  createTransformationContext,
+  leaveExistencePatterns,
+  toConjunctiveQuery,
+} from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { ConjunctiveQuery } from './ConjunctiveQuery';
-import { toConjunctiveQuery } from './ConjunctiveQuery';
 import { isContainedIn } from './containment';
 
 /**

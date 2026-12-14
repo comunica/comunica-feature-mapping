@@ -1,8 +1,8 @@
-import type { MappingSource } from '@comunica/utils-mapping';
+import type { Atom, Bind, ConjunctiveQuery, MappingSource } from '@comunica/utils-mapping';
 import {
   booleanConstantOf,
-  collectVariableNames,
   expressionsEqual,
+  getBindsReadFor,
   isMappingSource,
   isRdfVar,
   operationTransformer,
@@ -12,7 +12,6 @@ import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { QUAD_TERM_NAMES } from 'rdf-terms';
-import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
  * The term of one conjunctive query that each variable of another one maps to.
@@ -51,7 +50,7 @@ export function isContainedIn(
 
   const identity: Homomorphism = new Map(distinguishedVariables.map(variable => [ variable.value, variable ]));
 
-  const binds = bindsReadFor(containingQuery, distinguishedVariables);
+  const binds = getBindsReadFor(containingQuery, distinguishedVariables);
   for (const atomMapping of mapEach(containingQuery.atoms, containedQuery.atoms, withinBudget(mapAtom), identity)) {
     for (const mapping of mapEach(binds, containedQuery.binds, withinBudget(mapBind), atomMapping)) {
       if (containingQuery.conditions.every(condition => isEntailed(condition, mapping, containedQuery.conditions))) {
@@ -164,33 +163,6 @@ function isEntailed(condition: Algebra.Expression, homomorphism: Homomorphism, c
 boolean {
   const mapped = substitute(condition, homomorphism);
   return booleanConstantOf(mapped) === true || conditions.some(other => expressionsEqual(mapped, other));
-}
-
-/**
- * Get the binds of a conjunctive query whose variables are distinguished, or read by its conditions or by such binds.
- * Another bind gives a variable that nothing reads, so leaving it out keeps the solutions on the distinguished ones.
- * @param query The conjunctive query.
- * @param distinguishedVariables The variables its solutions are restricted to.
- * @return The binds, in evaluation order.
- */
-function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
-  const readNames = new Set([
-    ...distinguishedVariables.map(variable => variable.value),
-    ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
-  ]);
-
-  const readBinds: Bind[] = [];
-  // A bind is only read by the binds after it
-  for (const bind of query.binds.toReversed()) {
-    if (readNames.has(bind.variable.value)) {
-      readBinds.unshift(bind);
-      // Collect vars in expression, not very expensive since it does not traverse the input over and over again.
-      for (const name of collectVariableNames(operationTransformer, bind.expression)) {
-        readNames.add(name);
-      }
-    }
-  }
-  return readBinds;
 }
 
 /**
