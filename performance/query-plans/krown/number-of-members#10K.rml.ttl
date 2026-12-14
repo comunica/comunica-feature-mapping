@@ -1,111 +1,154 @@
-@base <http://ex.com/> .
-@prefix ex: <http://example.com/> .
-@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.com/>.
+@prefix rml: <http://w3id.org/rml/>.
 
-<http://ex.com/#TriplesMap1> a rml:TriplesMap ;
-    rml:logicalSource [ a rml:LogicalSource ;
-            rml:referenceFormulation rml:CSV ;
-            rml:source [ a rml:RelativePathSource ;
-                    rml:path "data.csv" ;
-                    rml:root rml:MappingDirectory ] ] ;
-    rml:predicateObjectMap [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p15" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p15 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p16" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p16 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p7" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p7 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p19" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p19 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p10" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p10 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p18" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p18 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p9" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p9 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p20" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p20 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p14" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p14 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p3" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p3 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p13" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p13 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p1" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p1 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p2" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p2 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p8" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p8 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p12" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p12 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p4" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p4 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p6" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p6 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p17" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p17 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p11" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p11 ] ],
-        [ a rml:PredicateObjectMap ;
-            rml:objectMap [ a rml:ObjectMap ;
-                    rml:reference "p5" ] ;
-            rml:predicateMap [ a rml:PredicateMap ;
-                    rml:constant ex:p5 ] ] ;
-    rml:subjectMap [ rml:template "http://ex.com/table/{id}" ] .
+<http://ex.com/#TriplesMap1> rml:logicalSource _:c14n28;
+    rml:predicateObjectMap _:c14n43, _:c14n44, _:c14n45, _:c14n46, _:c14n47, _:c14n48, _:c14n49, _:c14n50, _:c14n51, _:c14n52, _:c14n53, _:c14n54, _:c14n55, _:c14n56, _:c14n57, _:c14n58, _:c14n59, _:c14n60, _:c14n61, _:c14n62;
+    rml:subjectMap _:c14n29;
+    a rml:TriplesMap.
+_:c14n0 rml:reference "p6";
+    a rml:ObjectMap.
+_:c14n1 rml:reference "p15";
+    a rml:ObjectMap.
+_:c14n10 rml:constant ex:p3;
+    a rml:PredicateMap.
+_:c14n11 rml:constant ex:p16;
+    a rml:PredicateMap.
+_:c14n12 rml:constant ex:p11;
+    a rml:PredicateMap.
+_:c14n13 rml:constant ex:p15;
+    a rml:PredicateMap.
+_:c14n14 rml:reference "p1";
+    a rml:ObjectMap.
+_:c14n15 rml:constant ex:p2;
+    a rml:PredicateMap.
+_:c14n16 rml:reference "p20";
+    a rml:ObjectMap.
+_:c14n17 rml:constant ex:p20;
+    a rml:PredicateMap.
+_:c14n18 rml:reference "p9";
+    a rml:ObjectMap.
+_:c14n19 rml:constant ex:p6;
+    a rml:PredicateMap.
+_:c14n2 rml:constant ex:p4;
+    a rml:PredicateMap.
+_:c14n20 rml:reference "p12";
+    a rml:ObjectMap.
+_:c14n21 rml:path "data.csv";
+    rml:root rml:MappingDirectory;
+    a rml:RelativePathSource.
+_:c14n22 rml:constant ex:p18;
+    a rml:PredicateMap.
+_:c14n23 rml:reference "p3";
+    a rml:ObjectMap.
+_:c14n24 rml:reference "p18";
+    a rml:ObjectMap.
+_:c14n25 rml:reference "p14";
+    a rml:ObjectMap.
+_:c14n26 rml:reference "p2";
+    a rml:ObjectMap.
+_:c14n27 rml:constant ex:p19;
+    a rml:PredicateMap.
+_:c14n28 rml:referenceFormulation rml:CSV;
+    rml:source _:c14n21;
+    a rml:LogicalSource.
+_:c14n29 rml:template "http://ex.com/table/{id}".
+_:c14n3 rml:reference "p16";
+    a rml:ObjectMap.
+_:c14n30 rml:reference "p5";
+    a rml:ObjectMap.
+_:c14n31 rml:reference "p8";
+    a rml:ObjectMap.
+_:c14n32 rml:constant ex:p8;
+    a rml:PredicateMap.
+_:c14n33 rml:constant ex:p9;
+    a rml:PredicateMap.
+_:c14n34 rml:reference "p10";
+    a rml:ObjectMap.
+_:c14n35 rml:reference "p17";
+    a rml:ObjectMap.
+_:c14n36 rml:constant ex:p17;
+    a rml:PredicateMap.
+_:c14n37 rml:constant ex:p12;
+    a rml:PredicateMap.
+_:c14n38 rml:reference "p19";
+    a rml:ObjectMap.
+_:c14n39 rml:reference "p11";
+    a rml:ObjectMap.
+_:c14n4 rml:constant ex:p1;
+    a rml:PredicateMap.
+_:c14n40 rml:constant ex:p10;
+    a rml:PredicateMap.
+_:c14n41 rml:reference "p13";
+    a rml:ObjectMap.
+_:c14n42 rml:reference "p7";
+    a rml:ObjectMap.
+_:c14n43 rml:objectMap _:c14n31;
+    rml:predicateMap _:c14n32;
+    a rml:PredicateObjectMap.
+_:c14n44 rml:objectMap _:c14n30;
+    rml:predicateMap _:c14n5;
+    a rml:PredicateObjectMap.
+_:c14n45 rml:objectMap _:c14n34;
+    rml:predicateMap _:c14n40;
+    a rml:PredicateObjectMap.
+_:c14n46 rml:objectMap _:c14n20;
+    rml:predicateMap _:c14n37;
+    a rml:PredicateObjectMap.
+_:c14n47 rml:objectMap _:c14n26;
+    rml:predicateMap _:c14n15;
+    a rml:PredicateObjectMap.
+_:c14n48 rml:objectMap _:c14n14;
+    rml:predicateMap _:c14n4;
+    a rml:PredicateObjectMap.
+_:c14n49 rml:objectMap _:c14n0;
+    rml:predicateMap _:c14n19;
+    a rml:PredicateObjectMap.
+_:c14n5 rml:constant ex:p5;
+    a rml:PredicateMap.
+_:c14n50 rml:objectMap _:c14n39;
+    rml:predicateMap _:c14n12;
+    a rml:PredicateObjectMap.
+_:c14n51 rml:objectMap _:c14n41;
+    rml:predicateMap _:c14n6;
+    a rml:PredicateObjectMap.
+_:c14n52 rml:objectMap _:c14n25;
+    rml:predicateMap _:c14n9;
+    a rml:PredicateObjectMap.
+_:c14n53 rml:objectMap _:c14n24;
+    rml:predicateMap _:c14n22;
+    a rml:PredicateObjectMap.
+_:c14n54 rml:objectMap _:c14n1;
+    rml:predicateMap _:c14n13;
+    a rml:PredicateObjectMap.
+_:c14n55 rml:objectMap _:c14n18;
+    rml:predicateMap _:c14n33;
+    a rml:PredicateObjectMap.
+_:c14n56 rml:objectMap _:c14n16;
+    rml:predicateMap _:c14n17;
+    a rml:PredicateObjectMap.
+_:c14n57 rml:objectMap _:c14n23;
+    rml:predicateMap _:c14n10;
+    a rml:PredicateObjectMap.
+_:c14n58 rml:objectMap _:c14n3;
+    rml:predicateMap _:c14n11;
+    a rml:PredicateObjectMap.
+_:c14n59 rml:objectMap _:c14n42;
+    rml:predicateMap _:c14n8;
+    a rml:PredicateObjectMap.
+_:c14n6 rml:constant ex:p13;
+    a rml:PredicateMap.
+_:c14n60 rml:objectMap _:c14n35;
+    rml:predicateMap _:c14n36;
+    a rml:PredicateObjectMap.
+_:c14n61 rml:objectMap _:c14n7;
+    rml:predicateMap _:c14n2;
+    a rml:PredicateObjectMap.
+_:c14n62 rml:objectMap _:c14n38;
+    rml:predicateMap _:c14n27;
+    a rml:PredicateObjectMap.
+_:c14n7 rml:reference "p4";
+    a rml:ObjectMap.
+_:c14n8 rml:constant ex:p7;
+    a rml:PredicateMap.
+_:c14n9 rml:constant ex:p14;
+    a rml:PredicateMap.

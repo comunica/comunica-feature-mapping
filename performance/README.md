@@ -23,7 +23,8 @@ Each commit is compared as follows:
   psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
-Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.
+Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory,
+and its blank nodes, which the generator orders at random, are canonicalized, so that each generation is the same.
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures every commit with the scripts of the current one,
 so their engines must have the same `RmlEngine.materialize`.
 

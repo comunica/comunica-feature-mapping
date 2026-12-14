@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import type { BenchmarkInstance } from '../lib/benchmarkRunner';
 import type { KrownScenarioConfig } from '../lib/krownInstances';
 import {
+  canonicalizeMapping,
   KROWN_HARNESS,
   KROWN_INSTANCE_NAMES,
   KROWN_SUITE,
@@ -32,23 +33,30 @@ run('git', [ '-C', repositoryDirectory, 'checkout', '--quiet', KROWN_HARNESS.com
 run('python3', [ '-m', 'venv', join(outputDirectory, 'venv') ]);
 run(python, [ '-m', 'pip', 'install', '--quiet', '--requirement', join(__dirname, '..', 'krown-requirements.txt') ]);
 
-const configsDirectory = join(harnessDirectory, 'resources', 'scenarios-config');
-const configs = readdirSync(configsDirectory)
-  .map(file => <KrownScenarioConfig> JSON.parse(readFileSync(join(configsDirectory, file), 'utf8')));
-const instances: BenchmarkInstance[] = [];
-for (const [ name, config ] of selectKrownInstances(configs, KROWN_INSTANCE_NAMES)) {
-  const instanceDirectory = join(outputDirectory, 'instances', encodeURIComponent(name));
-  const configFile = join(instanceDirectory, 'scenario.json');
-  mkdirSync(instanceDirectory, { recursive: true });
-  writeFileSync(configFile, JSON.stringify(config));
-  // The join generators iterate over sets of strings, whose order depends on the hash seed
-  run(python, [ 'exgentool', 'generate', `--root=${instanceDirectory}`, `--scenario=${configFile}` ], {
-    cwd: harnessDirectory,
-    env: { ...process.env, PYTHONHASHSEED: '0' },
-  });
-  const mappingFile = join(instanceDirectory, (<string[]> readdirSync(instanceDirectory, { recursive: true }))
-    .find(file => file.endsWith('mapping.rml.ttl'))!);
-  writeFileSync(mappingFile, relativizeSourcePaths(readFileSync(mappingFile, 'utf8')));
-  instances.push({ name: `${KROWN_SUITE} - ${name}`, mappingFile });
+async function generate(): Promise<void> {
+  const configsDirectory = join(harnessDirectory, 'resources', 'scenarios-config');
+  const configs = readdirSync(configsDirectory)
+    .map(file => <KrownScenarioConfig> JSON.parse(readFileSync(join(configsDirectory, file), 'utf8')));
+  const instances: BenchmarkInstance[] = [];
+  for (const [ name, config ] of selectKrownInstances(configs, KROWN_INSTANCE_NAMES)) {
+    const instanceDirectory = join(outputDirectory, 'instances', encodeURIComponent(name));
+    const configFile = join(instanceDirectory, 'scenario.json');
+    mkdirSync(instanceDirectory, { recursive: true });
+    writeFileSync(configFile, JSON.stringify(config));
+    // The join generators iterate over sets of strings, whose order depends on the hash seed
+    run(python, [ 'exgentool', 'generate', `--root=${instanceDirectory}`, `--scenario=${configFile}` ], {
+      cwd: harnessDirectory,
+      env: { ...process.env, PYTHONHASHSEED: '0' },
+    });
+    const mappingFile = join(instanceDirectory, (<string[]> readdirSync(instanceDirectory, { recursive: true }))
+      .find(file => file.endsWith('mapping.rml.ttl'))!);
+    writeFileSync(mappingFile, await canonicalizeMapping(relativizeSourcePaths(readFileSync(mappingFile, 'utf8'))));
+    instances.push({ name: `${KROWN_SUITE} - ${name}`, mappingFile });
+  }
+  writeFileSync(join(outputDirectory, 'instances.json'), JSON.stringify(instances, null, 2));
 }
-writeFileSync(join(outputDirectory, 'instances.json'), JSON.stringify(instances, null, 2));
+
+generate().catch((error: Error) => {
+  process.stderr.write(`${error.stack}\n`);
+  process.exitCode = 1;
+});

@@ -11,10 +11,10 @@ WHERE {
               SOURCE rml:CSV "data1.csv" {
                 ?a0 "id" .
                 ?a1 "p3" .
-                ?a2 "p1" .
+                ?a2 "p4" .
                 ?a3 "p2" .
-                ?a4 "p5" .
-                ?a5 "p4" .
+                ?a4 "p1" .
+                ?a5 "p5" .
               }
               BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a12 )
               BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 ) AS ?a14 )
@@ -31,10 +31,10 @@ WHERE {
             SOURCE rml:CSV "data2.csv" {
               ?a6 "id" .
               ?a7 "p3" .
-              ?a8 "p1" .
+              ?a8 "p4" .
               ?a9 "p2" .
-              ?a10 "p5" .
-              ?a11 "p4" .
+              ?a10 "p1" .
+              ?a11 "p5" .
             }
             BIND( <internal://mapping/to-literal> ( xsd:string , ?a7 ) AS ?a13 )
             BIND( <internal://mapping/to-literal> ( xsd:string , ?a8 ) AS ?a15 )
