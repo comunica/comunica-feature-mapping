@@ -42,6 +42,20 @@ describe('toSparqlWithMappingSources', () => {
 }`);
   });
 
+  it('should write the source type of a SOURCE operation that is no document', () => {
+    const source = AF.createMappingSource({
+      sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT,
+      sourceUrl: 'http://example.org/sparql',
+      referenceFormulation: 'http://www.w3.org/ns/formats/SPARQL_Results_JSON',
+      iterator: 'SELECT ?name WHERE { ?person <http://example.org/name> ?name }',
+    }, [{ variable: a0, reference: 'name.value' }]);
+    expect(toSparqlWithMappingSources(AF.createProject(source, [ a0 ]))).toBe(`SELECT ?a0 WHERE {
+  SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_JSON> "http://example.org/sparql" TYPE "sparqlEndpoint" ITERATOR "SELECT ?name WHERE { ?person <http://example.org/name> ?name }" {
+    ?a0 "name.value" .
+  }
+}`);
+  });
+
   it('should write the quads of a construct template in their graph, in order', () => {
     const city = DF.namedNode('http://example.org/city');
     const construct = AF.createConstruct(people, [

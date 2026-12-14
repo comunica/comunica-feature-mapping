@@ -17,6 +17,7 @@ import type {
 } from '@traqula/rules-sparql-1-1';
 import { gram } from '@traqula/rules-sparql-1-1';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
+import { RmlAlgebra } from '../rmlAlgebra';
 import { RML_NAMESPACE } from '../RmlVocabulary';
 import type { MappingSource } from './MappingAlgebra';
 import { TypesMapping } from './TypesMapping';
@@ -39,6 +40,7 @@ interface PatternMappingSource extends Node {
   subType: 'mappingSource';
   referenceFormulation: TermIriFull;
   sourceUrl: TermLiteralStr;
+  sourceType?: TermLiteralStr;
   iterator?: TermLiteralStr;
   references: { variable: TermVariable; reference: TermLiteralStr }[];
   recordVariable?: TermVariable;
@@ -63,7 +65,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         if (op.type !== TypesMapping.MAPPING_SOURCE) {
           return translateSinglePattern12(c, op);
         }
-        const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
+        const { referenceFormulation, sourceUrl, sourceType, iterator, references, recordVariable } =
+          <MappingSource> <unknown> op;
         const { astFactory: F } = c;
         const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
           <TermVariable> SUBRULE(translateAlgTerm, variable);
@@ -73,6 +76,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
           subType: 'mappingSource',
           referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
           sourceUrl: toString(sourceUrl),
+          // Most logical sources are documents, so only another source type is written
+          sourceType: sourceType === RmlAlgebra.SourceTypes.DOCUMENT ? undefined : toString(sourceType),
           iterator: iterator === undefined ? undefined : toString(iterator),
           references: references
             .map(({ variable, reference }) => ({ variable: toVariable(variable), reference: toString(reference) })),
@@ -132,6 +137,10 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
           PRINT_ON_EMPTY('SOURCE ');
           SUBRULE(gram.iri, ast.referenceFormulation);
           SUBRULE(gram.rdfLiteral, ast.sourceUrl);
+          if (ast.sourceType) {
+            PRINT_WORD('TYPE');
+            SUBRULE(gram.rdfLiteral, ast.sourceType);
+          }
           if (ast.iterator) {
             PRINT_WORD('ITERATOR');
             SUBRULE(gram.rdfLiteral, ast.iterator);
