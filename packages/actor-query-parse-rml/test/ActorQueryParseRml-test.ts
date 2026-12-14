@@ -9,7 +9,7 @@ import type {
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import { Algebra } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
@@ -120,23 +120,6 @@ describe('ActorQueryParseRml', () => {
     it('should reject a mapping that is not valid', async() => {
       await expect(actor.run(createAction('<http://example.org/a> <http://w3id.org/rml/subject> "literal" .')))
         .rejects.toThrow('The constant Literal "literal" is not allowed as RML subject');
-    });
-  });
-
-  describe('createDistinctQuads', () => {
-    const algebraFactory = new AlgebraFactory(DF);
-    const construct = algebraFactory.createConstruct(algebraFactory.createValues([], [{}]), []);
-
-    it('should give each quad of the constructs once', () => {
-      expect(ActorQueryParseRml.createDistinctQuads([ construct, construct ], algebraFactory))
-        .toEqual(algebraFactory.createDistinct(algebraFactory.createUnion([ construct, construct ])));
-      expect(ActorQueryParseRml.createDistinctQuads([ construct ], algebraFactory))
-        .toEqual(algebraFactory.createDistinct(construct));
-    });
-
-    it('should give no quads without constructs', () => {
-      expect(ActorQueryParseRml.createDistinctQuads([], algebraFactory)).toEqual(algebraFactory
-        .createDistinct(algebraFactory.createConstruct(algebraFactory.createValues([], []), [])));
     });
   });
 });

@@ -1,8 +1,8 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { QueryEngine } from '../../engines/query-sparql-rml/lib/QueryEngine';
 import { GTFS_MADRID_BENCH_GENERATED_FILES, GTFS_MADRID_BENCH_QUERY_NAMES } from '../lib/gtfsMadridBench';
-import { explainOptimizedPlan, explainPhysicalPlan } from '../lib/queryPlans';
+import { explainOptimizedPlan, explainPhysicalPlan, replacePlanFiles } from '../lib/queryPlans';
 
 // Usage: explain-gtfs-madrid-bench <generated directory> <plans directory>
 // Replaces the plans directory by the plans of the GTFS-Madrid-Bench queries, which generate-gtfs-madrid-bench wrote to
@@ -16,16 +16,17 @@ async function explain(): Promise<void> {
   const engine = new QueryEngine();
   const { mapping, queries } = GTFS_MADRID_BENCH_GENERATED_FILES;
   const mappingFile = join(generatedDirectory, mapping);
-  rmSync(plansDirectory, { recursive: true, force: true });
-  mkdirSync(plansDirectory, { recursive: true });
+  const plans: Record<string, Record<string, string>> = {};
   // In sequence, so that the queries do not slow each other down into a timeout
   for (const name of GTFS_MADRID_BENCH_QUERY_NAMES) {
     const query = readFileSync(join(generatedDirectory, queries, `${name}.rq`), 'utf8');
-    const planFile = join(plansDirectory, name);
-    writeFileSync(`${planFile}.rq`, `${query}\n`);
-    writeFileSync(`${planFile}.sparql`, `${await explainOptimizedPlan(engine, query, mappingFile)}\n`);
-    writeFileSync(`${planFile}.physical.txt`, `${await explainPhysicalPlan(engine, query, mappingFile, timeoutMs)}\n`);
+    plans[name] = {
+      '.rq': query,
+      '.sparql': await explainOptimizedPlan(engine, query, mappingFile),
+      '.physical.txt': await explainPhysicalPlan(engine, query, mappingFile, timeoutMs),
+    };
   }
+  replacePlanFiles(plansDirectory, plans);
 }
 
 explain().catch((error: Error) => {

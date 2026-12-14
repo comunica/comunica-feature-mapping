@@ -1,7 +1,9 @@
+import type { IActorOptimizeQueryOperationOutput } from '@comunica/bus-optimize-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { FunctionArgumentsCache, IActionContext } from '@comunica/types';
-import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import type { Algebra } from '@comunica/utils-algebra';
+import { getOutermostConstructs, KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { getSafeQuads } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
@@ -48,14 +50,37 @@ export class RmlEngineBase {
    * @return A stream of the generated quads, without duplicates, which emits an error if a source can not be read.
    */
   public async materialize(mapping: string, options: IRmlMaterializeOptions = {}): Promise<AsyncIterator<RDF.Quad>> {
+    const optimized = await this.translateAndOptimize(mapping, options);
+    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate(optimized)).quadStream;
+  }
+
+  /**
+   * Translate an RML mapping into the optimized constructs that {@link materialize} evaluates, without evaluating them.
+   * @param mapping The RML mapping, in Turtle unless another media type is given.
+   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
+   * @return The constructs, whose distinct quads are those of the mapping.
+   */
+  public async explainConstructs(mapping: string, options: IRmlMaterializeOptions = {}): Promise<Algebra.Construct[]> {
+    return getOutermostConstructs((await this.translateAndOptimize(mapping, options)).operation);
+  }
+
+  /**
+   * Translate an RML mapping into an operation, and optimize it.
+   * @param mapping The RML mapping, in Turtle unless another media type is given.
+   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
+   * @return The optimized operation, with the context to evaluate it in.
+   */
+  protected async translateAndOptimize(
+    mapping: string,
+    options: IRmlMaterializeOptions,
+  ): Promise<IActorOptimizeQueryOperationOutput> {
     const context = this.prepareContext(options);
-    const { operation: parsed } = await this.actorInitRml.mediatorQueryParse.mediate({
+    const { operation } = await this.actorInitRml.mediatorQueryParse.mediate({
       query: mapping,
       queryFormat: { language: 'rml', version: '1.0' },
       context,
     });
-    const optimized = await this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation: parsed, context });
-    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate(optimized)).quadStream;
+    return this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation, context });
   }
 
   /**

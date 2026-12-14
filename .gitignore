@@ -24,3 +24,4 @@ engines/*/components
 packages/*/components
 *.tgz
 .husky/_
+/performance/krown-instances
