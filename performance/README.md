@@ -13,7 +13,9 @@ Each commit is compared as follows:
   as they vary less between runners than durations. Changing the reference starts new series.
   A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
   An instance without a duration, or that times out on both commits, is counted in the omitted instances, which say why.
-  JBR reports a timeout as a failure, so a GTFS-Madrid-Bench query that times out has no duration.
+  The SPARQL benchmark runner stops a GTFS-Madrid-Bench query after 60 s, before the endpoint would after 70 s,
+  as only its error says that the query timed out.
+  psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.

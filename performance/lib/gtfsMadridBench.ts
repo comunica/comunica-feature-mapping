@@ -1,3 +1,5 @@
+import type { BenchmarkEntry } from './benchmarkRunner';
+
 /**
  * GTFS-Madrid-Bench, a benchmark for virtual knowledge graph access, at the commit of its branch whose files are used.
  * It is fetched from a fork, so that CI does not depend on the upstream repository staying available.
@@ -116,4 +118,46 @@ function parseSqlRow(row: string): string[] {
  */
 function toCsvValue(value: string): string {
   return /[",\n\r]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/**
+ * The error that the SPARQL benchmark runner records for a query that it stopped at its timeout,
+ * unlike a timeout of the endpoint, which the runner records as a response that it cannot parse, as any other error.
+ */
+const CLIENT_TIMEOUT_ERROR = /^Query timed out after (\d+) seconds client-side$/u;
+
+/**
+ * One execution of a query, as the SPARQL benchmark runner writes it in its raw results.
+ */
+export interface RawQueryResult {
+  name: string;
+  error?: string;
+}
+
+/**
+ * Add an entry for each query whose executions all timed out to the entries of psbr,
+ * which omits the queries that always failed, with the timeout of the SPARQL benchmark runner,
+ * so that the history counts it as a duration of the timeout.
+ * @param entries The entries of psbr for one experiment.
+ * @param rawResults The raw results of the SPARQL benchmark runner for the experiment.
+ * @param label The label of the experiment, which prefixes the names of its entries.
+ * @return The entries, followed by one per query whose executions all timed out.
+ */
+export function addTimedOutQueries(
+  entries: BenchmarkEntry[],
+  rawResults: RawQueryResult[],
+  label: string,
+): BenchmarkEntry[] {
+  const timeoutsByQuery = new Map<string, (number | undefined)[]>();
+  for (const { name, error } of rawResults) {
+    const match = error === undefined ? null : CLIENT_TIMEOUT_ERROR.exec(error);
+    timeoutsByQuery.set(name, [ ...timeoutsByQuery.get(name) ?? [], match ? Number(match[1]) * 1_000 : undefined ]);
+  }
+  const timedOutEntries: BenchmarkEntry[] = [];
+  for (const [ name, timeouts ] of timeoutsByQuery) {
+    if (timeouts.every((timeout): timeout is number => timeout !== undefined)) {
+      timedOutEntries.push({ name: `${label} - ${name}`, unit: 'ms', value: null, timedOutAfterMs: Math.max(...timeouts) });
+    }
+  }
+  return [ ...entries, ...timedOutEntries ];
 }
