@@ -1,4 +1,4 @@
-import { mysqlDumpToCsv, removeBlankLines, toRmlCore } from '../lib/gtfsMadridBench';
+import { addTimedOutQueries, mysqlDumpToCsv, removeBlankLines, toRmlCore } from '../lib/gtfsMadridBench';
 
 describe('gtfsMadridBench', () => {
   describe('toRmlCore', () => {
@@ -67,6 +67,35 @@ describe('gtfsMadridBench', () => {
       ].join('\n'))).toEqual({
         STOPS: 'stop_name\n"Sol (Madrid), \'Centro\'"\n"""Atocha"""\n\n"Line\n\\n"\n',
       });
+    });
+  });
+
+  describe('addTimedOutQueries', () => {
+    const timeout = 'Query timed out after 60 seconds client-side';
+    const psbrEntries = [
+      { name: 'GTFS - q2', unit: 'ms', value: 1_000, extra: 'Results: [1]; Error: [false]' },
+      { name: 'GTFS - failed queries', unit: 'failed instantiations', value: 1, extra: 'q1: 1/1 failed' },
+    ];
+
+    it('adds the queries whose executions all timed out, with the timeout of the runner', () => {
+      expect(addTimedOutQueries(psbrEntries, [
+        { name: 'q1', error: timeout },
+        { name: 'q1', error: timeout },
+        { name: 'q2' },
+        { name: 'q2' },
+      ], 'GTFS')).toEqual([
+        ...psbrEntries,
+        { name: 'GTFS - q1', unit: 'ms', value: null, timedOutAfterMs: 60_000 },
+      ]);
+    });
+
+    it('leaves out the queries that succeeded or failed otherwise in any execution', () => {
+      expect(addTimedOutQueries([], [
+        { name: 'q1', error: timeout },
+        { name: 'q1' },
+        { name: 'q3', error: timeout },
+        { name: 'q3', error: 'Unexpected "!" at position 0 in state STOP' },
+      ], 'GTFS')).toEqual([]);
     });
   });
 });

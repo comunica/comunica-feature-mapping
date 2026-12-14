@@ -196,8 +196,11 @@ jobs:
         # A baseline whose GTFS-Madrid-Bench benchmarks did not run has no results of them, which the comparison shows
         run: |
           ghbench() {
-            head/node_modules/.bin/psbr csv ghbench "head/performance/benchmark-gtfs-madrid-bench/combinations/combination_$1/output" \
-              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "results/gtfs-madrid-bench/$2.json"
+            output="head/performance/benchmark-gtfs-madrid-bench/combinations/combination_$1/output"
+            head/node_modules/.bin/psbr csv ghbench "$output" \
+              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "results/gtfs-madrid-bench/$2-psbr.json" &&
+              node head/performance/bin/add-timed-out-queries.js "results/gtfs-madrid-bench/$2-psbr.json" "$output" \
+                GTFS-Madrid-Bench > "results/gtfs-madrid-bench/$2.json"
           }
           mkdir -p results/gtfs-madrid-bench
           ghbench 0 head
