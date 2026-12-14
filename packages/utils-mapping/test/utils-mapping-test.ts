@@ -84,16 +84,22 @@ describe('utils-mapping', () => {
   });
 
   describe('readsSameRecords', () => {
-    it('should only accept SOURCE operations of the same logical source, in the same context', () => {
+    it('should only accept SOURCE operations of the same logical source, in contexts with the same values', () => {
       const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
-      const sourceContext = new ActionContext();
-      const inContext = (mappingSource: MappingSource): MappingSource =>
-        ({ ...mappingSource, metadata: { sourceContext }});
+      const credentials = { user: 'u' };
+      const inContext = (mappingSource: MappingSource, entries: Record<string, unknown>): MappingSource =>
+        ({ ...mappingSource, metadata: { sourceContext: new ActionContext(entries) }});
       const mappingSource = RAF.createMappingSource(logicalSource, []);
       const references = [{ variable: DF.variable('v'), reference: 'r' }];
       expect(readsSameRecords(mappingSource, RAF.createMappingSource(logicalSource, references))).toBe(true);
-      expect(readsSameRecords(inContext(mappingSource), inContext(mappingSource))).toBe(true);
-      expect(readsSameRecords(mappingSource, inContext(mappingSource))).toBe(false);
+      const withCredentials = inContext(mappingSource, { credentials });
+      expect(readsSameRecords(withCredentials, inContext(mappingSource, { credentials }))).toBe(true);
+      // Values are compared by identity, and every key has to be in both
+      expect(readsSameRecords(withCredentials, inContext(mappingSource, { credentials: { user: 'u' }}))).toBe(false);
+      expect(readsSameRecords(withCredentials, inContext(mappingSource, { other: credentials }))).toBe(false);
+      expect(readsSameRecords(withCredentials, inContext(mappingSource, { credentials, other: credentials })))
+        .toBe(false);
+      expect(readsSameRecords(mappingSource, withCredentials)).toBe(false);
       const otherIterator = RAF.createMappingSource({ ...logicalSource, iterator: '$' }, []);
       expect(readsSameRecords(mappingSource, otherIterator)).toBe(false);
     });
