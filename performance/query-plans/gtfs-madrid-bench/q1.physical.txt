@@ -15,16 +15,18 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
                         project (shapePoint,shape_pt_lon)
                           extend
                             extend
-                              mappingsource
-                                mappingsource src:0
+                              filter
+                                mappingsource
+                                  mappingsource src:0
                   extend
                     extend
                       filter
                         project (shapePoint,shape_pt_lon)
                           extend
                             extend
-                              mappingsource
-                                mappingsource src:1
+                              filter
+                                mappingsource
+                                  mappingsource src:1
             join-inner(hash-undef)
               join-inner(hash-undef)
                 distinct
@@ -35,8 +37,9 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
                           project (shapePoint,shape_pt_sequence)
                             extend
                               extend
-                                mappingsource
-                                  mappingsource src:0
+                                filter
+                                  mappingsource
+                                    mappingsource src:0
                 join-inner(hash-undef)
                   distinct
                     project (shape)
@@ -46,8 +49,9 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
                             filter
                               project (shape)
                                 extend
-                                  mappingsource
-                                    mappingsource src:0
+                                  filter
+                                    mappingsource
+                                      mappingsource src:0
                   distinct
                     project (shape,shapePoint)
                       extend
@@ -60,13 +64,15 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
                                     extend
                                       filter
                                         extend
-                                          mappingsource
-                                            mappingsource src:0
+                                          filter
+                                            mappingsource
+                                              mappingsource src:0
                                     filter
                                       extend
                                         extend
-                                          mappingsource
-                                            mappingsource src:0
+                                          filter
+                                            mappingsource
+                                              mappingsource src:0
               distinct
                 project (shapePoint,shape_pt_lat)
                   union
@@ -76,16 +82,18 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
                           project (shapePoint,shape_pt_lat)
                             extend
                               extend
-                                mappingsource
-                                  mappingsource src:0
+                                filter
+                                  mappingsource
+                                    mappingsource src:0
                     extend
                       extend
                         filter
                           project (shapePoint,shape_pt_lat)
                             extend
                               extend
-                                mappingsource
-                                  mappingsource src:1
+                                filter
+                                  mappingsource
+                                    mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(SHAPES.csv)

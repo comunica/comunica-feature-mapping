@@ -8,6 +8,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               SOURCE rml:CSV "CALENDAR.csv" {
                 ?view224 "service_id" .
               }
+              FILTER ( BOUND( ?view224 ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -23,6 +24,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               SOURCE rml:CSV "CALENDAR_DATES.csv" {
                 ?view237 "service_id" .
               }
+              FILTER ( BOUND( ?view237 ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -42,9 +44,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "CALENDAR.csv" {
-                      ?view187 "service_id" .
-                      ?view186 "service_id" .
+                    {
+                      SOURCE rml:CSV "CALENDAR.csv" {
+                        ?view187 "service_id" .
+                        ?view186 "service_id" .
+                      }
+                      FILTER ( ( BOUND( ?view186 ) && BOUND( ?view187 ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view186 ) AS ?view185 )
                   }
@@ -54,9 +59,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "CALENDAR.csv" {
-                    ?view184 "service_id" .
-                    ?view189 "service_id" .
+                  {
+                    SOURCE rml:CSV "CALENDAR.csv" {
+                      ?view184 "service_id" .
+                      ?view189 "service_id" .
+                    }
+                    FILTER ( ( BOUND( ?view189 ) && BOUND( ?view184 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view189 ) AS ?view188 )
                   BIND( ?view188 AS ?view185 )
@@ -77,9 +85,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "CALENDAR_DATES.csv" {
-                      ?view199 "service_id" .
-                      ?view198 "service_id" .
+                    {
+                      SOURCE rml:CSV "CALENDAR_DATES.csv" {
+                        ?view199 "service_id" .
+                        ?view198 "service_id" .
+                      }
+                      FILTER ( ( BOUND( ?view198 ) && BOUND( ?view199 ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view198 ) AS ?view197 )
                   }
@@ -89,10 +100,13 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "CALENDAR_DATES.csv" {
-                    ?view195 "service_id" .
-                    ?view196 "date" .
-                    ?view201 "service_id" .
+                  {
+                    SOURCE rml:CSV "CALENDAR_DATES.csv" {
+                      ?view195 "service_id" .
+                      ?view196 "date" .
+                      ?view201 "service_id" .
+                    }
+                    FILTER ( ( BOUND( ?view201 ) && ( BOUND( ?view195 ) && BOUND( ?view196 ) ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view201 ) AS ?view200 )
                   BIND( ?view200 AS ?view197 )
@@ -117,6 +131,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               ?view89 "service_id" .
               ?view88 "sunday" .
             }
+            FILTER ( ( BOUND( ?view88 ) && BOUND( ?view89 ) ) )
           }
         }
         FILTER ( ( SAMETERM( "true"^^xsd:boolean , ?view86 ) && ( "true"^^xsd:boolean && ( BOUND( ?view86 ) && ( ( ( ISIRI( ?serviceRule ) || ISBLANK( ?serviceRule ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) ) )
@@ -134,9 +149,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "TRIPS.csv" {
-                      ?view388 "trip_id" .
-                      ?view387 "service_id" .
+                    {
+                      SOURCE rml:CSV "TRIPS.csv" {
+                        ?view388 "trip_id" .
+                        ?view387 "service_id" .
+                      }
+                      FILTER ( ( BOUND( ?view387 ) && BOUND( ?view388 ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view387 ) AS ?view386 )
                   }
@@ -146,9 +164,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "CALENDAR.csv" {
-                    ?view385 "service_id" .
-                    ?view390 "service_id" .
+                  {
+                    SOURCE rml:CSV "CALENDAR.csv" {
+                      ?view385 "service_id" .
+                      ?view390 "service_id" .
+                    }
+                    FILTER ( ( BOUND( ?view390 ) && BOUND( ?view385 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view390 ) AS ?view389 )
                   BIND( ?view389 AS ?view386 )
@@ -169,9 +190,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "TRIPS.csv" {
-                      ?view396 "trip_id" .
-                      ?view395 "service_id" .
+                    {
+                      SOURCE rml:CSV "TRIPS.csv" {
+                        ?view396 "trip_id" .
+                        ?view395 "service_id" .
+                      }
+                      FILTER ( ( BOUND( ?view395 ) && BOUND( ?view396 ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view395 ) AS ?view394 )
                   }
@@ -181,9 +205,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "CALENDAR_DATES.csv" {
-                    ?view393 "service_id" .
-                    ?view398 "service_id" .
+                  {
+                    SOURCE rml:CSV "CALENDAR_DATES.csv" {
+                      ?view393 "service_id" .
+                      ?view398 "service_id" .
+                    }
+                    FILTER ( ( BOUND( ?view398 ) && BOUND( ?view393 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view398 ) AS ?view397 )
                   BIND( ?view397 AS ?view394 )
@@ -207,9 +234,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
             {
               {
                 {
-                  SOURCE rml:CSV "TRIPS.csv" {
-                    ?view404 "trip_id" .
-                    ?view403 "route_id" .
+                  {
+                    SOURCE rml:CSV "TRIPS.csv" {
+                      ?view404 "trip_id" .
+                      ?view403 "route_id" .
+                    }
+                    FILTER ( ( BOUND( ?view403 ) && BOUND( ?view404 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view403 ) AS ?view402 )
                 }
@@ -219,9 +249,12 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
             }
             {
               {
-                SOURCE rml:CSV "ROUTES.csv" {
-                  ?view401 "route_id" .
-                  ?view406 "route_id" .
+                {
+                  SOURCE rml:CSV "ROUTES.csv" {
+                    ?view401 "route_id" .
+                    ?view406 "route_id" .
+                  }
+                  FILTER ( ( BOUND( ?view406 ) && BOUND( ?view401 ) ) )
                 }
                 BIND( <internal://mapping/to-literal> ( xsd:string , ?view406 ) AS ?view405 )
                 BIND( ?view405 AS ?view402 )
@@ -245,6 +278,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               ?view150 "route_id" .
               ?view149 "route_long_name" .
             }
+            FILTER ( ( BOUND( ?view149 ) && BOUND( ?view150 ) ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?longName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -263,6 +297,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
                 ?view146 "route_id" .
                 ?view145 "route_short_name" .
               }
+              FILTER ( ( BOUND( ?view145 ) && BOUND( ?view146 ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shortName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -278,6 +313,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
                 ?view370 "trip_id" .
                 ?view369 "trip_short_name" .
               }
+              FILTER ( ( BOUND( ?view369 ) && BOUND( ?view370 ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shortName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )

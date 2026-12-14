@@ -15,6 +15,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
+import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
@@ -80,7 +81,7 @@ describe('QuerySourceLogicalSource', () => {
     });
   });
 
-  it('should bind every combination of the referenced values of each record that has them all', async() => {
+  it('should bind every combination of the referenced values of each record, without missing values', async() => {
     const operation = RAF.createMappingSource({ ...logicalSource, iterator: 'rows' }, [
       { variable: DF.variable('id'), reference: 'id' },
       { variable: DF.variable('sameId'), reference: 'id' },
@@ -92,9 +93,9 @@ describe('QuerySourceLogicalSource', () => {
     await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
       cardinality: { type: 'estimate', value: Number.POSITIVE_INFINITY },
       variables: [
-        { variable: DF.variable('id'), canBeUndef: false },
-        { variable: DF.variable('sameId'), canBeUndef: false },
-        { variable: DF.variable('tag'), canBeUndef: false },
+        { variable: DF.variable('id'), canBeUndef: true },
+        { variable: DF.variable('sameId'), canBeUndef: true },
+        { variable: DF.variable('tag'), canBeUndef: true },
       ],
     });
     expect(mediateDereference).toHaveBeenCalledWith({ url: 'data.csv', context });
@@ -118,10 +119,14 @@ describe('QuerySourceLogicalSource', () => {
         [ DF.variable('sameId'), DF.literal('1') ],
         [ DF.variable('tag'), DF.literal('b') ],
       ]),
+      ...[ '2', '3' ].map(id => BF.bindings([
+        [ DF.variable('id'), DF.literal(id) ],
+        [ DF.variable('sameId'), DF.literal(id) ],
+      ])),
     ]);
   });
 
-  it('should bind the position of each record, also counting the records without bindings', async() => {
+  it('should bind the position of each record', async() => {
     const operation = RAF.createMappingSource(
       logicalSource,
       [{ variable: DF.variable('tag'), reference: 'tag' }],
@@ -131,14 +136,17 @@ describe('QuerySourceLogicalSource', () => {
 
     await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
       variables: [
-        { variable: DF.variable('tag'), canBeUndef: false },
+        { variable: DF.variable('tag'), canBeUndef: true },
         { variable: DF.variable('record'), canBeUndef: false },
       ],
     });
-    const position = DF.literal('0', DF.namedNode('http://www.w3.org/2001/XMLSchema#integer'));
+    const position = (value: string): RDF.Literal =>
+      DF.literal(value, DF.namedNode('http://www.w3.org/2001/XMLSchema#integer'));
     await expect(bindingsStream).toEqualBindingsStream([
-      BF.bindings([[ DF.variable('record'), position ], [ DF.variable('tag'), DF.literal('a') ]]),
-      BF.bindings([[ DF.variable('record'), position ], [ DF.variable('tag'), DF.literal('b') ]]),
+      BF.bindings([[ DF.variable('record'), position('0') ], [ DF.variable('tag'), DF.literal('a') ]]),
+      BF.bindings([[ DF.variable('record'), position('0') ], [ DF.variable('tag'), DF.literal('b') ]]),
+      BF.bindings([[ DF.variable('record'), position('1') ]]),
+      BF.bindings([[ DF.variable('record'), position('2') ]]),
     ]);
   });
 

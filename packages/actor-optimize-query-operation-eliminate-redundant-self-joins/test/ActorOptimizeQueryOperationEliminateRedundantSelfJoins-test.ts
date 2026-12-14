@@ -4,7 +4,7 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -226,12 +226,27 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     const idAndNameReferences = [{ variable: b, reference: 'id' }, { variable: c, reference: 'name' }];
 
     /**
+     * Keep the solutions of a SOURCE that bind all of its references, as the lowering of a mapping does.
+     * @param mappingSource The SOURCE.
+     * @return The filtered SOURCE.
+     */
+    function withAllReferences(mappingSource: MappingSource): Algebra.Operation {
+      return <Algebra.Operation> createConjunctiveFilter(AF, mappingSource, mappingSource.references
+        .map(({ variable }) => AF.createOperatorExpression('bound', [ AF.createTermExpression(variable) ])));
+    }
+
+    /**
      * Create the DISTINCT operation of the subjects that a SOURCE gives.
      * @param mappingSource The SOURCE, which binds ?a.
+     * @param filter Gives the operation over the SOURCE, which keeps the solutions with all references by default.
      * @return The operation.
      */
-    function distinctSubjects(mappingSource: MappingSource): Algebra.Operation {
-      return AF.createDistinct(AF.createProject(AF.createExtend(mappingSource, s, AF.createTermExpression(a)), [ s ]));
+    function distinctSubjects(
+      mappingSource: MappingSource,
+      filter: (mappingSource: MappingSource) => Algebra.Operation = withAllReferences,
+    ): Algebra.Operation {
+      const subjects = AF.createExtend(filter(mappingSource), s, AF.createTermExpression(a));
+      return AF.createDistinct(AF.createProject(subjects, [ s ]));
     }
 
     /**
@@ -240,7 +255,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
      * @return The operation.
      */
     function subjectsAndNames(mappingSource: MappingSource): Algebra.Operation {
-      const withName = AF.createExtend(mappingSource, n, AF.createTermExpression(c));
+      const withName = AF.createExtend(withAllReferences(mappingSource), n, AF.createTermExpression(c));
       return AF.createExtend(withName, s, AF.createTermExpression(b));
     }
 
@@ -253,6 +268,17 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
         { variable: b, reference: 'id' },
       ]));
       await expect(eliminate(AF.createJoin([ implied, kept ]))).resolves.toEqual(AF.createJoin([ kept ]));
+    });
+
+    it('should keep an operand whose SOURCE can leave its references unbound', async() => {
+      const bare = distinctSubjects(
+        MAF.createMappingSource(logicalSource, idReference),
+        source => <Algebra.Operation> <unknown> source,
+      );
+      await expectUnchanged(AF.createJoin([
+        bare,
+        subjectsAndNames(MAF.createMappingSource(logicalSource, idAndNameReferences)),
+      ]));
     });
 
     it('should map the record variable of a SOURCE onto that of the other one only', async() => {

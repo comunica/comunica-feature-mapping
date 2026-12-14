@@ -7,6 +7,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
             SOURCE rml:CSV "SHAPES.csv" {
               ?view280 "shape_id" .
             }
+            FILTER ( BOUND( ?view280 ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -24,9 +25,12 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
             {
               {
                 {
-                  SOURCE rml:CSV "SHAPES.csv" {
-                    ?view235 "shape_id" .
-                    ?view234 "shape_id" .
+                  {
+                    SOURCE rml:CSV "SHAPES.csv" {
+                      ?view235 "shape_id" .
+                      ?view234 "shape_id" .
+                    }
+                    FILTER ( ( BOUND( ?view234 ) && BOUND( ?view235 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view234 ) AS ?view233 )
                 }
@@ -36,10 +40,13 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
             }
             {
               {
-                SOURCE rml:CSV "SHAPES.csv" {
-                  ?view231 "shape_id" .
-                  ?view232 "shape_pt_sequence" .
-                  ?view237 "shape_id" .
+                {
+                  SOURCE rml:CSV "SHAPES.csv" {
+                    ?view231 "shape_id" .
+                    ?view232 "shape_pt_sequence" .
+                    ?view237 "shape_id" .
+                  }
+                  FILTER ( ( BOUND( ?view237 ) && ( BOUND( ?view231 ) && BOUND( ?view232 ) ) ) )
                 }
                 BIND( <internal://mapping/to-literal> ( xsd:string , ?view237 ) AS ?view236 )
                 BIND( ?view236 AS ?view233 )
@@ -65,6 +72,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
                 ?view210 "shape_pt_sequence" .
                 ?view208 "shape_pt_lat" .
               }
+              FILTER ( ( BOUND( ?view208 ) && ( BOUND( ?view209 ) && BOUND( ?view210 ) ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lat ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -80,6 +88,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
                 ?view260 "stop_id" .
                 ?view259 "stop_lat" .
               }
+              FILTER ( ( BOUND( ?view259 ) && BOUND( ?view260 ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lat ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -100,6 +109,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
                 ?view215 "shape_pt_sequence" .
                 ?view213 "shape_pt_lon" .
               }
+              FILTER ( ( BOUND( ?view213 ) && ( BOUND( ?view214 ) && BOUND( ?view215 ) ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lon ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -115,6 +125,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
                 ?view264 "stop_id" .
                 ?view263 "stop_lon" .
               }
+              FILTER ( ( BOUND( ?view263 ) && BOUND( ?view264 ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lon ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -134,6 +145,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
               ?view220 "shape_pt_sequence" .
               ?view218 "shape_pt_sequence" .
             }
+            FILTER ( ( BOUND( ?view218 ) && ( BOUND( ?view219 ) && BOUND( ?view220 ) ) ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_sequence ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )

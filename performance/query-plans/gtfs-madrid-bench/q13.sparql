@@ -7,6 +7,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             SOURCE rml:CSV "STOPS.csv" {
               ?view294 "stop_id" .
             }
+            FILTER ( BOUND( ?view294 ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -24,9 +25,12 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             {
               {
                 {
-                  SOURCE rml:CSV "STOPS.csv" {
-                    ?view290 "stop_id" .
-                    ?view289 "parent_station" .
+                  {
+                    SOURCE rml:CSV "STOPS.csv" {
+                      ?view290 "stop_id" .
+                      ?view289 "parent_station" .
+                    }
+                    FILTER ( ( BOUND( ?view289 ) && BOUND( ?view290 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view289 ) AS ?view288 )
                 }
@@ -36,9 +40,12 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             }
             {
               {
-                SOURCE rml:CSV "STOPS.csv" {
-                  ?view287 "stop_id" .
-                  ?view292 "stop_id" .
+                {
+                  SOURCE rml:CSV "STOPS.csv" {
+                    ?view287 "stop_id" .
+                    ?view292 "stop_id" .
+                  }
+                  FILTER ( ( BOUND( ?view292 ) && BOUND( ?view287 ) ) )
                 }
                 BIND( <internal://mapping/to-literal> ( xsd:string , ?view292 ) AS ?view291 )
                 BIND( ?view291 AS ?view288 )
@@ -64,6 +71,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
                   ?view10 "agency_id" .
                   ?view9 "agency_name" .
                 }
+                FILTER ( ( BOUND( ?view9 ) && BOUND( ?view10 ) ) )
               }
             }
             FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?accName ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -79,6 +87,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
                   ?view252 "stop_id" .
                   ?view251 "stop_name" .
                 }
+                FILTER ( ( BOUND( ?view251 ) && BOUND( ?view252 ) ) )
               }
             }
             FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?accName ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -98,6 +107,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
               ?view339 "stop_id" .
               ?view338 "location_type" .
             }
+            FILTER ( ( BOUND( ?view338 ) && BOUND( ?view339 ) ) )
           }
         }
         FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/LocationType/2> , ?view336 ) && ( "true"^^xsd:boolean && ( BOUND( ?view336 ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) ) )
@@ -114,6 +124,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             SOURCE rml:CSV "STOPS.csv" {
               ?view294 "stop_id" .
             }
+            FILTER ( BOUND( ?view294 ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -133,6 +144,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
                 ?view10 "agency_id" .
                 ?view9 "agency_name" .
               }
+              FILTER ( ( BOUND( ?view9 ) && BOUND( ?view10 ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?name ) && ( ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -148,6 +160,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
                 ?view252 "stop_id" .
                 ?view251 "stop_name" .
               }
+              FILTER ( ( BOUND( ?view251 ) && BOUND( ?view252 ) ) )
             }
           }
           FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?name ) && ( ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )

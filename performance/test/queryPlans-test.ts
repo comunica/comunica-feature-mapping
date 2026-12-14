@@ -21,6 +21,7 @@ SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
           ?view2 "id" .
           ?view1 "name" .
         }
+        FILTER ( ( BOUND( ?view1 ) && BOUND( ?view2 ) ) )
       }
     }
     FILTER ( ( BOUND( ?o ) && ( ( ( ISIRI( ?s ) || ISBLANK( ?s ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) )

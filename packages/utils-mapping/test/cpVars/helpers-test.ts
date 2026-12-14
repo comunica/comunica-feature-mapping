@@ -286,13 +286,14 @@ describe('terms, ranges and sets', () => {
 describe('binding analysis', () => {
   const MAF = new MappingAlgebraFactory(DF);
 
-  it('binds every variable of a SOURCE operation certainly', () => {
-    const source = MAF.createMappingSource(
-      { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' },
-      [{ variable: x, reference: 'x' }],
-      DF.variable('record'),
-    );
-    expect(cpMetaOf(c, <Algebra.Operation> <unknown> source).cVars).toEqual(new Set([ 'x', 'record' ]));
+  it('binds the record variable of a SOURCE operation certainly, and its references possibly', () => {
+    const logicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' };
+    const source = MAF.createMappingSource(logicalSource, [{ variable: x, reference: 'x' }], DF.variable('record'));
+    const meta = cpMetaOf(c, <Algebra.Operation> <unknown> source);
+    expect(meta.cVars).toEqual(new Set([ 'record' ]));
+    expect([ ...meta.vRanges.keys() ].sort()).toEqual([ 'record', 'x' ]);
+    const withoutRecord = MAF.createMappingSource(logicalSource, [{ variable: x, reference: 'x' }]);
+    expect(cpMetaOf(c, <Algebra.Operation> <unknown> withoutRecord).cVars).toEqual(new Set());
   });
 
   it('binds the in-scope variables of another operation of an extension possibly', () => {

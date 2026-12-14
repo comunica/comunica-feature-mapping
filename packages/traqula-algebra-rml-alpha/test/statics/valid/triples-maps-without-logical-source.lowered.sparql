@@ -6,9 +6,12 @@ WHERE {
     SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
       {
         {
-          SOURCE rml:CSV "people.csv" {
-            ?a0 "id" .
-            ?a1 "id" .
+          {
+            SOURCE rml:CSV "people.csv" {
+              ?a0 "id" .
+              ?a1 "id" .
+            }
+            FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
           }
           BIND( rml:defaultGraph AS ?graph )
           BIND( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/person/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject )
@@ -42,9 +45,12 @@ WHERE {
     SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
       {
         {
-          SOURCE rml:CSV "people.csv" {
-            ?a0 "id" .
-            ?a1 "id" .
+          {
+            SOURCE rml:CSV "people.csv" {
+              ?a0 "id" .
+              ?a1 "id" .
+            }
+            FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
           }
           BIND( rml:defaultGraph AS ?graph )
           BIND( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/person/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject )

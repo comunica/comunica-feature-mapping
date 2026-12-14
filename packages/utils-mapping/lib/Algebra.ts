@@ -43,7 +43,8 @@ export function isMappingSource(object: object): object is MappingSource {
 }
 
 /**
- * Get the variables that a SOURCE operation binds, in every solution.
+ * Get the variables that a SOURCE operation binds: its record variable in every solution, and the variable of a
+ * reference where the record has a value for it.
  * @param mappingSource The SOURCE operation.
  * @return The variables of its references, and its record variable.
  */

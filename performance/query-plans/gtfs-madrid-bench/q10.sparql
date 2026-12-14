@@ -7,6 +7,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
             SOURCE rml:CSV "TRIPS.csv" {
               ?view439 "trip_id" .
             }
+            FILTER ( BOUND( ?view439 ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
@@ -25,10 +26,13 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "FREQUENCIES.csv" {
-                      ?view136 "trip_id" .
-                      ?view137 "start_time" .
-                      ?view135 "trip_id" .
+                    {
+                      SOURCE rml:CSV "FREQUENCIES.csv" {
+                        ?view136 "trip_id" .
+                        ?view137 "start_time" .
+                        ?view135 "trip_id" .
+                      }
+                      FILTER ( ( BOUND( ?view135 ) && ( BOUND( ?view136 ) && BOUND( ?view137 ) ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view135 ) AS ?view134 )
                   }
@@ -38,9 +42,12 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "TRIPS.csv" {
-                    ?view133 "trip_id" .
-                    ?view139 "trip_id" .
+                  {
+                    SOURCE rml:CSV "TRIPS.csv" {
+                      ?view133 "trip_id" .
+                      ?view139 "trip_id" .
+                    }
+                    FILTER ( ( BOUND( ?view139 ) && BOUND( ?view133 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view139 ) AS ?view138 )
                   BIND( ?view138 AS ?view134 )
@@ -61,11 +68,14 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "STOP_TIMES.csv" {
-                      ?view328 "trip_id" .
-                      ?view329 "stop_id" .
-                      ?view330 "arrival_time" .
-                      ?view327 "trip_id" .
+                    {
+                      SOURCE rml:CSV "STOP_TIMES.csv" {
+                        ?view328 "trip_id" .
+                        ?view329 "stop_id" .
+                        ?view330 "arrival_time" .
+                        ?view327 "trip_id" .
+                      }
+                      FILTER ( ( BOUND( ?view327 ) && ( ( BOUND( ?view328 ) && BOUND( ?view329 ) ) && BOUND( ?view330 ) ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view327 ) AS ?view326 )
                   }
@@ -75,9 +85,12 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "TRIPS.csv" {
-                    ?view325 "trip_id" .
-                    ?view332 "trip_id" .
+                  {
+                    SOURCE rml:CSV "TRIPS.csv" {
+                      ?view325 "trip_id" .
+                      ?view332 "trip_id" .
+                    }
+                    FILTER ( ( BOUND( ?view332 ) && BOUND( ?view325 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view332 ) AS ?view331 )
                   BIND( ?view331 AS ?view326 )
@@ -104,6 +117,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               ?view359 "arrival_time" .
               ?view356 "departure_time" .
             }
+            FILTER ( ( BOUND( ?view356 ) && ( ( BOUND( ?view357 ) && BOUND( ?view358 ) ) && BOUND( ?view359 ) ) ) )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?departureTime ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )

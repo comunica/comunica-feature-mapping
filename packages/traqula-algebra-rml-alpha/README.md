@@ -139,7 +139,8 @@ Construct({ ?subject ?predicate ?object },
         Extend(?predicate, ex:name,
           Extend(?subject, <alg:toIRI>(<alg:concat>("http://example.org/person/", <alg:iriSafe>(?a0)), "http://example.org/"),
             Extend(?graph, rml:defaultGraph,
-              SOURCE[people.csv](?a0 ← id, ?a1 ← name))))))))
+              Filter(bound(?a0) && bound(?a1),
+                SOURCE[people.csv](?a0 ← id, ?a1 ← name)))))))))
 ```
 
 The second one has the negated filter, and the template `GRAPH ?graph { ?subject ?predicate ?object }`.
@@ -148,7 +149,7 @@ The result is SPARQL algebra as [`@traqula/algebra-transformations-1-2`](https:/
 An engine has to extend that in two ways to evaluate it:
 
 * The `SOURCE` operation (`MappingSource`, of type `TypesMapping.MAPPING_SOURCE`) names a logical source, the references to evaluate on each of its records,
-  and the variables to bind their values to.
+  and the variables to bind their values to. It leaves a variable unbound where a record has no value, which the lowering filters out.
   `MappingAlgebraFactory` is the factory of the SPARQL algebra with this operation.
 * Each function *f* of the RML algebra is the function `<internal://rml-algebra/f>` (`getRmlAlgebraFunctionIri`).
   An engine implements these functions, or rewrites them into functions of its own.
