@@ -15,24 +15,21 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                             project (agency,agencyPage)
                               extend
                                 extend
-                                  mappingsource
-                                    mappingsource src:0
+                                  mappingsource src:0
                       extend
                         extend
                           filter
                             project (agency,agencyPage)
                               extend
                                 extend
-                                  mappingsource
-                                    mappingsource src:1
+                                  mappingsource src:1
                       extend
                         extend
                           filter
                             project (agency,agencyPage)
                               extend
                                 extend
-                                  mappingsource
-                                    mappingsource src:2
+                                  mappingsource src:2
                 join-inner(hash-undef)
                   join-inner(hash-undef)
                     join-inner(hash-undef)
@@ -48,13 +45,11 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                         extend
                                           filter
                                             extend
-                                              mappingsource
-                                                mappingsource src:3
+                                              mappingsource src:3
                                         filter
                                           extend
                                             extend
-                                              mappingsource
-                                                mappingsource src:0
+                                              mappingsource src:0
                       distinct
                         project (agency)
                           extend
@@ -63,8 +58,7 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                 filter
                                   project (agency)
                                     extend
-                                      mappingsource
-                                        mappingsource src:0
+                                      mappingsource src:0
                     leftjoin
                       join-optional(hash-undef-blocking)
                         leftjoin
@@ -79,8 +73,7 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                           filter
                                             project (route)
                                               extend
-                                                mappingsource
-                                                  mappingsource src:3
+                                                mappingsource src:3
                                 distinct
                                   project (route,routeShortName)
                                     union
@@ -90,16 +83,14 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                             project (route,routeShortName)
                                               extend
                                                 extend
-                                                  mappingsource
-                                                    mappingsource src:3
+                                                  mappingsource src:3
                                       extend
                                         extend
                                           filter
                                             project (route,routeShortName)
                                               extend
                                                 extend
-                                                  mappingsource
-                                                    mappingsource src:4
+                                                  mappingsource src:4
                             distinct
                               project (route,routeLongName)
                                 extend
@@ -108,8 +99,7 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                       project (route,routeLongName)
                                         extend
                                           extend
-                                            mappingsource
-                                              mappingsource src:3
+                                            mappingsource src:3
                         distinct
                           project (route,routeDescription)
                             union
@@ -119,16 +109,14 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                     project (route,routeDescription)
                                       extend
                                         extend
-                                          mappingsource
-                                            mappingsource src:3
+                                          mappingsource src:3
                               extend
                                 extend
                                   filter
                                     project (route,routeDescription)
                                       extend
                                         extend
-                                          mappingsource
-                                            mappingsource src:2
+                                          mappingsource src:2
                   distinct
                     project (agency,agencyName)
                       union
@@ -138,16 +126,14 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                               project (agency,agencyName)
                                 extend
                                   extend
-                                    mappingsource
-                                      mappingsource src:0
+                                    mappingsource src:0
                         extend
                           extend
                             filter
                               project (agency,agencyName)
                                 extend
                                   extend
-                                    mappingsource
-                                      mappingsource src:2
+                                    mappingsource src:2
       distinct
         project (agency,agencyPhone)
           extend
@@ -156,12 +142,11 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                 project (agency,agencyPhone)
                   extend
                     extend
-                      mappingsource
-                        mappingsource src:0
+                      mappingsource src:0
 
 sources:
-  0: QuerySourceLogicalSource(AGENCY.csv)
-  1: QuerySourceLogicalSource(FEED_INFO.csv)
-  2: QuerySourceLogicalSource(STOPS.csv)
-  3: QuerySourceLogicalSource(ROUTES.csv)
-  4: QuerySourceLogicalSource(TRIPS.csv)
+  0: QuerySourceLogicalSourceDocument(AGENCY.csv)
+  1: QuerySourceLogicalSourceDocument(FEED_INFO.csv)
+  2: QuerySourceLogicalSourceDocument(STOPS.csv)
+  3: QuerySourceLogicalSourceDocument(ROUTES.csv)
+  4: QuerySourceLogicalSourceDocument(TRIPS.csv)

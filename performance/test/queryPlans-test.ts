@@ -34,7 +34,7 @@ SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
       const plan = await explainPhysicalPlan(engine, query, mappingFile, 10_000);
       expect(plan).toMatch(/^project \(o,p,s\)\n/u);
       expect(plan).toContain('mappingsource src:0');
-      expect(plan).toContain('  0: QuerySourceLogicalSource(people.csv)');
+      expect(plan).toContain('  0: QuerySourceLogicalSourceDocument(people.csv)');
     });
 
     it('stops a query at its timeout, and says so', async() => {

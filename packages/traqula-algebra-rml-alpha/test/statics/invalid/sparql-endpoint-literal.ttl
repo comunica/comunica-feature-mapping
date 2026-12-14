@@ -1,0 +1,6 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
+
+ex:PersonMap rml:logicalSource [ rml:source [ sd:endpoint "http://example.org/sparql" ] ; rml:iterator "SELECT * {}" ] ;
+  rml:subject ex:a .

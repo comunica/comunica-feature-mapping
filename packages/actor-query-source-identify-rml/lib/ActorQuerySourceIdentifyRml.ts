@@ -96,14 +96,11 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       .mediate({ query: mapping, queryFormat: RML_QUERY_FORMAT, baseIRI: url, context });
 
     // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
+    const getLogicalSourceContext = ActorQuerySourceIdentifyRml.createLogicalSourceContexts(url, sourceContext);
     const constructs = ActorQuerySourceIdentifyRml.getConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
         ...mappingSource,
-        metadata: {
-          ...mappingSource.metadata,
-          sourceContext: ActorQuerySourceIdentifyRml
-            .getLogicalSourceContext(mappingSource.sourceUrl, url, sourceContext),
-        },
+        metadata: { ...mappingSource.metadata, sourceContext: getLogicalSourceContext(mappingSource.sourceUrl) },
       })));
 
     return {
@@ -136,29 +133,30 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
   }
 
   /**
-   * Get the context to read a logical source of a mapping with.
+   * Create the contexts to read the logical sources of a mapping with, which its SOURCE operations share, so that a
+   * logical source is identified once.
    * A mapping that is a local file is trusted like the user who names it: its logical sources are read with the
    * context of its source, such as credentials, and can be local files too.
    * Any other mapping can only make this engine send that context to the origin that the mapping itself was fetched
    * from, and can not make it read local files.
-   * @param sourceUrl The URL or path of the data of the logical source.
    * @param mappingUrl The URL that the mapping was fetched from.
    * @param sourceContext The context of the source of the mapping, if any.
-   * @return The context of the logical source, if it needs one.
+   * @return Gives the context of a logical source, if it needs one, by the URL or path of its data.
    */
-  public static getLogicalSourceContext(
-    sourceUrl: string,
+  public static createLogicalSourceContexts(
     mappingUrl: string,
     sourceContext: IActionContext | undefined,
-  ): IActionContext | undefined {
+  ): (sourceUrl: string) => IActionContext | undefined {
     if (mappingUrl.startsWith('file:')) {
-      return sourceContext;
+      return () => sourceContext;
     }
     // URLs without a host have the origin null, which is the same as no other
     const { origin } = new URL(mappingUrl);
-    const isSameOrigin = origin !== 'null' && URL.canParse(sourceUrl) && new URL(sourceUrl).origin === origin;
-    return (sourceContext && isSameOrigin ? sourceContext : new ActionContext())
-      .set(KeysDereference.blockFileAccess, true);
+    const otherOriginContext = new ActionContext().set(KeysDereference.blockFileAccess, true);
+    const sameOriginContext = sourceContext?.set(KeysDereference.blockFileAccess, true) ?? otherOriginContext;
+    return sourceUrl => origin !== 'null' && URL.canParse(sourceUrl) && new URL(sourceUrl).origin === origin ?
+      sameOriginContext :
+      otherOriginContext;
   }
 }
 

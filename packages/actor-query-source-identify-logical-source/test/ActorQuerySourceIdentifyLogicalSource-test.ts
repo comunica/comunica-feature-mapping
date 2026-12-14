@@ -1,61 +1,42 @@
-import type { MediatorDereference } from '@comunica/bus-dereference';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type {
-  IActionResolveMappingSource,
-  IActorResolveMappingSourceOutput,
-  MappingReferencedValues,
-  MediatorResolveMappingSource,
-} from '@comunica/bus-resolve-mapping-source';
-import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
-import type { TestResult } from '@comunica/core';
-import { ActionContext, Bus, failTest, passTest } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
-import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
+  IActionQuerySourceIdentifyLogicalSource,
+  IActorQuerySourceIdentifyLogicalSourceOutput,
+  MediatorQuerySourceIdentifyLogicalSource,
+} from '@comunica/bus-query-source-identify-logical-source';
+import { ActionContext, Bus } from '@comunica/core';
+import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
-import { ArrayIterator } from 'asynciterator';
+import { RmlAlgebra } from '@comunica/utils-mapping';
 import { ActorQuerySourceIdentifyLogicalSource } from '../lib/ActorQuerySourceIdentifyLogicalSource';
-import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
-
-/**
- * A reference formulation without records.
- */
-class ActorResolveMappingSourceEmpty extends ActorResolveMappingSource {
-  public readonly referenceFormulation = 'ex:CSV';
-
-  public async run(): Promise<IActorResolveMappingSourceOutput> {
-    return { referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }) };
-  }
-}
+import '@comunica/utils-jest';
 
 describe('ActorQuerySourceIdentifyLogicalSource', () => {
+  const source = <IQuerySource> <unknown> { referenceValue: 'data.csv' };
   let actor: ActorQuerySourceIdentifyLogicalSource;
   let context: IActionContext;
-  let referenceFormulationActor: ActorResolveMappingSourceEmpty;
-  let mediateDereference: jest.Mock;
-  let mediateActor: jest.Mock<
-    Promise<TestResult<ActorResolveMappingSource, undefined>>,
-    [IActionResolveMappingSource]
+  let mediate: jest.Mock<
+    Promise<IActorQuerySourceIdentifyLogicalSourceOutput>,
+    [IActionQuerySourceIdentifyLogicalSource]
   >;
   let querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource;
 
   beforeEach(() => {
-    referenceFormulationActor = new ActorResolveMappingSourceEmpty({ name: 'csv', bus: new Bus({ name: 'bus' }) });
-    mediateDereference = jest.fn();
-    mediateActor = jest.fn<Promise<TestResult<ActorResolveMappingSource, undefined>>, [IActionResolveMappingSource]>(
-      async() => passTest(referenceFormulationActor),
+    mediate = jest.fn<Promise<IActorQuerySourceIdentifyLogicalSourceOutput>, [IActionQuerySourceIdentifyLogicalSource]>(
+      async() => ({ source }),
     );
-    const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
-    const mediatorResolveMappingSource: Pick<MediatorResolveMappingSource, 'mediateActor'> = { mediateActor };
+    const mediatorQuerySourceIdentifyLogicalSource: Pick<MediatorQuerySourceIdentifyLogicalSource, 'mediate'> =
+      { mediate };
     actor = new ActorQuerySourceIdentifyLogicalSource({
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
-      mediatorDereference: <MediatorDereference> mediatorDereference,
-      mediatorResolveMappingSource: <MediatorResolveMappingSource> mediatorResolveMappingSource,
-      mediatorMergeBindingsContext: getMockMediatorMergeBindingsContext(),
+      mediatorQuerySourceIdentifyLogicalSource:
+        <MediatorQuerySourceIdentifyLogicalSource> mediatorQuerySourceIdentifyLogicalSource,
     });
     context = new ActionContext();
     querySourceUnidentified = {
       type: 'logicalSource',
+      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
       value: 'data.csv',
       referenceFormulation: 'ex:CSV',
       context: new ActionContext({ key: 'value' }),
@@ -66,10 +47,11 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
     expect(actor).toBeInstanceOf(ActorQuerySourceIdentify);
   });
 
-  it('should test on logical sources, and pass them on', async() => {
-    const result = await actor.test({ querySourceUnidentified, context });
+  it('should test on logical sources of any source type, and pass them on', async() => {
+    const logicalSource: IQuerySourceUnidentifiedLogicalSource = { ...querySourceUnidentified, sourceType: 'database' };
+    const result = await actor.test({ querySourceUnidentified: logicalSource, context });
     expect(result).toPassTestVoid();
-    expect(result.getSideData()).toBe(querySourceUnidentified);
+    expect(result.getSideData()).toBe(logicalSource);
   });
 
   it('should not test on other query sources', async() => {
@@ -81,26 +63,9 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
       .resolves.toFailTest(message);
   });
 
-  it('should identify a logical source with the actor of its reference formulation, before fetching data', async() => {
+  it('should identify a logical source with the actor of its source type and reference formulation', async() => {
     const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
-    expect(querySource.source).toBeInstanceOf(QuerySourceLogicalSource);
-    expect(querySource.source).toMatchObject({
-      referenceValue: 'data.csv',
-      referenceFormulation: 'ex:CSV',
-      referenceFormulationActor,
-    });
-    expect(querySource.context).toBe(querySourceUnidentified.context);
-    expect(mediateActor).toHaveBeenCalledWith(expect.objectContaining({
-      referenceFormulation: 'ex:CSV',
-      references: [],
-      context,
-    }));
-    expect(mediateDereference).not.toHaveBeenCalled();
-  });
-
-  it('should reject an unsupported reference formulation', async() => {
-    mediateActor.mockResolvedValue(failTest('unsupported reference formulation'));
-    await expect(actor.run({ querySourceUnidentified, context }, querySourceUnidentified))
-      .rejects.toThrow('unsupported reference formulation');
+    expect(querySource).toEqual({ source, context: querySourceUnidentified.context });
+    expect(mediate).toHaveBeenCalledWith({ logicalSource: querySourceUnidentified, context });
   });
 });

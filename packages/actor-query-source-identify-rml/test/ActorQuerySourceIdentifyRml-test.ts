@@ -6,7 +6,7 @@ import { KeysDereference, KeysHttp, KeysInitQuery } from '@comunica/context-entr
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping, MappingAlgebraFactory, mapMappingSources } from '@comunica/utils-mapping';
+import { KeysQueryParseMapping, MappingAlgebraFactory, mapMappingSources, RmlAlgebra } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -47,9 +47,10 @@ describe('ActorQuerySourceIdentifyRml', () => {
   function createConstruct(action: IActionQueryParse, path: string, graph: RDF.Term = DF.defaultGraph()):
   Algebra.Construct {
     const sourceUrl = `${action.context.getSafe(KeysQueryParseMapping.mappingDirectory)}${path}`;
+    const logicalSource = { sourceType: RmlAlgebra.SourceTypes.DOCUMENT, sourceUrl, referenceFormulation: 'ex:CSV' };
     const references = [{ variable: DF.variable('s'), reference: 'id' }];
     return AF.createConstruct(
-      AF.createMappingSource({ sourceUrl, referenceFormulation: 'ex:CSV' }, references),
+      AF.createMappingSource(logicalSource, references),
       [ AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'), graph) ],
     );
   }
@@ -199,7 +200,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
   it('should only read the logical sources of the origin of a remote mapping with the context of its source', () => {
     const remoteMapping = 'https://example.org/mappings/mapping.ttl';
     const getContext = (sourceUrl: string, mappingUrl = remoteMapping): IActionContext | undefined =>
-      ActorQuerySourceIdentifyRml.getLogicalSourceContext(sourceUrl, mappingUrl, credentials);
+      ActorQuerySourceIdentifyRml.createLogicalSourceContexts(mappingUrl, credentials)(sourceUrl);
     expect(getContext('https://example.org/data/people.csv')).toEqual(credentials.merge(blockFileAccess));
     // A mapping can not make this engine send the credentials of its source elsewhere
     for (const sourceUrl of [
@@ -215,6 +216,13 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(getContext('urn:data:people', 'urn:mappings:mapping')).toEqual(blockFileAccess);
     // A mapping that is a local file is trusted
     expect(getContext('https://other.org/people.csv', 'file:///mappings/mapping.ttl')).toBe(credentials);
+  });
+
+  it('should give the logical sources of a mapping the same context, so that each is identified once', () => {
+    const getContext = ActorQuerySourceIdentifyRml
+      .createLogicalSourceContexts('https://example.org/mappings/mapping.ttl', undefined);
+    expect(getContext('https://example.org/people.csv')).toEqual(blockFileAccess);
+    expect(getContext('https://example.org/people.csv')).toBe(getContext('https://other.org/cities.csv'));
   });
 
   it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {

@@ -16,6 +16,7 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#unfold-view-sources",
           "@type": "ActorOptimizeQueryOperationUnfoldViewSources",
+          "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends" }
           ]

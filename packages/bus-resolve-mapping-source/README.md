@@ -20,7 +20,7 @@ An actor may read all data before it gives the first record.
 
 The source operator of a mapping does work that is the same for every format, and work that depends on the format:
 
-* The logical source of [`@comunica/actor-query-source-identify-logical-source`](../actor-query-source-identify-logical-source) does the first.
+* The logical source of [`@comunica/actor-query-source-identify-logical-source-document`](../actor-query-source-identify-logical-source-document) does the first.
   It dereferences the data and determines its size, removes duplicate references,
   turns the values of each record into bindings, and reports metadata.
   A record gives one binding per combination of its values, so none if a reference has no value.

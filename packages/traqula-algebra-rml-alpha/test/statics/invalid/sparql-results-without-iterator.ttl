@@ -1,0 +1,7 @@
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+@prefix formats: <http://www.w3.org/ns/formats/> .
+
+ex:PersonMap rml:logicalSource ex:PeopleSource ;
+  rml:subject ex:a .
+ex:PeopleSource rml:source "people.ttl" ; rml:referenceFormulation formats:SPARQL_Results_CSV .

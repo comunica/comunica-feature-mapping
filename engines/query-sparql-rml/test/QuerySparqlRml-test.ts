@@ -5,11 +5,14 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IQuerySourceUnidentifiedRml } from '@comunica/actor-query-source-identify-rml';
 import type { QuerySourceUnidentified } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import { MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { termToString } from 'rdf-string';
 import { RmlEngine } from '../../materialize-rml/lib/RmlEngine';
+import { withSparqlEndpoint } from '../../materialize-rml/test/withSparqlEndpoint';
 import { QueryEngine } from '../lib/QueryEngine';
 
 const DF = new DataFactory();
@@ -244,6 +247,56 @@ describe('System test: QuerySparqlRml', () => {
     });
   });
 
+  describe('over a mapping of a SPARQL endpoint', () => {
+    const knows = DF.namedNode('http://example.org/knows');
+    const people = [ 1, 2, 3 ].map(id => DF.namedNode(`http://example.org/person/${id}`));
+    const quads = [ DF.quad(people[0], knows, people[1]), DF.quad(people[1], knows, people[2]) ];
+
+    /**
+     * Answer a query over the mapping of who knows whom at an endpoint.
+     * @param query The query.
+     * @return The solutions, and the queries that the endpoint got.
+     */
+    async function queryEndpointMapping(query: string): Promise<{ solutions: string[]; queries: unknown[] }> {
+      let solutions: string[] = [];
+      const queries = await withSparqlEndpoint(quads, async(endpoint) => {
+        await withServedTurtle(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
+<http://example.org/KnowsMap> rml:logicalSource [
+    rml:source [ a sd:Service ; sd:endpoint <${endpoint}> ] ;
+    rml:iterator "SELECT ?a ?b WHERE { ?a <http://example.org/knows> ?b }"
+  ] ;
+  rml:subjectMap [ rml:reference "a.value" ] ;
+  rml:predicateObjectMap [
+    rml:predicate <http://xmlns.com/foaf/0.1/knows> ;
+    rml:objectMap [ rml:reference "b.value" ; rml:termType rml:IRI ]
+  ] .`, async(url) => {
+          solutions = await querySolutions(query, [{ type: 'rml', value: url }]);
+        });
+      });
+      return { solutions, queries };
+    }
+
+    it('should send the endpoint the query of the logical source in a single request', async() => {
+      const { solutions, queries } = await queryEndpointMapping('SELECT * WHERE { ?a foaf:knows ?b }');
+      expect(solutions).toEqual([
+        'a=http://example.org/person/1 b=http://example.org/person/2',
+        'a=http://example.org/person/2 b=http://example.org/person/3',
+      ]);
+      expect(queries).toEqual([ expect.stringContaining('?a <http://example.org/knows> ?b') ]);
+    });
+
+    it('should evaluate a recursive path, which is not unfolded while optimizing', async() => {
+      const { solutions } = await queryEndpointMapping('SELECT * WHERE { ?a foaf:knows+ ?b }');
+      expect(solutions).toEqual([
+        'a=http://example.org/person/1 b=http://example.org/person/2',
+        'a=http://example.org/person/1 b=http://example.org/person/3',
+        'a=http://example.org/person/2 b=http://example.org/person/3',
+      ]);
+    });
+  });
+
   it('should not read local files for a mapping that is no local file', async() => {
     const turtle = readFileSync(mappingPath, 'utf8').replaceAll(
       /rml:source \[ rml:root rml:MappingDirectory ; rml:path "([^"]+)" \]/gu,
@@ -253,6 +306,39 @@ describe('System test: QuerySparqlRml', () => {
       await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', [{ type: 'rml', value: url }]))
         .rejects.toThrow('is not allowed within this scope');
     });
+  });
+
+  it('should not query local files for a mapping that is no local file', async() => {
+    const turtle = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix formats: <http://www.w3.org/ns/formats/> .
+<http://example.org/PersonMap> rml:logicalSource [
+    rml:source "${pathToFileURL(path.join(assets, 'people.ttl')).href}" ;
+    rml:referenceFormulation formats:SPARQL_Results_JSON ;
+    rml:iterator "SELECT ?person WHERE { ?person ?p ?o }"
+  ] ;
+  rml:subjectMap [ rml:reference "person.value" ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
+    await withServedTurtle(turtle, async(url) => {
+      await expect(querySolutions('SELECT * WHERE { ?s ?p ?o }', [{ type: 'rml', value: url }]))
+        .rejects.toThrow('is not allowed within this scope');
+    });
+  });
+
+  it('should reject a logical source of a source type that no actor supports, without reading it', async() => {
+    // The RML parser only gives documents and SPARQL endpoints, unlike other producers of SOURCE operations
+    const variable = DF.variable('id');
+    const requests = await withSparqlEndpoint([], async(url) => {
+      const mappingSource = new MappingAlgebraFactory().createMappingSource(
+        { sourceType: 'database', sourceUrl: url, referenceFormulation: 'http://w3id.org/rml/CSV' },
+        [{ variable, reference: 'id' }],
+      );
+      const query = new AlgebraFactory(DF).createProject(mappingSource, [ variable ]);
+      await expect(engine.queryBindings(query, { sources: []}))
+        .rejects.toThrow('Identifying a logical source failed: no configured actor supports source type database ' +
+          'with reference formulation http://w3id.org/rml/CSV');
+    });
+    expect(requests).toEqual([]);
   });
 
   it('should reject a mapping that can not be read', async() => {

@@ -1,0 +1,89 @@
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toIRI> ( ?a0 , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/a> AS ?predicate ) ( <http://example.org/b> AS ?object ) WHERE {
+      SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_XML> "http://example.org/sparql" TYPE "sparqlEndpoint" ITERATOR "SELECT ?city WHERE { ?city a <http://example.org/City> }" {
+        ?a0 "city" .
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toIRI> ( ?a0 , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/a> AS ?predicate ) ( <http://example.org/b> AS ?object ) WHERE {
+      SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_XML> "http://example.org/sparql" TYPE "sparqlEndpoint" ITERATOR "SELECT ?city WHERE { ?city a <http://example.org/City> }" {
+        ?a0 "city" .
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toIRI> ( ?a1 , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/a> AS ?predicate ) ( <http://example.org/b> AS ?object ) WHERE {
+      SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_CSV> "file:///mappings/countries.ttl" ITERATOR "SELECT ?country WHERE { ?country a <http://example.org/Country> }" {
+        ?a1 "country" .
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toIRI> ( ?a1 , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/a> AS ?predicate ) ( <http://example.org/b> AS ?object ) WHERE {
+      SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_CSV> "file:///mappings/countries.ttl" ITERATOR "SELECT ?country WHERE { ?country a <http://example.org/Country> }" {
+        ?a1 "country" .
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toIRI> ( ?a2 , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/a> AS ?predicate ) ( <http://example.org/b> AS ?object ) WHERE {
+      SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_JSON> "http://example.org/sparql" TYPE "sparqlEndpoint" ITERATOR "SELECT ?person WHERE { ?person a <http://example.org/Person> }" {
+        ?a2 "person.value" .
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://rml-algebra/toIRI> ( ?a2 , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/a> AS ?predicate ) ( <http://example.org/b> AS ?object ) WHERE {
+      SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_JSON> "http://example.org/sparql" TYPE "sparqlEndpoint" ITERATOR "SELECT ?person WHERE { ?person a <http://example.org/Person> }" {
+        ?a2 "person.value" .
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}

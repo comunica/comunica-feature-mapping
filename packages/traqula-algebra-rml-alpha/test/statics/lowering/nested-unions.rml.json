@@ -20,6 +20,7 @@
                       {
                         "type": "rml-source",
                         "logicalSource": {
+                          "sourceType": "document",
                           "sourceUrl": "people.csv",
                           "referenceFormulation": "http://w3id.org/rml/CSV"
                         },
@@ -30,6 +31,7 @@
                       {
                         "type": "rml-source",
                         "logicalSource": {
+                          "sourceType": "document",
                           "sourceUrl": "pets.csv",
                           "referenceFormulation": "http://w3id.org/rml/CSV"
                         },
@@ -45,6 +47,7 @@
                       {
                         "type": "rml-source",
                         "logicalSource": {
+                          "sourceType": "document",
                           "sourceUrl": "cities.csv",
                           "referenceFormulation": "http://w3id.org/rml/CSV"
                         },

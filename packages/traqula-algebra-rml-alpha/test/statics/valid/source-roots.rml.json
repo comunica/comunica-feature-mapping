@@ -14,6 +14,7 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
+                  "sourceType": "document",
                   "sourceUrl": "file:///mappings/cities.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -51,6 +52,7 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
+                  "sourceType": "document",
                   "sourceUrl": "countries.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -88,6 +90,7 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
+                  "sourceType": "document",
                   "sourceUrl": "/data/counties.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -125,6 +128,7 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
+                  "sourceType": "document",
                   "sourceUrl": "people.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },
@@ -162,6 +166,7 @@
               "input": {
                 "type": "rml-source",
                 "logicalSource": {
+                  "sourceType": "document",
                   "sourceUrl": "file:///mappings/regions %231 100%25%3F.csv",
                   "referenceFormulation": "http://w3id.org/rml/CSV"
                 },

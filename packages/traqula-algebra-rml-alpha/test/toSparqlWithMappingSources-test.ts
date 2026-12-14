@@ -1,5 +1,5 @@
 import { DataFactory } from 'rdf-data-factory';
-import { MappingAlgebraFactory, toSparqlWithMappingSources } from '../lib';
+import { MappingAlgebraFactory, RmlAlgebra, toSparqlWithMappingSources } from '../lib';
 
 const DF = new DataFactory();
 const AF = new MappingAlgebraFactory(DF);
@@ -7,7 +7,7 @@ const AF = new MappingAlgebraFactory(DF);
 describe('toSparqlWithMappingSources', () => {
   const [ a0, a1, record, type, graph ] = [ 'a0', 'a1', 'record', 'type', 'graph' ].map(name => DF.variable(name));
   const people = AF.createMappingSource(
-    { sourceUrl: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' },
+    { sourceType: RmlAlgebra.SourceTypes.DOCUMENT, sourceUrl: 'people.csv', referenceFormulation: 'http://w3id.org/rml/CSV' },
     [{ variable: a0, reference: 'id' }, { variable: a1, reference: 'city' }],
   );
 
@@ -25,7 +25,12 @@ describe('toSparqlWithMappingSources', () => {
 
   it('should write the iterator and record variable of a SOURCE operation, and escape its strings', () => {
     const source = AF.createMappingSource(
-      { sourceUrl: 'people.json', referenceFormulation: 'http://example.org/JSON', iterator: '$.people[*]' },
+      {
+        sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
+        sourceUrl: 'people.json',
+        referenceFormulation: 'http://example.org/JSON',
+        iterator: '$.people[*]',
+      },
       [{ variable: a0, reference: `$['a "b"']` }],
       record,
     );
@@ -35,6 +40,28 @@ describe('toSparqlWithMappingSources', () => {
     RECORD ?record .
   }
 }`);
+  });
+
+  it('should write the source type of a SOURCE operation that is no document', () => {
+    const source = AF.createMappingSource({
+      sourceType: RmlAlgebra.SourceTypes.SPARQL_ENDPOINT,
+      sourceUrl: 'http://example.org/sparql',
+      referenceFormulation: 'http://www.w3.org/ns/formats/SPARQL_Results_JSON',
+      iterator: 'SELECT ?name WHERE { ?person <http://example.org/name> ?name }',
+    }, [{ variable: a0, reference: 'name.value' }]);
+    expect(toSparqlWithMappingSources(AF.createProject(source, [ a0 ]))).toBe(`SELECT ?a0 WHERE {
+  SOURCE <http://www.w3.org/ns/formats/SPARQL_Results_JSON> "http://example.org/sparql" TYPE "sparqlEndpoint" ITERATOR "SELECT ?name WHERE { ?person <http://example.org/name> ?name }" {
+    ?a0 "name.value" .
+  }
+}`);
+  });
+
+  it('should ignore the metadata of operations, such as a query source that refers to itself', () => {
+    const querySource: Record<string, unknown> = {};
+    querySource.self = querySource;
+    const assigned = { ...people, metadata: { scopedSource: querySource }};
+    expect(toSparqlWithMappingSources(AF.createProject(assigned, [ a0 ])))
+      .toBe(toSparqlWithMappingSources(AF.createProject(people, [ a0 ])));
   });
 
   it('should write the quads of a construct template in their graph, in order', () => {

@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Fquery-sparql-rml.svg)](https://www.npmjs.com/package/@comunica/query-sparql-rml)
 
 A SPARQL query engine that queries [RML](https://w3id.org/rml/portal) mappings as virtual sources:
-it answers queries over the quads that a mapping defines over non-RDF data, such as CSV and JSON files, without materializing them.
+it answers queries over the quads that a mapping defines over data such as CSV and JSON files or SPARQL endpoints, without materializing them.
 The patterns of a query are replaced by the operations of the mapping that generate their quads,
 so that the query and the mapping are optimized and planned as one.
 
@@ -67,4 +67,4 @@ $ comunica-sparql-rml-http rml@mapping.ttl -p 3000
 
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
 [`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml),
-with the CSV and JSONPath reference formulations.
+with the CSV, JSONPath and SPARQL results reference formulations.

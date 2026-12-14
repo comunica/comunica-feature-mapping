@@ -1,0 +1,1 @@
+Expected a <http://w3id.org/rml/iterator> with the SPARQL query of the reference formulation <http://www.w3.org/ns/formats/SPARQL_Results_CSV> on http://example.org/PeopleSource in the RML mapping

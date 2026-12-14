@@ -3,7 +3,7 @@ import type { Algebra } from '@traqula/algebra-transformations-1-1';
 import { translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
 import type { Node } from '@traqula/core';
-import { GeneratorBuilder, IndirBuilder, traqulaIndentation } from '@traqula/core';
+import { GeneratorBuilder, IndirBuilder, TransformerObject, traqulaIndentation } from '@traqula/core';
 import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import type {
   Pattern,
@@ -17,6 +17,7 @@ import type {
 } from '@traqula/rules-sparql-1-1';
 import { gram } from '@traqula/rules-sparql-1-1';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
+import { RmlAlgebra } from '../rmlAlgebra';
 import { RML_NAMESPACE } from '../RmlVocabulary';
 import type { MappingSource } from './MappingAlgebra';
 import { TypesMapping } from './TypesMapping';
@@ -39,6 +40,7 @@ interface PatternMappingSource extends Node {
   subType: 'mappingSource';
   referenceFormulation: TermIriFull;
   sourceUrl: TermLiteralStr;
+  sourceType?: TermLiteralStr;
   iterator?: TermLiteralStr;
   references: { variable: TermVariable; reference: TermLiteralStr }[];
   recordVariable?: TermVariable;
@@ -63,7 +65,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         if (op.type !== TypesMapping.MAPPING_SOURCE) {
           return translateSinglePattern12(c, op);
         }
-        const { referenceFormulation, sourceUrl, iterator, references, recordVariable } = <MappingSource> <unknown> op;
+        const { referenceFormulation, sourceUrl, sourceType, iterator, references, recordVariable } =
+          <MappingSource> <unknown> op;
         const { astFactory: F } = c;
         const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
           <TermVariable> SUBRULE(translateAlgTerm, variable);
@@ -73,6 +76,8 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
           subType: 'mappingSource',
           referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
           sourceUrl: toString(sourceUrl),
+          // Most logical sources are documents, so only another source type is written
+          sourceType: sourceType === RmlAlgebra.SourceTypes.DOCUMENT ? undefined : toString(sourceType),
           iterator: iterator === undefined ? undefined : toString(iterator),
           references: references
             .map(({ variable, reference }) => ({ variable: toVariable(variable), reference: toString(reference) })),
@@ -132,6 +137,10 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
           PRINT_ON_EMPTY('SOURCE ');
           SUBRULE(gram.iri, ast.referenceFormulation);
           SUBRULE(gram.rdfLiteral, ast.sourceUrl);
+          if (ast.sourceType) {
+            PRINT_WORD('TYPE');
+            SUBRULE(gram.rdfLiteral, ast.sourceType);
+          }
           if (ast.iterator) {
             PRINT_WORD('ITERATOR');
             SUBRULE(gram.rdfLiteral, ast.iterator);
@@ -180,6 +189,26 @@ function printIri(iri: string): string {
 }
 
 /**
+ * Copy an operation without the metadata of its operations, such as the query sources that an engine assigns them,
+ * which are no part of the query, and which the translation would traverse.
+ * @param operation The operation.
+ * @return The copy, which shares the terms of the operation.
+ */
+function withoutMetadata(operation: Algebra.BaseOperation): Algebra.Operation {
+  return <Algebra.Operation> new TransformerObject({ ignoreKeys: new Set([ 'metadata' ]) }).transformObject(
+    operation,
+    (copy) => {
+      if (!('metadata' in copy)) {
+        return copy;
+      }
+      const { metadata: _metadata, ...rest } = copy;
+      return rest;
+    },
+    original => 'termType' in original ? { continue: false, copy: false } : {},
+  );
+}
+
+/**
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
  * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
  * without ITERATOR if it has none, and with `RECORD ?r .` in the block if it binds the position of each record to ?r.
@@ -187,6 +216,6 @@ function printIri(iri: string): string {
  * @return The query.
  */
 export function toSparqlWithMappingSources(operation: Algebra.BaseOperation): string {
-  const ast = toAstWithMappingSources.algToSparql(createAstContext(), <Algebra.Operation> operation);
+  const ast = toAstWithMappingSources.algToSparql(createAstContext(), withoutMetadata(operation));
   return generatorWithMappingSources.queryOrUpdate(ast, completeGeneratorContext({})).trim();
 }
