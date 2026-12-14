@@ -76,4 +76,3 @@ A local mapping can thus make the engine read any local file, so only materializ
 A mapping that uses any other property of the RML vocabulary is rejected.
 `yarn run spec` in this package runs the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases),
 and RMLSTC0003 of the [RML-IO test cases](https://github.com/kg-construct/rml-io/tree/main/test-cases), a SPARQL query over an RDF document.
-That one is taken from before RML-IO expected `xsd:integer` literals in it, which its input and SPARQL CSV results do not have.
