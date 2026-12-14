@@ -26,6 +26,10 @@ Their data at scale 1 is converted from the dump of the benchmark into CSV files
 and its mapping of CSV files is translated into RML-Core.
 The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/sparql-endpoint.ts) starts for every commit, with the engine of that commit.
 
+[`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes the physical plans of these queries, with the engine of the current commit,
+to [`gtfs-madrid-bench-query-plans.md`](./gtfs-madrid-bench-query-plans.md), which CI checks is up to date, so that a diff shows how a change affects them.
+A query is stopped after the timeout of the SPARQL endpoint, so its plan only holds the operations that started.
+
 Renovate proposes updates of the KROWN generator's Python dependencies, and of the commits of both benchmarks on approval in the Dependency Dashboard.
 
 ## Running locally
@@ -36,6 +40,7 @@ On Linux or macOS with `git` and `python3`, after `yarn install`, and with a bui
 node performance/bin/generate-krown-instances.js ../krown
 node performance/bin/run-benchmarks.js ../krown/instances.json 2 ../results/krown head=. baseline=../baseline
 node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated
+node performance/bin/explain-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated performance/gtfs-madrid-bench-query-plans.md
 cd performance/benchmark-gtfs-madrid-bench
 yarn run jbr prepare
 yarn run jbr run
