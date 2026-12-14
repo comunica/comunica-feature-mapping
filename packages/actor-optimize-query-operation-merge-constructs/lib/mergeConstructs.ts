@@ -16,7 +16,7 @@ import {
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
-import { getTermsNested, getVariables, someTermsNested } from 'rdf-terms';
+import { getTermsNested, getVariables, QUAD_TERM_NAMES, someTermsNested } from 'rdf-terms';
 
 const DF = new DataFactory();
 
@@ -59,7 +59,8 @@ export function mergeConstructs(c: TransformationContext, operands: Algebra.Oper
  *   which would differ per solution.
  */
 function toRecordConstruct(c: TransformationContext, construct: Algebra.Construct): RecordConstruct | undefined {
-  const query = toConjunctiveQuery(c, construct.input);
+  // The template variables are out of scope of the input, so a hidden variable is renamed apart from them too
+  const query = toConjunctiveQuery(c, construct.input, collectVariableNames(c.astTransformer, construct));
   const source = query?.atoms.length === 1 ? query.atoms[0] : undefined;
   if (!query || !source || !isMappingSource(source) ||
     construct.template.some(quad => someTermsNested(quad, term => term.termType === 'BlankNode'))) {
@@ -159,7 +160,11 @@ function createMergedConstruct(c: TransformationContext, constructs: RecordConst
         claim(name);
       }
     }
-    template.push(...construct.template.map(quad => renameVariables(c, quad, renames)));
+    for (const quad of construct.template.map(pattern => renameVariables(c, pattern, renames))) {
+      if (!template.some(other => QUAD_TERM_NAMES.every(position => other[position].equals(quad[position])))) {
+        template.push(quad);
+      }
+    }
   }
 
   const source: MappingSource = { ...constructs[0].source, references, ...recordVariable && { recordVariable }};

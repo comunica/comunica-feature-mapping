@@ -187,7 +187,22 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
       }) ]));
   });
 
-  it('should drop the binds that no template reads', async() => {
+  it('should rename the variables that a projection hides apart from those of the template', async() => {
+    const source = createSource({ references: { a: 'id', b: 'name' }});
+    const hiding = AF.createConstruct(
+      AF.createProject(AF.createExtend(source, v('s'), toIri('a')), [ v('s') ]),
+      [ AF.createPattern(v('s'), ex('p'), v('hidden0')) ],
+    );
+    await expect(optimize(AF.createUnion([ hiding, createPropertyConstruct('id', 'id') ]))).resolves
+      .toEqual(AF.createUnion([ createConstruct({
+        references: { hidden1: 'id', hidden2: 'name', b: 'id' },
+        binds: { s: toIri('hidden1'), o: term(v('b')) },
+        template: [[ v('s'), ex('p'), v('hidden0') ], [ v('s'), ex('id'), v('o') ]],
+        conditions: [],
+      }) ]));
+  });
+
+  it('should drop the binds that no template reads, and the template quads that it already has', async() => {
     const withUnreadBind = createConstruct({
       references: { a: 'id' },
       binds: { g: term(ex('graph')), s: toIri('a') },
@@ -197,7 +212,7 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
       .toEqual(AF.createUnion([ createConstruct({
         references: { a: 'id' },
         binds: { s: toIri('a') },
-        template: [[ v('s'), ex('p'), ex('o') ], [ v('s'), ex('p'), ex('o') ]],
+        template: [[ v('s'), ex('p'), ex('o') ]],
         conditions: [],
       }) ]));
   });

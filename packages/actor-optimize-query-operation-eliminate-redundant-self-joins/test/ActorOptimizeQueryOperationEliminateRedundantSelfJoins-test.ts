@@ -273,6 +273,17 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       ]));
     });
 
+    it('should keep an operand whose implying operand joins on a reference that it can leave unbound', async() => {
+      const ids = MAF.createMappingSource(logicalSource, idReference);
+      const distinctIds = AF.createDistinct(AF.createProject(withAllReferences(ids), [ a ]));
+      const pattern = AF.createPattern(a, DF.namedNode('ex:p'), n);
+      const joinedOnUnbound = AF.createJoin([ <Algebra.Operation> <unknown> ids, pattern ]);
+      await expectUnchanged(AF.createJoin([
+        distinctIds,
+        AF.createFilter(joinedOnUnbound, boundExpression({ AF }, a.value)),
+      ]));
+    });
+
     it('should map the record variable of a SOURCE onto that of the other one only', async() => {
       const withRecord = distinctSubjects(withAllReferences(MAF.createMappingSource(logicalSource, idReference, r)));
       const otherWithRecord = subjectsAndNames(
