@@ -6,8 +6,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 
 * `MappingSource`: The `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) as a Comunica operation, with metadata.
   `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory`, `createConjunctiveFilter` and `WELL_FORMED_LANGUAGE_TAG` are those of that package.
-* `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`: Recognize the `SOURCE` operations within an operation,
-  replace them, and get the variables they bind.
+* `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`, `readsSameRecords`: Recognize the `SOURCE` operations within an operation,
+  replace them, get the variables they bind, and check if two read the same records.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to.
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.

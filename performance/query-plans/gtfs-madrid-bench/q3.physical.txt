@@ -5,29 +5,17 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
         join-optional(hash-undef-blocking)
           leftjoin
             join-optional(hash-undef-blocking)
-              join
-                join-inner(hash-undef)
-                  filter
-                    distinct
-                      project (stop,location)
-                        extend
-                          extend
-                            filter
-                              project (stop,location)
-                                extend
-                                  extend
-                                    mappingsource
-                                      mappingsource src:0
-                  distinct
-                    project (stop)
+              filter
+                distinct
+                  project (stop,location)
+                    extend
                       extend
-                        extend
-                          extend
-                            filter
-                              project (stop)
-                                extend
-                                  mappingsource
-                                    mappingsource src:0
+                        filter
+                          project (stop,location)
+                            extend
+                              extend
+                                mappingsource
+                                  mappingsource src:0
               distinct
                 project (stop,stopDescription)
                   union

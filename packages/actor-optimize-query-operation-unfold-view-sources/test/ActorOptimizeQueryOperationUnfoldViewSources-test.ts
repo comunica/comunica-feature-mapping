@@ -2,7 +2,7 @@ import {
   QuerySourceSkolemized,
 } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
-import { KeysQueryOperation } from '@comunica/context-entries';
+import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
@@ -36,7 +36,10 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     viewSource = <IQuerySourceView> view;
     const other: Pick<IQuerySource, 'referenceValue'> = { referenceValue: 'other' };
     otherSource = <IQuerySource> other;
-    context = new ActionContext({ [KeysQueryOperation.querySources.name]: [{ source: viewSource }]});
+    context = new ActionContext({
+      [KeysInitQuery.dataFactory.name]: DF,
+      [KeysQueryOperation.querySources.name]: [{ source: viewSource }],
+    });
   });
 
   it('should be an ActorOptimizeQueryOperation', () => {
@@ -75,6 +78,25 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(unfoldPattern).toHaveBeenCalledWith(viewPattern, context);
     expect(unfoldPattern).toHaveBeenCalledWith(skolemizedViewPattern, context);
     expect(contextOut).toBe(context);
+  });
+
+  it('should turn a BGP with an unfolded pattern into a join, as a BGP only holds patterns', async() => {
+    const viewPattern = assignOperationSource(
+      AF.createPattern(DF.variable('a'), DF.namedNode('ex:p'), DF.variable('o')),
+      { source: viewSource },
+    );
+    const otherPattern = assignOperationSource(
+      AF.createPattern(DF.variable('s'), DF.namedNode('ex:r'), DF.variable('o')),
+      { source: otherSource },
+    );
+    const { operation } = await actor.run({
+      operation: AF.createUnion([ AF.createBgp([ viewPattern, otherPattern ]), AF.createBgp([ otherPattern ]) ]),
+      context,
+    });
+    expect(operation).toEqual(AF.createUnion([
+      AF.createJoin([ AF.createValues([ DF.variable('a') ], []), otherPattern ]),
+      AF.createBgp([ otherPattern ]),
+    ]));
   });
 
   it('should unfold the patterns of an EXISTS', async() => {

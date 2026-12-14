@@ -1,22 +1,5 @@
 SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
   {
-    SELECT DISTINCT ?route WHERE {
-      {
-        {
-          SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view176 ) AS ?route ) WHERE {
-            SOURCE rml:CSV "ROUTES.csv" {
-              ?view176 "route_id" .
-            }
-          }
-        }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
-      }
-      BIND( rml:defaultGraph AS ?view175 )
-      BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view173 )
-      BIND( <http://vocab.gtfs.org/terms#Route> AS ?view174 )
-    }
-  }
-  {
     SELECT DISTINCT ?route ?longName WHERE {
       {
         {

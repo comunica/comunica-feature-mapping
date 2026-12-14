@@ -4,175 +4,163 @@ project (longName,route,service,serviceRule,shortName,trip)
       join-inner(multi-smallest)
         join-inner(multi-smallest)
           join-inner(multi-smallest)
-            join-inner(multi-smallest)
-              join-inner(hash-undef)
-                union
-                  distinct
-                    project (route,longName)
+            join-inner(hash-undef)
+              union
+                distinct
+                  project (route,longName)
+                    extend
+                      extend
+                        filter
+                          project (route,longName)
+                            extend
+                              extend
+                                mappingsource
+                                  mappingsource src:0
+                distinct
+                  project (route,shortName)
+                    union
                       extend
                         extend
                           filter
-                            project (route,longName)
+                            project (route,shortName)
                               extend
                                 extend
                                   mappingsource
                                     mappingsource src:0
+                      extend
+                        extend
+                          filter
+                            project (route,shortName)
+                              extend
+                                extend
+                                  mappingsource
+                                    mappingsource src:1
+              join-inner(hash-undef)
+                join-inner(hash-undef)
+                  join-inner(hash-undef)
+                    join-inner(hash-undef)
+                      distinct
+                        project (serviceRule)
+                          extend
+                            extend
+                              filter
+                                project (serviceRule,view86)
+                                  extend
+                                    extend
+                                      mappingsource
+                                        mappingsource src:2
+                      distinct
+                        project (service,serviceRule)
+                          union
+                            extend
+                              extend
+                                filter
+                                  project (service,serviceRule)
+                                    extend
+                                      join
+                                        join-inner(hash-def)
+                                          extend
+                                            filter
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:2
+                                          filter
+                                            extend
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:2
+                            extend
+                              extend
+                                filter
+                                  project (service,serviceRule)
+                                    extend
+                                      join
+                                        join-inner(hash-def)
+                                          extend
+                                            filter
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:3
+                                          filter
+                                            extend
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:3
+                    distinct
+                      project (service)
+                        union
+                          extend
+                            extend
+                              extend
+                                filter
+                                  project (service)
+                                    extend
+                                      mappingsource
+                                        mappingsource src:2
+                          extend
+                            extend
+                              extend
+                                filter
+                                  project (service)
+                                    extend
+                                      mappingsource
+                                        mappingsource src:3
                   distinct
-                    project (route,shortName)
+                    project (trip,service)
                       union
                         extend
                           extend
                             filter
-                              project (route,shortName)
+                              project (trip,service)
                                 extend
-                                  extend
-                                    mappingsource
-                                      mappingsource src:0
+                                  join
+                                    join-inner(hash-def)
+                                      extend
+                                        filter
+                                          extend
+                                            mappingsource
+                                              mappingsource src:1
+                                      filter
+                                        extend
+                                          extend
+                                            mappingsource
+                                              mappingsource src:2
                         extend
                           extend
                             filter
-                              project (route,shortName)
+                              project (trip,service)
                                 extend
-                                  extend
-                                    mappingsource
-                                      mappingsource src:1
-                join-inner(hash-undef)
-                  join-inner(hash-undef)
-                    join-inner(hash-undef)
-                      join-inner(hash-undef)
-                        join-inner(hash-undef)
-                          distinct
-                            project (serviceRule)
-                              extend
-                                extend
-                                  extend
-                                    filter
-                                      project (serviceRule)
-                                        extend
-                                          mappingsource
-                                            mappingsource src:2
-                          distinct
-                            project (serviceRule)
-                              extend
-                                extend
-                                  filter
-                                    project (serviceRule,view86)
+                                  join
+                                    join-inner(hash-def)
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:2
-                        distinct
-                          project (service,serviceRule)
-                            union
-                              extend
-                                extend
-                                  filter
-                                    project (service,serviceRule)
-                                      extend
-                                        join
-                                          join-inner(hash-def)
-                                            extend
-                                              filter
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:2
-                                            filter
-                                              extend
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:2
-                              extend
-                                extend
-                                  filter
-                                    project (service,serviceRule)
-                                      extend
-                                        join
-                                          join-inner(hash-def)
-                                            extend
-                                              filter
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:3
-                                            filter
-                                              extend
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:3
-                      distinct
-                        project (service)
-                          union
-                            extend
-                              extend
-                                extend
-                                  filter
-                                    project (service)
-                                      extend
-                                        mappingsource
-                                          mappingsource src:2
-                            extend
-                              extend
-                                extend
-                                  filter
-                                    project (service)
-                                      extend
-                                        mappingsource
-                                          mappingsource src:3
-                    distinct
-                      project (trip,service)
-                        union
-                          extend
-                            extend
-                              filter
-                                project (trip,service)
-                                  extend
-                                    join
-                                      join-inner(hash-def)
-                                        extend
-                                          filter
-                                            extend
-                                              mappingsource
-                                                mappingsource src:1
                                         filter
                                           extend
-                                            extend
-                                              mappingsource
-                                                mappingsource src:2
-                          extend
-                            extend
-                              filter
-                                project (trip,service)
-                                  extend
-                                    join
-                                      join-inner(hash-def)
-                                        extend
-                                          filter
-                                            extend
-                                              mappingsource
-                                                mappingsource src:1
-                                        filter
-                                          extend
-                                            extend
-                                              mappingsource
-                                                mappingsource src:3
-                  distinct
-                    project (trip,route)
-                      extend
-                        extend
-                          filter
-                            project (trip,route)
-                              extend
-                                join
-                                  join-inner(hash-def)
-                                    extend
+                                            mappingsource
+                                              mappingsource src:1
                                       filter
                                         extend
-                                          mappingsource
-                                            mappingsource src:1
+                                          extend
+                                            mappingsource
+                                              mappingsource src:3
+                distinct
+                  project (trip,route)
+                    extend
+                      extend
+                        filter
+                          project (trip,route)
+                            extend
+                              join
+                                join-inner(hash-def)
+                                  extend
                                     filter
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:0
+                                        mappingsource
+                                          mappingsource src:1
+                                  filter
+                                    extend
+                                      extend
+                                        mappingsource
+                                          mappingsource src:0
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.csv)

@@ -19,23 +19,6 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
     }
     FILTER ( ( ?location = <http://transport.linkeddata.es/resource/LocationType/2> ) )
   }
-  {
-    SELECT DISTINCT ?stop WHERE {
-      {
-        {
-          SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view294 ) AS ?stop ) WHERE {
-            SOURCE rml:CSV "STOPS.csv" {
-              ?view294 "stop_id" .
-            }
-          }
-        }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
-      }
-      BIND( rml:defaultGraph AS ?view293 )
-      BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view291 )
-      BIND( <http://vocab.gtfs.org/terms#Stop> AS ?view292 )
-    }
-  }
   OPTIONAL {
     {
       SELECT DISTINCT ?stop ?stopDescription WHERE {

@@ -3,6 +3,7 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-assign-sources-exhaustive/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-fold-static-expressions/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-operations/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
@@ -38,6 +39,13 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations",
           "@type": "ActorOptimizeQueryOperationPruneEmptyOperations",
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#eliminate-redundant-self-joins" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#eliminate-redundant-self-joins",
+          "@type": "ActorOptimizeQueryOperationEliminateRedundantSelfJoins",
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#join-bgp" }
           ]

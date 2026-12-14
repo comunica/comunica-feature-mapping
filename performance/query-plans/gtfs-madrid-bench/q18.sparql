@@ -112,23 +112,6 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
     SELECT DISTINCT ?serviceRule WHERE {
       {
         {
-          SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view54 ) AS ?serviceRule ) WHERE {
-            SOURCE rml:CSV "CALENDAR.csv" {
-              ?view54 "service_id" .
-            }
-          }
-        }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?serviceRule ) || ISBLANK( ?serviceRule ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
-      }
-      BIND( rml:defaultGraph AS ?view53 )
-      BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view51 )
-      BIND( <http://vocab.gtfs.org/terms#CalendarRule> AS ?view52 )
-    }
-  }
-  {
-    SELECT DISTINCT ?serviceRule WHERE {
-      {
-        {
           SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view89 ) AS ?serviceRule ) ( <internal://mapping/to-literal> ( xsd:boolean , ?view88 ) AS ?view86 ) WHERE {
             SOURCE rml:CSV "CALENDAR.csv" {
               ?view89 "service_id" .

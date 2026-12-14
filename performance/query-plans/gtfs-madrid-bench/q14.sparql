@@ -1,24 +1,5 @@
 SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
   {
-    SELECT DISTINCT ?stopTime WHERE {
-      {
-        {
-          SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view408 , "-"^^xsd:string , ?view409 , "-"^^xsd:string , ?view410 ) AS ?stopTime ) WHERE {
-            SOURCE rml:CSV "STOP_TIMES.csv" {
-              ?view408 "trip_id" .
-              ?view409 "stop_id" .
-              ?view410 "arrival_time" .
-            }
-          }
-        }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
-      }
-      BIND( rml:defaultGraph AS ?view407 )
-      BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view405 )
-      BIND( <http://vocab.gtfs.org/terms#StopTime> AS ?view406 )
-    }
-  }
-  {
     SELECT DISTINCT ?stopTime ?trip WHERE {
       {
         {

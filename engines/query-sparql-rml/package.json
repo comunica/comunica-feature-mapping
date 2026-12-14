@@ -181,6 +181,7 @@
     "@comunica/actor-optimize-query-operation-construct-distinct": "^5.6.0",
     "@comunica/actor-optimize-query-operation-describe-to-constructs-subject": "^5.6.0",
     "@comunica/actor-optimize-query-operation-distinct-terms-pushdown": "^5.6.0",
+    "@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins": "^0.0.0",
     "@comunica/actor-optimize-query-operation-filter-equality-join": "^5.6.0",
     "@comunica/actor-optimize-query-operation-filter-pushdown": "^5.6.0",
     "@comunica/actor-optimize-query-operation-fold-static-expressions": "^0.0.0",
