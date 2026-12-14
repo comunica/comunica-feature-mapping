@@ -16,6 +16,7 @@ import {
   RmlAlgebra,
   RmlAlgebraFactory,
   RmlVocabulary,
+  toSparqlWithMappingSources,
 } from '@traqula/algebra-rml-alpha';
 import { DataFactory } from 'rdf-data-factory';
 import {
@@ -30,7 +31,6 @@ import {
   STATICS_MAPPING_EXTENSIONS,
   withExpectedResult,
 } from '../../traqula-algebra-rml-alpha/test/staticsUtil';
-import { toSparqlWithMappingSources } from '../../traqula-algebra-rml-alpha/test/toSparqlWithMappingSources';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
 import { optimizeExpressions } from '../lib/optimizeExpressions';

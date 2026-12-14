@@ -1,6 +1,5 @@
 import { DataFactory } from 'rdf-data-factory';
-import { MappingAlgebraFactory, RmlAlgebra } from '../lib';
-import { toSparqlWithMappingSources } from './toSparqlWithMappingSources';
+import { MappingAlgebraFactory, RmlAlgebra, toSparqlWithMappingSources } from '../lib';
 
 const DF = new DataFactory();
 const AF = new MappingAlgebraFactory(DF);

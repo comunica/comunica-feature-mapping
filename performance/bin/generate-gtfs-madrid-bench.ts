@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   GTFS_MADRID_BENCH_FILES,
+  GTFS_MADRID_BENCH_GENERATED_FILES,
   GTFS_MADRID_BENCH_HARNESS,
   GTFS_MADRID_BENCH_QUERY_NAMES,
   mysqlDumpToCsv,
@@ -29,13 +30,14 @@ async function generate(): Promise<void> {
     GTFS_MADRID_BENCH_FILES.mapping,
     ...GTFS_MADRID_BENCH_QUERY_NAMES.map(name => `queries/${name}.rq`),
   ].map(fetchHarnessFile));
-  mkdirSync(join(outputDirectory, 'queries'), { recursive: true });
+  const { mapping: mappingFile, queries: queriesDirectory } = GTFS_MADRID_BENCH_GENERATED_FILES;
+  mkdirSync(join(outputDirectory, queriesDirectory), { recursive: true });
   for (const [ table, csv ] of Object.entries(mysqlDumpToCsv(dump))) {
     writeFileSync(join(outputDirectory, `${table}.csv`), csv);
   }
-  writeFileSync(join(outputDirectory, 'mapping.rml.ttl'), toRmlCore(mapping));
+  writeFileSync(join(outputDirectory, mappingFile), toRmlCore(mapping));
   for (const [ index, name ] of GTFS_MADRID_BENCH_QUERY_NAMES.entries()) {
-    writeFileSync(join(outputDirectory, 'queries', `${name}.rq`), removeBlankLines(queries[index]));
+    writeFileSync(join(outputDirectory, queriesDirectory, `${name}.rq`), removeBlankLines(queries[index]));
   }
 }
 
