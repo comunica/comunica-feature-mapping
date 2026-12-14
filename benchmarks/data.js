@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797257518274,
+  "lastUpdate": 1797264655602,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -428,6 +428,126 @@ window.BENCHMARK_DATA = {
             "value": 6,
             "unit": "instances",
             "extra": "GTFS-Madrid-Bench - q12 has no duration on 98460e8\nGTFS-Madrid-Bench - q13 has no duration on 98460e8\nGTFS-Madrid-Bench - q18 has no duration on 98460e8\nGTFS-Madrid-Bench - q3 has no duration on 98460e8\nGTFS-Madrid-Bench - q4 has no duration on 98460e8\nGTFS-Madrid-Bench - q1 failed on the current commit"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f18464845351f7ee3a5ce3b486f1ce269fb33e19",
+          "message": "Measure GTFS-Madrid-Bench q10 and q14, and give each instance its own reference in the history (#41)\n\n* Measure GTFS-Madrid-Bench q10 and q14 in CI\n\nBoth join a class with properties of its triples map over STOP_TIMES.csv,\nwhich no measured query did: q10 under COUNT(DISTINCT), and q14 under\nORDER BY.\n\n* Count GTFS-Madrid-Bench timeouts as durations of the timeout in the history\n\nThe endpoint ends a timed-out response with a marker that the SPARQL benchmark\nrunner fails to parse as it does any other error, so the history could not tell\na timeout from a failure, and omitted every GTFS-Madrid-Bench query that timed\nout. As the reference commit times out on all of them, none had a series.\n\nThe runner now stops a query after 60 s, before the endpoint would after 70 s,\nand records that it timed out. As psbr omits the queries that failed every\ntime, add-timed-out-queries adds those whose executions all timed out from the\nraw results of the runner, with the timeout, which the history counts as a\nduration of the timeout, as for KROWN. The comparison of pull requests reads\ntheir failures from the summary of psbr, so it is unchanged.\n\n* Compare each instance with a reference commit of its own in the history\n\nThe reference commit of the history times out on every GTFS-Madrid-Bench\nquery, so their ratios only bounded the current duration by a constant\nthat does not follow the runner. Moving the single reference to a commit\nthat answers them would have restarted the series of KROWN as well.\n\nperformance/references.json now lists the instances of each reference\ncommit: KROWN keeps 98460e8, and GTFS-Madrid-Bench takes 61959ba, which\nanswers every query but q1. CI builds each reference once, and measures\nits instances with it and with the current commit, so that adding an\ninstance or changing its reference only starts its own series. The\nhistory names each ratio with its reference, and counts the omitted\ninstances per reference. Pull requests are still compared with their\nbase commit, as one group of every instance.\n\n* Add the query plans of GTFS-Madrid-Bench q10 and q14\n\nThe check of the query plans, which the main branch added, requires a plan\nof every measured query.\n\n* Link the performance history from the README, and describe its page\n\nThe history page shows one chart per instance, with a segment per\nreference commit, which github-action-benchmark keeps, as it only writes\na default page when there is none.",
+          "timestamp": "2026-12-14T16:55:57+01:00",
+          "tree_id": "1c89b81ec196bd1e34bf298025d4fa2ad07763af",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/f18464845351f7ee3a5ce3b486f1ce269fb33e19"
+        },
+        "date": 1797264655250,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.8826196473551637,
+            "unit": "ratio to reference",
+            "extra": "Current: 876 ms, 61959ba: 992.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.9862306368330465,
+            "unit": "ratio to reference",
+            "extra": "Current: 1432.5 ms, 61959ba: 1452.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.9739243807040417,
+            "unit": "ratio to reference",
+            "extra": "Current: 747 ms, 61959ba: 767 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.8964262078093977,
+            "unit": "ratio to reference",
+            "extra": "Current: 1354.5 ms, 61959ba: 1511 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.9327731092436975,
+            "unit": "ratio to reference",
+            "extra": "Current: 610.5 ms, 61959ba: 654.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.9576436954559133,
+            "unit": "ratio to reference",
+            "extra": "Current: 6364.5 ms, 61959ba: 6646 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 1.047238855622089,
+            "unit": "ratio to reference",
+            "extra": "Current: 787 ms, 61959ba: 751.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.4362272402018521,
+            "unit": "ratio to reference",
+            "extra": "Current: 5675.28 ms, 98460e8: 13009.91 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.39895909247150463,
+            "unit": "ratio to reference",
+            "extra": "Current: 2407.04 ms, 98460e8: 6033.29 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.4667439225618765,
+            "unit": "ratio to reference",
+            "extra": "Current: 17253.99 ms, 98460e8: 36966.72 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4089110815569806,
+            "unit": "ratio to reference",
+            "extra": "Current: 5127.29 ms, 98460e8: 12538.88 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.44643336553107094,
+            "unit": "ratio to reference",
+            "extra": "Current: 6269.94 ms, 98460e8: 14044.53 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4736268407412941,
+            "unit": "ratio to reference",
+            "extra": "Current: 8777.24 ms, 98460e8: 18531.98 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.41542005724758924,
+            "unit": "ratio to reference",
+            "extra": "Current: 12195.84 ms, 98460e8: 29357.85 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
           }
         ]
       }
