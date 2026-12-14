@@ -68,7 +68,7 @@ export function peelExtends(c: TransformationContext, op: Algebra.Operation): Pe
 export function replantExtends(
   c: TransformationContext,
   core: Algebra.Operation,
-  binds: readonly ChainBind[],
+  binds: readonly Pick<ChainBind, 'variable' | 'expression'>[],
 ): Algebra.Operation {
   // Fresh nodes throughout, never the {@link ChainBind.extendNode} the bind was read off: that one carries
   // a cached `CPMeta` describing a chain this one no longer is.

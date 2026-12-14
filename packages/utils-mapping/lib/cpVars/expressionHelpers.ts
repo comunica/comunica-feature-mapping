@@ -278,11 +278,7 @@ export function containsExistenceExpression(expression: Algebra.Expression): boo
  * @returns whether it is asked about
  */
 export function asksBoundOfVariable(expression: Algebra.Expression, name: string): boolean {
-  return holdsExpression(expression, held => held.subType === Algebra.ExpressionTypes.OPERATOR &&
-    held.operator === 'bound' && held.args.some(argument =>
-    argument.subType === Algebra.ExpressionTypes.TERM &&
-    argument.term.termType === 'Variable' &&
-    argument.term.value === name));
+  return holdsExpression(expression, held => variableOfBound(held) === name);
 }
 
 /**

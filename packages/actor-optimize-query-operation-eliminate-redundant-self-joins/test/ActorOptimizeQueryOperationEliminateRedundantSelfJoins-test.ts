@@ -4,7 +4,7 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { createConjunctiveFilter, MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { boundExpression, createConjunctiveFilter, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -232,21 +232,16 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
      */
     function withAllReferences(mappingSource: MappingSource): Algebra.Operation {
       return <Algebra.Operation> createConjunctiveFilter(AF, mappingSource, mappingSource.references
-        .map(({ variable }) => AF.createOperatorExpression('bound', [ AF.createTermExpression(variable) ])));
+        .map(({ variable }) => boundExpression({ AF }, variable.value)));
     }
 
     /**
-     * Create the DISTINCT operation of the subjects that a SOURCE gives.
-     * @param mappingSource The SOURCE, which binds ?a.
-     * @param filter Gives the operation over the SOURCE, which keeps the solutions with all references by default.
+     * Create the DISTINCT operation of the subjects of an operation.
+     * @param input The operation, which binds ?a.
      * @return The operation.
      */
-    function distinctSubjects(
-      mappingSource: MappingSource,
-      filter: (mappingSource: MappingSource) => Algebra.Operation = withAllReferences,
-    ): Algebra.Operation {
-      const subjects = AF.createExtend(filter(mappingSource), s, AF.createTermExpression(a));
-      return AF.createDistinct(AF.createProject(subjects, [ s ]));
+    function distinctSubjects(input: Algebra.Operation): Algebra.Operation {
+      return AF.createDistinct(AF.createProject(AF.createExtend(input, s, AF.createTermExpression(a)), [ s ]));
     }
 
     /**
@@ -259,7 +254,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       return AF.createExtend(withName, s, AF.createTermExpression(b));
     }
 
-    const implied = distinctSubjects(MAF.createMappingSource(logicalSource, idReference));
+    const implied = distinctSubjects(withAllReferences(MAF.createMappingSource(logicalSource, idReference)));
 
     it('should drop an operand whose SOURCE another one reads the same references of', async() => {
       const kept = subjectsAndNames(MAF.createMappingSource(logicalSource, [
@@ -271,10 +266,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     });
 
     it('should keep an operand whose SOURCE can leave its references unbound', async() => {
-      const bare = distinctSubjects(
-        MAF.createMappingSource(logicalSource, idReference),
-        source => <Algebra.Operation> <unknown> source,
-      );
+      const bare = distinctSubjects(<Algebra.Operation> <unknown> MAF.createMappingSource(logicalSource, idReference));
       await expectUnchanged(AF.createJoin([
         bare,
         subjectsAndNames(MAF.createMappingSource(logicalSource, idAndNameReferences)),
@@ -282,7 +274,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     });
 
     it('should map the record variable of a SOURCE onto that of the other one only', async() => {
-      const withRecord = distinctSubjects(MAF.createMappingSource(logicalSource, idReference, r));
+      const withRecord = distinctSubjects(withAllReferences(MAF.createMappingSource(logicalSource, idReference, r)));
       const otherWithRecord = subjectsAndNames(
         MAF.createMappingSource(logicalSource, idAndNameReferences, DF.variable('q')),
       );
@@ -308,7 +300,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       const inContext = (mappingSource: MappingSource, user: string): MappingSource =>
         ({ ...mappingSource, metadata: { sourceContext: new ActionContext({ user }) }});
       await expectUnchanged(AF.createJoin([
-        distinctSubjects(inContext(MAF.createMappingSource(logicalSource, idReference), 'a')),
+        distinctSubjects(withAllReferences(inContext(MAF.createMappingSource(logicalSource, idReference), 'a'))),
         subjectsAndNames(inContext(MAF.createMappingSource(logicalSource, idAndNameReferences), 'b')),
       ]));
     });

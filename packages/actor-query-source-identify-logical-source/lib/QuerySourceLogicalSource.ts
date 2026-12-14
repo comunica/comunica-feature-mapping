@@ -145,8 +145,8 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * Determine the cardinality of the bindings from the number of records, by which join actors order their inputs.
    * @param recordCount The number of records, if known or estimated.
-   * @return An exact zero for certainly no records, and otherwise an estimate above zero, as a record can give zero or
-   *   several bindings, and join actors take a zero of any type as proof of an empty join.
+   * @return An exact zero for certainly no records, and otherwise an estimate above zero, as a record can give several
+   *   bindings, and join actors take a zero of any type as proof of an empty join.
    */
   public static getCardinality(recordCount?: QueryResultCardinality): QueryResultCardinality {
     if (recordCount?.type === 'exact' && recordCount.value === 0) {
@@ -189,12 +189,16 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     // The entries of each bindings object are collected first, as adding to a bindings object copies it
     let entryLists: [RDF.Variable, RDF.Term][][] = [[ ...recordEntries ]];
     for (const { variable, reference } of references) {
-      const values = recordValues[reference] ?? [];
+      const values = recordValues[reference];
+      if (!values?.length) {
+        continue;
+      }
+
       if (values.length === 1) {
         for (const entries of entryLists) {
           entries.push([ variable, values[0] ]);
         }
-      } else if (values.length > 1) {
+      } else {
         entryLists = entryLists.flatMap(entries => values
           .map<[RDF.Variable, RDF.Term][]>(value => [ ...entries, [ variable, value ]]));
       }

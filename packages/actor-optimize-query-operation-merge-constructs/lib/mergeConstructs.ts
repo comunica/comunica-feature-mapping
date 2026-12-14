@@ -5,18 +5,18 @@ import {
   collectVariableNames,
   expressionsEqual,
   getBindsReadFor,
-  getMappingSourceVariables,
   isMappingSource,
   readsSameRecords,
   renameVariables,
-  termVars,
+  replantExtends,
   toConjunctiveQuery,
   variableOfBound,
+  variablesRequiredBy,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
-import { getTermsNested } from 'rdf-terms';
+import { getTermsNested, getVariables, someTermsNested } from 'rdf-terms';
 
 const DF = new DataFactory();
 
@@ -30,41 +30,24 @@ interface RecordConstruct {
 }
 
 /**
- * The operators that SPARQL defines as functional forms, which can give a value where an argument errors.
- */
-const FUNCTIONAL_FORMS = new Set([ '&&', '||', '=', 'bound', 'coalesce', 'if', 'in', 'notin', 'sameterm' ]);
-
-/**
  * Merge the constructs among the operands of a union that read the same records into one construct per records.
  * @param c The context, with the binding analysis.
  * @param operands The operands of the union.
  * @return The operands, with each group of such constructs merged at the place of its first one.
  */
 export function mergeConstructs(c: TransformationContext, operands: Algebra.Operation[]): Algebra.Operation[] {
-  const groups = new Map<RecordConstruct, RecordConstruct[]>();
-  const recordConstructs = operands.map((operand) => {
+  const slots: { operand: Algebra.Operation; group?: RecordConstruct[] }[] = [];
+  for (const operand of operands) {
     const recordConstruct = operand.type === Algebra.Types.CONSTRUCT ? toRecordConstruct(c, operand) : undefined;
-    if (recordConstruct) {
-      const first = [ ...groups.keys() ].find(key => readsSameRecords(key.source, recordConstruct.source));
-      if (first) {
-        groups.get(first)!.push(recordConstruct);
-      } else {
-        groups.set(recordConstruct, [ recordConstruct ]);
-      }
+    const group = recordConstruct && slots
+      .find(slot => slot.group && readsSameRecords(slot.group[0].source, recordConstruct.source))?.group;
+    if (group) {
+      group.push(recordConstruct);
+    } else {
+      slots.push({ operand, group: recordConstruct && [ recordConstruct ]});
     }
-    return recordConstruct;
-  });
-  return operands.flatMap((operand, index) => {
-    const recordConstruct = recordConstructs[index];
-    if (!recordConstruct) {
-      return [ operand ];
-    }
-    const group = groups.get(recordConstruct);
-    if (!group) {
-      return [];
-    }
-    return [ group.length === 1 ? operand : createMergedConstruct(c, group) ];
-  });
+  }
+  return slots.map(({ operand, group }) => group && group.length > 1 ? createMergedConstruct(c, group) : operand);
 }
 
 /**
@@ -78,34 +61,31 @@ export function mergeConstructs(c: TransformationContext, operands: Algebra.Oper
 function toRecordConstruct(c: TransformationContext, construct: Algebra.Construct): RecordConstruct | undefined {
   const query = toConjunctiveQuery(c, construct.input);
   const source = query?.atoms.length === 1 ? query.atoms[0] : undefined;
-  const hasBlankNodes = construct.template
-    .some(quad => getTermsNested(quad).some(term => term.termType === 'BlankNode'));
-  if (!query || !source || !isMappingSource(source) || hasBlankNodes) {
+  if (!query || !source || !isMappingSource(source) ||
+    construct.template.some(quad => someTermsNested(quad, term => term.termType === 'BlankNode'))) {
     return undefined;
   }
+  const quadVariables = construct.template.map(quad => getVariables(getTermsNested(quad)));
   const bindExpressions = new Map(query.binds.map(({ variable, expression }) => [ variable.value, expression ]));
-  const requiredPerQuad = construct.template.map(quad => getVariablesRequiredByQuad(quad, bindExpressions));
+  const requiredPerQuad = quadVariables.map(variables => getRequiredVariables(variables, bindExpressions));
   const isImpliedByTemplate = (condition: Algebra.Expression): boolean => {
     const bound = variableOfBound(condition);
     return booleanConstantOf(condition) === true ||
       (bound !== undefined && requiredPerQuad.every(required => required.has(bound)));
   };
-  if (!query.conditions.every(isImpliedByTemplate)) {
-    return undefined;
-  }
-  const templateVariables = construct.template
-    .flatMap(quad => getTermsNested(quad).filter(term => term.termType === 'Variable'));
-  return { source, binds: getBindsReadFor(query, templateVariables), template: construct.template };
+  return query.conditions.every(isImpliedByTemplate) ?
+      { source, binds: getBindsReadFor(query, quadVariables.flat()), template: construct.template } :
+    undefined;
 }
 
 /**
- * Get the variables without which a template quad has an unbound variable, so that it gives no quad.
- * @param quad The template quad.
+ * Get the variables without which some of the given variables are unbound.
+ * @param variables The variables, such as those of a template quad.
  * @param bindExpressions The expression of each variable that a bind gives.
- * @return Its variables, and the variables that their binds error without.
+ * @return The variables, and the variables that their binds error without.
  */
-function getVariablesRequiredByQuad(
-  quad: RDF.BaseQuad,
+function getRequiredVariables(
+  variables: RDF.Variable[],
   bindExpressions: Map<string, Algebra.Expression>,
 ): Set<string> {
   const required = new Set<string>();
@@ -113,34 +93,15 @@ function getVariablesRequiredByQuad(
     if (!required.has(name)) {
       required.add(name);
       const expression = bindExpressions.get(name);
-      for (const read of expression ? getVariablesRequiredBy(expression) : []) {
+      for (const read of expression ? variablesRequiredBy(expression) : []) {
         addRequired(read);
       }
     }
   };
-  for (const term of getTermsNested(quad)) {
-    if (term.termType === 'Variable') {
-      addRequired(term.value);
-    }
+  for (const { value } of variables) {
+    addRequired(value);
   }
   return required;
-}
-
-/**
- * Get the variables that the expression of a bind of a conjunctive query errors without. It only calls operators and
- * mapping functions, which are strict, except the functional forms.
- * @param expression The expression.
- * @return The names of the variables.
- */
-function getVariablesRequiredBy(expression: Algebra.Expression): string[] {
-  if (expression.subType === Algebra.ExpressionTypes.TERM) {
-    return [ ...termVars(expression.term) ];
-  }
-  const isFunctionalForm = expression.subType === Algebra.ExpressionTypes.OPERATOR &&
-    FUNCTIONAL_FORMS.has(expression.operator);
-  return isFunctionalForm ?
-      [] :
-      (<Algebra.OperatorExpression | Algebra.NamedExpression> expression).args.flatMap(getVariablesRequiredBy);
 }
 
 /**
@@ -159,55 +120,48 @@ function createMergedConstruct(c: TransformationContext, constructs: RecordConst
 
   for (const construct of constructs) {
     const renames = new Map<string, string>();
-    const claim = (variable: RDF.Variable): RDF.Variable => {
-      const name = claimVariableName(variable.value, usedNames);
-      renames.set(variable.value, name);
-      return DF.variable(name);
+    const renamedNames = new Set<string>();
+    const rename = (name: string, newName: string): RDF.Variable => {
+      renames.set(name, newName);
+      renamedNames.add(newName);
+      return DF.variable(newName);
     };
-
-    // Variables that nothing binds stay unbound
-    const boundNames = new Set([
-      ...getMappingSourceVariables(construct.source).map(variable => variable.value),
-      ...construct.binds.map(({ variable }) => variable.value),
-    ]);
-    for (const name of collectVariableNames(c.astTransformer, [ construct.binds, construct.template ])) {
-      if (!boundNames.has(name)) {
-        claim(DF.variable(name));
-      }
-    }
+    const claim = (name: string): RDF.Variable => rename(name, claimVariableName(name, usedNames));
 
     if (construct.source.recordVariable) {
-      recordVariable ??= claim(construct.source.recordVariable);
-      renames.set(construct.source.recordVariable.value, recordVariable.value);
+      recordVariable = rename(construct.source.recordVariable.value, recordVariable?.value ??
+        claimVariableName(construct.source.recordVariable.value, usedNames));
     }
     // A construct shares each reference with another construct, but keeps its own reads of a reference apart, as they
     // combine all values of a reference with several values
     for (const { variable, reference } of construct.source.references) {
-      const targets = new Set(renames.values());
       const shared = references
-        .find(candidate => candidate.reference === reference && !targets.has(candidate.variable.value));
+        .find(candidate => candidate.reference === reference && !renamedNames.has(candidate.variable.value));
       if (shared) {
-        renames.set(variable.value, shared.variable.value);
+        rename(variable.value, shared.variable.value);
       } else {
-        references.push({ variable: claim(variable), reference });
+        references.push({ variable: claim(variable.value), reference });
       }
     }
     for (const { variable, expression } of construct.binds) {
       const renamed = renameVariables(c, expression, renames);
       const equal = binds.find(bind => expressionsEqual(bind.expression, renamed));
       if (equal) {
-        renames.set(variable.value, equal.variable.value);
+        rename(variable.value, equal.variable.value);
       } else {
-        binds.push({ variable: claim(variable), expression: renamed });
+        binds.push({ variable: claim(variable.value), expression: renamed });
+      }
+    }
+    // Binds only read the variables of the SOURCE and earlier binds, so the template has the variables that nothing
+    // binds, which stay unbound
+    for (const name of collectVariableNames(c.astTransformer, construct.template)) {
+      if (!renames.has(name)) {
+        claim(name);
       }
     }
     template.push(...construct.template.map(quad => renameVariables(c, quad, renames)));
   }
 
   const source: MappingSource = { ...constructs[0].source, references, ...recordVariable && { recordVariable }};
-  let input = <Algebra.Operation> <unknown> source;
-  for (const { variable, expression } of binds) {
-    input = c.AF.createExtend(input, variable, expression);
-  }
-  return c.AF.createConstruct(input, template);
+  return c.AF.createConstruct(replantExtends(c, <Algebra.Operation> <unknown> source, binds), template);
 }

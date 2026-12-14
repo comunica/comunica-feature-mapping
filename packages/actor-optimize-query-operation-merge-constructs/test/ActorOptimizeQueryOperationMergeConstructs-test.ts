@@ -4,7 +4,15 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { createConjunctiveFilter, FUNCTION_MAPPING_TO_IRI, MappingAlgebraFactory } from '@comunica/utils-mapping';
+import {
+  boundExpression,
+  createBooleanExpression,
+  createConjunctiveFilter,
+  createTransformationContext,
+  FUNCTION_MAPPING_TO_IRI,
+  MappingAlgebraFactory,
+  replantExtends,
+} from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
@@ -19,7 +27,7 @@ const people = { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' };
 const v = (name: string): RDF.Variable => DF.variable(name);
 const ex = (name: string): RDF.NamedNode => DF.namedNode(`ex:${name}`);
 const term = (value: RDF.Term): Algebra.Expression => AF.createTermExpression(value);
-const bound = (name: string): Algebra.Expression => AF.createOperatorExpression('bound', [ term(v(name)) ]);
+const bound = (name: string): Algebra.Expression => boundExpression({ AF }, name);
 function toIri(name: string): Algebra.Expression {
   return AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ term(v(name)) ]);
 }
@@ -50,7 +58,7 @@ interface IConstructParts {
  * @param parts The parts of the construct.
  * @return The SOURCE.
  */
-function createSource(parts: IConstructParts): MappingSource {
+function createSource(parts: Omit<IConstructParts, 'template'>): MappingSource {
   const { references, recordVariable, logicalSource = people } = parts;
   return MAF.createMappingSource(
     logicalSource,
@@ -66,10 +74,11 @@ function createSource(parts: IConstructParts): MappingSource {
  */
 function createConstruct(parts: IConstructParts): Algebra.Construct {
   const conditions = parts.conditions ?? Object.keys(parts.references).map(bound);
-  let input = <Algebra.Operation> createConjunctiveFilter(AF, createSource(parts), conditions);
-  for (const [ name, expression ] of Object.entries(parts.binds ?? {})) {
-    input = AF.createExtend(input, v(name), expression);
-  }
+  const input = replantExtends(
+    createTransformationContext(AF),
+    <Algebra.Operation> createConjunctiveFilter(AF, createSource(parts), conditions),
+    Object.entries(parts.binds ?? {}).map(([ name, expression ]) => ({ variable: v(name), expression })),
+  );
   return AF.createConstruct(input, parts.template.map(([ s, p, o ]) => AF.createPattern(s, p, o)));
 }
 
@@ -198,7 +207,7 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
       references: { a: 'id' },
       binds: { s: AF.createOperatorExpression('iri', [ AF.createOperatorExpression('str', [ term(v('a')) ]) ]) },
       template: [[ v('s'), ex('p'), ex('o') ], [ ex('s'), ex('p'), v('s') ]],
-      conditions: [ term(DF.literal('true', DF.namedNode('http://www.w3.org/2001/XMLSchema#boolean'))), bound('a') ],
+      conditions: [ createBooleanExpression({ AF }, true), bound('a') ],
     });
     const optimized = <Algebra.Union> await optimize(AF.createUnion([ strict, createPropertyConstruct('id', 'id') ]));
     expect(optimized.input).toHaveLength(1);
@@ -225,10 +234,10 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
   });
 
   it('should keep a construct that is not over one SOURCE, or has blank nodes in its template', async() => {
-    const source = createSource({ references: { a: 'id' }, template: []});
+    const source = createSource({ references: { a: 'id' }});
     const template = [ AF.createPattern(v('a'), ex('p'), ex('o')) ];
     await expectKept(
-      AF.createConstruct(AF.createJoin([ source, createSource({ references: { b: 'id' }, template: []}) ]), template),
+      AF.createConstruct(AF.createJoin([ source, createSource({ references: { b: 'id' }}) ]), template),
       AF.createConstruct(AF.createLeftJoin(source, AF.createBgp([])), template),
       AF.createConstruct(AF.createPattern(v('a'), ex('p'), ex('o')), template),
       AF.createConstruct(source, [ AF.createPattern(v('a'), ex('p'), DF.blankNode()) ]),

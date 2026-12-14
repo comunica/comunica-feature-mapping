@@ -14,7 +14,8 @@ import {
 } from './cpVars';
 
 /**
- * An operation that reads data and binds each of its variables: a quad pattern, or a SOURCE operation.
+ * An operation that reads data: a quad pattern, which binds each of its variables, or a SOURCE operation, which can
+ * leave a reference unbound.
  * GRAPH, SERVICE and paths are not flattened yet: a GRAPH sets the graph of the patterns within, a SILENT SERVICE gives
  * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses.
  */
