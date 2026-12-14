@@ -7,7 +7,7 @@ that merges the constructs of a union that read the same records into one constr
 so that a triples map with several predicate-object maps reads its logical source once.
 
 A construct is merged if it is binds over one `SOURCE` operation, and its filters only drop solutions that its template gives no triples for:
-each condition is true, or `BOUND(?v)` where every template triple has a variable that is unbound without `?v`.
+each condition is `BOUND(?v)`, where every template triple has a variable that is unbound without `?v`.
 A `SOURCE` leaves a reference without a value unbound, and a construct skips the template triples with unbound variables,
 so the merged construct gives the same quads.
 The binds of a construct then also evaluate on the records that its filters dropped,

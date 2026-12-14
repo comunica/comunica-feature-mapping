@@ -6,7 +6,6 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
 import {
   boundExpression,
-  createBooleanExpression,
   createConjunctiveFilter,
   createTransformationContext,
   FUNCTION_MAPPING_TO_IRI,
@@ -217,12 +216,12 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
       }) ]));
   });
 
-  it('should merge a construct whose conditions are true, or bound(?v) that each triple requires', async() => {
+  it('should merge a construct whose conditions are bound(?v) that each triple requires', async() => {
     const strict = createConstruct({
       references: { a: 'id' },
       binds: { s: AF.createOperatorExpression('iri', [ AF.createOperatorExpression('str', [ term(v('a')) ]) ]) },
       template: [[ v('s'), ex('p'), ex('o') ], [ ex('s'), ex('p'), v('s') ]],
-      conditions: [ createBooleanExpression({ AF }, true), bound('a') ],
+      conditions: [ bound('a') ],
     });
     const optimized = <Algebra.Union> await optimize(AF.createUnion([ strict, createPropertyConstruct('id', 'id') ]));
     expect(optimized.input).toHaveLength(1);

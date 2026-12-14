@@ -1,6 +1,5 @@
 import type { Bind, MappingSource, MappingSourceReference, TransformationContext } from '@comunica/utils-mapping';
 import {
-  booleanConstantOf,
   claimVariableName,
   collectVariableNames,
   expressionsEqual,
@@ -52,7 +51,7 @@ export function mergeConstructs(c: TransformationContext, operands: Algebra.Oper
 
 /**
  * Read a construct as binds over one SOURCE, if its conditions only drop solutions that its template gives no triples
- * for: true, or bound(?v) where each template triple has a variable that is unbound without ?v.
+ * for: each is bound(?v), where each template triple has a variable that is unbound without ?v.
  * @param c The context, with the binding analysis.
  * @param construct The construct.
  * @return The construct over the SOURCE, or undefined if it is no such construct, or has blank nodes in its template,
@@ -71,8 +70,7 @@ function toRecordConstruct(c: TransformationContext, construct: Algebra.Construc
   const requiredPerQuad = quadVariables.map(variables => getRequiredVariables(variables, bindExpressions));
   const isImpliedByTemplate = (condition: Algebra.Expression): boolean => {
     const bound = variableOfBound(condition);
-    return booleanConstantOf(condition) === true ||
-      (bound !== undefined && requiredPerQuad.every(required => required.has(bound)));
+    return bound !== undefined && requiredPerQuad.every(required => required.has(bound));
   };
   return query.conditions.every(isImpliedByTemplate) ?
       { source, binds: getBindsReadFor(query, quadVariables.flat()), template: construct.template } :
