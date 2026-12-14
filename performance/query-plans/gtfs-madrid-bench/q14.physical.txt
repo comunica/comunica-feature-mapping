@@ -33,9 +33,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                             join-inner(hash-def)
                                               extend
                                                 extend
-                                                  filter
-                                                    mappingsource
-                                                      mappingsource src:1
+                                                  mappingsource
+                                                    mappingsource src:1
                                               filter
                                                 extend
                                                   mappingsource
@@ -62,9 +61,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                             join-inner(hash-def)
                                               extend
                                                 extend
-                                                  filter
-                                                    mappingsource
-                                                      mappingsource src:3
+                                                  mappingsource
+                                                    mappingsource src:3
                                               filter
                                                 extend
                                                   mappingsource
@@ -78,9 +76,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                             join-inner(hash-def)
                                               extend
                                                 extend
-                                                  filter
-                                                    mappingsource
-                                                      mappingsource src:0
+                                                  mappingsource
+                                                    mappingsource src:0
                                               filter
                                                 extend
                                                   mappingsource
@@ -96,9 +93,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                         join-inner(hash-def)
                                           extend
                                             extend
-                                              filter
-                                                mappingsource
-                                                  mappingsource src:0
+                                              mappingsource
+                                                mappingsource src:0
                                           filter
                                             extend
                                               mappingsource

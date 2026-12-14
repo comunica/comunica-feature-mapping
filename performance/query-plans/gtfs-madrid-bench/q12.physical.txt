@@ -57,9 +57,8 @@ project (longName,count)
                                                       join-inner(hash-def)
                                                         extend
                                                           extend
-                                                            filter
-                                                              mappingsource
-                                                                mappingsource src:1
+                                                            mappingsource
+                                                              mappingsource src:1
                                                         filter
                                                           extend
                                                             mappingsource
@@ -86,9 +85,8 @@ project (longName,count)
                                                     join-inner(hash-def)
                                                       extend
                                                         extend
-                                                          filter
-                                                            mappingsource
-                                                              mappingsource src:3
+                                                          mappingsource
+                                                            mappingsource src:3
                                                       filter
                                                         extend
                                                           mappingsource
@@ -102,9 +100,8 @@ project (longName,count)
                                                     join-inner(hash-def)
                                                       extend
                                                         extend
-                                                          filter
-                                                            mappingsource
-                                                              mappingsource src:4
+                                                          mappingsource
+                                                            mappingsource src:4
                                                       filter
                                                         extend
                                                           mappingsource
@@ -120,9 +117,8 @@ project (longName,count)
                                                 join-inner(hash-def)
                                                   extend
                                                     extend
-                                                      filter
-                                                        mappingsource
-                                                          mappingsource src:4
+                                                      mappingsource
+                                                        mappingsource src:4
                                                   filter
                                                     extend
                                                       mappingsource

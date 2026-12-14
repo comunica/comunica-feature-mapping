@@ -105,9 +105,8 @@ project (longName,route,service,serviceRule,shortName,trip)
                                     join-inner(hash-def)
                                       extend
                                         extend
-                                          filter
-                                            mappingsource
-                                              mappingsource src:1
+                                          mappingsource
+                                            mappingsource src:1
                                       filter
                                         extend
                                           mappingsource
@@ -121,9 +120,8 @@ project (longName,route,service,serviceRule,shortName,trip)
                                     join-inner(hash-def)
                                       extend
                                         extend
-                                          filter
-                                            mappingsource
-                                              mappingsource src:1
+                                          mappingsource
+                                            mappingsource src:1
                                       filter
                                         extend
                                           mappingsource
@@ -139,9 +137,8 @@ project (longName,route,service,serviceRule,shortName,trip)
                                 join-inner(hash-def)
                                   extend
                                     extend
-                                      filter
-                                        mappingsource
-                                          mappingsource src:1
+                                      mappingsource
+                                        mappingsource src:1
                                   filter
                                     extend
                                       mappingsource

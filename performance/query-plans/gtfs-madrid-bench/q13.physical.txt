@@ -59,9 +59,8 @@ project (accName,name,parStation,stop)
                                       join-inner(hash-def)
                                         extend
                                           extend
-                                            filter
-                                              mappingsource
-                                                mappingsource src:1
+                                            mappingsource
+                                              mappingsource src:1
                                         filter
                                           extend
                                             mappingsource

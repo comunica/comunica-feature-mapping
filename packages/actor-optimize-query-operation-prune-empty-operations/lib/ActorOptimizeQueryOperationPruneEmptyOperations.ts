@@ -129,7 +129,7 @@ function pruneEmptyOperations(
       [Algebra.Types.ORDER_BY]: absorbEmptyInput,
       [Algebra.Types.MINUS]: pruneBy((minus: Algebra.Minus) => minus.input.some(isEmpty) ? minus.input[0] : minus),
       [Algebra.Types.LEFT_JOIN]: pruneBy((leftJoin: Algebra.LeftJoin) => leftJoin.input.some(isEmpty) ||
-    (leftJoin.expression !== undefined && booleanConstantOf(leftJoin.expression) === false) ?
+    booleanConstantOf(leftJoin.expression) === false ?
         leftJoin.input[0] :
         leftJoin),
       [Algebra.Types.VALUES]: pruneBy((values: Algebra.Values) => values.bindings.length === 0 ? empty() : values),

@@ -9,7 +9,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) )
       }
       BIND( rml:defaultGraph AS ?view418 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view416 )
@@ -23,12 +23,9 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
           {
             SELECT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view130 ) AS ?trip ) WHERE {
               {
-                {
-                  SOURCE rml:CSV "FREQUENCIES.csv" {
-                    ?view132 "trip_id" .
-                    ?view133 "start_time" .
-                  }
-                  FILTER ( "true"^^xsd:boolean )
+                SOURCE rml:CSV "FREQUENCIES.csv" {
+                  ?view132 "trip_id" .
+                  ?view133 "start_time" .
                 }
                 BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/frequency/"^^xsd:string , ?view132 , "-"^^xsd:string , ?view133 ) AS ?stopTime )
                 BIND( ?view132 AS ?view131 )
@@ -44,7 +41,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view129 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view128 )
@@ -54,13 +51,10 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
           {
             SELECT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view310 ) AS ?trip ) WHERE {
               {
-                {
-                  SOURCE rml:CSV "STOP_TIMES.csv" {
-                    ?view312 "trip_id" .
-                    ?view313 "stop_id" .
-                    ?view314 "arrival_time" .
-                  }
-                  FILTER ( "true"^^xsd:boolean )
+                SOURCE rml:CSV "STOP_TIMES.csv" {
+                  ?view312 "trip_id" .
+                  ?view313 "stop_id" .
+                  ?view314 "arrival_time" .
                 }
                 BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view312 , "-"^^xsd:string , ?view313 , "-"^^xsd:string , ?view314 ) AS ?stopTime )
                 BIND( ?view312 AS ?view311 )
@@ -76,7 +70,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view309 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view308 )
@@ -96,7 +90,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?departureTime ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?departureTime ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view335 )
       BIND( <http://vocab.gtfs.org/terms#departureTime> AS ?view334 )
