@@ -1,4 +1,3 @@
-import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
@@ -21,6 +20,7 @@ import {
   FUNCTION_MAPPING_TO_IRI,
   holdsExistence,
   intersectSets,
+  isBooleanValued,
   isIriExpression,
   leaveExistencePatternsPreOrder,
   MappingAlgebraFactory,
@@ -34,6 +34,7 @@ import {
   unboundExpression,
   unstableFunctionCalledBy,
   variablesRequiredBy,
+  withoutBooleanCast,
 } from '../../lib';
 import { asAccess, componentOf } from '../../lib/cpVars/accesses';
 import {
@@ -148,6 +149,27 @@ describe('expression helpers', () => {
       .toBe(false);
     expect(booleanConstantOf(term(a))).toBeUndefined();
     expect(booleanConstantOf(AF.createOperatorExpression('!', [ term(x) ]))).toBeUndefined();
+    expect(booleanConstantOf(undefined)).toBeUndefined();
+  });
+
+  it('drops a cast of an operand to a boolean', () => {
+    const cast = AF.createOperatorExpression('str', [ term(x) ]);
+    const [ trueExpression, falseExpression ] = [ createBooleanExpression(c, true), createBooleanExpression(c, false) ];
+    expect(withoutBooleanCast(AF.createOperatorExpression('&&', [ trueExpression, cast ]))).toBe(cast);
+    expect(withoutBooleanCast(AF.createOperatorExpression('||', [ cast, falseExpression ]))).toBe(cast);
+    const conjunction = AF.createOperatorExpression('&&', [ cast, term(s) ]);
+    expect(withoutBooleanCast(conjunction)).toBe(conjunction);
+    const absorbed = AF.createOperatorExpression('&&', [ falseExpression, cast ]);
+    expect(withoutBooleanCast(absorbed)).toBe(absorbed);
+    expect(withoutBooleanCast(cast)).toBe(cast);
+  });
+
+  it('decides which expressions are boolean-valued', () => {
+    expect(isBooleanValued(AF.createExistenceExpression(false, pattern()))).toBe(true);
+    expect(isBooleanValued(AF.createOperatorExpression('isiri', [ term(x) ]))).toBe(true);
+    expect(isBooleanValued(AF.createOperatorExpression('strlen', [ term(x) ]))).toBe(false);
+    expect(isBooleanValued(AF.createOperatorExpression('coalesce', [ term(x) ]))).toBe(false);
+    expect(isBooleanValued(createBooleanExpression(c, true))).toBe(false);
   });
 
   it('finds an unstable function', () => {
@@ -279,7 +301,6 @@ describe('terms, ranges and sets', () => {
   });
 
   it('requires the variables of the arguments of strict functions only', () => {
-    const term = (value: RDF.Term): Algebra.Expression => AF.createTermExpression(value);
     const toIri = AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ term(x) ]);
     expect(variablesRequiredBy(AF.createOperatorExpression('str', [ toIri, term(DF.quad(s, s, s)) ])))
       .toEqual([ 'x', 's' ]);

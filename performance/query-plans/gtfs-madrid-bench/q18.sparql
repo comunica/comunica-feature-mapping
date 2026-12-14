@@ -11,7 +11,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               FILTER ( BOUND( ?view224 ) )
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) )
         }
         BIND( rml:defaultGraph AS ?view223 )
         BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view221 )
@@ -27,7 +27,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               FILTER ( BOUND( ?view237 ) )
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) )
         }
         BIND( rml:defaultGraph AS ?view236 )
         BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view234 )
@@ -73,7 +73,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?serviceRule ) && ( ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?serviceRule ) && ( ISIRI( ?service ) || ISBLANK( ?service ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view183 )
         BIND( <http://vocab.gtfs.org/terms#serviceRule> AS ?view182 )
@@ -115,7 +115,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?serviceRule ) && ( ( ( ISIRI( ?service ) || ISBLANK( ?service ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?serviceRule ) && ( ISIRI( ?service ) || ISBLANK( ?service ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view194 )
         BIND( <http://vocab.gtfs.org/terms#serviceRule> AS ?view193 )
@@ -134,7 +134,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
             FILTER ( ( BOUND( ?view88 ) && BOUND( ?view89 ) ) )
           }
         }
-        FILTER ( ( SAMETERM( "true"^^xsd:boolean , ?view86 ) && ( "true"^^xsd:boolean && ( BOUND( ?view86 ) && ( ( ( ISIRI( ?serviceRule ) || ISBLANK( ?serviceRule ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) ) )
+        FILTER ( ( SAMETERM( "true"^^xsd:boolean , ?view86 ) && ( BOUND( ?view86 ) && ( ISIRI( ?serviceRule ) || ISBLANK( ?serviceRule ) ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view87 )
       BIND( <http://vocab.gtfs.org/terms#sunday> AS ?view85 )
@@ -178,7 +178,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?service ) && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?service ) && ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view384 )
         BIND( <http://vocab.gtfs.org/terms#service> AS ?view383 )
@@ -219,7 +219,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?service ) && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?service ) && ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view392 )
         BIND( <http://vocab.gtfs.org/terms#service> AS ?view391 )
@@ -263,7 +263,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?route ) && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?route ) && ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view400 )
       BIND( <http://vocab.gtfs.org/terms#route> AS ?view399 )
@@ -281,7 +281,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
             FILTER ( ( BOUND( ?view149 ) && BOUND( ?view150 ) ) )
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?longName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?longName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view148 )
       BIND( <http://vocab.gtfs.org/terms#longName> AS ?view147 )
@@ -300,7 +300,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               FILTER ( ( BOUND( ?view145 ) && BOUND( ?view146 ) ) )
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shortName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?shortName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view144 )
         BIND( <http://vocab.gtfs.org/terms#shortName> AS ?view143 )
@@ -316,7 +316,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
               FILTER ( ( BOUND( ?view369 ) && BOUND( ?view370 ) ) )
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shortName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?shortName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view368 )
         BIND( <http://vocab.gtfs.org/terms#shortName> AS ?view367 )

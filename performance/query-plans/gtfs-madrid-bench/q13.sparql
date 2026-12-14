@@ -10,7 +10,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             FILTER ( BOUND( ?view294 ) )
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) )
       }
       BIND( rml:defaultGraph AS ?view293 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view291 )
@@ -54,7 +54,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?parStation ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?parStation ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view286 )
       BIND( <http://vocab.gtfs.org/terms#parentStation> AS ?view285 )
@@ -74,7 +74,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
                 FILTER ( ( BOUND( ?view9 ) && BOUND( ?view10 ) ) )
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?accName ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?accName ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view8 )
           BIND( <http://xmlns.com/foaf/0.1/name> AS ?view7 )
@@ -90,7 +90,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
                 FILTER ( ( BOUND( ?view251 ) && BOUND( ?view252 ) ) )
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?accName ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?accName ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view250 )
           BIND( <http://xmlns.com/foaf/0.1/name> AS ?view249 )
@@ -110,7 +110,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             FILTER ( ( BOUND( ?view338 ) && BOUND( ?view339 ) ) )
           }
         }
-        FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/LocationType/2> , ?view336 ) && ( "true"^^xsd:boolean && ( BOUND( ?view336 ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) ) )
+        FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/LocationType/2> , ?view336 ) && ( BOUND( ?view336 ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view337 )
       BIND( <http://vocab.gtfs.org/terms#locationType> AS ?view335 )
@@ -127,7 +127,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
             FILTER ( BOUND( ?view294 ) )
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) )
       }
       BIND( rml:defaultGraph AS ?view293 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view291 )
@@ -147,7 +147,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
               FILTER ( ( BOUND( ?view9 ) && BOUND( ?view10 ) ) )
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?name ) && ( ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?name ) && ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view8 )
         BIND( <http://xmlns.com/foaf/0.1/name> AS ?view7 )
@@ -163,7 +163,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
               FILTER ( ( BOUND( ?view251 ) && BOUND( ?view252 ) ) )
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?name ) && ( ( ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?name ) && ( ISIRI( ?parStation ) || ISBLANK( ?parStation ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view250 )
         BIND( <http://xmlns.com/foaf/0.1/name> AS ?view249 )

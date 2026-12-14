@@ -5,6 +5,9 @@
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
 that replaces every expression without variables by the term it evaluates to, such as `sameTerm(<a>, <b>)` by `false`.
 A conjunction with a false operand becomes false, and a disjunction with a true operand true.
+A true conjunct or false disjunct is dropped where the other operand is a boolean, such as `isIRI(?s) && true` becoming `isIRI(?s)`,
+or where only its truth value is read, as in an operand of `&&` or `||` and a `FILTER` condition.
+A `FILTER` or `OPTIONAL` whose condition becomes true loses that condition.
 An expression that raises an error, or that gives another value in each evaluation, such as `RAND()`, is kept.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
