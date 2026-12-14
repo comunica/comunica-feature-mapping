@@ -239,10 +239,12 @@ jobs:
         # On pull requests only, so that the main branch, which only gets checked plans, always stores its history,
         # and last, so that outdated plans do not hold back the comparison
         if: github.event_name == 'pull_request'
+        # Plans of new queries are added with intent, so that the diff shows them too
         run: |
-          node head/performance/bin/explain-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated \
-            head/performance/gtfs-madrid-bench-query-plans.md
-          git -C head diff --exit-code -- performance/gtfs-madrid-bench-query-plans.md
+          yarn run update-query-plans
+          git add --intent-to-add performance/query-plans
+          git diff --exit-code -- performance/query-plans
+        working-directory: head
 
   performance-history:
     name: Store performance history

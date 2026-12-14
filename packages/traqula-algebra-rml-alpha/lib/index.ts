@@ -6,4 +6,5 @@ export * from './toRmlAlgebra';
 export * from './toSparqlAlgebra/lowerRmlAlgebra';
 export * from './toSparqlAlgebra/MappingAlgebra';
 export * from './toSparqlAlgebra/MappingAlgebraFactory';
+export * from './toSparqlAlgebra/toSparqlWithMappingSources';
 export * from './toSparqlAlgebra/TypesMapping';
