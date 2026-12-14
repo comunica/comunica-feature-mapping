@@ -9,7 +9,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) )
       }
       BIND( rml:defaultGraph AS ?view279 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view277 )
@@ -48,7 +48,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shapePoint ) && ( ( ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?shapePoint ) && ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view230 )
       BIND( <http://vocab.gtfs.org/terms#shapePoint> AS ?view229 )
@@ -67,7 +67,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lat ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?shape_pt_lat ) && ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view207 )
         BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#lat> AS ?view206 )
@@ -82,7 +82,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lat ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?shape_pt_lat ) && ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view258 )
         BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#lat> AS ?view257 )
@@ -102,7 +102,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lon ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?shape_pt_lon ) && ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view212 )
         BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#long> AS ?view211 )
@@ -117,7 +117,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_lon ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?shape_pt_lon ) && ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view262 )
         BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#long> AS ?view261 )
@@ -136,7 +136,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shape_pt_sequence ) && ( ( ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?shape_pt_sequence ) && ( ISIRI( ?shapePoint ) || ISBLANK( ?shapePoint ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view217 )
       BIND( <http://vocab.gtfs.org/terms#pointSequence> AS ?view216 )

@@ -92,17 +92,48 @@ export function disjunctionOf(
 
 /**
  * The boolean an expression is the constant for.
- * @param expression - The expression to read
+ * @param expression - The expression to read, or `undefined` for an absent condition
  * @returns the boolean, or `undefined` when it is not a boolean constant
  */
-export function booleanConstantOf(expression: Algebra.Expression): boolean | undefined {
-  if (expression.subType !== Algebra.ExpressionTypes.TERM) {
+export function booleanConstantOf(expression: Algebra.Expression | undefined): boolean | undefined {
+  if (expression?.subType !== Algebra.ExpressionTypes.TERM) {
     return undefined;
   }
   if (expression.term.equals(termTrue)) {
     return true;
   }
   return expression.term.equals(termFalse) ? false : undefined;
+}
+
+/** The operators that give an `xsd:boolean` unless they raise an error. */
+export const booleanOperators: ReadonlySet<string> = new Set(`
+  ! != && < <= = > >= || bound contains haslang haslangdir in isblank isiri isliteral isnumeric istriple isuri
+  langmatches notin regex sameterm strends strstarts
+`.trim().split(/\s+/u));
+
+/**
+ * Whether an expression gives an `xsd:boolean` unless it raises an error, so it is its own effective boolean value.
+ * @param expression - The expression to check
+ * @returns whether it is boolean-valued
+ */
+export function isBooleanValued(expression: Algebra.Expression): boolean {
+  return expression.subType === Algebra.ExpressionTypes.EXISTENCE ||
+    (expression.subType === Algebra.ExpressionTypes.OPERATOR && booleanOperators.has(expression.operator));
+}
+
+/**
+ * Drops a `true &&` or `false ||` that only casts its other operand to a boolean, keeping its effective boolean value.
+ * @param expression - An expression that is read by its effective boolean value, such as a FILTER condition
+ * @returns the cast operand, or the expression itself when it casts nothing
+ */
+export function withoutBooleanCast(expression: Algebra.Expression): Algebra.Expression {
+  if (expression.subType !== Algebra.ExpressionTypes.OPERATOR ||
+    (expression.operator !== '&&' && expression.operator !== '||')) {
+    return expression;
+  }
+  const identityValue = expression.operator === '&&';
+  const castOperands = expression.args.filter(argument => booleanConstantOf(argument) !== identityValue);
+  return castOperands.length === 1 ? castOperands[0] : expression;
 }
 
 /**

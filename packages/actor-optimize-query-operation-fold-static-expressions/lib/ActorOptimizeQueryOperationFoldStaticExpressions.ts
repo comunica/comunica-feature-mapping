@@ -14,15 +14,18 @@ import {
   booleanConstantOf,
   createBooleanExpression,
   foldsToConstantTerm,
+  isBooleanValued,
   operationTransformer,
+  withoutBooleanCast,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 
 /**
  * A comunica Fold Static Expressions Optimize Query Operation Actor.
- * It replaces every expression without variables by the term it evaluates to, and a conjunction with a false operand,
- * or a disjunction with a true one, by that operand.
+ * It replaces every expression without variables by its value, and an `&&` or `||` with an absorbing operand by it.
+ * It drops a true conjunct or false disjunct beside a boolean or where only its truth value is read, and a FILTER or
+ * OPTIONAL condition that is true.
  */
 export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptimizeQueryOperation {
   public readonly mediatorExpressionEvaluatorFactory: MediatorExpressionEvaluatorFactory;
@@ -51,30 +54,51 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
       return expressionEvaluator.evaluate(emptyBindings);
     };
 
-    // A post-order traversal folds the arguments of an expression before the expression itself.
+    const foldExpression = (expression: Algebra.Expression): Algebra.Expression | Promise<Algebra.Expression> => {
+      if (expression.subType === Algebra.ExpressionTypes.OPERATOR &&
+            (expression.operator === '&&' || expression.operator === '||')) {
+        // Each operand is read by its effective boolean value, so a cast of it to a boolean is dropped.
+        expression.args = expression.args.map(withoutBooleanCast);
+        // False and anything is false, and true or anything is true, also where the other operand raises an error.
+        const absorbingValue = expression.operator === '||';
+        if (expression.args.some(argument => booleanConstantOf(argument) === absorbingValue)) {
+          return createBooleanExpression({ AF: algebraFactory }, absorbingValue);
+        }
+        if (expression.args.every(argument => booleanConstantOf(argument) === !absorbingValue)) {
+          return createBooleanExpression({ AF: algebraFactory }, !absorbingValue);
+        }
+        // `true && b` and `false || b` are `b` where `b` is boolean-valued, and cast `b` to a boolean otherwise.
+        const castOperand = withoutBooleanCast(expression);
+        if (castOperand !== expression && isBooleanValued(castOperand)) {
+          return castOperand;
+        }
+      }
+      // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
+      return foldsToConstantTerm(expression) ?
+        evaluate(expression).then(term => algebraFactory.createTermExpression(term), () => expression) :
+        expression;
+    };
+
+    // A condition is read by its effective boolean value, so a cast of it to a boolean is dropped.
+    const foldFilter = (filter: Algebra.Filter): Algebra.Operation => booleanConstantOf(filter.expression) === true ?
+      filter.input :
+        { ...filter, expression: withoutBooleanCast(filter.expression) };
+    const foldLeftJoin = ({ expression, ...leftJoin }: Algebra.LeftJoin): Algebra.LeftJoin =>
+      expression === undefined || booleanConstantOf(expression) === true ?
+        leftJoin :
+          { ...leftJoin, expression: withoutBooleanCast(expression) };
+
+    // A post-order traversal folds the arguments of an expression, and the condition of a FILTER or OPTIONAL,
+    // before the node itself.
     return {
       context: action.context,
       operation: await operationTransformer.transformNodeAsync<'unsafe', Algebra.Operation>(
         <Algebra.Operation> action.operation,
-        { [Algebra.Types.EXPRESSION]: { transform: async(expression) => {
-          if (foldsToConstantTerm(expression)) {
-            try {
-              return algebraFactory.createTermExpression(await evaluate(expression));
-            } catch {
-              // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
-            }
-          }
-
-          // False and anything is false, and true or anything is true, also where the other operand raises an error.
-          if (expression.subType === Algebra.ExpressionTypes.OPERATOR &&
-                (expression.operator === '&&' || expression.operator === '||')) {
-            const absorbing = expression.operator === '||';
-            if (expression.args.some(argument => booleanConstantOf(argument) === absorbing)) {
-              return createBooleanExpression({ AF: algebraFactory }, absorbing);
-            }
-          }
-          return expression;
-        } }},
+        {
+          [Algebra.Types.EXPRESSION]: { transform: foldExpression },
+          [Algebra.Types.FILTER]: { transform: foldFilter },
+          [Algebra.Types.LEFT_JOIN]: { transform: foldLeftJoin },
+        },
       ),
     };
   }
