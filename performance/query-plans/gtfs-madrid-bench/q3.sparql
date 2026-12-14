@@ -11,7 +11,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?location ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?location ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view274 )
         BIND( <http://vocab.gtfs.org/terms#locationType> AS ?view273 )
@@ -32,7 +32,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopDescription ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopDescription ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view152 )
           BIND( <http://purl.org/dc/terms/description> AS ?view151 )
@@ -47,7 +47,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopDescription ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopDescription ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view254 )
           BIND( <http://purl.org/dc/terms/description> AS ?view253 )
@@ -69,7 +69,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopLat ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopLat ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view207 )
           BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#lat> AS ?view206 )
@@ -84,7 +84,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopLat ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopLat ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view258 )
           BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#lat> AS ?view257 )
@@ -104,7 +104,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopLong ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopLong ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view212 )
           BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#long> AS ?view211 )
@@ -119,7 +119,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stopLong ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?stopLong ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view262 )
           BIND( <http://www.w3.org/2003/01/geo/wgs84_pos#long> AS ?view261 )
@@ -140,7 +140,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?wheelchairAccessible ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?wheelchairAccessible ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view282 )
           BIND( <http://vocab.gtfs.org/terms#wheelchairAccessible> AS ?view281 )
@@ -155,7 +155,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?wheelchairAccessible ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?wheelchairAccessible ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view380 )
           BIND( <http://vocab.gtfs.org/terms#wheelchairAccessible> AS ?view379 )

@@ -105,6 +105,22 @@ export function booleanConstantOf(expression: Algebra.Expression): boolean | und
   return expression.term.equals(termFalse) ? false : undefined;
 }
 
+/** The operators that give an `xsd:boolean` unless they raise an error. */
+export const booleanOperators: ReadonlySet<string> = new Set(`
+  ! != && < <= = > >= || bound contains haslang haslangdir in isblank isiri isliteral isnumeric istriple isuri
+  langmatches notin regex sameterm strends strstarts
+`.trim().split(/\s+/u));
+
+/**
+ * Whether an expression gives an `xsd:boolean` unless it raises an error, so it is its own effective boolean value.
+ * @param expression - The expression to check
+ * @returns whether it is boolean-valued
+ */
+export function isBooleanValued(expression: Algebra.Expression): boolean {
+  return expression.subType === Algebra.ExpressionTypes.EXISTENCE ||
+    (expression.subType === Algebra.ExpressionTypes.OPERATOR && booleanOperators.has(expression.operator));
+}
+
 /**
  * Creates the constant `true` or `false` expression, as an `xsd:boolean` term.
  * @param c - The transformation context

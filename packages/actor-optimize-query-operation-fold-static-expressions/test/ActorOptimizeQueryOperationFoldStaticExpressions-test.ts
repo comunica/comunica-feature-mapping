@@ -86,13 +86,34 @@ describe('ActorOptimizeQueryOperationFoldStaticExpressions', () => {
   it('should fold a conjunction with a false operand and a disjunction with a true one', async() => {
     await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(isIRI(?s) && sameTerm(:a, :b)) }')).resolves
       .toContain('FILTER ( FALSE )');
-    await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :a) || isIRI(?s)) }')).resolves
-      .toContain('FILTER ( TRUE )');
+    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(sameTerm(:a, :a) || isIRI(?s) AS ?x) }')).resolves
+      .toContain('( TRUE AS ?x )');
   });
 
-  it('should keep an expression with variables, and a conjunction with a true operand', async() => {
+  it('should drop a true conjunct and a false disjunct beside a boolean operand', async() => {
     await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(isIRI(?s) && sameTerm(:a, :a)) }')).resolves
-      .toContain('FILTER ( ( ISIRI( ?s ) && TRUE ) )');
+      .toContain('FILTER ( ISIRI( ?s ) )');
+    await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :b) || EXISTS { ?o ?p ?s }) }')).resolves
+      .toContain('FILTER ( EXISTS {');
+  });
+
+  it('should keep a true conjunct beside an operand that is not a boolean, as it gives its truth value', async() => {
+    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(sameTerm(:a, :a) && ?o AS ?x) }')).resolves
+      .toContain('( ( TRUE && ?o ) AS ?x )');
+  });
+
+  it('should drop a FILTER whose condition folds to true', async() => {
+    await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :a)) }')).resolves
+      .toBe(`SELECT ?s WHERE {
+  ?s ?p ?o .
+}`);
+  });
+
+  it('should drop an OPTIONAL condition that folds to true, and keep one that does not', async() => {
+    await expect(fold('SELECT * WHERE { ?s ?p ?o OPTIONAL { ?o ?q ?r FILTER(sameTerm(:a, :a)) } }')).resolves
+      .not.toContain('FILTER');
+    await expect(fold('SELECT * WHERE { ?s ?p ?o OPTIONAL { ?o ?q ?r FILTER(isIRI(?r)) } }')).resolves
+      .toContain('FILTER ( ISIRI( ?r ) )');
   });
 
   it('should keep a static expression that raises an error, as an error is not false everywhere', async() => {
