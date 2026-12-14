@@ -20,6 +20,7 @@ import {
   FUNCTION_MAPPING_TO_IRI,
   holdsExistence,
   intersectSets,
+  isBooleanValued,
   isIriExpression,
   leaveExistencePatternsPreOrder,
   MappingAlgebraFactory,
@@ -146,6 +147,15 @@ describe('expression helpers', () => {
       .toBe(false);
     expect(booleanConstantOf(term(a))).toBeUndefined();
     expect(booleanConstantOf(AF.createOperatorExpression('!', [ term(x) ]))).toBeUndefined();
+    expect(booleanConstantOf(undefined)).toBeUndefined();
+  });
+
+  it('decides which expressions are boolean-valued', () => {
+    expect(isBooleanValued(AF.createExistenceExpression(false, pattern()))).toBe(true);
+    expect(isBooleanValued(AF.createOperatorExpression('isiri', [ term(x) ]))).toBe(true);
+    expect(isBooleanValued(AF.createOperatorExpression('strlen', [ term(x) ]))).toBe(false);
+    expect(isBooleanValued(AF.createOperatorExpression('coalesce', [ term(x) ]))).toBe(false);
+    expect(isBooleanValued(createBooleanExpression(c, true))).toBe(false);
   });
 
   it('finds an unstable function', () => {

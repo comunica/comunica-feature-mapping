@@ -97,9 +97,18 @@ describe('ActorOptimizeQueryOperationFoldStaticExpressions', () => {
       .toContain('FILTER ( EXISTS {');
   });
 
-  it('should keep a true conjunct beside an operand that is not a boolean, as it gives its truth value', async() => {
+  it('should fold a conjunction of trues and a disjunction of falses without evaluating them', async() => {
+    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(sameTerm(:a, :a) && sameTerm(:b, :b) AS ?x) }')).resolves
+      .toContain('( TRUE AS ?x )');
+    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(sameTerm(:a, :b) || sameTerm(:b, :c) AS ?x) }')).resolves
+      .toContain('( FALSE AS ?x )');
+  });
+
+  it('should keep a true conjunct or false disjunct beside an operand that is not a boolean', async() => {
     await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(sameTerm(:a, :a) && ?o AS ?x) }')).resolves
       .toContain('( ( TRUE && ?o ) AS ?x )');
+    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND(sameTerm(:a, :b) || ?o AS ?x) }')).resolves
+      .toContain('( ( FALSE || ?o ) AS ?x )');
   });
 
   it('should drop a FILTER whose condition folds to true', async() => {
@@ -111,7 +120,12 @@ describe('ActorOptimizeQueryOperationFoldStaticExpressions', () => {
 
   it('should drop an OPTIONAL condition that folds to true, and keep one that does not', async() => {
     await expect(fold('SELECT * WHERE { ?s ?p ?o OPTIONAL { ?o ?q ?r FILTER(sameTerm(:a, :a)) } }')).resolves
-      .not.toContain('FILTER');
+      .toBe(`SELECT ?o ?p ?q ?r ?s WHERE {
+  ?s ?p ?o .
+  OPTIONAL {
+    ?o ?q ?r .
+  }
+}`);
     await expect(fold('SELECT * WHERE { ?s ?p ?o OPTIONAL { ?o ?q ?r FILTER(isIRI(?r)) } }')).resolves
       .toContain('FILTER ( ISIRI( ?r ) )');
   });

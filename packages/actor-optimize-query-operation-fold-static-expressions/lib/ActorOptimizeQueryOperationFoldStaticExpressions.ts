@@ -22,8 +22,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 
 /**
  * A comunica Fold Static Expressions Optimize Query Operation Actor.
- * It replaces every expression without variables by the term it evaluates to, simplifies `&&` and `||` with a constant
- * operand, and drops a FILTER or OPTIONAL condition that folds to true.
+ * It replaces every expression without variables by its value, and an `&&` or `||` with an absorbing operand by it.
+ * It drops a true conjunct or false disjunct beside a boolean, and a FILTER or OPTIONAL condition that is true.
  */
 export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptimizeQueryOperation {
   public readonly mediatorExpressionEvaluatorFactory: MediatorExpressionEvaluatorFactory;
