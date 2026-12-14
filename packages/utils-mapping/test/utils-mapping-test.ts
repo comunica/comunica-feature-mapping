@@ -145,6 +145,8 @@ describe('utils-mapping', () => {
       for (const constructs of [[ construct ], [ construct, construct ]]) {
         expect(getOutermostConstructs(createDistinctQuads(constructs, algebraFactory))).toEqual(constructs);
       }
+      expect(getOutermostConstructs(createDistinctQuads([], algebraFactory)))
+        .toEqual([ algebraFactory.createConstruct(algebraFactory.createValues([], []), []) ]);
     });
 
     it('should give the outermost constructs of an operation', () => {

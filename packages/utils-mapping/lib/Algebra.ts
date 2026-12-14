@@ -108,7 +108,8 @@ export function createDistinctQuads(constructs: Algebra.Construct[], algebraFact
 }
 
 /**
- * Get the outermost constructs within an operation, such as those that {@link createDistinctQuads} combined.
+ * Get the outermost constructs within an operation, such as those that {@link createDistinctQuads} combined,
+ * or the construct without quads that it creates for no constructs.
  * @param operation An operation.
  * @return The outermost constructs, in order.
  */

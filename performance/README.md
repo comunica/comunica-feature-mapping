@@ -39,8 +39,8 @@ A query that does not finish within 10 s is stopped, so its physical plan only h
 [`explain-krown-instances`](./bin/explain-krown-instances.ts) writes, per KROWN instance, its mapping and the optimized CONSTRUCT queries that materialize it
 to [`query-plans/krown`](./query-plans/krown).
 CI checks that the plans are up to date, so that a diff shows how a change affects them.
-`yarn run explain-query-plans` updates them from the generated data, with the KROWN instances in `performance/krown-instances`,
-and `yarn run update-query-plans` first generates the GTFS-Madrid-Bench data, as the KROWN instances take long to generate.
+`yarn run update-query-plans` generates the GTFS-Madrid-Bench data, and the KROWN instances in `performance/krown-instances` if missing, as they take long,
+and updates the plans; `yarn run explain-query-plans` updates them from the generated data.
 
 Renovate proposes updates of the KROWN generator's Python dependencies, and of the commits of both benchmarks on approval in the Dependency Dashboard.
 

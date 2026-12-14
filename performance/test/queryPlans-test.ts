@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Bindings } from '@comunica/types';
@@ -9,7 +9,7 @@ import {
   explainOptimizedConstructs,
   explainOptimizedPlan,
   explainPhysicalPlan,
-  writePlanFiles,
+  replacePlanFiles,
 } from '../lib/queryPlans';
 
 describe('queryPlans', () => {
@@ -98,11 +98,13 @@ WHERE {
     });
   });
 
-  describe('writePlanFiles', () => {
-    it('writes each file in its directory, ending in a single newline', () => {
+  describe('replacePlanFiles', () => {
+    it('replaces the directory by the files of each plan, ending in a single newline', () => {
       const plansDirectory = mkdtempSync(join(tmpdir(), 'plans-'));
       try {
-        writePlanFiles(join(plansDirectory, 'joins', 'q1'), { '.rq': 'query\n\n', '.sparql': 'plan' });
+        writeFileSync(join(plansDirectory, 'outdated.rq'), 'query');
+        replacePlanFiles(plansDirectory, { 'joins/q1': { '.rq': 'query\n\n', '.sparql': 'plan' }});
+        expect(existsSync(join(plansDirectory, 'outdated.rq'))).toBe(false);
         expect(readFileSync(join(plansDirectory, 'joins', 'q1.rq'), 'utf8')).toBe('query\n');
         expect(readFileSync(join(plansDirectory, 'joins', 'q1.sparql'), 'utf8')).toBe('plan\n');
       } finally {

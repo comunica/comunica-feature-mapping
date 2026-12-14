@@ -30,7 +30,7 @@
     "test:node": "jest",
     "test:spec": "lerna run spec --concurrency 1",
     "test:types": "tsc -p tsconfig.test.json",
-    "update-query-plans": "node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated && yarn run explain-query-plans",
+    "update-query-plans": "node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated && ([ -f performance/krown-instances/instances.json ] || node performance/bin/generate-krown-instances.js performance/krown-instances) && yarn run explain-query-plans",
     "version": "manual-git-changelog onversion"
   },
   "devDependencies": {

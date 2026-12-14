@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MemoryPhysicalQueryPlanLogger } from '@comunica/actor-query-process-explain-physical';
 import { KeysInitQuery } from '@comunica/context-entries';
@@ -87,14 +87,19 @@ export async function explainPhysicalPlan(
 }
 
 /**
- * Write the files of a plan, each ending in a single newline, creating their directory.
- * @param planFile The path of the files without extension.
- * @param contentByExtension The content of each file, keyed by its extension.
+ * Replace a directory of plans by the files of the given plans, each ending in a single newline.
+ * @param plansDirectory The directory of the plans.
+ * @param plans The content of each file of a plan, keyed by its extension, keyed by the path of the plan without
+ *   extension, relative to the directory.
  */
-export function writePlanFiles(planFile: string, contentByExtension: Record<string, string>): void {
-  mkdirSync(dirname(planFile), { recursive: true });
-  for (const [ extension, content ] of Object.entries(contentByExtension)) {
-    writeFileSync(`${planFile}${extension}`, `${content.trimEnd()}\n`);
+export function replacePlanFiles(plansDirectory: string, plans: Record<string, Record<string, string>>): void {
+  rmSync(plansDirectory, { recursive: true, force: true });
+  for (const [ plan, contentByExtension ] of Object.entries(plans)) {
+    const planFile = join(plansDirectory, plan);
+    mkdirSync(dirname(planFile), { recursive: true });
+    for (const [ extension, content ] of Object.entries(contentByExtension)) {
+      writeFileSync(`${planFile}${extension}`, `${content.trimEnd()}\n`);
+    }
   }
 }
 
