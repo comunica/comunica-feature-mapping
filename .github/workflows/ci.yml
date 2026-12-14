@@ -267,6 +267,16 @@ jobs:
         with:
           name: performance-history
           path: benchmark-history.json
+      - name: Check the GTFS-Madrid-Bench query plans
+        # On pull requests only, so that the main branch, which only gets checked plans, always stores its history,
+        # and last, so that outdated plans do not hold back the comparison
+        if: github.event_name == 'pull_request'
+        # From the data of the benchmarks; plans of new queries are added with intent, so that the diff shows them too
+        run: |
+          yarn run explain-query-plans
+          git add --intent-to-add performance/query-plans
+          git diff --exit-code -- performance/query-plans
+        working-directory: head
 
   performance-history:
     name: Store performance history

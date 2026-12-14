@@ -25,6 +25,14 @@ export const GTFS_MADRID_BENCH_FILES = {
 };
 
 /**
+ * The files that generate-gtfs-madrid-bench writes to its output directory, besides the CSV file of each table.
+ */
+export const GTFS_MADRID_BENCH_GENERATED_FILES = {
+  mapping: 'mapping.rml.ttl',
+  queries: 'queries',
+};
+
+/**
  * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature among those
  * without parameters, which the benchmark only instantiates for its generated data.
  */

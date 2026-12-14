@@ -5,8 +5,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
-import { RmlAlgebra, RmlAlgebraFactory } from '../lib';
-import { toSparqlWithMappingSources } from './toSparqlWithMappingSources';
+import { RmlAlgebra, RmlAlgebraFactory, toSparqlWithMappingSources } from '../lib';
 
 // The helpers of the static tests, which the packages that go on from the lowered algebra use too.
 

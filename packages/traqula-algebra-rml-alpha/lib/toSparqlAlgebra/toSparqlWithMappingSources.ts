@@ -17,11 +17,12 @@ import type {
 } from '@traqula/rules-sparql-1-1';
 import { gram } from '@traqula/rules-sparql-1-1';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
-import type { MappingSource } from '../lib';
-import { RML_NAMESPACE, TypesMapping } from '../lib';
+import { RML_NAMESPACE } from '../RmlVocabulary';
+import type { MappingSource } from './MappingAlgebra';
+import { TypesMapping } from './TypesMapping';
 
-// Generates SPARQL queries from the SPARQL algebra of mappings, for tests to compare against: Traqula generates SPARQL
-// algebra, patched to also generate SOURCE operations, and the graphs of construct templates, which SPARQL has not.
+// Generates SPARQL queries from the SPARQL algebra of mappings, to read them: Traqula generates SPARQL algebra,
+// patched to also generate SOURCE operations, and the graphs of construct templates, which SPARQL has not.
 
 /**
  * The prefixes that IRIs are written with, which the queries do not declare.
