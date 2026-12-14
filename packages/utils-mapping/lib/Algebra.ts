@@ -70,8 +70,8 @@ export function readsSameRecords(mappingSource: MappingSource, other: MappingSou
     return context === otherContext;
   }
   const keys = context.keys();
-  return keys.length === other.keys().length &&
-    keys.every(key => other.has(key) && other.get(key) === context.get(key));
+  return keys.length === otherContext.keys().length &&
+    keys.every(key => otherContext.has(key) && otherContext.get(key) === context.get(key));
 }
 
 /**
