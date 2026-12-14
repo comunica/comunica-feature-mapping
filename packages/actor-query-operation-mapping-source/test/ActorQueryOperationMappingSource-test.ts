@@ -75,6 +75,7 @@ describe('ActorQueryOperationMappingSource', () => {
         sourceType: 'document',
         value: 'people.json',
         referenceFormulation: 'http://w3id.org/rml/JSONPath',
+        iterator: '$.a[*]',
         context: undefined,
       });
       expect(identifyContext.get(KeysInitQuery.dataFactory)).toBe(DF);

@@ -2,12 +2,18 @@ import {
   QuerySourceSkolemized,
 } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
+import type {
+  IActionQuerySourceIdentify,
+  IActorQuerySourceIdentifyOutput,
+  MediatorQuerySourceIdentify,
+} from '@comunica/bus-query-source-identify';
 import { KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { IQuerySourceView } from '@comunica/utils-mapping';
+import type { IQuerySourceLogicalSourceView, IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
+import { getUnidentifiedLogicalSource, MappingAlgebraFactory, RmlAlgebra } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
@@ -18,6 +24,20 @@ import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
+const RAF = new MappingAlgebraFactory();
+
+/**
+ * Create a SOURCE operation of a logical source.
+ * @param sourceUrl The URL of the source.
+ * @param variable The variable of its single reference.
+ * @return The operation.
+ */
+function createMappingSource(sourceUrl: string, variable: string): MappingSource {
+  return RAF.createMappingSource(
+    { sourceType: RmlAlgebra.SourceTypes.DOCUMENT, sourceUrl, referenceFormulation: 'ex:formulation' },
+    [{ variable: DF.variable(variable), reference: 'r' }],
+  );
+}
 
 describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
   let actor: ActorOptimizeQueryOperationUnfoldViewSources;
@@ -25,9 +45,27 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
   let unfoldPattern: jest.Mock<Algebra.Operation, [Algebra.Pattern, IActionContext]>;
   let viewSource: IQuerySourceView;
   let otherSource: IQuerySource;
+  let logicalSourceView: IQuerySourceLogicalSourceView;
+  let mediateQuerySourceIdentify: jest.Mock<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>;
 
   beforeEach(() => {
-    actor = new ActorOptimizeQueryOperationUnfoldViewSources({ name: 'actor', bus: new Bus({ name: 'bus' }) });
+    // The logical source view.csv is a view, which unfolds into no values of the variable of its reference
+    const logicalView: Pick<IQuerySourceLogicalSourceView, 'unfoldMappingSource'> = {
+      unfoldMappingSource: mappingSource => AF.createValues([ mappingSource.references[0].variable ], []),
+    };
+    logicalSourceView = <IQuerySourceLogicalSourceView> logicalView;
+    mediateQuerySourceIdentify = jest.fn<Promise<IActorQuerySourceIdentifyOutput>, [IActionQuerySourceIdentify]>(
+      async({ querySourceUnidentified }) => ({ querySource: {
+        source: querySourceUnidentified.value === 'view.csv' ? logicalSourceView : otherSource,
+      }}),
+    );
+    const mediatorQuerySourceIdentify: Pick<MediatorQuerySourceIdentify, 'mediate'> =
+      { mediate: mediateQuerySourceIdentify };
+    actor = new ActorOptimizeQueryOperationUnfoldViewSources({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+      mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> mediatorQuerySourceIdentify,
+    });
     // The view unfolds a pattern into no values for its subject
     unfoldPattern = jest.fn<Algebra.Operation, [Algebra.Pattern, IActionContext]>(
       pattern => AF.createValues([ <RDF.Variable> pattern.subject ], []),
@@ -102,5 +140,33 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
         context: contextWithoutViews,
       });
     }
+  });
+
+  it('should unfold the SOURCE operations of logical sources that are views, and keep the others', async() => {
+    const viewMappingSource = createMappingSource('view.csv', 'a');
+    const otherMappingSource = createMappingSource('other.csv', 'b');
+    const assignedMappingSource = assignOperationSource(createMappingSource('view.csv', 'c'), { source: otherSource });
+    const { operation } = await actor.run({
+      operation: AF.createJoin([ viewMappingSource, otherMappingSource, assignedMappingSource ]),
+      context,
+    });
+    expect(operation).toEqual(AF.createJoin([
+      AF.createValues([ DF.variable('a') ], []),
+      otherMappingSource,
+      assignedMappingSource,
+    ]));
+    // A SOURCE operation with a query source is evaluated on that source
+    expect(mediateQuerySourceIdentify.mock.calls.map(([{ querySourceUnidentified }]) => querySourceUnidentified))
+      .toEqual([ viewMappingSource, otherMappingSource ].map(getUnidentifiedLogicalSource));
+    expect(mediateQuerySourceIdentify.mock.calls[0][0].context).toBe(context);
+  });
+
+  it('should unfold the SOURCE operations that the patterns of a view unfold into', async() => {
+    unfoldPattern
+      .mockImplementation(pattern => createMappingSource('view.csv', (<RDF.Variable> pattern.subject).value));
+    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+    const { operation } = await actor
+      .run({ operation: assignOperationSource(pattern, { source: viewSource }), context });
+    expect(operation).toEqual(AF.createValues([ DF.variable('s') ], []));
   });
 });

@@ -30,15 +30,15 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Parses an RML mapping into an operation that constructs its quads, with the functions of Comunica.
 * [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates a `SOURCE` operation on the logical source that it names.
 * [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
+* [`@comunica/actor-query-source-identify-logical-source-sparql`](./packages/actor-query-source-identify-logical-source-sparql): Logical sources of SPARQL queries over RDF documents and SPARQL endpoints, as views that a `SOURCE` operation unfolds into.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
-* [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.
+* [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view, and the `SOURCE` operations over a logical source that is a view, by the operations that define them.
 * [`@comunica/actor-optimize-query-operation-pull-up-extends`](./packages/actor-optimize-query-operation-pull-up-extends): Floats every BIND as high as the plan allows, and deletes the ones nothing above reads.
 * [`@comunica/actor-optimize-query-operation-fold-static-expressions`](./packages/actor-optimize-query-operation-fold-static-expressions): Replaces every expression without variables by the term it evaluates to.
 * [`@comunica/actor-optimize-query-operation-prune-empty-operations`](./packages/actor-optimize-query-operation-prune-empty-operations): Replaces every operation without solutions by the union without operands.
 * [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for reference formulations, the languages that select records and values in a source.
 * [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
 * [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.
-* [`@comunica/actor-resolve-mapping-source-sparql`](./packages/actor-resolve-mapping-source-sparql): The SPARQL results reference formulations, of which this engine evaluates the query over an RDF document or SPARQL endpoint.
 * [`@comunica/actor-function-factory-expression-mapping-to-iri`](./packages/actor-function-factory-expression-mapping-to-iri): The function that generates IRIs.
 * [`@comunica/actor-function-factory-expression-mapping-to-langstr`](./packages/actor-function-factory-expression-mapping-to-langstr): The function that generates language-tagged strings.
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.

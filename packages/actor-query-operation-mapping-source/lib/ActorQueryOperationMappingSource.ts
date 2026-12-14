@@ -4,8 +4,8 @@ import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-ide
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQueryOperationResult } from '@comunica/types';
-import type { IQuerySourceUnidentifiedLogicalSource, MappingSource } from '@comunica/utils-mapping';
-import { QUERY_SOURCE_TYPE_LOGICAL_SOURCE, TypesMapping } from '@comunica/utils-mapping';
+import type { MappingSource } from '@comunica/utils-mapping';
+import { getUnidentifiedLogicalSource, TypesMapping } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 
 /**
@@ -30,13 +30,7 @@ export class ActorQueryOperationMappingSource extends ActorQueryOperationTypedMe
   }
 
   public async runOperation(operation: MappingSource, context: IActionContext): Promise<IQueryOperationResult> {
-    const querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource = {
-      type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
-      sourceType: operation.sourceType,
-      value: operation.sourceUrl,
-      referenceFormulation: operation.referenceFormulation,
-      context: operation.metadata?.sourceContext,
-    };
+    const querySourceUnidentified = getUnidentifiedLogicalSource(operation);
     const { querySource } = await this.mediatorQuerySourceIdentify.mediate({ querySourceUnidentified, context });
     return this.mediatorQueryOperation.mediate({ operation: assignOperationSource(operation, querySource), context });
   }

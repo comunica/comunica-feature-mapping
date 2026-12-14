@@ -12,7 +12,7 @@ Two files take the place of files of `@comunica/config-query-sparql`:
 
 * `config/rdf-join/actors-inner.json` only has the hash, symmetric hash and nested loop joins, and the actors for joins of zero, one or many entries.
   It has no bind joins, as the `SOURCE` operation can not be evaluated with bindings substituted into it.
-  The optional joins, which include a bind join, only join the SPARQL queries of logical sources, as a plan has no optional.
+  The optional joins, which include bind joins, only join within the SPARQL queries of logical sources, as a plan has no optional.
   It has no merge joins, as no operation of a plan reports the order of its results.
 * `config/http/mediators.json` mediates over the default HTTP bus.
   The fallback bus of Comunica only has an actor for the Wayback Machine, which this engine does not use.

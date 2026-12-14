@@ -69,7 +69,7 @@
     "ccqs:config/query-source-identify-hypermedia/mediators.json",
     "ccmr:config/rdf-join/actors-inner.json",
     "ccqs:config/rdf-join/actors-minus.json",
-    "ccqs:config/rdf-join/actors-optional-v5-4-1.json",
+    "ccqs:config/rdf-join/actors-optional-v5-5-1.json",
     "ccqs:config/rdf-join/mediators.json",
     "ccqs:config/rdf-join-entries-sort/actors.json",
     "ccqs:config/rdf-join-entries-sort/mediators.json",

@@ -8,6 +8,7 @@ import type * as RDF from '@rdfjs/types';
 import 'jest-rdf';
 import { DataFactory } from 'rdf-data-factory';
 import { RmlEngine } from '../lib/RmlEngine';
+import { withSparqlEndpoint } from './withSparqlEndpoint';
 
 const DF = new DataFactory();
 const assets = path.join(__dirname, 'assets');
@@ -88,25 +89,17 @@ describe('System test: RmlEngine', () => {
   });
 
   it('should read the solutions of a query from a SPARQL endpoint', async() => {
-    const queries: (string | null)[] = [];
-    await withServer((request, response) => {
-      queries.push(new URL(request.url!, 'http://localhost').searchParams.get('query'));
-      response.setHeader('content-type', 'application/sparql-results+json');
-      response.end(JSON.stringify({ head: { vars: [ 'person', 'name' ]}, results: { bindings: [
-        {
-          person: { type: 'uri', value: 'http://example.org/person/1' },
-          name: { type: 'literal', value: 'Alice', 'xml:lang': 'en' },
-        },
-        // A record without a name generates no name
-        { person: { type: 'uri', value: 'http://example.org/person/2' }},
-      ]}}));
-    }, async(url) => {
+    const queries = await withSparqlEndpoint([
+      DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
+      // A record without a name generates no name
+      DF.quad(person(2), foaf('knows'), person(1)),
+    ], async(url) => {
       const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .
 @prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
 <http://example.org/PersonMap> rml:logicalSource [
-    rml:source [ a sd:Service ; sd:endpoint <${url}sparql> ] ;
-    rml:iterator "SELECT ?person ?name WHERE { ?person <http://xmlns.com/foaf/0.1/name> ?name }"
+    rml:source [ a sd:Service ; sd:endpoint <${url}> ] ;
+    rml:iterator "SELECT ?person ?name WHERE { ?person ?p ?o OPTIONAL { ?person <http://xmlns.com/foaf/0.1/name> ?name } }"
   ] ;
   rml:subjectMap [ rml:reference "person.value" ] ;
   rml:predicateObjectMap [
@@ -117,8 +110,33 @@ describe('System test: RmlEngine', () => {
         DF.quad(person(1), foaf('name'), DF.literal('Alice', 'en')),
       ]);
     });
-    // The endpoint gets the query alone, without a request for its description or a count
-    expect(queries).toEqual([ expect.stringContaining('?person <http://xmlns.com/foaf/0.1/name> ?name') ]);
+    // The endpoint gets a single query, which also selects the values of the references, without a request for its
+    // description or a count
+    expect(queries).toEqual([ expect.stringContaining('( LANG( ?name ) AS ') ]);
+  });
+
+  it('should give the fields of the terms of SPARQL JSON results, which a blank node has no value of', async() => {
+    const xsdInteger = DF.namedNode('http://www.w3.org/2001/XMLSchema#integer');
+    const objects = [ ex('o'), DF.blankNode('b'), DF.literal('30', xsdInteger), DF.literal('Bob', 'en') ];
+    await withSparqlEndpoint(objects.map(object => DF.quad(ex('s'), ex('p'), object)), async(url) => {
+      const fieldMaps = [ 'type', 'value', 'datatype', 'xml:lang' ].map(field => `
+<http://example.org/${field}Map> rml:logicalSource ex:Source ;
+  rml:subjectMap [ rml:constant ex:s ] ;
+  rml:predicateObjectMap [ rml:predicate ex:${field.replace(':', '_')} ; rml:objectMap [ rml:reference "o.${field}" ] ] .`);
+      const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
+@prefix ex: <http://example.org/> .
+ex:Source rml:source [ a sd:Service ; sd:endpoint <${url}> ] ;
+  rml:iterator "SELECT ?o WHERE { <http://example.org/s> <http://example.org/p> ?o }" .
+${fieldMaps.join('\n')}`);
+      await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
+        ...[ 'uri', 'bnode', 'literal' ].map(type => DF.quad(ex('s'), ex('type'), DF.literal(type))),
+        ...[ 'http://example.org/o', '30', 'Bob' ].map(value => DF.quad(ex('s'), ex('value'), DF.literal(value))),
+        DF.quad(ex('s'), ex('datatype'), DF.literal(xsdInteger.value)),
+        DF.quad(ex('s'), ex('xml_lang'), DF.literal('en')),
+      ]);
+    });
   });
 
   it('should read the solutions of a query over an RDF document, as SPARQL CSV results', async() => {

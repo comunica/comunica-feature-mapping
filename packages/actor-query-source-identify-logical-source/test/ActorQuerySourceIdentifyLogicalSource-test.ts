@@ -21,7 +21,7 @@ import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
  * A reference formulation without records.
  */
 class ActorResolveMappingSourceEmpty extends ActorResolveMappingSource {
-  public readonly referenceFormulations = [ 'ex:CSV' ];
+  public readonly referenceFormulation = 'ex:CSV';
 
   public async run(): Promise<IActorResolveMappingSourceOutput> {
     return { referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }) };
@@ -78,15 +78,9 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
     const message = 'actor requires a query source of type logicalSource.';
     await expect(actor.test({ querySourceUnidentified: { type: 'sparql', value: 'data.csv' }, context }))
       .resolves.toFailTest(message);
-    // A logical source names a known source type and its reference formulation
-    const { referenceFormulation, ...withoutReferenceFormulation } = querySourceUnidentified;
-    for (const invalid of [
-      { ...querySourceUnidentified, sourceType: 'database' },
-      { type: 'logicalSource', value: 'data.csv', referenceFormulation },
-      withoutReferenceFormulation,
-    ]) {
-      await expect(actor.test({ querySourceUnidentified: invalid, context })).resolves.toFailTest(message);
-    }
+    // A logical source names its reference formulation
+    await expect(actor.test({ querySourceUnidentified: { type: 'logicalSource', value: 'data.csv' }, context }))
+      .resolves.toFailTest(message);
   });
 
   it('should identify a logical source with the actor of its reference formulation, before fetching data', async() => {
@@ -94,21 +88,15 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
     expect(querySource.source).toBeInstanceOf(QuerySourceLogicalSource);
     expect(querySource.source).toMatchObject({
       referenceValue: 'data.csv',
-      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
       referenceFormulation: 'ex:CSV',
       referenceFormulationActor,
     });
     expect(querySource.context).toBe(querySourceUnidentified.context);
     expect(mediateActor).toHaveBeenCalledWith(expect.objectContaining({
       referenceFormulation: 'ex:CSV',
-      sourceType: RmlAlgebra.SourceTypes.DOCUMENT,
-      sourceUrl: 'data.csv',
       references: [],
       context,
     }));
-    // Testing an actor fetches no data
-    await expect(mediateActor.mock.calls[0][0].fetchData()).rejects
-      .toThrow('The data of a logical source is not fetched to test an actor');
     expect(mediateDereference).not.toHaveBeenCalled();
   });
 

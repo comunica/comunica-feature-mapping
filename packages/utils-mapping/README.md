@@ -8,9 +8,11 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory`, `createConjunctiveFilter` and `WELL_FORMED_LANGUAGE_TAG` are those of that package.
 * `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`: Recognize the `SOURCE` operations within an operation,
   replace them, and get the variables they bind.
-* `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
+* `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`, `getUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to.
+* `MAPPING_SOURCE_SELECTOR_SHAPE`: The selector shape of the query sources that evaluate `SOURCE` operations.
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
+* `IQuerySourceLogicalSourceView`, `isQuerySourceLogicalSourceView`: A logical source whose records are defined by an operation over other sources, such as a SPARQL query.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renames the variables of an operation.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.

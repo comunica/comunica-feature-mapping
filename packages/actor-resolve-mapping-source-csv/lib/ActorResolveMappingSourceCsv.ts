@@ -6,7 +6,7 @@ import type {
 } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource, RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
-import type { ComunicaDataFactory } from '@comunica/types';
+import type { ComunicaDataFactory, QueryResultCardinality } from '@comunica/types';
 import type { AsyncIterator } from 'asynciterator';
 import { wrap } from 'asynciterator';
 import { parse } from 'csv-parse';
@@ -17,7 +17,7 @@ import { pipeline } from 'readable-stream';
  * Each row is a record, and a reference is a column name.
  */
 export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
-  public readonly referenceFormulations = [ RML_REFERENCE_FORMULATION_CSV ];
+  public readonly referenceFormulation = RML_REFERENCE_FORMULATION_CSV;
   public readonly estimatedBytesPerRecord: number;
 
   public constructor(args: IActorResolveMappingSourceCsvArgs) {
@@ -26,8 +26,7 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
   }
 
   public async run(action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
-    const { references } = action;
-    const { data, dataSize } = await action.fetchData();
+    const { data, dataSize, references } = action;
     const dataFactory: ComunicaDataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
 
     // Check the references against the header row, and select the columns to parse
@@ -49,9 +48,22 @@ export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
     return {
       referencedValues: rows
         .map(row => ActorResolveMappingSourceCsv.getReferencedValues(row, references, dataFactory)),
-      // A rough estimate is enough to order the sources of a join by size
-      estimatedRecordCount: dataSize === undefined ? undefined : Math.ceil(dataSize / this.estimatedBytesPerRecord),
+      recordCount: this.estimateRecordCount(dataSize),
     };
+  }
+
+  /**
+   * Estimate the number of records from the size of the data, which is enough to order the sources of a join by size.
+   * @param dataSize The size of the data in bytes, if known.
+   * @return An exact zero for data without bytes, an estimate otherwise, or undefined for an unknown size.
+   */
+  public estimateRecordCount(dataSize?: number): QueryResultCardinality | undefined {
+    if (dataSize === 0) {
+      return { type: 'exact', value: 0 };
+    }
+    if (dataSize !== undefined) {
+      return { type: 'estimate', value: Math.ceil(dataSize / this.estimatedBytesPerRecord) };
+    }
   }
 
   /**

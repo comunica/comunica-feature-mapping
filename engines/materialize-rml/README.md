@@ -66,7 +66,8 @@ The options are all optional:
 * `context`: Additional context entries, such as a logger.
 
 Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
-With a SPARQL results format as reference formulation, the `rml:iterator` is a SPARQL query, which the engine evaluates over an RDF document or a SPARQL endpoint (`sd:Service`).
+With a SPARQL results format as reference formulation, the `rml:iterator` is a SPARQL query over an RDF document or a SPARQL endpoint (`sd:Service`),
+which the mapping unfolds into, so that an endpoint gets the query with the references of the mapping in a single request.
 A local mapping can thus make the engine read any local file, so only materialize the mappings that you trust.
 
 ## Conformance
