@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797275935088,
+  "lastUpdate": 1797280042149,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -656,6 +656,126 @@ window.BENCHMARK_DATA = {
             "value": 0.41941888995309,
             "unit": "ratio to reference",
             "extra": "Current: 11069.59 ms, 98460e8: 26392.69 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fff72b4536b8b3339c9e1db47849483b54f6b4b4",
+          "message": "Fold true conjuncts and true conditions away (#42)\n\n* Fold true conjuncts and true conditions away\n\nThe fold-static-expressions actor dropped a false conjunct's siblings, but\nkept `true && X`. The view unfolding leaves many of those, as constant\npositions of a pattern make their validity conditions true, and filter\npushdown then merges the FILTER(true) operations into nested conjunctions.\n\n- Drop a true conjunct or false disjunct beside an operand that gives a\n  boolean, which isBooleanValued of utils-mapping decides.\n- Drop a FILTER or OPTIONAL condition that folds to true.\n\n* Simplify the boolean folding of fold-static-expressions\n\n- Fold `&&` and `||` with constant operands before evaluating, so only\n  static expressions that are left reach the evaluator, synchronously\n  otherwise.\n- Name the absorbing and identity values, and let booleanConstantOf take\n  an absent condition, which drops the guards of OPTIONAL conditions.\n- Keep an OPTIONAL whose condition is dropped, rather than rebuilding it.\n- Build the operator ranges from booleanOperators directly.\n\n* Test the boolean folding of fold-static-expressions more closely\n\n- Test isBooleanValued and booleanConstantOf of an absent condition.\n- Test the identity rule of `||`, and the whole OPTIONAL that keeps its\n  operands once its condition is dropped.\n- Say in the class doc that a true conjunct is only dropped beside a\n  boolean.\n\n* Drop boolean casts where only the truth value is read\n\nA `true && b` or `false || b` with a b that is not boolean casts b to its\neffective boolean value. An operand of `&&` or `||`, and a FILTER or\nOPTIONAL condition, is read by that value anyway, so withoutBooleanCast of\nutils-mapping drops the cast there: `(true && STR(?o)) || STR(?s)` becomes\n`STR(?o) || STR(?s)`.",
+          "timestamp": "2026-12-14T21:12:55+01:00",
+          "tree_id": "f200027128d54b12c49bf82fda8c3f7203eff88e",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/fff72b4536b8b3339c9e1db47849483b54f6b4b4"
+        },
+        "date": 1797280041367,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.8477157360406091,
+            "unit": "ratio to reference",
+            "extra": "Current: 751.5 ms, 61959ba: 886.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.8030779993004548,
+            "unit": "ratio to reference",
+            "extra": "Current: 1148 ms, 61959ba: 1429.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.8211221122112211,
+            "unit": "ratio to reference",
+            "extra": "Current: 622 ms, 61959ba: 757.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.7976104272266473,
+            "unit": "ratio to reference",
+            "extra": "Current: 1101.5 ms, 61959ba: 1381 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.735174654752234,
+            "unit": "ratio to reference",
+            "extra": "Current: 452.5 ms, 61959ba: 615.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.9548298489241569,
+            "unit": "ratio to reference",
+            "extra": "Current: 6257 ms, 61959ba: 6553 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.7643797643797644,
+            "unit": "ratio to reference",
+            "extra": "Current: 551.5 ms, 61959ba: 721.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.41651299371633366,
+            "unit": "ratio to reference",
+            "extra": "Current: 5528.77 ms, 98460e8: 13273.93 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.34849079095849583,
+            "unit": "ratio to reference",
+            "extra": "Current: 2127.49 ms, 98460e8: 6104.88 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.42348543132653016,
+            "unit": "ratio to reference",
+            "extra": "Current: 16566.52 ms, 98460e8: 39119.46 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4138623693090959,
+            "unit": "ratio to reference",
+            "extra": "Current: 5067.47 ms, 98460e8: 12244.34 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.42083308339214676,
+            "unit": "ratio to reference",
+            "extra": "Current: 5990.03 ms, 98460e8: 14233.75 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4330311081284534,
+            "unit": "ratio to reference",
+            "extra": "Current: 8462.22 ms, 98460e8: 19541.83 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.41430453702926945,
+            "unit": "ratio to reference",
+            "extra": "Current: 12285.31 ms, 98460e8: 29652.85 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
