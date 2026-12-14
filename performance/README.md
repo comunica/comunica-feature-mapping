@@ -12,6 +12,8 @@ Each commit is compared as follows:
   and the instances of a reference are measured together, with one build of it.
   The ratios are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
   as they vary less between runners than durations. Changing the reference of an instance starts a new series of it only.
+  Its page shows one chart per instance, with a segment per reference;
+  github-action-benchmark only writes a default page when there is none.
   An instance that a pull request adds takes the base commit of the pull request as its reference,
   or a later commit if that one cannot answer it, as a ratio to a timeout only bounds the duration.
   A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
