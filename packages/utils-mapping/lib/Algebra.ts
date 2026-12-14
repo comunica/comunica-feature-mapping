@@ -59,19 +59,15 @@ export function getMappingSourceVariables(mappingSource: MappingSourceBase): RDF
  * @return If they have the same logical source and the same context to read it with.
  */
 export function readsSameRecords(mappingSource: MappingSource, other: MappingSource): boolean {
-  return isSameLogicalSource(mappingSource, other) &&
-    haveSameEntries(mappingSource.metadata?.sourceContext, other.metadata?.sourceContext);
-}
+  if (!isSameLogicalSource(mappingSource, other)) {
+    return false;
+  }
 
-/**
- * Check if two contexts hold the same values, which are compared by identity, as they can be credentials or functions.
- * @param context A context, if any.
- * @param other Another context, if any.
- * @return If they have the same keys with the same values, or if there is neither.
- */
-function haveSameEntries(context?: IActionContext, other?: IActionContext): boolean {
-  if (!context || !other) {
-    return context === other;
+  // Context can change evaluation, so it must also be same.
+  const context = mappingSource.metadata?.sourceContext;
+  const otherContext = other.metadata?.sourceContext;
+  if (!context || !otherContext) {
+    return context === otherContext;
   }
   const keys = context.keys();
   return keys.length === other.keys().length &&
