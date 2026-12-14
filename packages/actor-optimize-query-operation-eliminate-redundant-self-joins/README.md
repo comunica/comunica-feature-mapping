@@ -6,14 +6,15 @@ An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/p
 that drops each operand of a join that another operand implies, so the sources it reads are read once less.
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 the class pattern of `?s a ex:Stop ; ex:name ?name` no longer reads the logical source of the triples map a second time.
-Neither does the parent of a referencing object map over the logical source of its child, if the parent subject only reads the joined columns.
+Neither does a referencing object map whose parent and child triples maps share a logical source, if the joined columns determine one side.
 
 An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
 over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
-its `SOURCE` operations onto ones over the same logical source with its references, and its binds and conditions onto equal ones,
-while keeping the variables that it shares with the other operands, which the other operand binds in every solution.
-The shared variables have to determine its other variables, through binds and copies, which are then bound to their images.
-The operand has to be a `DISTINCT`, or the join has to be within a `DISTINCT` or `REDUCED`, so that the number of its solutions does not matter.
+its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones,
+while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
+The shared variables have to determine its other variables, through binds and copies.
+Those are bound to their images, or computed by their binds over those images.
+The operand has to be a `DISTINCT`, or the join has to be within a `DISTINCT` or `REDUCED`, through operations without fresh terms per solution, so that the number of its solutions does not matter.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

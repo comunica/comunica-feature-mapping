@@ -1,36 +1,9 @@
 SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
   {
-    SELECT DISTINCT ?shape WHERE {
-      {
-        {
-          SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape/"^^xsd:string , ?view269 ) AS ?shape ) WHERE {
-            SOURCE rml:CSV "SHAPES.csv" {
-              ?view269 "shape_id" .
-            }
-          }
-        }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
-      }
-      BIND( rml:defaultGraph AS ?view268 )
-      BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view266 )
-      BIND( <http://vocab.gtfs.org/terms#Shape> AS ?view267 )
-    }
-  }
-  {
     SELECT DISTINCT ?shape ?shapePoint WHERE {
       {
         {
-          SELECT ?shape ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view220 , "-"^^xsd:string , ?view221 ) AS ?shapePoint ) WHERE {
-            {
-              {
-                SOURCE rml:CSV "SHAPES.csv" {
-                  ?view223 "shape_id" .
-                }
-                FILTER ( "true"^^xsd:boolean )
-              }
-              BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape/"^^xsd:string , ?view223 ) AS ?shape )
-              BIND( ?view223 AS ?view222 )
-            }
+          SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape/"^^xsd:string , ?view220 ) AS ?shape ) ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view220 , "-"^^xsd:string , ?view221 ) AS ?shapePoint ) WHERE {
             {
               {
                 SOURCE rml:CSV "SHAPES.csv" {
@@ -41,6 +14,7 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
               }
               FILTER ( BOUND( ?view222 ) )
             }
+            BIND( ?view220 AS ?view223 )
           }
         }
         FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?shapePoint ) && ( ( ( ISIRI( ?shape ) || ISBLANK( ?shape ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )

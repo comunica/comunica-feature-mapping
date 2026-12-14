@@ -214,11 +214,96 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
           ?s :name ?name BIND(:Person AS ?t)
           { SELECT ?s ?type WHERE { ?s :name ?n BIND(:Person AS ?type) } }
         }`,
-        `SELECT DISTINCT ?s ?name ( ?t AS ?type ) WHERE {
+        `SELECT DISTINCT ?s ?name ( <ex://Person> AS ?type ) WHERE {
   ?s <ex://name> ?name .
   BIND( <ex://Person> AS ?t )
 }`,
       );
+    });
+
+    it('should compute the binds of a dropped operand that the other operand has no equal of', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?a ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?a) BIND(?a AS ?b) } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( ?c AS ?a ) ( ?a AS ?b ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name ?name { SELECT ?s ?string WHERE { ?s :name ?n BIND(STR(?s) AS ?string) } }
+        }`,
+        `SELECT DISTINCT ?name ?s ( STR( ?s ) AS ?string ) WHERE {
+  ?s <ex://name> ?name .
+}`,
+      );
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
+        { ?s :city ?c BIND(?c AS ?key) }
+      }`);
+    });
+
+    it('should search on past a homomorphism onto a variable that the other operand hides', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?v WHERE { ?t :p ?key BIND(:c AS ?v) FILTER(?v = :c) } }
+          { SELECT ?key ?w WHERE { ?s :p ?key BIND(:c AS ?h) BIND(:c AS ?w) FILTER(?h = :c) FILTER(?w = :c) } }
+        }`,
+        `SELECT DISTINCT ?key ( ?w AS ?v ) ?w WHERE {
+  SELECT ?key ?w WHERE {
+    {
+      ?s <ex://p> ?key .
+      BIND( <ex://c> AS ?h )
+      BIND( <ex://c> AS ?w )
+    }
+    FILTER ( ( ( ?h = <ex://c> ) && ( ?w = <ex://c> ) ) )
+  }
+}`,
+      );
+    });
+
+    it('should drop several operands, binding the variables of a later one first', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?a WHERE { ?t :city ?a BIND(?a AS ?key) } }
+          { SELECT ?key ?b WHERE { ?u :city ?b BIND(?b AS ?key) } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( ?c AS ?b ) ( ?b AS ?a ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+    });
+
+    it('should keep an operand within an operation with a fresh term per solution', async() => {
+      await expectKept(`SELECT DISTINCT ?s ?b WHERE {
+        ?s a :C ; :name ?m . { SELECT ?s WHERE { ?s a :C ; :name ?n } } BIND(BNODE() AS ?b)
+      }`);
+      await expectKept(`SELECT DISTINCT ?s WHERE {
+        ?s a :C ; :name ?m . { SELECT ?s WHERE { ?s a :C ; :name ?n } } FILTER(RAND() < 0.5)
+      }`);
+      const [ s, n ] = [ 's', 'n' ].map(name => DF.variable(name));
+      const join = AF.createJoin([
+        AF.createPattern(s, DF.namedNode('ex:name'), n),
+        AF.createProject(AF.createPattern(s, DF.namedNode('ex:name'), DF.variable('m')), [ s ]),
+      ]);
+      const constructOf = (object: RDF.Term): Algebra.Operation =>
+        AF.createDistinct(AF.createConstruct(join, [ AF.createPattern(s, DF.namedNode('ex:p'), object) ]));
+      await expectUnchanged(constructOf(DF.blankNode('b')));
+      await expect(eliminate(constructOf(n))).resolves.toEqual(AF.createDistinct(AF.createConstruct(
+        AF.createJoin([ join.input[0] ]),
+        [ AF.createPattern(s, DF.namedNode('ex:p'), n) ],
+      )));
+    });
+
+    it('should keep an operand that may leave a shared variable unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?s ?label WHERE { ?s a :C BIND(STR(?s) AS ?label) } } ?s a :C ; :label ?label
+      }`);
     });
 
     it('should keep an operand with variables that its shared variables do not determine', async() => {

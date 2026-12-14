@@ -17,7 +17,7 @@ import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 /**
  * The term of one conjunctive query that each variable of another one maps to.
  */
-type Homomorphism = ReadonlyMap<string, RDF.Term>;
+export type Homomorphism = ReadonlyMap<string, RDF.Term>;
 
 /**
  * Gives every extension of a homomorphism that maps an element onto a target.
@@ -31,19 +31,19 @@ type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable
 const MAX_EXTENSIONS = 1_000;
 
 /**
- * Find a homomorphism that maps the atoms, binds and conditions of a conjunctive query into another one, and keeps some
- * variables. Each solution of the other one then gives a solution of the conjunctive query.
+ * Find a homomorphism that maps the atoms, conditions and the binds they read of a conjunctive query into another one,
+ * and keeps some variables. Each solution of the other one then gives a solution of the conjunctive query.
  * @param query The conjunctive query to map.
  * @param target The conjunctive query to map it into.
- * @param variables The variables that the solutions are restricted to.
- * @param keptVariables The variables among those that the homomorphism maps onto themselves.
+ * @param keptVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
+ * @param isAccepted Checks a homomorphism that the search found, which otherwise searches on.
  * @return The homomorphism, or undefined if the search finds none.
  */
 export function findHomomorphism(
   query: ConjunctiveQuery,
   target: ConjunctiveQuery,
-  variables: RDF.Variable[],
   keptVariables: RDF.Variable[],
+  isAccepted: (homomorphism: Homomorphism) => boolean,
 ): Homomorphism | undefined {
   // Manage budget
   let remainingExtensions = MAX_EXTENSIONS;
@@ -53,10 +53,11 @@ export function findHomomorphism(
 
   const identity: Homomorphism = new Map(keptVariables.map(variable => [ variable.value, variable ]));
 
-  const binds = bindsReadFor(query, variables);
+  const binds = bindsReadFor(query, keptVariables);
   for (const atomMapping of mapEach(query.atoms, target.atoms, withinBudget(mapAtom), identity)) {
     for (const mapping of mapEach(binds, target.binds, withinBudget(mapBind), atomMapping)) {
-      if (query.conditions.every(condition => isEntailed(condition, mapping, target.conditions))) {
+      if (query.conditions.every(condition => isEntailed(condition, mapping, target.conditions)) &&
+        isAccepted(mapping)) {
         return mapping;
       }
     }
@@ -174,7 +175,7 @@ boolean {
  * @param distinguishedVariables The variables its solutions are restricted to.
  * @return The binds, in evaluation order.
  */
-function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
+export function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
   const readNames = new Set([
     ...distinguishedVariables.map(variable => variable.value),
     ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
@@ -195,15 +196,15 @@ function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Varia
 }
 
 /**
- * Write the terms that a homomorphism maps variables to into an expression.
- * @param expression The expression of a bind or condition, whose variables the atoms and earlier binds map.
+ * Write the terms that a homomorphism maps variables to into an expression, and keep the other variables.
+ * @param expression The expression of a bind or condition.
  * @param homomorphism The homomorphism.
  * @return The mapped expression.
  */
-function substitute(expression: Algebra.Expression, homomorphism: Homomorphism): Algebra.Expression {
+export function substitute(expression: Algebra.Expression, homomorphism: Homomorphism): Algebra.Expression {
   return <Algebra.Expression> operationTransformer.transformObject(
     expression,
-    object => isRdfVar(object) ? <RDF.Term> homomorphism.get(object.value) : object,
+    object => isRdfVar(object) ? homomorphism.get(object.value) ?? object : object,
   );
 }
 
