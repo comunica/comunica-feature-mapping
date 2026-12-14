@@ -108,6 +108,6 @@ function eliminateRedundantSelfJoins(
   return c.astTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(
     operation,
     { [Algebra.Types.JOIN]: { transform: join => ({ ...join, input: withoutRedundantOperands(join.input) }) }},
-    {[Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns }},
+    { [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns }},
   );
 }

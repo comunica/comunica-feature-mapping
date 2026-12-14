@@ -45,9 +45,9 @@ export function isContainedIn(
 ): boolean {
   // Manage budget
   let remainingExtensions = MAX_EXTENSIONS;
-  const withinBudget: MapOne<T> = mapOne =>
+  const withinBudget = <T>(mapOne: MapOne<T>): MapOne<T> =>
     (element, target, homomorphism) =>
-    remainingExtensions-- > 0 ? mapOne(element, target, homomorphism) : [];
+      remainingExtensions-- > 0 ? mapOne(element, target, homomorphism) : [];
 
   const identity: Homomorphism = new Map(distinguishedVariables.map(variable => [ variable.value, variable ]));
 

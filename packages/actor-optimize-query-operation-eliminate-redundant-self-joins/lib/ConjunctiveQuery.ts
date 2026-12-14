@@ -13,8 +13,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 
 /**
  * An operation that reads data and binds each of its variables: a quad pattern, or a SOURCE operation.
- * Comunica parses GRAPH into the graphs of patterns, and only leaves paths that repeat or negate, which no conjunctive
- * query expresses. A SERVICE would need a containment check of its pattern, and gives a solution if SILENT and failing.
+ * GRAPH, SERVICE and paths are not flattened yet: a GRAPH sets the graph of the patterns within, a SILENT SERVICE gives
+ * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses.
  */
 export type Atom = Algebra.Pattern | MappingSource;
 
