@@ -45,16 +45,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    {
-      SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
+    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
 "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
-        SOURCE rml:CSV "people.csv" {
-          ?a0 "id" .
-          ?a1 "name" .
-        }
+      SOURCE rml:CSV "people.csv" {
+        ?a0 "id" .
+        ?a1 "name" .
       }
     }
-    FILTER ( "true"^^xsd:boolean )
   }
   BIND( rml:defaultGraph AS ?graph )
   BIND( <http://example.org/name> AS ?predicate )

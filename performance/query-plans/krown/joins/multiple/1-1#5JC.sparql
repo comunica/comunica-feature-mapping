@@ -3,55 +3,52 @@ CONSTRUCT {
 }
 WHERE {
   {
-    {
-      SELECT ?subject ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a6 ) AS ?object ) WHERE {
+    SELECT ?subject ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a6 ) AS ?object ) WHERE {
+      {
         {
           {
-            {
-              SOURCE rml:CSV "data1.csv" {
-                ?a0 "id" .
-                ?a1 "p3" .
-                ?a2 "p4" .
-                ?a3 "p2" .
-                ?a4 "p1" .
-                ?a5 "p5" .
-              }
-              BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a12 )
-              BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 ) AS ?a14 )
-              BIND( <internal://mapping/to-literal> ( xsd:string , ?a3 ) AS ?a16 )
-              BIND( <internal://mapping/to-literal> ( xsd:string , ?a4 ) AS ?a18 )
-              BIND( <internal://mapping/to-literal> ( xsd:string , ?a5 ) AS ?a20 )
+            SOURCE rml:CSV "data1.csv" {
+              ?a0 "id" .
+              ?a1 "p3" .
+              ?a2 "p4" .
+              ?a3 "p2" .
+              ?a4 "p1" .
+              ?a5 "p5" .
             }
-            FILTER ( ( ( ( ( BOUND( ?a12 ) && BOUND( ?a14 ) ) && BOUND( ?a16 ) ) && BOUND( ?a18 ) ) && BOUND( ?a20 ) ) )
-          }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a0 ) AS ?subject )
-        }
-        {
-          {
-            SOURCE rml:CSV "data2.csv" {
-              ?a6 "id" .
-              ?a7 "p3" .
-              ?a8 "p4" .
-              ?a9 "p2" .
-              ?a10 "p1" .
-              ?a11 "p5" .
-            }
-            BIND( <internal://mapping/to-literal> ( xsd:string , ?a7 ) AS ?a13 )
-            BIND( <internal://mapping/to-literal> ( xsd:string , ?a8 ) AS ?a15 )
-            BIND( <internal://mapping/to-literal> ( xsd:string , ?a9 ) AS ?a17 )
-            BIND( <internal://mapping/to-literal> ( xsd:string , ?a10 ) AS ?a19 )
-            BIND( <internal://mapping/to-literal> ( xsd:string , ?a11 ) AS ?a21 )
-            BIND( ?a13 AS ?a12 )
-            BIND( ?a15 AS ?a14 )
-            BIND( ?a17 AS ?a16 )
-            BIND( ?a19 AS ?a18 )
-            BIND( ?a21 AS ?a20 )
+            BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a12 )
+            BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 ) AS ?a14 )
+            BIND( <internal://mapping/to-literal> ( xsd:string , ?a3 ) AS ?a16 )
+            BIND( <internal://mapping/to-literal> ( xsd:string , ?a4 ) AS ?a18 )
+            BIND( <internal://mapping/to-literal> ( xsd:string , ?a5 ) AS ?a20 )
           }
           FILTER ( ( ( ( ( BOUND( ?a12 ) && BOUND( ?a14 ) ) && BOUND( ?a16 ) ) && BOUND( ?a18 ) ) && BOUND( ?a20 ) ) )
         }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a0 ) AS ?subject )
+      }
+      {
+        {
+          SOURCE rml:CSV "data2.csv" {
+            ?a6 "id" .
+            ?a7 "p3" .
+            ?a8 "p4" .
+            ?a9 "p2" .
+            ?a10 "p1" .
+            ?a11 "p5" .
+          }
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a7 ) AS ?a13 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a8 ) AS ?a15 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a9 ) AS ?a17 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a10 ) AS ?a19 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a11 ) AS ?a21 )
+          BIND( ?a13 AS ?a12 )
+          BIND( ?a15 AS ?a14 )
+          BIND( ?a17 AS ?a16 )
+          BIND( ?a19 AS ?a18 )
+          BIND( ?a21 AS ?a20 )
+        }
+        FILTER ( ( ( ( ( BOUND( ?a12 ) && BOUND( ?a14 ) ) && BOUND( ?a16 ) ) && BOUND( ?a18 ) ) && BOUND( ?a20 ) ) )
       }
     }
-    FILTER ( "true"^^xsd:boolean )
   }
   BIND( rml:defaultGraph AS ?graph )
   BIND( <http://example.com/j1> AS ?predicate )
