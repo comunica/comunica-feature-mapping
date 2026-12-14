@@ -10,7 +10,7 @@ import type {
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, QueryResultCardinality } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
@@ -183,14 +183,25 @@ describe('QuerySourceLogicalSource', () => {
     await expect(bindingsStream.toArray()).rejects.toThrow('Invalid reference');
   });
 
-  it.each([[ 12, 12 ], [ 0, 1 ]])('should estimate %s records as a cardinality of %s', async(records, cardinality) => {
+  it('should take the cardinality from the number of records', async() => {
     referenceFormulationActor.output = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
-      estimatedRecordCount: records,
+      recordCount: { type: 'exact', value: 12 },
     };
     const bindingsStream = source.queryBindings(RAF.createMappingSource(logicalSource, []), context);
     await expect(getMetadataBindings(bindingsStream)()).resolves
-      .toMatchObject({ cardinality: { type: 'estimate', value: cardinality }});
+      .toMatchObject({ cardinality: { type: 'estimate', value: 12 }});
+  });
+
+  describe('getCardinality', () => {
+    it.each<[QueryResultCardinality | undefined, QueryResultCardinality]>([
+      [{ type: 'exact', value: 0 }, { type: 'exact', value: 0 }],
+      [{ type: 'estimate', value: 0 }, { type: 'estimate', value: 1 }],
+      [{ type: 'exact', value: 12 }, { type: 'estimate', value: 12 }],
+      [ undefined, { type: 'estimate', value: Number.POSITIVE_INFINITY }],
+    ])('should map the record count %o to the cardinality %o', (recordCount, cardinality) => {
+      expect(QuerySourceLogicalSource.getCardinality(recordCount)).toEqual(cardinality);
+    });
   });
 
   describe('getDataSize', () => {
@@ -206,6 +217,11 @@ describe('QuerySourceLogicalSource', () => {
 
     it('should give no size for something that is not a regular file', async() => {
       await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(__dirname).href)).resolves.toBeUndefined();
+    });
+
+    it('should give no size for a file of zero bytes, as virtual files report it although they give data', async() => {
+      await expect(QuerySourceLogicalSource.getDataSize(pathToFileURL(join(__dirname, 'assets/empty.csv')).href))
+        .resolves.toBeUndefined();
     });
 
     it('should give no size for a missing file or another URL', async() => {
