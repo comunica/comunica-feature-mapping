@@ -9,15 +9,16 @@
   ],
   "scripts": {
     "build": "yarn run build:ts && yarn run build:components",
-    "build-watch": "nodemon -e ts --ignore '*.d.ts' --exec yarn run build",
-    "build-watch:components": "nodemon -e d.ts --exec yarn run build:components",
-    "build-watch:ts": "tsc --watch",
     "build:components": "componentsjs-generator engines/* packages/*",
     "build:engines": "lerna run prepare",
     "build:ts": "tsc",
+    "build-watch": "nodemon -e ts --ignore '*.d.ts' --exec yarn run build",
+    "build-watch:components": "nodemon -e d.ts --exec yarn run build:components",
+    "build-watch:ts": "tsc --watch",
     "clean": "git clean -dfx",
     "depcheck": "depcheckTask",
     "doc": "node_modules/@comunica/utils-monorepo/sh/typedoc-json.sh create && typedoc && node_modules/@comunica/utils-monorepo/sh/typedoc-json.sh remove",
+    "explain-query-plans": "node performance/bin/explain-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated performance/query-plans/gtfs-madrid-bench",
     "lint": "eslint . --cache",
     "lint-fix": "eslint . --fix",
     "postinstall": "yarn husky && yarn run build && yarn run build:engines",
@@ -29,7 +30,7 @@
     "test:node": "jest",
     "test:spec": "lerna run spec --concurrency 1",
     "test:types": "tsc -p tsconfig.test.json",
-    "update-query-plans": "node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated && node performance/bin/explain-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated performance/query-plans/gtfs-madrid-bench",
+    "update-query-plans": "node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated && yarn run explain-query-plans",
     "version": "manual-git-changelog onversion"
   },
   "devDependencies": {
