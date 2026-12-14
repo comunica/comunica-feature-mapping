@@ -332,6 +332,29 @@ export function isIriExpression(expression: Algebra.Expression):
 }
 
 /**
+ * Whether an expression is a variable spelled out as a term.
+ * @param expression - The expression to check
+ * @returns whether it is a term expression holding a Variable
+ */
+export function isVariableExpression(expression: Algebra.Expression):
+    expression is Algebra.TermExpression & { term: RDF.Variable } {
+  return expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'Variable';
+}
+
+/**
+ * The variable of a `bound(?x)` expression, if that is what it is.
+ * @param expression - The expression to check
+ * @returns the name of the variable, or undefined for another expression
+ */
+export function variableOfBound(expression: Algebra.Expression): string | undefined {
+  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.operator === 'bound' &&
+    expression.args.length === 1 && isVariableExpression(expression.args[0])) {
+    return expression.args[0].term.value;
+  }
+  return undefined;
+}
+
+/**
  * Creates `bound(?x)`.
  * @param c - Object containing the algebra factory
  * @param name - The variable's name

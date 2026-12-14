@@ -23,7 +23,7 @@ import { findHomomorphism } from './containment';
 
 /**
  * A comunica Eliminate Redundant Self Joins Optimize Query Operation Actor.
- * It drops each DISTINCT operand of a join that another operand implies, so its sources are read once less.
+ * It drops each operand of a join that another operand implies, so its sources are read once less.
  */
 export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {
@@ -58,7 +58,6 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
  */
 const SET_PRESERVING_TYPES = new Set<string>([
   Algebra.Types.CONSTRUCT,
-  Algebra.Types.DISTINCT,
   Algebra.Types.EXTEND,
   Algebra.Types.FILTER,
   Algebra.Types.GRAPH,
@@ -67,7 +66,6 @@ const SET_PRESERVING_TYPES = new Set<string>([
   Algebra.Types.MINUS,
   Algebra.Types.ORDER_BY,
   Algebra.Types.PROJECT,
-  Algebra.Types.REDUCED,
   Algebra.Types.UNION,
 ]);
 
@@ -85,8 +83,8 @@ function getJoinsOfSets(operation: Algebra.Operation): Set<Algebra.Operation> {
     if (isInputSet && current.type === Algebra.Types.JOIN) {
       joins.add(current);
     }
-    for (const input of 'input' in current ? [ current.input ].flat() : []) {
-      visit(input, isInputSet);
+    for (const input of algebraUtils.getSubOperations(current)) {
+      visit(<Algebra.Operation> input, isInputSet);
     }
   };
   visit(operation, false);
@@ -94,8 +92,13 @@ function getJoinsOfSets(operation: Algebra.Operation): Set<Algebra.Operation> {
 }
 
 /**
- * Drop each operand of a join that another operand implies, bottom-up, and bind the variables that only it bound to
- * their terms in the other operand.
+ * A variable of a dropped operand, and the term of another operand that it is bound to instead.
+ */
+type Substitute = [RDF.Variable, RDF.Term];
+
+/**
+ * Drop each operand of a join that another operand implies, bottom-up, and bind its other variables to their terms in
+ * that operand.
  * @param c The context, with the binding analysis.
  * @param createVariable Creates the variable of a name.
  * @param operation The operation.
@@ -116,88 +119,75 @@ function eliminateRedundantSelfJoins(
   };
 
   /**
-   * Get the terms of another operand that the variables of a redundant operand of a join have, besides those that
-   * the other operands bind. The operand is redundant if it is a set, or the join only matters as a set, and:
-   * - its variables are bound in every solution,
-   * - the other operands only share variables with it that the other operand binds in every solution,
-   * - those shared variables determine its other variables,
-   * - and a homomorphism maps it into the other operand while keeping the shared variables, and its other variables
-   *   onto variables that the other operand binds in every solution, or onto constants.
-   * The join of the other operand with it then has each solution of the join without it once, with those terms bound.
-   * @param operand The operand.
+   * Get the substitutes of an operand that another operand implies, given the variables it shares with the others.
+   * @param query The conjunctive query of the operand, whose shared variables determine its other ones.
+   * @param names The variables of the operand, which it binds in every solution.
+   * @param sharedNames Those that the other operands bind too.
    * @param other The other operand.
-   * @param others The other operands of the join.
-   * @param isSet If the join only matters as a set.
-   * @return The variables of the operand that the other operands do not bind, with their terms, or undefined if the
-   *   operand is not redundant.
+   * @return The substitutes of the variables that are not shared, or undefined if the other operand does not imply it.
    */
-  function getSubstitution(
-    operand: Algebra.Operation,
+  function getSubstitutes(
+    query: ConjunctiveQuery,
+    names: string[],
+    sharedNames: Set<string>,
     other: Algebra.Operation,
-    others: Algebra.Operation[],
-    isSet: boolean,
-  ): [RDF.Variable, RDF.Term][] | undefined {
-    if (!isSet && operand.type !== Algebra.Types.DISTINCT) {
-      return;
-    }
-    const { cVars, vRanges } = cpMetaOf(c, operand);
+  ): Substitute[] | undefined {
+    // The other operand binds the shared variables, and the terms of the others, in every solution
     const otherCVars = cpMetaOf(c, other).cVars;
-    const names = [ ...vRanges.keys() ];
-    const sharedNames = names
-      .filter(name => others.some(otherOperand => cpMetaOf(c, otherOperand).vRanges.has(name)));
-    if (!names.every(name => cVars.has(name)) || !sharedNames.every(name => otherCVars.has(name))) {
-      return;
-    }
-    const query = conjunctiveQueryOf(operand);
+    const isCertain = (term: RDF.Term): boolean =>
+      term.termType === 'Variable' ? otherCVars.has(term.value) : termIsStaticTerm(term);
     const otherQuery = conjunctiveQueryOf(other);
-    if (!query || !otherQuery) {
-      return;
-    }
-    const determinedNames = getDeterminedVariableNames(c, query, sharedNames);
-    if (!names.every(name => determinedNames.has(name))) {
+    if (![ ...sharedNames ].every(name => otherCVars.has(name)) || !otherQuery) {
       return;
     }
     const homomorphism = findHomomorphism(
       query,
       otherQuery,
       names.map(createVariable),
-      sharedNames.map(createVariable),
+      [ ...sharedNames ].map(createVariable),
     );
-    if (!homomorphism) {
-      return;
-    }
-    const substitution = names
-      .filter(name => !sharedNames.includes(name))
-      .map(name => <[RDF.Variable, RDF.Term]> [ createVariable(name), homomorphism.get(name) ]);
-    return substitution.every(([ , term ]) => term.termType === 'Variable' ?
-      otherCVars.has(term.value) :
-      termIsStaticTerm(term)) ?
-      substitution :
-      undefined;
+    const substitutes = homomorphism && names
+      .filter(name => !sharedNames.has(name))
+      .map(name => <Substitute> [ createVariable(name), homomorphism.get(name) ]);
+    return substitutes?.every(([ , term ]) => isCertain(term)) ? substitutes : undefined;
   }
 
   /**
    * Drop the redundant operands of a join, and bind their other variables over the remaining join.
+   * An operand is redundant if the number of its solutions does not matter, it binds its variables in every solution,
+   * the variables it shares with the other operands determine its other ones, and another operand implies it.
    * @param join The join.
    * @param isSet If the join only matters as a set.
    * @return The join without its redundant operands.
    */
   function withoutRedundantOperands(join: Algebra.Join, isSet: boolean): Algebra.Operation {
-    const kept = [ ...join.input ];
-    // The binds of a later dropped operand go first, as an earlier one may read the variables they bind
-    let substitution: [RDF.Variable, RDF.Term][] = [];
+    let kept = join.input;
+    // The substitutes of a later dropped operand go first, as an earlier one may read the variables they bind
+    let substitutes: Substitute[] = [];
     for (const operand of join.input) {
+      const { cVars, vRanges } = cpMetaOf(c, operand);
+      const names = [ ...vRanges.keys() ];
+      const query = conjunctiveQueryOf(operand);
+      if ((!isSet && operand.type !== Algebra.Types.DISTINCT) || !names.every(name => cVars.has(name)) || !query) {
+        continue;
+      }
       const others = kept.filter(other => other !== operand);
+      const otherNames = new Set(others.flatMap(other => [ ...cpMetaOf(c, other).vRanges.keys() ]));
+      const sharedNames = new Set(names.filter(name => otherNames.has(name)));
+      const determinedNames = getDeterminedVariableNames(query, sharedNames);
+      if (!names.every(name => determinedNames.has(name))) {
+        continue;
+      }
       for (const other of others) {
-        const operandSubstitution = getSubstitution(operand, other, others, isSet);
-        if (operandSubstitution) {
-          kept.splice(kept.indexOf(operand), 1);
-          substitution = [ ...operandSubstitution, ...substitution ];
+        const operandSubstitutes = getSubstitutes(query, names, sharedNames, other);
+        if (operandSubstitutes) {
+          kept = others;
+          substitutes = [ ...operandSubstitutes, ...substitutes ];
           break;
         }
       }
     }
-    return substitution.reduce<Algebra.Operation>(
+    return substitutes.reduce<Algebra.Operation>(
       (input, [ variable, term ]) => c.AF.createExtend(input, variable, c.AF.createTermExpression(term)),
       { ...join, input: kept },
     );

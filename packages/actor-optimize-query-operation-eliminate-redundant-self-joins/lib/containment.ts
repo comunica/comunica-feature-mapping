@@ -17,7 +17,7 @@ import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 /**
  * The term of one conjunctive query that each variable of another one maps to.
  */
-export type Homomorphism = ReadonlyMap<string, RDF.Term>;
+type Homomorphism = ReadonlyMap<string, RDF.Term>;
 
 /**
  * Gives every extension of a homomorphism that maps an element onto a target.
@@ -25,8 +25,8 @@ export type Homomorphism = ReadonlyMap<string, RDF.Term>;
 type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
 
 /**
- * The most extensions that one containment check tries, as the search is exponential in the atoms: past it, the check
- * finds no homomorphism.
+ * The most extensions that one search for a homomorphism tries, as the search is exponential in the atoms: past it, the
+ * search finds none.
  */
 const MAX_EXTENSIONS = 1_000;
 
