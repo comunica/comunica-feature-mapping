@@ -9,7 +9,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) )
       }
       BIND( rml:defaultGraph AS ?view175 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view173 )
@@ -29,7 +29,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?routeShortName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?routeShortName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view144 )
           BIND( <http://vocab.gtfs.org/terms#shortName> AS ?view143 )
@@ -44,7 +44,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?routeShortName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?routeShortName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view368 )
           BIND( <http://vocab.gtfs.org/terms#shortName> AS ?view367 )
@@ -64,7 +64,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?routeLongName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?routeLongName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view148 )
         BIND( <http://vocab.gtfs.org/terms#longName> AS ?view147 )
@@ -84,7 +84,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?routeDescription ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?routeDescription ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view152 )
           BIND( <http://purl.org/dc/terms/description> AS ?view151 )
@@ -99,7 +99,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 }
               }
             }
-            FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?routeDescription ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+            FILTER ( ( BOUND( ?routeDescription ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
           }
           BIND( rml:defaultGraph AS ?view254 )
           BIND( <http://purl.org/dc/terms/description> AS ?view253 )
@@ -138,7 +138,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agency ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?agency ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view172 )
       BIND( <http://vocab.gtfs.org/terms#agency> AS ?view171 )
@@ -154,7 +154,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) )
       }
       BIND( rml:defaultGraph AS ?view2 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view0 )
@@ -173,7 +173,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agencyPage ) && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?agencyPage ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view4 )
         BIND( <http://xmlns.com/foaf/0.1/page> AS ?view3 )
@@ -188,7 +188,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agencyPage ) && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?agencyPage ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view88 )
         BIND( <http://xmlns.com/foaf/0.1/page> AS ?view87 )
@@ -203,7 +203,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agencyPage ) && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?agencyPage ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view270 )
         BIND( <http://xmlns.com/foaf/0.1/page> AS ?view269 )
@@ -222,7 +222,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agencyName ) && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?agencyName ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view8 )
         BIND( <http://xmlns.com/foaf/0.1/name> AS ?view7 )
@@ -237,7 +237,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agencyName ) && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?agencyName ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view250 )
         BIND( <http://xmlns.com/foaf/0.1/name> AS ?view249 )
@@ -256,7 +256,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?agencyPhone ) && ( ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?agencyPhone ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view20 )
         BIND( <http://xmlns.com/foaf/0.1/phone> AS ?view19 )

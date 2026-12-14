@@ -9,7 +9,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) )
       }
       BIND( rml:defaultGraph AS ?view438 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view436 )
@@ -49,7 +49,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view132 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view131 )
@@ -86,7 +86,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view324 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view323 )
@@ -106,7 +106,7 @@ SELECT ( COUNT( DISTINCT ?trip ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?departureTime ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?departureTime ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view355 )
       BIND( <http://vocab.gtfs.org/terms#departureTime> AS ?view354 )

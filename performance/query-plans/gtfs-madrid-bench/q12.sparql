@@ -10,7 +10,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?longName ) && ( ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?longName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view148 )
       BIND( <http://vocab.gtfs.org/terms#longName> AS ?view147 )
@@ -47,7 +47,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?route ) && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?route ) && ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view400 )
       BIND( <http://vocab.gtfs.org/terms#route> AS ?view399 )
@@ -86,7 +86,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view132 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view131 )
@@ -123,7 +123,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?trip ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?trip ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view324 )
         BIND( <http://vocab.gtfs.org/terms#trip> AS ?view323 )
@@ -163,7 +163,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?stop ) && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( BOUND( ?stop ) && ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) ) )
       }
       BIND( rml:defaultGraph AS ?view339 )
       BIND( <http://vocab.gtfs.org/terms#stop> AS ?view338 )
@@ -179,7 +179,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) )
       }
       BIND( rml:defaultGraph AS ?view293 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view291 )
@@ -198,7 +198,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?name ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?name ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view8 )
         BIND( <http://xmlns.com/foaf/0.1/name> AS ?view7 )
@@ -213,7 +213,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( "true"^^xsd:boolean && ( BOUND( ?name ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+          FILTER ( ( BOUND( ?name ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view250 )
         BIND( <http://xmlns.com/foaf/0.1/name> AS ?view249 )
@@ -232,7 +232,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> , ?view346 ) && ( "true"^^xsd:boolean && ( BOUND( ?view346 ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) ) )
+          FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> , ?view346 ) && ( BOUND( ?view346 ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view347 )
         BIND( <http://vocab.gtfs.org/terms#wheelchairAccessible> AS ?view345 )
@@ -247,7 +247,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
             }
           }
-          FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> , ?view461 ) && ( "true"^^xsd:boolean && ( BOUND( ?view461 ) && ( ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) ) )
+          FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> , ?view461 ) && ( BOUND( ?view461 ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) ) )
         }
         BIND( rml:defaultGraph AS ?view462 )
         BIND( <http://vocab.gtfs.org/terms#wheelchairAccessible> AS ?view460 )
@@ -264,7 +264,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) )
       }
       BIND( rml:defaultGraph AS ?view438 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view436 )
@@ -283,7 +283,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
           }
         }
-        FILTER ( ( "true"^^xsd:boolean && ( "true"^^xsd:boolean && ( ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) && "true"^^xsd:boolean ) && "true"^^xsd:boolean ) ) ) )
+        FILTER ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) )
       }
       BIND( rml:defaultGraph AS ?view407 )
       BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?view405 )
