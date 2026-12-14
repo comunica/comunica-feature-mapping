@@ -148,6 +148,102 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(isIRI(?s)) } } ?s a :C }');
   });
 
+  it('should drop a condition that a variable is bound that the operand binds in every solution', async() => {
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(bound(?s)) } } ?s a :C }',
+      `SELECT ?s WHERE {
+  ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+}`,
+    );
+    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(!bound(?s)) } } ?s a :C }');
+  });
+
+  describe('within a DISTINCT or REDUCED', () => {
+    it('should drop an operand that is no DISTINCT', async() => {
+      await expectEliminated(
+        'SELECT DISTINCT * WHERE { { SELECT ?s WHERE { ?s a :C } } ?s a :C ; :name ?n }',
+        `SELECT DISTINCT ?n ?s WHERE {
+  ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+  ?s <ex://name> ?n .
+}`,
+      );
+      await expectEliminated(
+        'SELECT REDUCED * WHERE { { { SELECT ?s WHERE { ?s a :C } } ?s a :C ; :name ?n } UNION { ?s a :D } }',
+        `SELECT REDUCED ?n ?s WHERE {
+  {
+    ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+    ?s <ex://name> ?n .
+  }
+  UNION {
+    ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://D> .
+  }
+}`,
+      );
+    });
+
+    it('should keep an operand that is no DISTINCT within an operation that counts solutions', async() => {
+      await expectKept('SELECT DISTINCT * WHERE { { SELECT * WHERE { ?s a :C . ?s a :C ; :name ?n } LIMIT 1 } }');
+      await expectKept(`SELECT DISTINCT ?s ?count WHERE {
+        { SELECT ?s (COUNT(*) AS ?count) WHERE { ?s a :C . ?s a :C ; :name ?n } GROUP BY ?s }
+      }`);
+    });
+
+    it('should bind the variables of a dropped operand that its shared variables determine', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?city WHERE {
+          ?s :city ?c BIND(?c AS ?key)
+          { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        }`,
+        `SELECT DISTINCT ?s ( ?c AS ?city ) WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?city WHERE {
+          ?s :city :Ghent BIND(:Ghent AS ?key)
+          { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        }`,
+        `SELECT DISTINCT ?s ( <ex://Ghent> AS ?city ) WHERE {
+  ?s <ex://city> <ex://Ghent> .
+  BIND( <ex://Ghent> AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?name ?type WHERE {
+          ?s :name ?name BIND(:Person AS ?t)
+          { SELECT ?s ?type WHERE { ?s :name ?n BIND(:Person AS ?type) } }
+        }`,
+        `SELECT DISTINCT ?s ?name ( ?t AS ?type ) WHERE {
+  ?s <ex://name> ?name .
+  BIND( <ex://Person> AS ?t )
+}`,
+      );
+    });
+
+    it('should keep an operand with variables that its shared variables do not determine', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        ?s :city ?c BIND(?c AS ?key)
+        { SELECT ?t ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+      }`);
+    });
+
+    it('should keep an operand with variables that map onto variables the other operand may leave unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?s ?key WHERE { ?s :city ?c BIND(?c AS ?key) } }
+        { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+      }`);
+    });
+
+    it('should keep an operand that shares variables with a third one that the other may leave unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        ?s :city ?c BIND(?c AS ?key)
+        { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        ?city :name ?name
+      }`);
+    });
+  });
+
   it('should keep an operand with an expression that reads a variable out of scope, or is unstable', async() => {
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(bound(?x)) } } ?s a :C }');
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C BIND(?x AS ?y) } } ?s a :C }');

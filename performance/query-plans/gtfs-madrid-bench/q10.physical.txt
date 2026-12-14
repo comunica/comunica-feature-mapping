@@ -37,15 +37,14 @@ project (count)
                                 join
                                   join-inner(hash-def)
                                     extend
-                                      filter
-                                        extend
+                                      extend
+                                        filter
                                           mappingsource
                                             mappingsource src:2
                                     filter
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:1
+                                        mappingsource
+                                          mappingsource src:1
                       extend
                         extend
                           filter
@@ -54,15 +53,14 @@ project (count)
                                 join
                                   join-inner(hash-def)
                                     extend
-                                      filter
-                                        extend
+                                      extend
+                                        filter
                                           mappingsource
                                             mappingsource src:0
                                     filter
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:1
+                                        mappingsource
+                                          mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)

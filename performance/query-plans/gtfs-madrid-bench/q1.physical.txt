@@ -58,15 +58,14 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
                                 join
                                   join-inner(hash-def)
                                     extend
-                                      filter
-                                        extend
+                                      extend
+                                        filter
                                           mappingsource
                                             mappingsource src:0
                                     filter
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:0
+                                        mappingsource
+                                          mappingsource src:0
               distinct
                 project (shapePoint,shape_pt_lat)
                   union

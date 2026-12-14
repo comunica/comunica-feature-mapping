@@ -46,15 +46,14 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                     join
                                       join-inner(hash-def)
                                         extend
-                                          filter
-                                            extend
+                                          extend
+                                            filter
                                               mappingsource
                                                 mappingsource src:3
                                         filter
                                           extend
-                                            extend
-                                              mappingsource
-                                                mappingsource src:0
+                                            mappingsource
+                                              mappingsource src:0
                       distinct
                         project (agency)
                           extend

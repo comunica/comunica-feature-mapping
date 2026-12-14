@@ -59,13 +59,14 @@ export function toConjunctiveQuery(
         return conjoin(current.input.map(flatten));
       case Algebra.Types.BGP:
         return conjoin(current.patterns.map(flatten));
-      case Algebra.Types.FILTER:
+      case Algebra.Types.FILTER: {
+        const { cVars } = cpMetaOf(c, current.input);
+        const conditions = splitConjunction(current.expression)
+          .filter(condition => !isBoundOfCertainVariable(condition, cVars));
         return readsOnlyVariablesInScope(c, current) ?
-          conjoin([
-            flatten(current.input),
-            { atoms: [], binds: [], conditions: splitConjunction(current.expression) },
-          ]) :
+          conjoin([ flatten(current.input), { atoms: [], binds: [], conditions }]) :
           undefined;
+      }
       case Algebra.Types.EXTEND: {
         const { variable, expression } = current;
         return readsOnlyVariablesInScope(c, current) ?
@@ -97,6 +98,36 @@ export function toConjunctiveQuery(
 
   const query = flatten(operation);
   return query && bindsOnlyUnboundVariables(c, query) ? query : undefined;
+}
+
+/**
+ * Get the variables whose values some given ones determine in a conjunctive query: those of binds that read only
+ * determined variables, and those that a bind of a determined variable copies.
+ * @param c The context, with the transformer.
+ * @param query The conjunctive query.
+ * @param givenNames The variables whose values are given.
+ * @return The determined variables, the given ones included.
+ */
+export function getDeterminedVariableNames(
+  c: TransformationContext,
+  query: ConjunctiveQuery,
+  givenNames: string[],
+): Set<string> {
+  const determinedNames = new Set(givenNames);
+  let previousSize: number;
+  do {
+    previousSize = determinedNames.size;
+    for (const { variable, expression } of query.binds) {
+      const readNames = collectVariableNames(c.astTransformer, expression);
+      if ([ ...readNames ].every(name => determinedNames.has(name))) {
+        determinedNames.add(variable.value);
+      } else if (determinedNames.has(variable.value) && expression.subType === Algebra.ExpressionTypes.TERM &&
+        expression.term.termType === 'Variable') {
+        determinedNames.add(expression.term.value);
+      }
+    }
+  } while (determinedNames.size > previousSize);
+  return determinedNames;
 }
 
 /**
@@ -141,4 +172,18 @@ function bindsOnlyUnboundVariables(c: TransformationContext, query: ConjunctiveQ
   const atomNames = new Set(query.atoms.flatMap(atom => [ ...collectVariableNames(c.astTransformer, atom) ]));
   const bindNames = query.binds.map(bind => bind.variable.value);
   return new Set(bindNames).size === bindNames.length && !bindNames.some(name => atomNames.has(name));
+}
+
+/**
+ * Check if a condition asks if a variable is bound that is bound in every solution, so that it always holds.
+ * @param condition The condition.
+ * @param certainNames The variables that are bound in every solution.
+ * @return If it does.
+ */
+function isBoundOfCertainVariable(condition: Algebra.Expression, certainNames: ReadonlySet<string>): boolean {
+  if (condition.subType !== Algebra.ExpressionTypes.OPERATOR || condition.operator !== 'bound') {
+    return false;
+  }
+  const [ argument ] = condition.args;
+  return argument.subType === Algebra.ExpressionTypes.TERM && certainNames.has(argument.term.value);
 }

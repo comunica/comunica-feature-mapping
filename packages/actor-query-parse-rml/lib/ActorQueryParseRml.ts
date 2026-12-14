@@ -17,6 +17,7 @@ import {
 } from '@traqula/algebra-rml-alpha';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
+import { shareCsvColumnVariables } from './csvSources';
 import { optimizeExpressions } from './optimizeExpressions';
 
 /**
@@ -71,7 +72,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
       blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope) ?? '',
     };
     return lowerRmlDataset(rmlAlgebra, loweringContext)
-      .map(construct => optimizeExpressions(construct, loweringContext));
+      .map(construct => optimizeExpressions(shareCsvColumnVariables(construct), loweringContext));
   }
 
   /**

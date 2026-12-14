@@ -17,7 +17,7 @@ import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 /**
  * The term of one conjunctive query that each variable of another one maps to.
  */
-type Homomorphism = ReadonlyMap<string, RDF.Term>;
+export type Homomorphism = ReadonlyMap<string, RDF.Term>;
 
 /**
  * Gives every extension of a homomorphism that maps an element onto a target.
@@ -31,35 +31,36 @@ type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable
 const MAX_EXTENSIONS = 1_000;
 
 /**
- * Check if every solution of a conjunctive query is a solution of another one, both restricted to some variables:
- * a homomorphism that keeps those variables maps the atoms, binds and conditions of the other one into it.
- * @param containedQuery The conjunctive query whose solutions are checked.
- * @param containingQuery The conjunctive query that should have them.
- * @param distinguishedVariables The variables that the solutions are restricted to.
- * @return If such a homomorphism exists.
+ * Find a homomorphism that maps the atoms, binds and conditions of a conjunctive query into another one, and keeps some
+ * variables. Each solution of the other one then gives a solution of the conjunctive query.
+ * @param query The conjunctive query to map.
+ * @param target The conjunctive query to map it into.
+ * @param variables The variables that the solutions are restricted to.
+ * @param keptVariables The variables among those that the homomorphism maps onto themselves.
+ * @return The homomorphism, or undefined if the search finds none.
  */
-export function isContainedIn(
-  containedQuery: ConjunctiveQuery,
-  containingQuery: ConjunctiveQuery,
-  distinguishedVariables: RDF.Variable[],
-): boolean {
+export function findHomomorphism(
+  query: ConjunctiveQuery,
+  target: ConjunctiveQuery,
+  variables: RDF.Variable[],
+  keptVariables: RDF.Variable[],
+): Homomorphism | undefined {
   // Manage budget
   let remainingExtensions = MAX_EXTENSIONS;
   const withinBudget = <T>(mapOne: MapOne<T>): MapOne<T> =>
-    (element, target, homomorphism) =>
-      remainingExtensions-- > 0 ? mapOne(element, target, homomorphism) : [];
+    (element, mappedElement, homomorphism) =>
+      remainingExtensions-- > 0 ? mapOne(element, mappedElement, homomorphism) : [];
 
-  const identity: Homomorphism = new Map(distinguishedVariables.map(variable => [ variable.value, variable ]));
+  const identity: Homomorphism = new Map(keptVariables.map(variable => [ variable.value, variable ]));
 
-  const binds = bindsReadFor(containingQuery, distinguishedVariables);
-  for (const atomMapping of mapEach(containingQuery.atoms, containedQuery.atoms, withinBudget(mapAtom), identity)) {
-    for (const mapping of mapEach(binds, containedQuery.binds, withinBudget(mapBind), atomMapping)) {
-      if (containingQuery.conditions.every(condition => isEntailed(condition, mapping, containedQuery.conditions))) {
-        return true;
+  const binds = bindsReadFor(query, variables);
+  for (const atomMapping of mapEach(query.atoms, target.atoms, withinBudget(mapAtom), identity)) {
+    for (const mapping of mapEach(binds, target.binds, withinBudget(mapBind), atomMapping)) {
+      if (query.conditions.every(condition => isEntailed(condition, mapping, target.conditions))) {
+        return mapping;
       }
     }
   }
-  return false;
 }
 
 /**

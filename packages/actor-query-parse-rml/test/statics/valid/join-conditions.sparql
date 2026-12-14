@@ -1,0 +1,79 @@
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ?subject ?predicate ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/"^^xsd:string , ?a4 , "/"^^xsd:string , ?a5 ) AS ?object ) ?graph WHERE {
+      {
+        {
+          SOURCE rml:CSV "people.csv" {
+            ?a0 "id" .
+            ?a1 "city" .
+            ?a2 "country" .
+          }
+          BIND( rml:defaultGraph AS ?graph )
+          BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
+          BIND( <http://example.org/livesIn> AS ?predicate )
+          BIND( ?a1 AS ?a7 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 , "-"^^xsd:string , ?a0 ) AS ?a9 )
+        }
+        FILTER ( ( BOUND( ?a7 ) && BOUND( ?a9 ) ) )
+      }
+      {
+        {
+          SOURCE rml:CSV "cities.csv" {
+            ?a4 "name" .
+            ?a5 "population" .
+          }
+          BIND( ?a4 AS ?a8 )
+          BIND( "BE-1"^^xsd:string AS ?a10 )
+          BIND( ?a8 AS ?a7 )
+          BIND( ?a10 AS ?a9 )
+        }
+        FILTER ( ( BOUND( ?a7 ) && BOUND( ?a9 ) ) )
+      }
+    }
+  }
+  FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
+}
+
+CONSTRUCT {
+  GRAPH ?graph {
+    ?subject ?predicate ?object .
+  }
+}
+WHERE {
+  {
+    SELECT ?subject ?predicate ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/"^^xsd:string , ?a4 , "/"^^xsd:string , ?a5 ) AS ?object ) ?graph WHERE {
+      {
+        {
+          SOURCE rml:CSV "people.csv" {
+            ?a0 "id" .
+            ?a1 "city" .
+            ?a2 "country" .
+          }
+          BIND( rml:defaultGraph AS ?graph )
+          BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
+          BIND( <http://example.org/livesIn> AS ?predicate )
+          BIND( ?a1 AS ?a7 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 , "-"^^xsd:string , ?a0 ) AS ?a9 )
+        }
+        FILTER ( ( BOUND( ?a7 ) && BOUND( ?a9 ) ) )
+      }
+      {
+        {
+          SOURCE rml:CSV "cities.csv" {
+            ?a4 "name" .
+            ?a5 "population" .
+          }
+          BIND( ?a4 AS ?a8 )
+          BIND( "BE-1"^^xsd:string AS ?a10 )
+          BIND( ?a8 AS ?a7 )
+          BIND( ?a10 AS ?a9 )
+        }
+        FILTER ( ( BOUND( ?a7 ) && BOUND( ?a9 ) ) )
+      }
+    }
+  }
+  FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
+}

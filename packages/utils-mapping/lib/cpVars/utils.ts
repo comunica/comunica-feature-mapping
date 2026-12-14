@@ -18,7 +18,7 @@ export const operationTransformer = <TransformerSubTyped<Algebra.Operation>> <un
  * @returns the renamed copy
  */
 export function renameVariables<T extends object>(
-  c: TransformationContext,
+  c: Pick<TransformationContext, 'astTransformer'>,
   obj: T,
   renames: ReadonlyMap<string, string>,
 ): T {

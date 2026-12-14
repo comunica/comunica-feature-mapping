@@ -29,14 +29,16 @@ A mapping that uses any other property of the RML vocabulary is rejected.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 A generated graph `rml:defaultGraph` is the default graph.
 
-The actor works in three steps:
+The actor works in four steps:
 
 1. [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) translates the mapping into the RML algebra,
    and lowers that into constructs of SPARQL algebra with `SOURCE` operations.
    Each normalized triples map gives two constructs, one for the default graph and one for the other graphs,
    so its logical source is read twice ([#26](https://github.com/comunica/comunica-feature-mapping/issues/26)).
-2. `optimizeExpressions` rewrites the functions of the RML algebra in the constructs into functions that Comunica implements, as listed below.
-3. The constructs are combined into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
+2. `shareCsvColumnVariables` gives each column of a CSV `SOURCE` operation one variable, as a CSV record has at most one value per column.
+   The lowering gives each map variables of its own, which only differ for references with several values.
+3. `optimizeExpressions` rewrites the functions of the RML algebra in the constructs into functions that Comunica implements, as listed below.
+4. The constructs are combined into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
 
 A `SOURCE` operation only names its logical source, and is evaluated by
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source).
@@ -59,6 +61,7 @@ each gives ϵ unless its arguments are terms of the right kind.
 | RML algebra | Rewritten |
 |---|---|
 | concat(v₁, …, vₙ) | `<internal://mapping/to-literal>(xsd:string, v₁, …, vₙ)` |
+| concat(v), for a variable v of a CSV value | v |
 | iriSafe(v) | `<internal://mapping/iri-safe>(v)` |
 | uriSafe(v) | `ENCODE_FOR_URI(STR(v))` |
 | toLiteral(v, dt) | `<internal://mapping/to-literal>(dt, v)` |

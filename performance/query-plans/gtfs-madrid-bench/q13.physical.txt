@@ -58,15 +58,14 @@ project (accName,name,parStation,stop)
                                     join
                                       join-inner(hash-def)
                                         extend
-                                          filter
-                                            extend
+                                          extend
+                                            filter
                                               mappingsource
                                                 mappingsource src:1
                                         filter
                                           extend
-                                            extend
-                                              mappingsource
-                                                mappingsource src:1
+                                            mappingsource
+                                              mappingsource src:1
                   distinct
                     project (stop,accName)
                       union
@@ -91,7 +90,7 @@ project (accName,name,parStation,stop)
                   extend
                     extend
                       filter
-                        project (stop,view336)
+                        project (stop,view322)
                           extend
                             extend
                               mappingsource
