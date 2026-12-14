@@ -8,8 +8,6 @@ concurrency:
 
 env:
   NODE_VERSION_LOWEST: 22.x
-  # The commit that the performance history of the main branch is relative to
-  PERFORMANCE_REFERENCE_SHA: 98460e8da59688c8f9fd9b4fb388d33517cce433
   # The directory of the performance history on the gh-pages branch
   PERFORMANCE_HISTORY_PATH: benchmarks
 
@@ -114,10 +112,10 @@ jobs:
 
   performance:
     name: Performance benchmarks
-    # Pull requests are compared with their base commit, and the main branch of the Comunica organization with the reference commit of the history
+    # Pull requests are compared with their base commit, and the main branch of the Comunica organization with the reference commits of the history
     if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.repository_owner == 'comunica')
     runs-on: ubuntu-latest
-    # A hanging measurement, also of the baseline, should not block the job for hours
+    # A hanging measurement, also of a baseline, should not block the job for hours
     timeout-minutes: 90
     permissions:
       contents: read
@@ -127,12 +125,25 @@ jobs:
         with:
           path: head
           persist-credentials: false
-      - name: Check out the baseline
-        uses: actions/checkout@v7
-        with:
-          path: baseline
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || env.PERFORMANCE_REFERENCE_SHA }}
-          persist-credentials: false
+      - name: Determine the baselines
+        # The instances that are compared with each baseline, keyed by its commit: every instance with the base commit
+        # of a pull request, and each with its reference commit in performance/references.json on the main branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            jq --arg base "$BASE_SHA" '{ ($base): [ .[][] ] }' head/performance/references.json > baselines.json
+          else
+            cp head/performance/references.json baselines.json
+          fi
+          cat baselines.json
+      - name: Check out the baselines
+        run: |
+          for sha in $(jq -r 'keys[]' baselines.json); do
+            git init --quiet "baselines/$sha"
+            git -C "baselines/$sha" fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$sha"
+            git -C "baselines/$sha" checkout --quiet FETCH_HEAD
+          done
       - name: Use Node.js ${{ env.NODE_VERSION_LOWEST }}
         uses: actions/setup-node@v7
         with:
@@ -140,7 +151,7 @@ jobs:
           cache: yarn
           cache-dependency-path: |
             head/yarn.lock
-            baseline/yarn.lock
+            baselines/*/yarn.lock
       - name: Use Python
         id: python
         uses: actions/setup-python@v6
@@ -165,11 +176,12 @@ jobs:
       - name: Install dependencies and build
         run: yarn install --frozen-lockfile
         working-directory: head
-      - name: Install dependencies and build the baseline
+      - name: Install dependencies and build the baselines
         # A baseline that does not build fails its measurements, which the results show, rather than the job
-        continue-on-error: true
-        run: yarn install --frozen-lockfile
-        working-directory: baseline
+        run: |
+          for baseline in baselines/*/; do
+            (cd "$baseline" && yarn install --frozen-lockfile) || echo "::warning::$baseline does not build"
+          done
       - name: Generate the KROWN instances
         if: steps.krown-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-krown-instances.js krown
@@ -179,31 +191,51 @@ jobs:
       - name: Describe the machine
         run: lscpu
       - name: Run the KROWN benchmarks
+        # The instances of each baseline are measured with it and with the current commit.
         # Two rounds, of which the fastest results are kept, reduce the effect of noise on the runner
-        run: node head/performance/bin/run-benchmarks.js krown/instances.json 2 results/krown head=head baseline=baseline
+        run: |
+          for sha in $(jq -r 'keys[]' baselines.json); do
+            jq --arg sha "$sha" --slurpfile baselines baselines.json 'map(select(.name | IN($baselines[0][$sha][])))' \
+              krown/instances.json > "krown/instances-$sha.json"
+            if [ "$(jq length "krown/instances-$sha.json")" -gt 0 ]; then
+              node head/performance/bin/run-benchmarks.js "krown/instances-$sha.json" 2 "results/krown/$sha" \
+                head=head "baseline=baselines/$sha"
+            fi
+          done
       - name: Prepare the GTFS-Madrid-Bench benchmarks
         # Regenerates the combinations, so that they follow their template
         run: yarn run jbr generate-combinations && yarn run jbr prepare
         working-directory: head/performance/benchmark-gtfs-madrid-bench
       - name: Run the GTFS-Madrid-Bench benchmarks
-        run: yarn run jbr run --combination 0
-        working-directory: head/performance/benchmark-gtfs-madrid-bench
-      - name: Run the GTFS-Madrid-Bench benchmarks on the baseline
-        continue-on-error: true
-        run: yarn run jbr run --combination 1
-        working-directory: head/performance/benchmark-gtfs-madrid-bench
-      - name: Combine the results
-        # A baseline whose GTFS-Madrid-Bench benchmarks did not run has no results of them, which the comparison shows
+        # The queries of each baseline are answered by the current commit, and by the baseline that the baseline directory
+        # of the experiment links to, and their results are read before those of the next baseline overwrite them.
+        # A baseline whose queries did not run has no results of them, which the comparison shows
         run: |
+          experiment=head/performance/benchmark-gtfs-madrid-bench
           ghbench() {
-            head/node_modules/.bin/psbr csv ghbench "head/performance/benchmark-gtfs-madrid-bench/combinations/combination_$1/output" \
-              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "results/gtfs-madrid-bench/$2.json"
+            output="$experiment/combinations/combination_$1/output"
+            head/node_modules/.bin/psbr csv ghbench "$output" \
+              --overrideCombinationLabels GTFS-Madrid-Bench --failures --name "$2-psbr.json" &&
+              node head/performance/bin/add-timed-out-queries.js "$2-psbr.json" "$output" GTFS-Madrid-Bench > "$2.json"
           }
-          mkdir -p results/gtfs-madrid-bench
-          ghbench 0 head
-          ghbench 1 baseline || echo '[]' > results/gtfs-madrid-bench/baseline.json
+          for sha in $(jq -r 'keys[]' baselines.json); do
+            queries=$(jq -r --arg sha "$sha" --arg suite 'GTFS-Madrid-Bench - ' \
+              '.[$sha][] | select(startswith($suite)) | ltrimstr($suite)' baselines.json | paste -sd '|')
+            if [ -z "$queries" ]; then
+              continue
+            fi
+            ln -sfn "baselines/$sha" baseline
+            rm -f "$experiment"/combinations/combination_*/output/query-*
+            mkdir -p "results/gtfs-madrid-bench/$sha"
+            (cd "$experiment" && yarn run jbr run --combination 0 --filter "^($queries)\$")
+            ghbench 0 "results/gtfs-madrid-bench/$sha/head"
+            { (cd "$experiment" && yarn run jbr run --combination 1 --filter "^($queries)\$") &&
+              ghbench 1 "results/gtfs-madrid-bench/$sha/baseline"; } || echo '[]' > "results/gtfs-madrid-bench/$sha/baseline.json"
+          done
+      - name: Combine the results
+        run: |
           for side in head baseline; do
-            jq -s add "results/krown/$side.json" "results/gtfs-madrid-bench/$side.json" > "results/$side.json"
+            jq -s add results/*/*/"$side.json" > "results/$side.json"
           done
       - name: Compare with the base commit
         # Posted by the performance-comment workflow, as pull requests from forks receive a read-only token
@@ -229,7 +261,7 @@ jobs:
         if: github.event_name == 'push'
         run: >-
           node head/performance/bin/benchmark-history.js results/head.json results/baseline.json
-          "$PERFORMANCE_REFERENCE_SHA" > benchmark-history.json
+          head/performance/references.json > benchmark-history.json
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push'
         with:
