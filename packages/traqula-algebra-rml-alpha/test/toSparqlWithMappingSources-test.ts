@@ -60,4 +60,15 @@ WHERE {
   }
 }`);
   });
+
+  it('should write a union without operands as VALUES without variables and rows', () => {
+    expect(toSparqlWithMappingSources(AF.createConstruct(AF.createUnion([]), [ AF.createPattern(a0, a1, record) ])))
+      .toBe(`CONSTRUCT {
+  ?a0 ?a1 ?record .
+}
+WHERE {
+  VALUES( ){
+  }
+}`);
+  });
 });

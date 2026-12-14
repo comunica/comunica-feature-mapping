@@ -22,7 +22,8 @@ import type { MappingSource } from './MappingAlgebra';
 import { TypesMapping } from './TypesMapping';
 
 // Generates SPARQL queries from the SPARQL algebra of mappings, to read them: Traqula generates SPARQL algebra,
-// patched to also generate SOURCE operations, and the graphs of construct templates, which SPARQL has not.
+// patched to also generate SOURCE operations, the graphs of construct templates, which SPARQL has not,
+// and empty unions, which the optimizers prune operations into.
 
 /**
  * The prefixes that IRIs are written with, which the queries do not declare.
@@ -53,6 +54,7 @@ interface PatternBgpWithGraphs extends PatternBgp {
 
 const translateSinglePattern = toAst12Builder.getRule('translateSinglePattern');
 const translateConstruct = toAst12Builder.getRule('translateConstruct');
+const translateUnion = toAst12Builder.getRule('translateUnion');
 const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
   .patchRule({
     name: translateSinglePattern.name,
@@ -103,6 +105,14 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         query.template = <PatternBgpWithGraphs> { ...query.template, quads };
         return group;
       };
+    },
+  })
+  .patchRule({
+    name: translateUnion.name,
+    fun: ($) => {
+      const translateUnion12 = translateUnion.fun($);
+      return (c, op: Algebra.Union) =>
+        op.input.length === 0 ? c.astFactory.patternValues([], [], c.astFactory.gen()) : translateUnion12(c, op);
     },
   })
   .build();
@@ -183,6 +193,7 @@ function printIri(iri: string): string {
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
  * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
  * without ITERATOR if it has none, and with `RECORD ?r .` in the block if it binds the position of each record to ?r.
+ * A union without operands, which has no solutions, is written as VALUES without variables and rows.
  * @param operation The operation.
  * @return The query.
  */

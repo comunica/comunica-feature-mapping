@@ -35,9 +35,11 @@ The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/
 
 [`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes, per query, the query, its optimized plan as SPARQL, and its physical plan,
 with the engine of the current commit, to [`query-plans/gtfs-madrid-bench`](./query-plans/gtfs-madrid-bench).
-CI checks that they are up to date, so that a diff shows how a change affects them.
-`yarn run update-query-plans` generates the data and updates them, and `yarn run explain-query-plans` updates them from the generated data.
 A query that does not finish within 10 s is stopped, so its physical plan only holds the operations that started.
+[`explain-krown-instances`](./bin/explain-krown-instances.ts) writes, per KROWN instance, its mapping and the optimized CONSTRUCT queries that materialize it
+to [`query-plans/krown`](./query-plans/krown).
+CI checks that the plans are up to date, so that a diff shows how a change affects them.
+`yarn run update-query-plans` generates the data and updates them, and `yarn run explain-query-plans` updates them from the generated data.
 
 Renovate proposes updates of the KROWN generator's Python dependencies, and of the commits of both benchmarks on approval in the Dependency Dashboard.
 
@@ -46,8 +48,8 @@ Renovate proposes updates of the KROWN generator's Python dependencies, and of t
 On Linux or macOS with `git` and `python3`, after `yarn install`, and with a built checkout of another commit in `../baseline`:
 
 ```bash
-node performance/bin/generate-krown-instances.js ../krown
-node performance/bin/run-benchmarks.js ../krown/instances.json 2 ../results/krown head=. baseline=../baseline
+node performance/bin/generate-krown-instances.js performance/krown-instances
+node performance/bin/run-benchmarks.js performance/krown-instances/instances.json 2 ../results/krown head=. baseline=../baseline
 node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated
 cd performance/benchmark-gtfs-madrid-bench
 yarn run jbr prepare

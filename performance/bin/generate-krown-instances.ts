@@ -1,6 +1,6 @@
 import type { ExecFileSyncOptions } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { BenchmarkInstance } from '../lib/benchmarkRunner';
 import type { KrownScenarioConfig } from '../lib/krownInstances';
@@ -12,9 +12,9 @@ import {
   selectKrownInstances,
 } from '../lib/krownInstances';
 
-// Usage: generate-krown-instances <output directory, which must not exist>
-// Generates the KROWN instances that CI measures with the official generator, which needs git and python3,
-// and lists them in <output directory>/instances.json.
+// Usage: generate-krown-instances <output directory>
+// Replaces the output directory by the KROWN instances that CI measures, generated with the official generator, which
+// needs git and python3, and lists them in <output directory>/instances.json.
 const outputDirectory = resolve(process.argv[2]);
 const repositoryDirectory = join(outputDirectory, 'harness');
 const harnessDirectory = join(repositoryDirectory, KROWN_HARNESS.directory);
@@ -24,6 +24,7 @@ function run(command: string, args: string[], options: ExecFileSyncOptions = {})
   execFileSync(command, args, { stdio: 'inherit', ...options });
 }
 
+rmSync(outputDirectory, { recursive: true, force: true });
 mkdirSync(outputDirectory);
 // Fetches the files of the harness directory at the commit only
 run('git', [ 'clone', '--filter=blob:none', '--no-checkout', KROWN_HARNESS.repository, repositoryDirectory ]);

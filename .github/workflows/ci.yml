@@ -10,6 +10,8 @@ env:
   NODE_VERSION_LOWEST: 22.x
   # The directory of the performance history on the gh-pages branch
   PERFORMANCE_HISTORY_PATH: benchmarks
+  # The directory of the KROWN instances, where yarn run explain-query-plans reads them
+  KROWN_INSTANCES_PATH: head/performance/krown-instances
 
 jobs:
 
@@ -163,8 +165,8 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            krown/instances
-            krown/instances.json
+            ${{ env.KROWN_INSTANCES_PATH }}/instances
+            ${{ env.KROWN_INSTANCES_PATH }}/instances.json
           key: krown-${{ steps.python.outputs.python-version }}-${{ hashFiles('head/performance/krown-requirements.txt', 'head/performance/lib/krownInstances.ts', 'head/performance/bin/generate-krown-instances.ts') }}
       # The data only changes with the pinned commit of the benchmark, or its selection and conversion
       - name: Load the GTFS-Madrid-Bench data cache
@@ -184,7 +186,7 @@ jobs:
           done
       - name: Generate the KROWN instances
         if: steps.krown-cache.outputs.cache-hit != 'true'
-        run: node head/performance/bin/generate-krown-instances.js krown
+        run: node head/performance/bin/generate-krown-instances.js "$KROWN_INSTANCES_PATH"
       - name: Generate the GTFS-Madrid-Bench data
         if: steps.gtfs-madrid-bench-cache.outputs.cache-hit != 'true'
         run: node head/performance/bin/generate-gtfs-madrid-bench.js head/performance/benchmark-gtfs-madrid-bench/generated
@@ -196,9 +198,9 @@ jobs:
         run: |
           for sha in $(jq -r 'keys[]' baselines.json); do
             jq --arg sha "$sha" --slurpfile baselines baselines.json 'map(select(.name | IN($baselines[0][$sha][])))' \
-              krown/instances.json > "krown/instances-$sha.json"
-            if [ "$(jq length "krown/instances-$sha.json")" -gt 0 ]; then
-              node head/performance/bin/run-benchmarks.js "krown/instances-$sha.json" 2 "results/krown/$sha" \
+              "$KROWN_INSTANCES_PATH/instances.json" > "krown-instances-$sha.json"
+            if [ "$(jq length "krown-instances-$sha.json")" -gt 0 ]; then
+              node head/performance/bin/run-benchmarks.js "krown-instances-$sha.json" 2 "results/krown/$sha" \
                 head=head "baseline=baselines/$sha"
             fi
           done
@@ -267,7 +269,7 @@ jobs:
         with:
           name: performance-history
           path: benchmark-history.json
-      - name: Check the GTFS-Madrid-Bench query plans
+      - name: Check the query plans
         # On pull requests only, so that the main branch, which only gets checked plans, always stores its history,
         # and last, so that outdated plans do not hold back the comparison
         if: github.event_name == 'pull_request'

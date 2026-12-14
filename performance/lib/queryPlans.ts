@@ -1,10 +1,13 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MemoryPhysicalQueryPlanLogger } from '@comunica/actor-query-process-explain-physical';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { QueryStringContext } from '@comunica/types';
+import type { RmlEngine } from '../../engines/materialize-rml/lib/RmlEngine';
 import type { QueryEngine } from '../../engines/query-sparql-rml/lib/QueryEngine';
 import { toSparqlWithMappingSources } from '../../packages/traqula-algebra-rml-alpha/lib';
+import { mappingDirectoryUrl } from './benchmarkRunner';
 
 /**
  * Explain the optimized plan of a query over an RML mapping as a virtual source, without executing it.
@@ -16,6 +19,19 @@ import { toSparqlWithMappingSources } from '../../packages/traqula-algebra-rml-a
 export async function explainOptimizedPlan(engine: QueryEngine, query: string, mappingFile: string): Promise<string> {
   const { data } = await engine.explain(query, mappingContext(mappingFile), 'logical');
   return relativizeSources(toSparqlWithMappingSources(data), mappingFile);
+}
+
+/**
+ * Explain the optimized constructs that materialize a mapping, without materializing it.
+ * @param engine The materialization engine.
+ * @param mappingFile The mapping, whose sources are relative to its directory, which the plan names them by.
+ * @return The constructs as SPARQL, with SOURCE operations for the logical sources, separated by blank lines.
+ */
+export async function explainOptimizedConstructs(engine: RmlEngine, mappingFile: string): Promise<string> {
+  const constructs = await engine.explainConstructs(readFileSync(mappingFile, 'utf8'), {
+    mappingDirectory: mappingDirectoryUrl(mappingFile),
+  });
+  return relativizeSources(constructs.map(toSparqlWithMappingSources).join('\n\n'), mappingFile);
 }
 
 /**
@@ -68,6 +84,18 @@ export async function explainPhysicalPlan(
 }
 
 /**
+ * Write the files of a plan, each ending in a single newline, creating their directory.
+ * @param planFile The path of the files without extension.
+ * @param contentByExtension The content of each file, keyed by its extension.
+ */
+export function writePlanFiles(planFile: string, contentByExtension: Record<string, string>): void {
+  mkdirSync(dirname(planFile), { recursive: true });
+  for (const [ extension, content ] of Object.entries(contentByExtension)) {
+    writeFileSync(`${planFile}${extension}`, `${content.trimEnd()}\n`);
+  }
+}
+
+/**
  * Create the context to query an RML mapping as a virtual source with.
  * @param mappingFile The mapping.
  * @return The context with the mapping as its source.
@@ -83,5 +111,5 @@ function mappingContext(mappingFile: string): QueryStringContext {
  * @return The plan with relative sources.
  */
 function relativizeSources(plan: string, mappingFile: string): string {
-  return plan.replaceAll(`${pathToFileURL(dirname(mappingFile)).href}/`, '');
+  return plan.replaceAll(mappingDirectoryUrl(mappingFile), '');
 }

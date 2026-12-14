@@ -1,6 +1,8 @@
+import type { IActorOptimizeQueryOperationOutput } from '@comunica/bus-optimize-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { FunctionArgumentsCache, IActionContext } from '@comunica/types';
+import { Algebra } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { getSafeQuads } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
@@ -48,14 +50,37 @@ export class RmlEngineBase {
    * @return A stream of the generated quads, without duplicates, which emits an error if a source can not be read.
    */
   public async materialize(mapping: string, options: IRmlMaterializeOptions = {}): Promise<AsyncIterator<RDF.Quad>> {
+    const optimized = await this.translateAndOptimize(mapping, options);
+    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate(optimized)).quadStream;
+  }
+
+  /**
+   * Translate an RML mapping into the optimized constructs that {@link materialize} evaluates, without evaluating them.
+   * @param mapping The RML mapping, in Turtle unless another media type is given.
+   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
+   * @return The constructs, whose distinct quads are those of the mapping.
+   */
+  public async explainConstructs(mapping: string, options: IRmlMaterializeOptions = {}): Promise<Algebra.Construct[]> {
+    return constructsOf((await this.translateAndOptimize(mapping, options)).operation);
+  }
+
+  /**
+   * Translate an RML mapping into an operation, and optimize it.
+   * @param mapping The RML mapping, in Turtle unless another media type is given.
+   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
+   * @return The optimized operation, with the context to evaluate it in.
+   */
+  protected async translateAndOptimize(
+    mapping: string,
+    options: IRmlMaterializeOptions,
+  ): Promise<IActorOptimizeQueryOperationOutput> {
     const context = this.prepareContext(options);
-    const { operation: parsed } = await this.actorInitRml.mediatorQueryParse.mediate({
+    const { operation } = await this.actorInitRml.mediatorQueryParse.mediate({
       query: mapping,
       queryFormat: { language: 'rml', version: '1.0' },
       context,
     });
-    const optimized = await this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation: parsed, context });
-    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate(optimized)).quadStream;
+    return this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation, context });
   }
 
   /**
@@ -78,5 +103,24 @@ export class RmlEngineBase {
       context = context.set(KeysQueryParseMapping.mappingMediaType, options.mappingMediaType);
     }
     return context;
+  }
+}
+
+/**
+ * Collect the constructs of a distinct union of constructs, which the optimizers may have pruned.
+ * @param operation The distinct union of constructs.
+ * @return The constructs, in order.
+ * @throws Error if the operation is not a distinct union of constructs.
+ */
+function constructsOf(operation: Algebra.Operation): Algebra.Construct[] {
+  switch (operation.type) {
+    case Algebra.Types.CONSTRUCT:
+      return [ <Algebra.Construct> operation ];
+    case Algebra.Types.DISTINCT:
+      return constructsOf((<Algebra.Distinct> operation).input);
+    case Algebra.Types.UNION:
+      return (<Algebra.Union> operation).input.flatMap(constructsOf);
+    default:
+      throw new Error(`Expected a distinct union of constructs, but got a ${operation.type} operation`);
   }
 }
