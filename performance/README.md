@@ -8,12 +8,19 @@ CI measures the engines of this repository against an earlier commit of this rep
 Each commit is compared as follows:
 
 * A pull request is compared with its base commit, in a comment by the `performance-comparison` of [`@comunica/utils-monorepo`](https://github.com/comunica/comunica/tree/master/packages/utils-monorepo).
-* The main branch is compared with a fixed reference commit, `PERFORMANCE_REFERENCE_SHA` in [`ci.yml`](../.github/workflows/ci.yml).
+* The main branch compares each instance with its reference commit, under which [`references.json`](./references.json) lists it,
+  and the instances of a reference are measured together, with one build of it.
   The ratios are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
-  as they vary less between runners than durations. Changing the reference starts new series.
+  as they vary less between runners than durations. Changing the reference of an instance starts a new series of it only.
+  Its page shows one chart per instance, with a segment per reference;
+  github-action-benchmark only writes a default page when there is none.
+  An instance that a pull request adds takes the base commit of the pull request as its reference,
+  or a later commit if that one cannot answer it, as a ratio to a timeout only bounds the duration.
   A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
-  An instance without a duration, or that times out on both commits, is counted in the omitted instances, which say why.
-  JBR reports a timeout as a failure, so a GTFS-Madrid-Bench query that times out has no duration.
+  An instance without a duration, or that times out on both commits, is counted in the omitted instances of its reference, which say why.
+  The SPARQL benchmark runner stops a GTFS-Madrid-Bench query after 60 s, before the endpoint would after 70 s,
+  as only its error says that the query timed out.
+  psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory.
@@ -25,6 +32,12 @@ for the [JBR](https://github.com/rubensworks/jbr.js) experiment in [`benchmark-g
 Their data at scale 1 is converted from the dump of the benchmark into CSV files, as its generator needs MySQL and Java,
 and its mapping of CSV files is translated into RML-Core.
 The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/sparql-endpoint.ts) starts for every commit, with the engine of that commit.
+
+[`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes, per query, the query, its optimized plan as SPARQL, and its physical plan,
+with the engine of the current commit, to [`query-plans/gtfs-madrid-bench`](./query-plans/gtfs-madrid-bench).
+CI checks that they are up to date, so that a diff shows how a change affects them.
+`yarn run update-query-plans` generates the data and updates them, and `yarn run explain-query-plans` updates them from the generated data.
+A query that does not finish within 10 s is stopped, so its physical plan only holds the operations that started.
 
 Renovate proposes updates of the KROWN generator's Python dependencies, and of the commits of both benchmarks on approval in the Dependency Dashboard.
 

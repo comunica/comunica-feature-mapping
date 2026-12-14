@@ -1,6 +1,8 @@
 import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
 import { formatTime, getRows } from '@comunica/utils-monorepo/lib/performanceComparison';
 import type { BenchmarkEntry } from './benchmarkRunner';
+import type { References } from './references';
+import { getReferenceByInstance } from './references';
 
 /**
  * An entry for github-action-benchmark, whose range its alerts, summaries and charts show next to the value.
@@ -62,29 +64,37 @@ function describeRatioBound(
 }
 
 /**
- * Convert the entries of the current commit into the ratio of each duration to that on a reference commit,
+ * Convert the entries of the current commit into the ratio of each duration to that on its reference commit,
  * measured on the same machine, for github-action-benchmark.
  * A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
  * Instances are those of performance-comparison, which include the queries that psbr leaves out as they always failed.
  * @param headEntries The entries of the current commit.
- * @param referenceEntries The entries of the reference commit.
- * @param referenceSha The reference commit.
+ * @param referenceEntries The entries of the reference commits, each with the instances that it is the reference of.
+ * @param references The instances of each reference commit.
  * @param machine A description of the machine that measured the entries.
- * @return One entry per instance with a ratio, named with the reference commit,
- *   and one that counts the instances without a duration or that timed out on both commits, and says why.
+ * @return One entry per instance with a ratio, named with its reference commit,
+ *   and one per reference commit that counts its instances without a duration or that timed out on both commits,
+ *   and says why.
+ * @throws Error if an instance of the current commit has no reference commit.
  */
 export function toGithubActionBenchmark(
   headEntries: BenchmarkEntry[],
   referenceEntries: BenchmarkEntry[],
-  referenceSha: string,
+  references: References,
   machine: string,
 ): GithubActionBenchmarkEntry[] {
   const headEntriesByName = new Map(headEntries.map(entry => [ entry.name, entry ]));
   const referenceEntriesByName = new Map(referenceEntries.map(entry => [ entry.name, entry ]));
-  const reference = referenceSha.slice(0, 7);
+  const referenceByInstance = getReferenceByInstance(references);
+  const omissionsByReference = new Map(Object.keys(references).map(reference => [ reference, <string[]> [] ]));
   const entries: GithubActionBenchmarkEntry[] = [];
-  const omissions: string[] = [];
   for (const { name } of getRows(headEntries, referenceEntries).filter(row => row.head)) {
+    const referenceSha = referenceByInstance.get(name);
+    if (!referenceSha) {
+      throw new Error(`The instance ${name} has no reference commit`);
+    }
+    const reference = referenceSha.slice(0, 7);
+    const omissions = omissionsByReference.get(referenceSha)!;
     const headDuration = getInstanceDuration(headEntriesByName.get(name));
     const referenceDuration = getInstanceDuration(referenceEntriesByName.get(name));
     if (!headDuration) {
@@ -105,11 +115,13 @@ export function toGithubActionBenchmark(
   }
   // Also stored without omissions, so an alert fires when instances start failing on a commit without any,
   // and the history is never empty
-  entries.push({
-    name: `Omitted instances vs ${reference}`,
-    unit: 'instances',
-    value: omissions.length,
-    extra: omissions.join('\n'),
-  });
+  for (const [ referenceSha, omissions ] of omissionsByReference) {
+    entries.push({
+      name: `Omitted instances vs ${referenceSha.slice(0, 7)}`,
+      unit: 'instances',
+      value: omissions.length,
+      extra: omissions.join('\n'),
+    });
+  }
   return entries;
 }
