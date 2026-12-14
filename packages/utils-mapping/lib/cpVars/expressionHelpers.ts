@@ -122,6 +122,21 @@ export function isBooleanValued(expression: Algebra.Expression): boolean {
 }
 
 /**
+ * Drops a `true &&` or `false ||` that only casts its other operand to a boolean, keeping its effective boolean value.
+ * @param expression - An expression that is read by its effective boolean value, such as a FILTER condition
+ * @returns the cast operand, or the expression itself when it casts nothing
+ */
+export function withoutBooleanCast(expression: Algebra.Expression): Algebra.Expression {
+  if (expression.subType !== Algebra.ExpressionTypes.OPERATOR ||
+    (expression.operator !== '&&' && expression.operator !== '||')) {
+    return expression;
+  }
+  const identityValue = expression.operator === '&&';
+  const castOperands = expression.args.filter(argument => booleanConstantOf(argument) !== identityValue);
+  return castOperands.length === 1 ? castOperands[0] : expression;
+}
+
+/**
  * Creates the constant `true` or `false` expression, as an `xsd:boolean` term.
  * @param c - The transformation context
  * @param value - The boolean to write

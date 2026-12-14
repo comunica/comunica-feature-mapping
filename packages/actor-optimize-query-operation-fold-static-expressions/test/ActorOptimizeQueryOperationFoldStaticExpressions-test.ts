@@ -111,6 +111,15 @@ describe('ActorOptimizeQueryOperationFoldStaticExpressions', () => {
       .toContain('( ( FALSE || ?o ) AS ?x )');
   });
 
+  it('should drop a true conjunct or false disjunct where only its truth value is read', async() => {
+    await expect(fold('SELECT * WHERE { ?s ?p ?o BIND((sameTerm(:a, :a) && STR(?o)) || (STR(?s) && TRUE) AS ?x) }'))
+      .resolves.toContain('( ( STR( ?o ) || STR( ?s ) ) AS ?x )');
+    await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :b) || STR(?o)) }')).resolves
+      .toContain('FILTER ( STR( ?o ) )');
+    await expect(fold('SELECT * WHERE { ?s ?p ?o OPTIONAL { ?o ?q ?r FILTER(sameTerm(:a, :a) && STR(?r)) } }'))
+      .resolves.toContain('FILTER ( STR( ?r ) )');
+  });
+
   it('should drop a FILTER whose condition folds to true', async() => {
     await expect(fold('SELECT ?s WHERE { ?s ?p ?o FILTER(sameTerm(:a, :a) && sameTerm(:b, :b)) }')).resolves
       .toBe(`SELECT ?s WHERE {
