@@ -1,10 +1,9 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { createConjunctiveFilter } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getConstantBindings } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { someTermsNested } from 'rdf-terms';
-import { getBodyConstants } from './BodyConstants';
 import { createValidityConditions } from './quadValidity';
 
 /**
@@ -52,7 +51,7 @@ export function createViewDefinitions(
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');
     }
-    const constants = getBodyConstants(input);
+    const constants = getConstantBindings(input);
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');

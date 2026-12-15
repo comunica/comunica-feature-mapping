@@ -2,10 +2,9 @@ import { getVariables } from '@comunica/bus-query-source-identify';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { createConjunctiveFilter } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, termIsStaticTerm } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
-import { isGround } from './BodyConstants';
 import { toExpression } from './BodyValue';
 import { HeadUnification } from './HeadUnification';
 import { createVariableSupply, VariableRenaming } from './VariableRenaming';
@@ -155,7 +154,7 @@ function bindsOtherConstant(
   headTerm: RDF.Term,
   patternTerm: RDF.Term,
 ): boolean {
-  if (headTerm.termType !== 'Variable' || !isGround(patternTerm)) {
+  if (headTerm.termType !== 'Variable' || !termIsStaticTerm(patternTerm)) {
     return false;
   }
   const constant = constants.get(headTerm.value);

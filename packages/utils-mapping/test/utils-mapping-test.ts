@@ -22,6 +22,7 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  getConstantBindings,
   getOutermostConstructs,
   mapMappingSources,
   isMappingSource,
@@ -240,6 +241,69 @@ describe('utils-mapping', () => {
       expect((<Algebra.Pattern> patternCopy).equals(expectedPattern)).toBe(true);
       expect(getOperationSource(sourceCopy)).toBe(querySource);
       expect(operation.variable).toEqual(DF.variable('b'));
+    });
+  });
+
+  describe('getConstantBindings', () => {
+    const AF = new AlgebraFactory(DF);
+    const ex = (name: string): RDF.NamedNode => DF.namedNode(`http://example.org/${name}`);
+    const source = (...variables: string[]): Algebra.Operation =>
+      AF.createJoin(variables.map(variable => AF.createPattern(DF.variable('s'), ex('p'), DF.variable(variable))));
+    const bind = (input: Algebra.Operation, variable: string, value: RDF.Term | Algebra.Expression):
+    Algebra.Operation => AF.createExtend(
+      input,
+      DF.variable(variable),
+      'termType' in value ? AF.createTermExpression(value) : value,
+    );
+    const bound = (variable: string): Algebra.Expression =>
+      AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable(variable)) ]);
+
+    it('should find the constant that a BIND binds a variable to', () => {
+      expect(getConstantBindings(bind(source('a'), 'p', ex('name')))).toEqual(new Map([[ 'p', ex('name') ]]));
+      expect(getConstantBindings(bind(source('a'), 'p', DF.literal('1'))))
+        .toEqual(new Map([[ 'p', DF.literal('1') ]]));
+    });
+
+    it('should only take a term without variables as a constant', () => {
+      const groundTripleTerm = DF.quad(ex('a'), ex('b'), ex('c'));
+      expect(getConstantBindings(bind(source('a'), 't', groundTripleTerm)))
+        .toEqual(new Map([[ 't', groundTripleTerm ]]));
+      expect(getConstantBindings(bind(source('a'), 't', DF.quad(ex('a'), ex('b'), DF.variable('a')))))
+        .toEqual(new Map());
+      expect(getConstantBindings(bind(source('a'), 'p', DF.variable('a')))).toEqual(new Map());
+      expect(getConstantBindings(bind(source('a'), 'p', bound('a')))).toEqual(new Map());
+    });
+
+    it('should look through filters, and only keep the projected variables', () => {
+      const operation = bind(bind(source('a'), 'p', ex('name')), 'g', ex('graph'));
+      expect(getConstantBindings(AF.createFilter(operation, bound('a'))))
+        .toEqual(new Map([[ 'p', ex('name') ], [ 'g', ex('graph') ]]));
+      expect(getConstantBindings(AF.createProject(operation, [ DF.variable('a'), DF.variable('p') ])))
+        .toEqual(new Map([[ 'p', ex('name') ]]));
+    });
+
+    it('should keep the constants of a join operand that no other operand mentions', () => {
+      const child = bind(source('a'), 'p', ex('name'));
+      expect(getConstantBindings(AF.createJoin([ child, source('b') ]))).toEqual(new Map([[ 'p', ex('name') ]]));
+    });
+
+    it('should keep the constants of a join only if every operand that mentions them binds them to the same', () => {
+      const child = bind(source('a'), 'p', ex('name'));
+      expect(getConstantBindings(AF.createJoin([ child, bind(source('b'), 'p', ex('name')) ])))
+        .toEqual(new Map([[ 'p', ex('name') ]]));
+      expect(getConstantBindings(AF.createJoin([ child, bind(source('b'), 'p', ex('other')) ]))).toEqual(new Map());
+      // Another operand may bind it to any term
+      expect(getConstantBindings(AF.createJoin([ child, source('p') ]))).toEqual(new Map());
+      // An operand that only reads it is left out too, as the walk does not tell reading from binding
+      expect(getConstantBindings(AF.createJoin([ child, AF.createFilter(source('b'), bound('p')) ])))
+        .toEqual(new Map());
+    });
+
+    it('should stop at any other operation', () => {
+      const child = bind(source('a'), 'p', ex('name'));
+      expect(getConstantBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
+      expect(getConstantBindings(AF.createDistinct(child))).toEqual(new Map());
+      expect(getConstantBindings(AF.createLeftJoin(child, source('b')))).toEqual(new Map());
     });
   });
 

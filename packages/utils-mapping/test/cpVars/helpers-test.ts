@@ -13,7 +13,6 @@ import {
   createVariableNaming,
   deepCopy,
   derivedVarNamer,
-  directExtensions,
   disjunctionOf,
   expressionsEqual,
   foldsToConstantTerm,
@@ -313,14 +312,6 @@ describe('variable names', () => {
     expect(namer('x', 'subject')).toEqual(DF.variable('x_s0'));
     expect(namer('x', 'subject')).toEqual(DF.variable('x_s0'));
     expect(namer('x', 'object')).toEqual(DF.variable('x_o'));
-  });
-
-  it('reads the constants of the chain of extends on top', () => {
-    const literal = DF.literal('l');
-    const iri = AF.createExtend(pattern(), DF.variable('a'), term(a));
-    const constants = AF.createExtend(iri, DF.variable('l'), term(literal));
-    const chain = AF.createExtend(constants, DF.variable('v'), term(s));
-    expect([ ...directExtensions(chain) ]).toEqual([[ 'l', literal ], [ 'a', a ]]);
   });
 });
 
