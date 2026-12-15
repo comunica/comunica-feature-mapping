@@ -17,7 +17,7 @@ see `IQuerySourceUnidentifiedLogicalSource` of [`@comunica/utils-mapping`](https
 
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source)
 has them identified for the `SOURCE` operations that name them.
-An actor on the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) reads the records, by reference formulation.
+The resolver that an actor on the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) gives reads the records, by reference formulation.
 A source with a reference formulation that no actor supports is rejected before its data is fetched.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

@@ -8,6 +8,8 @@ They start with `$`, and an invalid query is rejected.
 For example, the iterator `$.people[*]` selects the records of `{ "people": [ { "id": 1 }, { "id": 2 } ] }`, and the reference `$.id` their values.
 Without an iterator, the whole document is the one record.
 
+Its resolver declares nothing about a reference: a query can select several values, and they have the datatype of their JSON type.
+
 The [extensions of jsonpathly](https://github.com/atamano/jsonpathly#extension-operators) are also accepted,
 such as the operator `in`, arithmetic, and unquoted names in brackets like `$[key-dash]`, which other RFC 9535 implementations reject.
 

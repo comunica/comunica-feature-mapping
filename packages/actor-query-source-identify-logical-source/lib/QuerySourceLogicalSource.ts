@@ -1,12 +1,11 @@
 import type { MediatorDereference } from '@comunica/bus-dereference';
 import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type {
-  IActionResolveMappingSource,
-  IActorResolveMappingSourceOutput,
+  IMappingSourceRecords,
+  IMappingSourceResolver,
   MappingReferencedValues,
 } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
-import type { Actor, IActorTest } from '@comunica/core';
 import type {
   Bindings,
   BindingsStream,
@@ -30,26 +29,20 @@ import { getLocalFileSize } from './getLocalFileSize';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 
 /**
- * The actor that evaluates the iterator and references of a reference formulation.
- */
-export type ReferenceFormulationActor =
-  Actor<IActionResolveMappingSource, IActorTest, IActorResolveMappingSourceOutput>;
-
-/**
  * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
  */
 export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * @param referenceValue The URL or path of the data.
    * @param referenceFormulation The IRI of the language that iterators and references are written in.
-   * @param referenceFormulationActor The actor that evaluates iterators and references on the data.
+   * @param mappingSourceResolver The resolver that evaluates iterators and references on the data.
    * @param mediatorDereference The mediator to fetch the data with.
    * @param mediatorMergeBindingsContext The mediator to create bindings factories with.
    */
   public constructor(
     public readonly referenceValue: string,
     public readonly referenceFormulation: string,
-    private readonly referenceFormulationActor: ReferenceFormulationActor,
+    private readonly mappingSourceResolver: IMappingSourceResolver,
     private readonly mediatorDereference: MediatorDereference,
     private readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext,
   ) {
@@ -78,7 +71,8 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Fetch the data, and bind the referenced values that the actor of the reference formulation selects in its records.
+   * Fetch the data, and bind the referenced values that the resolver of the reference formulation selects in its
+   * records.
    * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
    * @param variables The variables that the operation binds.
    * @param context The query context.
@@ -94,25 +88,21 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-    let records: IActorResolveMappingSourceOutput;
+    let records: IMappingSourceRecords;
     try {
-      const action: IActionResolveMappingSource = {
-        referenceFormulation: this.referenceFormulation,
+      records = await this.mappingSourceResolver.resolveRecords({
         data,
         dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
         iterator,
         references: [ ...new Set(references.map(({ reference }) => reference)) ],
         context,
-      };
-      // The actors on the bus have no side data
-      // eslint-disable-next-line unicorn/no-useless-undefined
-      records = await this.referenceFormulationActor.runObservable(action, undefined);
+      });
     } catch (error: unknown) {
-      // The actor may have left the data unread
+      // The resolver may have left the data unread
       try {
         await data.close?.();
       } catch {
-        // The error of the actor is more useful than an error of closing the data
+        // The error of the resolver is more useful than an error of closing the data
       }
       throw error;
     }
