@@ -36,7 +36,7 @@ export function pushDownProjections(
 ): Algebra.Operation {
   switch (operation.type) {
     case Algebra.Types.PROJECT:
-      // Drop the project and continue more narrowed
+      // Narrow the projection to the variables read above it
       return pushDownIntoProject(c, operation, readAbove);
     case Algebra.Types.EXTEND:
       if (readAbove !== 'all' && !readAbove.has(operation.variable.value)) {
