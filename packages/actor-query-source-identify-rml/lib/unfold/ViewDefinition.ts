@@ -3,7 +3,6 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import { createConjunctiveFilter, createTransformationContext } from '@comunica/utils-mapping';
-import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -45,7 +44,7 @@ export function createViewDefinitions(
   const viewDefinitions: IViewDefinition[] = [];
 
   const normalizedConstructs = constructs.map(construct =>
-    <Algebra.Construct> pullUpExtends(transformationContext, <TraqulaAlgebra.Construct> construct));
+    <Algebra.Construct> pullUpExtends(transformationContext, <Parameters<typeof pullUpExtends>[1]> construct));
   for (const { template, input } of normalizedConstructs) {
     if (callsFreshTermFunction(input)) {
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +

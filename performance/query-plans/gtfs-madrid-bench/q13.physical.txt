@@ -9,15 +9,13 @@ project (accName,name,parStation,stop)
                 filter
                   project (parStation,name)
                     extend
-                      extend
-                        mappingsource
-                          mappingsource src:0
+                      mappingsource
+                        mappingsource src:0
                 filter
                   project (parStation,name)
                     extend
-                      extend
-                        mappingsource
-                          mappingsource src:1
+                      mappingsource
+                        mappingsource src:1
           join-inner(hash-undef)
             distinct
               project (parStation)
@@ -52,32 +50,28 @@ project (accName,name,parStation,stop)
                                             mappingsource src:1
                                     filter
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:1
+                                        mappingsource
+                                          mappingsource src:1
                   distinct
                     project (stop,accName)
                       union
                         filter
                           project (stop,accName)
                             extend
-                              extend
-                                mappingsource
-                                  mappingsource src:0
+                              mappingsource
+                                mappingsource src:0
                         filter
                           project (stop,accName)
                             extend
-                              extend
-                                mappingsource
-                                  mappingsource src:1
+                              mappingsource
+                                mappingsource src:1
               distinct
                 project (stop)
                   filter
                     project (stop,view51)
                       extend
-                        extend
-                          mappingsource
-                            mappingsource src:1
+                        mappingsource
+                          mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(AGENCY.csv)

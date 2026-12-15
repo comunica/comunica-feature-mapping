@@ -31,6 +31,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-init-rml`](./packages/actor-init-rml): The init actor and the base class of the materialization engine.
 * [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Parses an RML mapping into an operation that constructs its quads, with the functions of Comunica.
 * [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates a `SOURCE` operation on the logical source that it names.
+* [`@comunica/actor-query-operation-extend-chain`](./packages/actor-query-operation-extend-chain): Evaluates a chain of `EXTEND` operations, extending the solutions with independent binds in one stream.
 * [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
 * [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.

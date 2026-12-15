@@ -10,9 +10,8 @@ project (count)
                   filter
                     project (stopTime,departureTime)
                       extend
-                        extend
-                          mappingsource
-                            mappingsource src:0
+                        mappingsource
+                          mappingsource src:0
               join-inner(hash-undef)
                 distinct
                   project (trip)
@@ -36,9 +35,8 @@ project (count)
                                         mappingsource src:2
                                 filter
                                   extend
-                                    extend
-                                      mappingsource
-                                        mappingsource src:1
+                                    mappingsource
+                                      mappingsource src:1
                       filter
                         project (stopTime,trip)
                           extend
@@ -51,9 +49,8 @@ project (count)
                                         mappingsource src:0
                                 filter
                                   extend
-                                    extend
-                                      mappingsource
-                                        mappingsource src:1
+                                    mappingsource
+                                      mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)

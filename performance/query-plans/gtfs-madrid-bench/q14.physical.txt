@@ -13,9 +13,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                         filter
                           project (stopTime,sequence)
                             extend
-                              extend
-                                mappingsource
-                                  mappingsource src:0
+                              mappingsource
+                                mappingsource src:0
                     join-inner(hash-undef)
                       join-inner(hash-undef)
                         join-inner(hash-undef)
@@ -34,9 +33,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                                   mappingsource src:1
                                           filter
                                             extend
-                                              extend
-                                                mappingsource
-                                                  mappingsource src:2
+                                              mappingsource
+                                                mappingsource src:2
                             distinct
                               project (trip)
                                 filter
@@ -59,9 +57,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                                   mappingsource src:3
                                           filter
                                             extend
-                                              extend
-                                                mappingsource
-                                                  mappingsource src:1
+                                              mappingsource
+                                                mappingsource src:1
                                 filter
                                   project (stopTime,trip)
                                     extend
@@ -74,9 +71,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                                   mappingsource src:0
                                           filter
                                             extend
-                                              extend
-                                                mappingsource
-                                                  mappingsource src:1
+                                              mappingsource
+                                                mappingsource src:1
                         distinct
                           project (stopTime,stop)
                             filter
@@ -91,9 +87,8 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                               mappingsource src:0
                                       filter
                                         extend
-                                          extend
-                                            mappingsource
-                                              mappingsource src:4
+                                          mappingsource
+                                            mappingsource src:4
                       distinct
                         project (stop)
                           filter
@@ -107,15 +102,13 @@ project (route,sequence,stop,stopName,stopTime,trip)
               filter
                 project (stop,stopName)
                   extend
-                    extend
-                      mappingsource
-                        mappingsource src:5
+                    mappingsource
+                      mappingsource src:5
               filter
                 project (stop,stopName)
                   extend
-                    extend
-                      mappingsource
-                        mappingsource src:4
+                    mappingsource
+                      mappingsource src:4
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)

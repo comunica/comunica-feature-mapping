@@ -16,15 +16,13 @@ project (longName,count)
                               filter
                                 project (stop,view53)
                                   extend
-                                    extend
-                                      mappingsource
-                                        mappingsource src:0
+                                    mappingsource
+                                      mappingsource src:0
                               filter
                                 project (stop,view70)
                                   extend
-                                    extend
-                                      mappingsource
-                                        mappingsource src:1
+                                    mappingsource
+                                      mappingsource src:1
                         join-inner(hash-undef)
                           join-inner(hash-undef)
                             join-inner(hash-undef)
@@ -37,9 +35,8 @@ project (longName,count)
                                           filter
                                             project (route,longName)
                                               extend
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:2
+                                                mappingsource
+                                                  mappingsource src:2
                                       distinct
                                         project (trip,route)
                                           filter
@@ -54,9 +51,8 @@ project (longName,count)
                                                             mappingsource src:1
                                                     filter
                                                       extend
-                                                        extend
-                                                          mappingsource
-                                                            mappingsource src:2
+                                                        mappingsource
+                                                          mappingsource src:2
                                     distinct
                                       project (trip)
                                         filter
@@ -79,9 +75,8 @@ project (longName,count)
                                                           mappingsource src:3
                                                   filter
                                                     extend
-                                                      extend
-                                                        mappingsource
-                                                          mappingsource src:1
+                                                      mappingsource
+                                                        mappingsource src:1
                                         filter
                                           project (stopTime,trip)
                                             extend
@@ -94,9 +89,8 @@ project (longName,count)
                                                           mappingsource src:4
                                                   filter
                                                     extend
-                                                      extend
-                                                        mappingsource
-                                                          mappingsource src:1
+                                                      mappingsource
+                                                        mappingsource src:1
                                 distinct
                                   project (stopTime,stop)
                                     filter
@@ -111,9 +105,8 @@ project (longName,count)
                                                       mappingsource src:4
                                               filter
                                                 extend
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:0
+                                                  mappingsource
+                                                    mappingsource src:0
                               distinct
                                 project (stop)
                                   filter
@@ -127,15 +120,13 @@ project (longName,count)
                                   filter
                                     project (stop,name)
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:5
+                                        mappingsource
+                                          mappingsource src:5
                                   filter
                                     project (stop,name)
                                       extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:0
+                                        mappingsource
+                                          mappingsource src:0
                           distinct
                             project (stopTime)
                               filter

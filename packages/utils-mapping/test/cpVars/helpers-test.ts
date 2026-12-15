@@ -26,6 +26,7 @@ import {
   MappingAlgebraFactory,
   markVariableNamesUsed,
   outerBinding,
+  peelExtends,
   renameVariables,
   rewriteInExistenceScopesBeforePass,
   sameTermExpression,
@@ -260,6 +261,16 @@ describe('operation helpers', () => {
     );
     expect(groupProjectedBy(group)?.type).toBe('group');
     expect(groupProjectedBy(<Algebra.Project> parseQuery('SELECT ?s WHERE { ?s ?p ?x }'))).toBeUndefined();
+  });
+
+  it('peels an EXTEND chain down to the first EXTEND that is not peelable', () => {
+    const inner = AF.createExtend(pattern(), DF.variable('y'), term(a));
+    const outer = AF.createExtend(inner, DF.variable('z'), term(x));
+    expect(peelExtends(c, outer).core).toEqual(pattern());
+    expect(peelExtends(c, outer, extend => extend !== inner)).toEqual({
+      core: inner,
+      binds: [{ variable: DF.variable('z'), expression: term(x), reads: new Set([ 'x' ]), extendNode: outer }],
+    });
   });
 
   it('decides which paths can match zero length', () => {

@@ -1,0 +1,20 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/componentsjs/^6.0.0/components/context.jsonld",
+
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-operation-extend-chain/^0.0.0/components/context.jsonld"
+  ],
+  "@id": "urn:comunica:default:query-operation/overrides#extend",
+  "@type": "Override",
+  "overrideInstance": { "@id": "urn:comunica:default:query-operation/actors#extend" },
+  "overrideSteps": [
+    {
+      "@type": "OverrideParameters",
+      "overrideValue": {
+        "@type": "ActorQueryOperationExtendChain",
+        "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
+        "mediatorExpressionEvaluatorFactory": { "@id": "urn:comunica:default:expression-evaluator-factory/mediators#main" }
+      }
+    }
+  ]
+}
