@@ -11,7 +11,6 @@ import {
 import type * as RDF from '@rdfjs/types';
 import type { IRmlLoweringContext } from '@traqula/algebra-rml-alpha';
 import { getRmlAlgebraFunctionIri, RmlAlgebra, XSD_STRING } from '@traqula/algebra-rml-alpha';
-import { getCsvValueVariableNames } from './csvSources';
 
 /**
  * The factories of the SPARQL algebra, and the blank node scope of a mapping.
@@ -35,7 +34,7 @@ type ExpressionRewrite = (args: Algebra.Expression[]) => Algebra.Expression;
  * @return The operation with the rewritten expressions, and other functions as they are.
  */
 export function optimizeExpressions<T extends Algebra.Operation>(operation: T, context: IRmlOptimizeContext): T {
-  const rewrites = createExpressionRewrites(context, getCsvValueVariableNames(operation));
+  const rewrites = createExpressionRewrites(context);
   return <T> algebraUtils.mapOperationSub(operation, {}, {
     [AlgebraTypes.Types.EXPRESSION]: {
       [AlgebraTypes.ExpressionTypes.NAMED]: {
@@ -48,13 +47,9 @@ export function optimizeExpressions<T extends Algebra.Operation>(operation: T, c
 /**
  * Create the rewrite of the SPARQL function of each RML algebra function.
  * @param context The factories of the SPARQL algebra, and the blank node scope.
- * @param csvValueVariableNames The variables of CSV values, which are xsd:string literals already.
  * @return The rewrites, by IRI of the SPARQL function of the RML algebra function.
  */
-function createExpressionRewrites(
-  context: IRmlOptimizeContext,
-  csvValueVariableNames: Set<string>,
-): Record<string, ExpressionRewrite> {
+function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, ExpressionRewrite> {
   const { dataFactory, algebraFactory, blankNodeScope } = context;
 
   const createTerm = (term: RDF.Term): Algebra.Expression => algebraFactory.createTermExpression(term);
@@ -115,9 +110,7 @@ function createExpressionRewrites(
     createNamed(FUNCTION_INTERNAL_BLANK_NODE, [ createTerm(dataFactory.literal(blankNodeScope)), ...args ]);
 
   const rewrites: Record<RmlAlgebra.Functions, ExpressionRewrite> = {
-    [RmlAlgebra.Functions.CONCAT]: args => args.length === 1 && isVariableExpression(args[0]) &&
-      csvValueVariableNames.has(args[0].term.value) ?
-      args[0] :
+    [RmlAlgebra.Functions.CONCAT]: args =>
       createNamed(FUNCTION_MAPPING_TO_LITERAL, [ xsdString, ...args.flatMap(getStringParts) ]),
     [RmlAlgebra.Functions.IRI_SAFE]: args => createNamed(FUNCTION_MAPPING_IRI_SAFE, args),
     [RmlAlgebra.Functions.URI_SAFE]: ([ value ]) =>
@@ -141,6 +134,6 @@ function createExpressionRewrites(
  * @param expression The expression.
  * @return If it is a term expression of a variable.
  */
-function isVariableExpression(expression: Algebra.Expression): expression is Algebra.TermExpression {
+export function isVariableExpression(expression: Algebra.Expression): expression is Algebra.TermExpression {
   return isKnownSubType(expression, AlgebraTypes.ExpressionTypes.TERM) && expression.term.termType === 'Variable';
 }

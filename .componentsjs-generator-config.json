@@ -9,6 +9,7 @@
   "ignoreComponents": [
     "ExpressionFunctionBase",
     "TermFunctionBase",
+    "ISimplifiableExpressionFunction",
     "IQuerySource",
     "IQuerySourceView",
     "QuerySourceBindingsOnly"

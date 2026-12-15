@@ -22,10 +22,12 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  getMappingSources,
   getOutermostConstructs,
   mapMappingSources,
   isMappingSource,
   isQuerySourceView,
+  isSimplifiableExpressionFunction,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
@@ -104,6 +106,24 @@ describe('utils-mapping', () => {
       expect(readsSameRecords(mappingSource, withCredentials)).toBe(false);
       const otherIterator = RAF.createMappingSource({ ...logicalSource, iterator: '$' }, []);
       expect(readsSameRecords(mappingSource, otherIterator)).toBe(false);
+    });
+  });
+
+  describe('getMappingSources', () => {
+    it('should get the SOURCE operations within an operation, in order', () => {
+      const [ people, cities ] = [ 'people.csv', 'cities.csv' ]
+        .map(sourceUrl => RAF.createMappingSource({ sourceUrl, referenceFormulation: 'ex:CSV' }, []));
+      const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+      expect(getMappingSources(RAF.createJoin([ RAF.createProject(people, []), pattern, cities ])))
+        .toEqual([ people, cities ]);
+    });
+  });
+
+  describe('isSimplifiableExpressionFunction', () => {
+    it('should accept an expression function with a simplifyCall method only', () => {
+      expect(isSimplifiableExpressionFunction({ simplifyCall: () => undefined })).toBe(true);
+      expect(isSimplifiableExpressionFunction({ simplifyCall: true })).toBe(false);
+      expect(isSimplifiableExpressionFunction({})).toBe(false);
     });
   });
 

@@ -6,6 +6,7 @@ export * from './PromisedBindingsStream';
 export * from './QuerySourceBindingsOnly';
 export * from './QuerySourceUnidentifiedLogicalSource';
 export * from './QuerySourceView';
+export * from './SimplifiableExpressionFunction';
 export * from './ValueEncoding';
 export * from './Variables';
 export * from './cpVars';

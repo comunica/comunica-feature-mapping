@@ -10,7 +10,9 @@
     {
       "@id": "urn:comunica:default:query-parse/actors#rml",
       "@type": "ActorQueryParseRml",
-      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" }
+      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" },
+      "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" },
+      "mediatorFunctionFactory": { "@id": "urn:comunica:default:function-factory/mediators#main" }
     }
   ]
 }

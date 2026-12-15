@@ -9,13 +9,15 @@ import type {
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import { getOutermostConstructs, KeysQueryParseMapping } from '@comunica/utils-mapping';
+import { toSparqlWithMappingSources } from '@traqula/algebra-rml-alpha';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
+import { createMediatorFunctionFactory, createMediatorResolveMappingSource } from './mappingFactMediators';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -53,6 +55,8 @@ describe('ActorQueryParseRml', () => {
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
+      mediatorResolveMappingSource: createMediatorResolveMappingSource(),
+      mediatorFunctionFactory: createMediatorFunctionFactory(),
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -75,6 +79,36 @@ describe('ActorQueryParseRml', () => {
   });
 
   describe('run', () => {
+    /**
+     * Create a mapping with a referencing object map that joins a logical source with itself on `city`.
+     * @param referenceFormulation The reference formulation of the logical source, as Turtle.
+     * @return The mapping.
+     */
+    function joinMapping(referenceFormulation: string): string {
+      return `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:Source rml:source "people" ; rml:referenceFormulation ${referenceFormulation} .
+ex:PersonMap rml:logicalSource ex:Source ;
+  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
+  rml:predicateObjectMap [ rml:predicate ex:sameCity ; rml:objectMap [
+    rml:parentTriplesMap ex:CityMap ; rml:joinCondition [ rml:child "city" ; rml:parent "city" ] ] ] .
+ex:CityMap rml:logicalSource ex:Source ;
+  rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`;
+    }
+
+    /**
+     * Translate the first construct of the referencing object map of {@link joinMapping}.
+     * @param referenceFormulation The reference formulation of the logical source, as Turtle.
+     * @return The construct of the default graph, as SPARQL with SOURCE operations.
+     */
+    async function translateJoin(referenceFormulation: string): Promise<string> {
+      const { operation } = await actor.run(createAction(joinMapping(referenceFormulation)));
+      return getOutermostConstructs(operation)
+        .map(construct => toSparqlWithMappingSources(construct))
+        .find(query => query.includes('sameCity'))!;
+    }
+
     const mapping = `
 @prefix rml: <http://w3id.org/rml/> .
 <http://example.org/PersonMap>
@@ -115,6 +149,42 @@ describe('ActorQueryParseRml', () => {
       const serialized = JSON.stringify(operation);
       expect(serialized).toContain('"sourceUrl":"people.csv"');
       expect(serialized).not.toContain('scopedSource');
+    });
+
+    it('should rewrite a join key over CSV into a copy, by what CSV and to-literal declare', async() => {
+      const query = await translateJoin('rml:CSV');
+      // The parent reads the column once, for its subject and for its join key
+      expect(query.match(/"city" \./gu)).toHaveLength(2);
+      // The join keys are the values themselves
+      expect(query).toContain('BIND( ?a1 AS ?a4 )');
+      expect(query).toContain('BIND( ?a2 AS ?a5 )');
+    });
+
+    it('should rewrite a join key over JSONPath into a string value, as JSONPath declares nothing', async() => {
+      const query = await translateJoin('rml:JSONPath');
+      // The parent reads the query twice, as it can select several values
+      expect(query.match(/"city" \./gu)).toHaveLength(3);
+      // The to-literal function still declares its xsd:string of one part to be a STR, which is kept for values
+      // that are not all xsd:string literals
+      expect(query).toContain('BIND( STR( ?a1 ) AS ?a4 )');
+      expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
+    });
+
+    it('should not rewrite by a reference formulation without resolver, which declares nothing', async() => {
+      const query = await translateJoin('<http://example.org/Unknown>');
+      expect(query.match(/"city" \./gu)).toHaveLength(3);
+      expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
+    });
+
+    it('should keep the calls of functions that declare no simpler expression, or that no actor provides', async() => {
+      const algebraFactory = new AlgebraFactory(DF);
+      const x = algebraFactory.createTermExpression(DF.variable('x'));
+      const calls = [ 'http://example.org/opaque', 'http://example.org/unknown' ]
+        .map(name => algebraFactory.createNamedExpression(DF.namedNode(name), [ x ]));
+      const operations = calls
+        .map(call => algebraFactory.createExtend(algebraFactory.createBgp([]), DF.variable('y'), call));
+      const simplifyFunctionCall = await actor.createFunctionCallSimplifier(operations, context, algebraFactory);
+      expect(calls.map(call => simplifyFunctionCall(call.name.value, call.args))).toEqual([ undefined, undefined ]);
     });
 
     it('should reject a mapping that is not valid', async() => {

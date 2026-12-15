@@ -6,7 +6,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 
 * `MappingSource`: The `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) as a Comunica operation, with metadata.
   `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory`, `createConjunctiveFilter` and `WELL_FORMED_LANGUAGE_TAG` are those of that package.
-* `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`, `readsSameRecords`: Recognize the `SOURCE` operations within an operation,
+* `isMappingSource`, `getMappingSources`, `mapMappingSources`, `getMappingSourceVariables`, `readsSameRecords`: Recognize the `SOURCE` operations within an operation,
   replace them, get the variables they bind, and check if two read the same records.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to.
@@ -19,6 +19,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   The names of the functions that the expressions of a mapping call.
   They start with `FUNCTION_MAPPING_PREFIX`, which is `internal://mapping/`, except for the blank node function, `internal://blank`.
   `MAPPING_FUNCTION_RANGES` gives the term types each of them gives.
+* `ISimplifiableExpressionFunction`, `isSimplifiableExpressionFunction`: A function that declares simpler expressions for calls of itself,
+  so that whoever rewrites its calls hard-codes nothing about it.
 * `concatenateMappingArguments`: Concatenates the string values of the arguments of such a function, which are the parts of a template or reference.
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 * `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:

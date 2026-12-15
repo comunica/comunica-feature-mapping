@@ -10,6 +10,10 @@ such as the fixed text and the referenced values of a template.
 The string values of the parts are concatenated: `<internal://mapping/to-literal>(xsd:integer, ?age)` gives `"30"^^xsd:integer` if `?age` is `"30"`.
 It replaces `STRDT` over a `CONCAT` of `STR` calls, so that a literal needs a single function call.
 
+The function declares one simpler expression for calls of itself, as an `ISimplifiableExpressionFunction`:
+`<internal://mapping/to-literal>(xsd:string, ?x)` is `STR(?x)`.
+An `xsd:string` of several parts has none, as equal results do not have equal parts.
+
 The query fails on an ill-typed literal, of which the value is not in the lexical space of its datatype.
 This only holds for the datatypes that [RML-Core](https://w3id.org/rml/core/spec) validates:
 `xsd:hexBinary`, `xsd:decimal`, `xsd:integer`, `xsd:double`, `xsd:boolean`, `xsd:date`, `xsd:time` and `xsd:dateTime`.

@@ -1,8 +1,10 @@
 import { Bus } from '@comunica/core';
 import type { Expression, IInternalEvaluator } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, Literal, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
+import { isSimplifiableExpressionFunction } from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorFunctionFactoryExpressionMappingToLiteral, ExpressionFunctionMappingToLiteral } from '../lib';
 
@@ -109,5 +111,38 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
     const error = await apply([ new NamedNode(`${XSD}string`), new Variable('?missing') ])
       .catch((thrown: Error) => thrown);
     expect(isExpressionError(<Error> error)).toBe(true);
+  });
+
+  describe('simplifyCall', () => {
+    const AF = new AlgebraFactory(DF);
+    const [ xsdString, xsdInteger ] = [ 'string', 'integer' ]
+      .map(datatype => AF.createTermExpression(DF.namedNode(`${XSD}${datatype}`)));
+    const [ age, name ] = [ 'age', 'name' ].map(variable => AF.createTermExpression(DF.variable(variable)));
+
+    it('should declare simpler expressions for its calls', () => {
+      expect(isSimplifiableExpressionFunction(toLiteral)).toBe(true);
+    });
+
+    it('should simplify an xsd:string of one part into the STR of that part', async() => {
+      expect(toLiteral.simplifyCall([ xsdString, age ], AF)).toEqual(AF.createOperatorExpression('str', [ age ]));
+      // Which is what the call gives: the string value of the xsd:integer 42, as an xsd:string
+      await expect(apply([ new NamedNode(`${XSD}string`), new Variable('?age') ]))
+        .resolves.toEqual(new StringLiteral('42'));
+    });
+
+    it('should keep an xsd:string of several parts, of which equal results do not have equal parts', () => {
+      expect(toLiteral.simplifyCall([ xsdString, age, name ], AF)).toBeUndefined();
+      expect(toLiteral.simplifyCall([ xsdString ], AF)).toBeUndefined();
+    });
+
+    it('should keep a literal of another datatype, which is validated', () => {
+      expect(toLiteral.simplifyCall([ xsdInteger, age ], AF)).toBeUndefined();
+    });
+
+    it('should keep a literal of a datatype that is not a constant IRI', () => {
+      expect(toLiteral.simplifyCall([ name, age ], AF)).toBeUndefined();
+      expect(toLiteral.simplifyCall([ AF.createTermExpression(DF.literal(`${XSD}string`)), age ], AF)).toBeUndefined();
+      expect(toLiteral.simplifyCall([ AF.createOperatorExpression('str', [ xsdString ]), age ], AF)).toBeUndefined();
+    });
   });
 });
