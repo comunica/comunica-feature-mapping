@@ -24,10 +24,10 @@ SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
   SELECT DISTINCT ?s ?o WHERE {
     {
       SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
-"http://example.org/person/"^^xsd:string , ?view2 ) AS ?s ) ( ?view1 AS ?o ) WHERE {
+"http://example.org/person/"^^xsd:string , ?view1 ) AS ?s ) ( ?view0 AS ?o ) WHERE {
         SOURCE rml:CSV "people.csv" {
-          ?view2 "id" .
-          ?view1 "name" .
+          ?view1 "id" .
+          ?view0 "name" .
         }
       }
     }

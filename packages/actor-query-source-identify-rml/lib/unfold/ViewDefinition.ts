@@ -1,7 +1,9 @@
+import { pullUpExtends } from '@comunica/actor-optimize-query-operation-pull-up-extends';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { createConjunctiveFilter } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, createTransformationContext } from '@comunica/utils-mapping';
+import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -26,6 +28,7 @@ const FRESH_TERM_FUNCTIONS = new Set([ 'bnode', 'rand', 'uuid', 'struuid' ]);
 
 /**
  * Split construct operations into a view definition per quad of their templates, which only keeps valid quads.
+ * Their constants are first floated into their templates, so that unfolding matches them without reading the body.
  * A view definition must generate the same quads every time it is unfolded, so that the patterns over it join.
  * @param constructs The construct operations that define a view.
  * @param dataFactory The factory to create terms with.
@@ -38,9 +41,12 @@ export function createViewDefinitions(
   dataFactory: ComunicaDataFactory,
 ): IViewDefinition[] {
   const algebraFactory = new AlgebraFactory(dataFactory);
+  const transformationContext = createTransformationContext(algebraFactory);
   const viewDefinitions: IViewDefinition[] = [];
 
-  for (const { template, input } of constructs) {
+  const normalizedConstructs = constructs.map(construct =>
+    <Algebra.Construct> pullUpExtends(transformationContext, <TraqulaAlgebra.Construct> construct));
+  for (const { template, input } of normalizedConstructs) {
     if (callsFreshTermFunction(input)) {
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');

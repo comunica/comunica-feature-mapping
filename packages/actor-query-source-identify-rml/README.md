@@ -20,6 +20,8 @@ which [`@comunica/query-sparql-rml`](https://github.com/comunica/comunica-featur
 It is then parsed as a query in the language `rml` over the Query Parse bus.
 The RML query parse actor of the engine, such as [`@comunica/actor-query-parse-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-parse-rml), thus decides how a mapping is read and translated.
 The constructs of the operation that this gives define the view.
+[`@comunica/actor-optimize-query-operation-pull-up-extends`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-pull-up-extends) first writes their constants into their templates,
+so that a pattern only unfolds into the constructs whose constants match it.
 The mapping is parsed in the media type it is fetched with, or else that of the extension of its URL.
 The directory of its URL is its mapping directory.
 
