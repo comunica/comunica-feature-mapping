@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797349496565,
+  "lastUpdate": 1797362204596,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1376,6 +1376,126 @@ window.BENCHMARK_DATA = {
             "value": 0.3465293570097272,
             "unit": "ratio to reference",
             "extra": "Current: 5878.61 ms, 98460e8: 16964.26 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ce429861823e18c0de881928dfe1ec7ef58720cb",
+          "message": "Drop the term type tests that mapping functions guarantee with an assertion pushdown (#51)\n\n* Copy the assertion pushdown of sparql-view-unfold verbatim\n\nTaken from jitsedesmet/sparql-view-unfold@a3c7d60, so that the adaptation to\nComunica in the next commits can be diffed against it.\n\n* Know that a mapping function gives a term wherever its arguments do\n\nEach mapping function gives a term, raises an expression error only on a\nmissing argument, or fails the query. A BIND of one over certainly bound\narguments thus certainly binds its variable.\n\n* Push down assertions after unfolding views\n\nAdds the push-down-assertions optimize actor, the assertion pushdown of\nsparql-view-unfold, after unfold-view-sources in the query engine. It drops the\nterm type test the unfolding puts on a head variable whose mapping function\nalready gives such a term.\n\nAdapted to Comunica:\n- It traverses with Comunica's transformer, and keeps the conjunction of an\n  assertion filter in a WeakMap for the pass instead of in its metadata.\n- A pattern or path it writes a term into keeps its metadata, such as its source.\n- A part that to-iri encodes stays a variable, as a term would be inserted as is.\n- The conjunction, cluster sets and partial evaluation join cpVars of\n  utils-mapping, without the parts only the ClusterSolver of the unfolding used.\n- The tests are ported to Jest; the evaluation tests compare against a Comunica\n  engine without the optimizations of this repository.\n\n* Update the GTFS-Madrid-Bench query plans\n\nEvery ISIRI, ISBLANK and BOUND filter is gone. q3, q4, q10, q12, q13, q14 and\nq18 give the same results as before; q1 still times out.\n\n* Reuse the shared helpers in the assertion pushdown\n\n- Fold TRIPLE() of ground terms through constructedTermOf.\n- Read an access off a term with one componentAlong, also in substitution.ts.\n- Build a written-out shape with tripleTerm.\n- Create the empty operation with createFilterFalse directly.\n- Test the cluster set with the meet of the assertion conjunction, and check\n  idempotence with expectIdempotent.\n\n* Simplify the ported assertion pushdown\n\n- Stop the fixpoint of collectAssertions when the substitution no longer\n  changes, keeping the round cap as the only guard.\n- Drop what no caller of this port reaches: TermClusterSet.mergeGroups and\n  rangeOf (now abstract), ClusterSet.hasGroup, the fallbacks for groups that\n  do not exist, and the private invariant checks only casts reached.\n- Rebuild the solution-preserving operations by copying them, keeping their\n  metadata, and bind a selected graph name through bindAssertedTerms.\n- Coin variable names lazily, as only a pattern leaf takes a shape.\n- Keep TransformationContext where the filter cache is not used, and trim\n  docs that carried the history of sparql-view-unfold.\n- Merge the quad-mode test helpers, and test cluster sets with an\n  AssertionClusterSet.\n\n* Fix the issues the review of the assertion pushdown found\n\n- A BGP that holds a union of a pattern per source, as assigning several\n  sources leaves it, is a join of its entries, and a pattern takes\n  assertions on its own; the pass crashed on it.\n- A mapping function certainly evaluates only for arguments in its domain,\n  as it reads the string value of an IRI or literal and gives no term for a\n  blank node. MAPPING_FUNCTION_SIGNATURES replaces MAPPING_FUNCTION_RANGES,\n  and a SOURCE binds its variables to literals.\n- true && b and false || b fold to b only where b is boolean-valued, through\n  one foldLogicalOperator shared with fold-static-expressions; in a BIND\n  they gave b itself.\n- A to-iri part keeps whether it is a variable, which decides its encoding;\n  renaming one is allowed.\n- An operation a filter adds nothing to is handed back to the traversal,\n  which copies it and meets a filter in it; it was mutated in place.\n\n* Restore the test that pruning drops an emptied union branch\n\nIt ran the FILTER(FALSE) normalisation of sparql-view-unfold, which is the\nprune-empty-operations actor here. The actor drops @rdfjs/types and\n@traqula/core, which only its internal types import.\n\n* cleanup",
+          "timestamp": "2026-12-15T20:02:31+01:00",
+          "tree_id": "49692a5d9396d6a1080da5756d2f17b9c66b4818",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/ce429861823e18c0de881928dfe1ec7ef58720cb"
+        },
+        "date": 1797362203724,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.6543408360128617,
+            "unit": "ratio to reference",
+            "extra": "Current: 610.5 ms, 61959ba: 933 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.6586157173756308,
+            "unit": "ratio to reference",
+            "extra": "Current: 913.5 ms, 61959ba: 1387 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.6820307281229125,
+            "unit": "ratio to reference",
+            "extra": "Current: 510.5 ms, 61959ba: 748.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.696415770609319,
+            "unit": "ratio to reference",
+            "extra": "Current: 971.5 ms, 61959ba: 1395 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.680161943319838,
+            "unit": "ratio to reference",
+            "extra": "Current: 420 ms, 61959ba: 617.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.6192018964836034,
+            "unit": "ratio to reference",
+            "extra": "Current: 3918 ms, 61959ba: 6327.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.497539975399754,
+            "unit": "ratio to reference",
+            "extra": "Current: 404.5 ms, 61959ba: 813 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.36636610837399525,
+            "unit": "ratio to reference",
+            "extra": "Current: 4760.89 ms, 98460e8: 12994.89 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.24555071244003904,
+            "unit": "ratio to reference",
+            "extra": "Current: 1464.98 ms, 98460e8: 5966.11 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3700640078990589,
+            "unit": "ratio to reference",
+            "extra": "Current: 14129.83 ms, 98460e8: 38182.13 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4091383749167548,
+            "unit": "ratio to reference",
+            "extra": "Current: 5123.98 ms, 98460e8: 12523.83 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4082822582752879,
+            "unit": "ratio to reference",
+            "extra": "Current: 5975.1 ms, 98460e8: 14634.74 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.38008936688750716,
+            "unit": "ratio to reference",
+            "extra": "Current: 7449.82 ms, 98460e8: 19600.18 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3281335689790089,
+            "unit": "ratio to reference",
+            "extra": "Current: 9823.94 ms, 98460e8: 29938.85 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
