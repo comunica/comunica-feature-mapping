@@ -1,15 +1,17 @@
-import type { MappingSource, TransformationContext } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
+import { Algebra } from '@traqula/algebra-transformations-1-2';
+import type { MappingSource } from './Algebra';
+import { isMappingSource } from './Algebra';
+import type { TransformationContext } from './cpVars';
 import {
   collectVariableNames,
   cpMetaOf,
   freshVarGenerator,
-  isMappingSource,
   isStableExpression,
+  operationTransformer,
   renameVariables,
   splitConjunction,
-} from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
-import { Algebra } from '@traqula/algebra-transformations-1-2';
+} from './cpVars';
 
 /**
  * An operation that reads data and binds each of its variables: a quad pattern, or a SOURCE operation.
@@ -141,4 +143,31 @@ function bindsOnlyUnboundVariables(c: TransformationContext, query: ConjunctiveQ
   const atomNames = new Set(query.atoms.flatMap(atom => [ ...collectVariableNames(c.astTransformer, atom) ]));
   const bindNames = query.binds.map(bind => bind.variable.value);
   return new Set(bindNames).size === bindNames.length && !bindNames.some(name => atomNames.has(name));
+}
+
+/**
+ * Get the binds of a conjunctive query whose variables are distinguished, or read by its conditions or by such binds.
+ * Another bind gives a variable that nothing reads, so leaving it out keeps the solutions on the distinguished ones.
+ * @param query The conjunctive query.
+ * @param distinguishedVariables The variables its solutions are restricted to.
+ * @return The binds, in evaluation order.
+ */
+export function getBindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
+  const readNames = new Set([
+    ...distinguishedVariables.map(variable => variable.value),
+    ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
+  ]);
+
+  const readBinds: Bind[] = [];
+  // A bind is only read by the binds after it
+  for (const bind of query.binds.toReversed()) {
+    if (readNames.has(bind.variable.value)) {
+      readBinds.unshift(bind);
+      // Collect vars in expression, not very expensive since it does not traverse the input over and over again.
+      for (const name of collectVariableNames(operationTransformer, bind.expression)) {
+        readNames.add(name);
+      }
+    }
+  }
+  return readBinds;
 }

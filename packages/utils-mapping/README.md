@@ -23,6 +23,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 * `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:
   how each encodes referenced values, and if it checks the result as an IRI or a URI.
+* `toConjunctiveQuery`, `ConjunctiveQuery`: Flattens joins, filters, binds and projections over quad patterns and `SOURCE` operations into atoms, binds and conditions in one scope.
+  `getBindsReadFor` gives the binds of such a query that its distinguished variables or its conditions read.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,
   with the term types each can be bound to, and the helpers of the passes that rewrite operations by it,
   like `peelExtends`, `substituteTermInExpression` and `rewriteExistenceExpressionsOf`.

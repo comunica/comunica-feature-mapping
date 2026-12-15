@@ -309,11 +309,23 @@ export function containsExistenceExpression(expression: Algebra.Expression): boo
  * @returns whether it is asked about
  */
 export function asksBoundOfVariable(expression: Algebra.Expression, name: string): boolean {
-  return holdsExpression(expression, held => held.subType === Algebra.ExpressionTypes.OPERATOR &&
-    held.operator === 'bound' && held.args.some(argument =>
-    argument.subType === Algebra.ExpressionTypes.TERM &&
-    argument.term.termType === 'Variable' &&
-    argument.term.value === name));
+  return holdsExpression(expression, held => variableOfBound(held) === name);
+}
+
+/**
+ * The variable of a `bound(?x)` expression, if that is what it is.
+ * @param expression - The expression to read
+ * @returns the name of the variable, or `undefined` for any other expression
+ */
+export function variableOfBound(expression: Algebra.Expression): string | undefined {
+  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.operator === 'bound' &&
+    expression.args.length === 1) {
+    const [ argument ] = expression.args;
+    if (argument.subType === Algebra.ExpressionTypes.TERM && argument.term.termType === 'Variable') {
+      return argument.term.value;
+    }
+  }
+  return undefined;
 }
 
 /** The term types each position of a triple term admits, in the order `TRIPLE()` takes its arguments. */
