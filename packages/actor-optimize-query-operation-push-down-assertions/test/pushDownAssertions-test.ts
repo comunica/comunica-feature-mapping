@@ -1667,10 +1667,7 @@ GROUP BY ?x ( ?x AS ?y )`,
         // which it only does where the first one left the rows saying everything the condition said.
         'SELECT * WHERE { VALUES (?o ?s) { (<<( :a :b :c )>> :a) } FILTER(sameTerm(subject(?o), ?s)) }',
       ]) {
-        const once = pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query));
-        const rewrite = createTransformationContext(AF);
-        const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(prefixes + query)));
-        expect(generateValidQuery(twice)).toEqual(generateValidQuery(once));
+        expectIdempotent(query);
       }
     });
   });
@@ -2038,15 +2035,11 @@ GROUP BY ?x ( ?x AS ?y )`,
     it('re-running it changes nothing', () => {
       // A filter the conjunction passes is absorbed, not swapped with, so a second run re-derives the
       // same conjunction and merges it away instead of stacking a second copy of it.
-      const query = `${prefixes}SELECT * WHERE {
+      expectIdempotent(`SELECT * WHERE {
         { { ?x :p ?y } UNION { ?z :q ?w } }
         { SELECT ?x ?d WHERE { ?x :r ?d } }
         FILTER(sameTerm(?x, :c))
-      }`;
-      const rewrite = createTransformationContext(AF);
-      const once = pushDownAssertions(rewrite, parseQuery(query));
-      const twice = pushDownAssertions(rewrite, once);
-      expect(generateValidQuery(twice)).toEqual(generateValidQuery(once));
+      }`);
     });
 
     it('empties the plan where a passed assertion contradicts the conjunction', () => {
@@ -2268,16 +2261,12 @@ GROUP BY ?x ( ?x AS ?y )`,
     });
 
     it('applying the transformation twice yields the same result as once', () => {
-      const query = `${prefixes}SELECT * WHERE {
+      expectIdempotent(`SELECT * WHERE {
         { { ?x :p ?y } UNION { ?z :q ?w } }
         OPTIONAL { ?x :s ?t }
         { SELECT ?x ?b WHERE { ?x :r ?b } LIMIT 5 }
         FILTER(sameTerm(?x, :c))
-      }`;
-      const once = pushDownAssertions(createTransformationContext(AF), parseQuery(query));
-      const rewrite = createTransformationContext(AF);
-      const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(query)));
-      expect(generateValidQuery(twice)).toEqual(generateValidQuery(once));
+      }`);
     });
   });
 

@@ -3,9 +3,9 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
 import { asTermTypeTest, isAssertableTerm } from './assertions';
-import { booleanConstantOf, createBooleanExpression, isIriExpression } from './expressionHelpers';
+import { booleanConstantOf, constructedTermOf, createBooleanExpression, isIriExpression } from './expressionHelpers';
 import type { RangeSet } from './RangeSet';
-import { asAssertableTermType, objectRange, predicateRange, subjectRange } from './RangeSet';
+import { asAssertableTermType } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF } from './rdfDatatypes';
 import { isSubsetOf, unionSets } from './setUtils';
@@ -245,15 +245,9 @@ function constantFoldOperator(
       // A construction of three ground terms *is* the triple term, unless no triple term can hold them -
       // and then it raises, which leaves the target of a BIND unbound and a FILTER false, neither of
       // which a term folds to.
-      const groundedTerms = args.length === 3 ? args.map(arg => exprAsGroundedTerm(arg)) : [];
-      const ranges = [ subjectRange, predicateRange, objectRange ];
-      if (groundedTerms.length === 3 && groundedTerms.every((term, index) => term !== undefined &&
-        ranges[index].has(term.termType))) {
-        return c.AF.createTermExpression(DF.quad(
-          <RDF.Quad_Subject> groundedTerms[0]!,
-          <RDF.Quad_Predicate> groundedTerms[1]!,
-          <RDF.Quad_Object> groundedTerms[2]!,
-        ));
+      const constructed = constructedTermOf(c.AF.createOperatorExpression(operator, args));
+      if (constructed !== undefined && isAssertableTerm(constructed)) {
+        return c.AF.createTermExpression(constructed);
       }
       break;
     }

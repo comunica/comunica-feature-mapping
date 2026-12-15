@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { FUNCTION_MAPPING_TO_IRI } from '../MappingFunctionNames';
-import { asAccess, componentOf } from './accesses';
+import { asAccess, componentAlong } from './accesses';
 import { termVars } from './certainlyBoundVars';
 import { asksBoundOfVariable, createBooleanExpression, holdsExpression } from './expressionHelpers';
 import { graphRange, rangeOfPosition } from './RangeSet';
@@ -226,8 +226,5 @@ function readAccessOfTerm(expression: Algebra.Expression, variableName: string, 
   if (access === undefined || access.name !== variableName) {
     return undefined;
   }
-  return access.positions.reduce<RDF.Term | undefined>(
-    (component, position) => component === undefined ? undefined : componentOf(component, position),
-    term,
-  );
+  return componentAlong(term, access.positions);
 }

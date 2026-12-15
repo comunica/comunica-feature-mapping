@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { Access } from './accesses';
-import { componentOf } from './accesses';
+import { componentAlong } from './accesses';
 import { AssertionClusterSet } from './AssertionClusterSet';
 import type {
   Assertion,
@@ -39,7 +39,7 @@ import { substituteInExpression } from './partialExpressionEvaluation';
 import type { RangeSet } from './RangeSet';
 import { objectRange, positionRangeOf, rangeOfPosition, tripleTermRange } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
-import { DF, triplePositions } from './rdfDatatypes';
+import { DF, triplePositions, tripleTerm } from './rdfDatatypes';
 import { isSubsetOf } from './setUtils';
 import type { PinChildren } from './TermClusterSet';
 import { childGroupsOf } from './TermClusterSet';
@@ -1242,7 +1242,7 @@ export class AssertionConjunction {
         // other undecided one is - which for the caller that has no reading is the `undefined` above.
         return valueForUndecidedGroup?.(reached);
       }
-      return DF.quad(<RDF.Quad_Subject> subject, <RDF.Quad_Predicate> predicate, <RDF.Quad_Object> object);
+      return tripleTerm(subject, predicate, object);
     };
     return recurse(group);
   }
@@ -1318,11 +1318,7 @@ export class AssertionConjunction {
       return undefined;
     }
     const groupOfRoot = this.clusters.groupOf(access.name);
-    let valueOfRoot = groupOfRoot === undefined ? undefined : values.get(groupOfRoot);
-    for (const position of access.positions) {
-      valueOfRoot = valueOfRoot === undefined ? undefined : componentOf(valueOfRoot, position);
-    }
-    return valueOfRoot;
+    return componentAlong(groupOfRoot === undefined ? undefined : values.get(groupOfRoot), access.positions);
   }
 
   /**

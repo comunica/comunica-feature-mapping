@@ -1,36 +1,12 @@
 import type * as RDF from '@rdfjs/types';
+import { meetTermPins } from '../../lib/cpVars/AssertionClusterSet';
 import { objectRange, predicateRange, rangeOfPosition, subjectRange } from '../../lib/cpVars/RangeSet';
-import { DF, triplePositions } from '../../lib/cpVars/rdfDatatypes';
-import type { Pin, PinChildren, PinMeet, TriplePin } from '../../lib/cpVars/TermClusterSet';
-import { meetShapes, TermClusterSet } from '../../lib/cpVars/TermClusterSet';
-
-/**
- * The meet the assertion conjunction uses, restated here so that the lattice can be tested without one:
- * two terms are an equality, two shapes decompose, and a ground triple term meeting a shape decides
- * every position of it while the shape is what the group keeps.
- */
-function meetPins(left: Pin<RDF.Term>, right: Pin<RDF.Term>): PinMeet<RDF.Term> | false {
-  if (left.kind === 'triple') {
-    return right.kind === 'triple' ? meetShapes(left, right) : decomposed(left, right.term);
-  }
-  if (right.kind === 'triple') {
-    return decomposed(right, left.term);
-  }
-  return left.term.equals(right.term) ? { pin: left, entailed: []} : false;
-}
-
-function decomposed(shape: TriplePin, ground: RDF.Term): PinMeet<RDF.Term> | false {
-  return ground.termType === 'Quad' ?
-      {
-        pin: shape,
-        entailed: triplePositions.map(position =>
-          ({ kind: 'pin', group: shape[position], pin: { kind: 'term', term: ground[position] }})),
-      } :
-    false;
-}
+import { DF } from '../../lib/cpVars/rdfDatatypes';
+import type { PinChildren } from '../../lib/cpVars/TermClusterSet';
+import { TermClusterSet } from '../../lib/cpVars/TermClusterSet';
 
 function newSet(): TermClusterSet<string, RDF.Term> {
-  return new TermClusterSet<string, RDF.Term>(name => name, meetPins, rangeOfPosition);
+  return new TermClusterSet<string, RDF.Term>(name => name, meetTermPins, rangeOfPosition);
 }
 
 const termA = DF.namedNode('ex://a');

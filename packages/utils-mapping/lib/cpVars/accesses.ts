@@ -49,3 +49,16 @@ export function componentOf(term: RDF.Term, position: TriplePosition): RDF.Term 
   }
   return term[position];
 }
+
+/**
+ * The component a term holds along a chain of positions, as an access reads it.
+ * @param term - The term to read
+ * @param positions - The positions to read, outermost first
+ * @returns the component, or `undefined` where a position is read of anything but a triple term
+ */
+export function componentAlong(term: RDF.Term | undefined, positions: readonly TriplePosition[]): RDF.Term | undefined {
+  return positions.reduce<RDF.Term | undefined>(
+    (component, position) => component === undefined ? undefined : componentOf(component, position),
+    term,
+  );
+}

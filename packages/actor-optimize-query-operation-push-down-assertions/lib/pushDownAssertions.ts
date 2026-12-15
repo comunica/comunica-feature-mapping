@@ -366,7 +366,7 @@ function substituteIntoPatterns(
     const replacement = substituteInPattern(c, pattern, assertions);
     if (replacement === undefined) {
       // Empty when e.g. pushing literal in subject position
-      return emptyOperation(c, op);
+      return createFilterFalse(c, op);
     }
     substituted.push(replacement);
   }
@@ -390,7 +390,7 @@ function substituteIntoPath(c: AssertionFilterContext, path: Algebra.Path, asser
   const object = substituteInTerm(path.object, assertions, 'object');
   const graph = substituteInTerm(path.graph, assertions, 'graph');
   if (subject === undefined || object === undefined || graph === undefined) {
-    return emptyOperation(c, path);
+    return createFilterFalse(c, path);
   }
   return algebraUtils.copyMetadata(c.AF.createPath(subject, path.predicate, object, graph), path);
 }
@@ -473,7 +473,7 @@ function pruneValues(
   }
   // Zero rows means empty sequence which we write as the empty operation.
   if (newBindings.length === 0) {
-    return emptyOperation(c, values);
+    return createFilterFalse(c, values);
   }
   // Zero columns is allowed: `VALUES () { () () () }` - it contributes one empty solution mapping per
   // row. With exactly one row that is the same as the empty BGP.
@@ -1146,19 +1146,7 @@ function keep(newValue: Algebra.Operation): PreOrderMappingReturn {
  * @returns the traversal's instruction
  */
 function empty(c: AssertionFilterContext, replaced: Algebra.Operation): PreOrderMappingReturn {
-  return { newValue: emptyOperation(c, replaced), continue: false };
-}
-
-/**
- * Builds the empty solution multiset that replaces an operation the assertions rule out.
- * @param c - The transformation context
- * @param replaced - The operation being replaced, kept as the input so that the metadata the traversal
- * carries still describes the tree
- * @returns the `FILTER(FALSE)` that is this codebase's empty operation, which
- * the prune-empty-operations actor normalises structurally afterwards
- */
-function emptyOperation(c: AssertionFilterContext, replaced: Algebra.Operation): Algebra.Operation {
-  return createFilterFalse(c, replaced);
+  return { newValue: createFilterFalse(c, replaced), continue: false };
 }
 
 /**
