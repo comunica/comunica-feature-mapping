@@ -17,6 +17,7 @@ import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createDistinctQuads,
+  describeMappingArguments,
   encodeForIri,
   encodeForUri,
   FUNCTION_INTERNAL_BLANK_NODE,
@@ -27,12 +28,14 @@ import {
   mapMappingSources,
   isMappingSource,
   isQuerySourceView,
+  IRI_VALUE_ENCODINGS,
   isSimplifiableExpressionFunction,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
   readsSameRecords,
+  resolveCalledFunctions,
   TypesMapping,
   wrapPromisedBindingsStream,
 } from '../lib';
@@ -124,6 +127,60 @@ describe('utils-mapping', () => {
       expect(isSimplifiableExpressionFunction({ simplifyCall: () => undefined })).toBe(true);
       expect(isSimplifiableExpressionFunction({ simplifyCall: true })).toBe(false);
       expect(isSimplifiableExpressionFunction({})).toBe(false);
+    });
+  });
+
+  describe('resolveCalledFunctions', () => {
+    const AF = new AlgebraFactory(DF);
+    const call = (name: string, args: Algebra.Expression[] = []): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(name), args);
+    const declaring = { declares: true };
+    const resolveFunction = jest.fn(async(functionName: string) =>
+      ({ 'ex:declaring': declaring, 'ex:silent': {}})[functionName]);
+
+    it('should give the functions that operations call and that declare the fact', async() => {
+      const operations = [
+        AF.createExtend(AF.createJoin([]), DF.variable('x'), call('ex:silent', [ call('ex:declaring') ])),
+        AF.createFilter(AF.createJoin([]), AF.createOperatorExpression('!', [ call('ex:declaring') ])),
+        AF.createFilter(AF.createJoin([]), call('ex:unknown')),
+      ];
+      const declaresFact = (expressionFunction: object): expressionFunction is typeof declaring =>
+        'declares' in expressionFunction;
+      await expect(resolveCalledFunctions(operations, resolveFunction, declaresFact))
+        .resolves.toEqual(new Map([[ 'ex:declaring', declaring ]]));
+      expect(resolveFunction).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('describeMappingArguments', () => {
+    const AF = new AlgebraFactory(DF);
+    const variable = AF.createTermExpression(DF.variable('x'));
+    const stringOf = (expression: Algebra.Expression): Algebra.Expression =>
+      AF.createOperatorExpression('str', [ expression ]);
+
+    it('should describe a constant as fixed text, and any other part as a hole of its string value', () => {
+      const call = AF.createOperatorExpression('ucase', [ variable ]);
+      const blankNode = AF.createTermExpression(DF.blankNode('b'));
+      expect(describeMappingArguments([
+        AF.createTermExpression(DF.literal('stop ')),
+        variable,
+        AF.createTermExpression(DF.namedNode('http://ex.org/')),
+        call,
+        blankNode,
+      ], AF)).toEqual([
+        'stop ',
+        { text: stringOf(variable) },
+        'http://ex.org/',
+        { text: stringOf(call) },
+        { text: stringOf(blankNode) },
+      ]);
+    });
+
+    it('should describe a variable as the hole of an encoded value for a function that encodes', () => {
+      const encodedHole = { characterClass: '[a-z]' };
+      const call = AF.createOperatorExpression('ucase', [ variable ]);
+      expect(describeMappingArguments([ variable, call ], AF, () => encodedHole))
+        .toEqual([ encodedHole, { text: stringOf(call) }]);
     });
   });
 
@@ -335,6 +392,18 @@ describe('utils-mapping', () => {
     it('should encode a lone surrogate as the replacement character, as encodeForIri does', () => {
       expect(encodeForUri('a\uD800')).toBe('a%EF%BF%BD');
       expect(encodeForIri('a\uD800')).toBe('a%EF%BF%BD');
+    });
+  });
+
+  describe('IRI_VALUE_ENCODINGS', () => {
+    it('should give the characters of an encoded value for the encodings that encode', () => {
+      const value = 'Zoë Krüger/a-b_c.d~e?(1)%';
+      const { iri, uri, unsafe } = IRI_VALUE_ENCODINGS;
+      expect(iri.encode!(value)).toMatch(new RegExp(`^${iri.encodedCharacterClass}*$`, 'u'));
+      expect(uri.encode!(value)).toMatch(new RegExp(`^${uri.encodedCharacterClass}*$`, 'u'));
+      expect(iri.encode!(value)).not.toMatch(new RegExp(`^${uri.encodedCharacterClass}*$`, 'u'));
+      expect(value).not.toMatch(new RegExp(`^${iri.encodedCharacterClass}*$`, 'u'));
+      expect(unsafe.encodedCharacterClass).toBeUndefined();
     });
   });
 });

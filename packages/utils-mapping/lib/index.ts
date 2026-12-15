@@ -1,4 +1,5 @@
 export * from './Algebra';
+export * from './CalledFunctions';
 export * from './KeysQueryParseMapping';
 export * from './MappingFunctionArguments';
 export * from './MappingFunctionNames';
@@ -7,6 +8,7 @@ export * from './QuerySourceBindingsOnly';
 export * from './QuerySourceUnidentifiedLogicalSource';
 export * from './QuerySourceView';
 export * from './SimplifiableExpressionFunction';
+export * from './termShapes';
 export * from './ValueEncoding';
 export * from './Variables';
 export * from './cpVars';

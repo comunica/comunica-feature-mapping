@@ -1,8 +1,10 @@
 import { Bus } from '@comunica/core';
 import type { Expression, IInternalEvaluator } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, LangStringLiteral, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
+import { isShapedExpressionFunction } from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorFunctionFactoryExpressionMappingToLangstr, ExpressionFunctionMappingToLangstr } from '../lib';
 
@@ -59,5 +61,27 @@ describe('ActorFunctionFactoryExpressionMappingToLangstr', () => {
   it('should give an expression error on a reference without value', async() => {
     const error = await apply([ new StringLiteral('en'), new Variable('?missing') ]).catch((thrown: Error) => thrown);
     expect(isExpressionError(<Error> error)).toBe(true);
+  });
+
+  describe('describeCallShape', () => {
+    const AF = new AlgebraFactory(DF);
+    const name = AF.createTermExpression(DF.variable('name'));
+    const langString = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';
+    const nameHole = { text: AF.createOperatorExpression('str', [ name ]) };
+
+    it('should declare the shape of the literals of its calls', () => {
+      expect(isShapedExpressionFunction(toLangstr)).toBe(true);
+    });
+
+    it('should describe a language-tagged string of its constant language in lowercase', () => {
+      const parts = [ AF.createTermExpression(DF.literal('Dr. ')), name ];
+      expect(toLangstr.describeCallShape([ AF.createTermExpression(DF.literal('NL-be')), ...parts ], AF))
+        .toEqual({ termType: 'Literal', datatype: langString, language: 'nl-be', parts: [ 'Dr. ', nameHole ]});
+    });
+
+    it('should describe a language-tagged string of an unknown language if the language is no constant', () => {
+      expect(toLangstr.describeCallShape([ AF.createTermExpression(DF.variable('language')), name ], AF))
+        .toEqual({ termType: 'Literal', datatype: langString, language: undefined, parts: [ nameHole ]});
+    });
   });
 });

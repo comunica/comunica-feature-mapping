@@ -3,8 +3,13 @@ import type { IEvalContext, TermExpression } from '@comunica/types';
 import type { AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import { Literal, StringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
-import type { ISimplifiableExpressionFunction } from '@comunica/utils-mapping';
-import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
+import type { IShapedExpressionFunction, ISimplifiableExpressionFunction, ITermShape } from '@comunica/utils-mapping';
+import {
+  concatenateMappingArguments,
+  createTermShape,
+  describeMappingArguments,
+  FUNCTION_MAPPING_TO_LITERAL,
+} from '@comunica/utils-mapping';
 import { isWellTyped } from './LexicalSpace';
 
 /**
@@ -16,7 +21,7 @@ import { isWellTyped } from './LexicalSpace';
  * It replaces STRDT over a CONCAT of STR calls, so that a literal needs a single function call.
  */
 export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase
-  implements ISimplifiableExpressionFunction {
+  implements ISimplifiableExpressionFunction, IShapedExpressionFunction {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_LITERAL;
 
   public constructor() {
@@ -53,8 +58,34 @@ export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase
    */
   public simplifyCall(args: Algebra.Expression[], algebraFactory: AlgebraFactory): Algebra.Expression | undefined {
     const [ datatype, ...parts ] = args;
-    const isXsdString = isKnownSubType(datatype, Algebra.ExpressionTypes.TERM) &&
-      datatype.term.termType === 'NamedNode' && datatype.term.value === TypeURL.XSD_STRING;
-    return isXsdString && parts.length === 1 ? algebraFactory.createOperatorExpression('str', parts) : undefined;
+    return getConstantDatatype(datatype) === TypeURL.XSD_STRING && parts.length === 1 ?
+      algebraFactory.createOperatorExpression('str', parts) :
+      undefined;
   }
+
+  /**
+   * Describe the literal of a call: its datatype if that is a constant, and its parts as its lexical form, as the
+   * function does not parse it. `to-literal(xsd:string, "stop ", ?x)` is an xsd:string of `stop ` and a hole.
+   * @param args The arguments of the call: the datatype, and the parts of the value.
+   * @param algebraFactory The factory to create the expressions of the holes with.
+   * @return The shape of the literal.
+   */
+  public describeCallShape(args: Algebra.Expression[], algebraFactory: AlgebraFactory): ITermShape {
+    const [ datatype, ...parts ] = args;
+    return createTermShape(
+      { termType: 'Literal', datatype: getConstantDatatype(datatype) },
+      describeMappingArguments(parts, algebraFactory),
+    );
+  }
+}
+
+/**
+ * Get the datatype that every result of a call has.
+ * @param datatype The first argument of the call.
+ * @return The datatype IRI if the argument is a constant IRI, or undefined.
+ */
+function getConstantDatatype(datatype: Algebra.Expression): string | undefined {
+  return isKnownSubType(datatype, Algebra.ExpressionTypes.TERM) && datatype.term.termType === 'NamedNode' ?
+    datatype.term.value :
+    undefined;
 }

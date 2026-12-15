@@ -1,7 +1,8 @@
 import type * as RDF from '@rdfjs/types';
 import type { Algebra, AlgebraFactory } from '@traqula/algebra-transformations-1-2';
+import type { CallShapeDescriber } from '../termShapes/TermShape';
 import type { CPMeta, ScopedCPMeta } from './certainlyBoundVars';
-import { standardExpressionRange } from './certainlyBoundVars';
+import { createShapedExpressionRange, standardExpressionRange } from './certainlyBoundVars';
 import type { RangeSet } from './RangeSet';
 import { collectVariableNames, freshVarGenerator, operationTransformer } from './utils';
 
@@ -40,14 +41,19 @@ export interface VariableNaming {
 /**
  * Create the context to transform operations in.
  * @param algebraFactory The factory to create operations and expressions with.
+ * @param describeCallShape Gives the shape that a function declares for a call of itself, for a binding analysis that
+ *   also tells terms apart by their shape.
  * @return The context.
  */
-export function createTransformationContext(algebraFactory: AlgebraFactory): TransformationContext {
+export function createTransformationContext(
+  algebraFactory: AlgebraFactory,
+  describeCallShape?: CallShapeDescriber,
+): TransformationContext {
   return {
     AF: algebraFactory,
     astTransformer: operationTransformer,
     generalizedRdf: false,
-    expressionRange: standardExpressionRange,
+    expressionRange: describeCallShape ? createShapedExpressionRange(describeCallShape) : standardExpressionRange,
     cpMetaCache: new WeakMap(),
   };
 }

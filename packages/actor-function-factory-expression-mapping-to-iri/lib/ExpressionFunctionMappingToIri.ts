@@ -1,10 +1,21 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
+import type { AlgebraFactory } from '@comunica/utils-algebra';
+import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
-import type { IIriValueEncoding, IriValueEncoding } from '@comunica/utils-mapping';
+import type {
+  IIriValueEncoding,
+  IriValueEncoding,
+  IShapedExpressionFunction,
+  ITermShape,
+  ITermShapeHole,
+} from '@comunica/utils-mapping';
 import {
   concatenateMappingArguments,
+  createTermShape,
+  describeMappingArguments,
   IRI_VALUE_ENCODINGS,
+  FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
 } from '@comunica/utils-mapping';
 import { IriValidationStrategy, validateIri } from 'validate-iri';
@@ -13,6 +24,11 @@ import { IriValidationStrategy, validateIri } from 'validate-iri';
  * The scheme that an IRI starts with, by which an IRI that is not checked is taken to be absolute.
  */
 const IRI_SCHEME = /^[a-z][\d+.a-z-]*:/iu;
+
+/**
+ * The start of a scheme: text that a scheme can still follow from, once more text comes after it.
+ */
+const SCHEME_START = /^[a-z][\d+.a-z-]*$/iu;
 
 /**
  * The characters of a URI, which are those of an IRI without the non-ASCII ucschar and iprivate of RFC 3987.
@@ -44,7 +60,7 @@ function isValid(iri: string, checkAs: 'IRI' | 'URI'): boolean {
  * It is the toIRI and toURI function of the RML algebra (https://arxiv.org/abs/2503.10385), fused with the
  * concatenation and encoding of the parts of a template, so that a template needs a single function call.
  */
-export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
+export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase implements IShapedExpressionFunction {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_IRI;
 
   public constructor() {
@@ -87,5 +103,53 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
       throw new Error(`The mapping generates the invalid ${checkAs} '${hasScheme ? value : iri}'`);
     }
     return iri;
+  }
+
+  /**
+   * Describe the IRI of a call whose base IRI and encoding are constants: its parts, after the base IRI if the value
+   * that the parts make is relative. `to-iri(base, "iri", "http://ex.org/stop/", ?x)` is `http://ex.org/stop/` and a
+   * hole of the characters that the iri encoding gives.
+   *
+   * Whether the value is relative must show from its fixed start: a start with a scheme makes every value absolute,
+   * as such a value is the IRI or fails the query, and a start that no scheme starts with makes every value relative.
+   *
+   * @param args The arguments of the call: the base IRI, the encoding, and the parts of the value.
+   * @param algebraFactory The factory to create the expressions of the holes with.
+   * @return The shape of the IRI, or undefined if the base IRI or the encoding is no constant, or if a referenced
+   *   value decides if the value is relative.
+   */
+  public describeCallShape(args: Algebra.Expression[], algebraFactory: AlgebraFactory): ITermShape | undefined {
+    const [ baseIRI, encodingName ] = args.slice(0, 2).map(argument =>
+      isKnownSubType(argument, Algebra.ExpressionTypes.TERM) && argument.term.termType !== 'Variable' ?
+        argument.term.value :
+        undefined);
+    if (baseIRI === undefined || encodingName === undefined || !Object.hasOwn(IRI_VALUE_ENCODINGS, encodingName)) {
+      return undefined;
+    }
+    const { encode, encodedCharacterClass } = IRI_VALUE_ENCODINGS[<IriValueEncoding> encodingName];
+    const describeReferencedValue = (variable: Algebra.Expression): ITermShapeHole => {
+      if (!encode) {
+        return { text: algebraFactory.createOperatorExpression('str', [ variable ]) };
+      }
+      // The iri-safe function encodes as the iri encoding does. No expression encodes exactly as the uri encoding:
+      // ENCODE_FOR_URI raises an error on a lone surrogate, which this function replaces.
+      const iriSafe = algebraFactory.dataFactory.namedNode(FUNCTION_MAPPING_IRI_SAFE);
+      return encodingName === 'iri' ?
+          { text: algebraFactory.createNamedExpression(iriSafe, [ variable ]), characterClass: encodedCharacterClass } :
+          { characterClass: encodedCharacterClass };
+    };
+    const value = createTermShape(
+      { termType: 'NamedNode' },
+      describeMappingArguments(args.slice(2), algebraFactory, describeReferencedValue),
+    );
+    const fixedStart = typeof value.parts[0] === 'string' ? value.parts[0] : '';
+    if (IRI_SCHEME.test(fixedStart)) {
+      return value;
+    }
+    // A hole can still complete a scheme if it comes first, or after text that a scheme starts with
+    const holeFollowsFixedStart = value.parts.length > (fixedStart === '' ? 0 : 1);
+    return holeFollowsFixedStart && (fixedStart === '' || SCHEME_START.test(fixedStart)) ?
+      undefined :
+      createTermShape({ termType: 'NamedNode' }, [ baseIRI, ...value.parts ]);
   }
 }

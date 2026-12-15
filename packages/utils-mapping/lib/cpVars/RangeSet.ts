@@ -1,28 +1,62 @@
 import type * as RDF from '@rdfjs/types';
+import { solveTermShapeEquation } from '../termShapes/solveTermShapeEquation';
+import type { ITermShape } from '../termShapes/TermShape';
 
 /**
- * The term types a position or a variable may hold, ordered by set inclusion.
+ * The term types a position or a variable may hold, ordered by set inclusion, and optionally the shapes of its terms.
  * @example
  * const subjectRange = new RangeSet(['BlankNode', 'NamedNode']);
  * subjectRange.meet(objectRange); // RangeSet(['BlankNode', 'NamedNode'])
  */
 export class RangeSet extends Set<RDF.Term['termType']> {
   /**
-   * The term types this range and another both admit.
-   * @param other - The range to meet with
-   * @returns a new range holding their intersection
+   * The shapes of the terms of this range: if given, every term of the range has one of them.
+   * Without shapes, the range holds every term of its term types.
    */
-  public meet(other: RangeSet): RangeSet {
-    return new RangeSet([ ...other.values() ].filter(x => this.has(x)));
+  public readonly termShapes?: readonly ITermShape[];
+
+  /**
+   * @param termTypes - The term types of the range
+   * @param termShapes - The shapes of its terms, of which those of another term type are dropped, as are the term
+   * types without shape
+   */
+  public constructor(termTypes?: Iterable<RDF.Term['termType']>, termShapes?: readonly ITermShape[]) {
+    const shapedTermTypes = termShapes && [ ...termTypes ?? [] ]
+      .filter(termType => termShapes.some(termShape => termShape.termType === termType));
+    super(shapedTermTypes ?? termTypes);
+    this.termShapes = termShapes?.filter(termShape => this.has(termShape.termType));
   }
 
   /**
-   * The term types any of some ranges admits.
+   * The terms this range and another both admit: those of a term type of both, and of a shape of both.
+   * Terms of two shapes are in both only if the equation between the shapes can hold, which is how a join or a
+   * `sameTerm` that never holds comes out as the empty range.
+   * @param other - The range to meet with
+   * @returns a new range holding their intersection, which keeps the shapes of this range where both have shapes
+   */
+  public meet(other: RangeSet): RangeSet {
+    const termTypes = [ ...other.values() ].filter(x => this.has(x));
+    if (this.termShapes === undefined || other.termShapes === undefined) {
+      return new RangeSet(termTypes, this.termShapes ?? other.termShapes);
+    }
+    const otherTermShapes = other.termShapes;
+    return new RangeSet(termTypes, this.termShapes.filter(termShape => otherTermShapes
+      .some(otherTermShape => solveTermShapeEquation(termShape, otherTermShape).type !== 'unsatisfiable')));
+  }
+
+  /**
+   * The terms any of some ranges admits.
    * @param ranges - The ranges to join
-   * @returns a new range holding their union
+   * @returns a new range holding their union, with shapes if every range that admits a term has shapes
    */
   public static join(ranges: Iterable<RangeSet>): RangeSet {
-    return new RangeSet([ ...ranges ].flatMap(range => [ ...range ]));
+    const inhabitedRanges = [ ...ranges ].filter(range => range.size > 0);
+    return new RangeSet(
+      inhabitedRanges.flatMap(range => [ ...range ]),
+      inhabitedRanges.every(range => range.termShapes !== undefined) ?
+        inhabitedRanges.flatMap(range => range.termShapes!) :
+        undefined,
+    );
   }
 }
 

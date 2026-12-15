@@ -4,7 +4,7 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, Literal, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
-import { isSimplifiableExpressionFunction } from '@comunica/utils-mapping';
+import { isShapedExpressionFunction, isSimplifiableExpressionFunction } from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorFunctionFactoryExpressionMappingToLiteral, ExpressionFunctionMappingToLiteral } from '../lib';
 
@@ -143,6 +143,32 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
       expect(toLiteral.simplifyCall([ name, age ], AF)).toBeUndefined();
       expect(toLiteral.simplifyCall([ AF.createTermExpression(DF.literal(`${XSD}string`)), age ], AF)).toBeUndefined();
       expect(toLiteral.simplifyCall([ AF.createOperatorExpression('str', [ xsdString ]), age ], AF)).toBeUndefined();
+    });
+  });
+
+  describe('describeCallShape', () => {
+    const AF = new AlgebraFactory(DF);
+    const xsdString = AF.createTermExpression(DF.namedNode(`${XSD}string`));
+    const [ age, name ] = [ 'age', 'name' ].map(variable => AF.createTermExpression(DF.variable(variable)));
+    const stringOf = (variable: typeof age): unknown => ({ text: AF.createOperatorExpression('str', [ variable ]) });
+
+    it('should declare the shape of the literals of its calls', () => {
+      expect(isShapedExpressionFunction(toLiteral)).toBe(true);
+    });
+
+    it('should describe a literal of its constant datatype, with a hole per part that is no constant', () => {
+      const [ ageText, dash ] = [ 'age ', '-' ].map(text => AF.createTermExpression(DF.literal(text)));
+      const parts = [ ageText, age, dash, name ];
+      expect(toLiteral.describeCallShape([ xsdString, ...parts ], AF)).toEqual({
+        termType: 'Literal',
+        datatype: `${XSD}string`,
+        parts: [ 'age ', stringOf(age), '-', stringOf(name) ],
+      });
+    });
+
+    it('should describe a literal of an unknown datatype if the datatype is no constant IRI', () => {
+      expect(toLiteral.describeCallShape([ name, age ], AF))
+        .toEqual({ termType: 'Literal', datatype: undefined, parts: [ stringOf(age) ]});
     });
   });
 });

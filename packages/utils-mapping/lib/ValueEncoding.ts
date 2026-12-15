@@ -13,9 +13,14 @@ const UCSCHAR_RANGES = [
 ];
 
 /**
- * The characters that are not unreserved in an IRI (iunreserved of RFC 3987).
+ * The characters that are unreserved in an IRI (iunreserved of RFC 3987), as the inside of a character class.
  */
-const IRI_RESERVED_CHARACTER = new RegExp(`[^\\w\\-.~${UCSCHAR_RANGES.join('')}]`, 'gu');
+const IRI_UNRESERVED_CHARACTERS = `\\w\\-.~${UCSCHAR_RANGES.join('')}`;
+
+/**
+ * The characters that are not unreserved in an IRI.
+ */
+const IRI_RESERVED_CHARACTER = new RegExp(`[^${IRI_UNRESERVED_CHARACTERS}]`, 'gu');
 
 const TEXT_ENCODER = new TextEncoder();
 const ENCODED_CHARACTERS = new Map<string, string>();
@@ -66,6 +71,11 @@ export interface IIriValueEncoding {
    */
   encode?: (value: string) => string;
   /**
+   * The source of a regular expression character class, in Unicode mode, of the characters that an encoded value can
+   * hold, if the encoding encodes.
+   */
+  encodedCharacterClass?: string;
+  /**
    * If the result must be a valid absolute IRI (RFC 3987) or URI (RFC 3986), or neither, as for an unsafe IRI.
    */
   checkAs?: 'IRI' | 'URI';
@@ -84,8 +94,9 @@ export type IriValueEncoding = 'iri' | 'uri' | 'unencoded-iri' | 'unencoded-uri'
  * toUnsafeIRI of the RML algebra explains.
  */
 export const IRI_VALUE_ENCODINGS: Record<IriValueEncoding, IIriValueEncoding> = {
-  iri: { encode: encodeForIri, checkAs: 'IRI' },
-  uri: { encode: encodeForUri, checkAs: 'URI' },
+  // An encoded value keeps its unreserved characters, and has a percent sign and hexadecimal digits for the others
+  iri: { encode: encodeForIri, encodedCharacterClass: `[%${IRI_UNRESERVED_CHARACTERS}]`, checkAs: 'IRI' },
+  uri: { encode: encodeForUri, encodedCharacterClass: String.raw`[%\w\-.~]`, checkAs: 'URI' },
   'unencoded-iri': { checkAs: 'IRI' },
   'unencoded-uri': { checkAs: 'URI' },
   unsafe: {},

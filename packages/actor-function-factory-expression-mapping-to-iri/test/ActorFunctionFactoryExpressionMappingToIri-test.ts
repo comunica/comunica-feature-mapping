@@ -1,8 +1,11 @@
 import { Bus } from '@comunica/core';
 import type { Expression, IInternalEvaluator } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { isExpressionError, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
+import { IRI_VALUE_ENCODINGS, isShapedExpressionFunction } from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorFunctionFactoryExpressionMappingToIri, ExpressionFunctionMappingToIri } from '../lib';
 
@@ -166,6 +169,77 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
       expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', undefined))
         .toBe('http://example.org/a b');
       expect(ExpressionFunctionMappingToIri.toIri('a b', 'http://base.org/', undefined)).toBe('http://base.org/a b');
+    });
+  });
+
+  describe('describeCallShape', () => {
+    const AF = new AlgebraFactory(DF);
+    const id = AF.createTermExpression(DF.variable('id'));
+    const text = (value: string): Algebra.Expression => AF.createTermExpression(DF.literal(value));
+    const base = text('http://base.org/');
+    const stringOfId = AF.createOperatorExpression('str', [ id ]);
+    const iriSafeId = AF.createNamedExpression(DF.namedNode('internal://mapping/iri-safe'), [ id ]);
+    const iriEncodedHole = { text: iriSafeId, characterClass: IRI_VALUE_ENCODINGS.iri.encodedCharacterClass };
+
+    /**
+     * Describe the IRI of a call with the base IRI http://base.org/.
+     * @param encoding The name of the encoding.
+     * @param parts The parts of the value.
+     * @return The parts of the shape of the IRI, or undefined if it has no shape.
+     */
+    function describeParts(encoding: string, ...parts: Algebra.Expression[]): unknown {
+      const termShape = templateIri.describeCallShape([ base, text(encoding), ...parts ], AF);
+      expect(termShape?.termType ?? 'NamedNode').toBe('NamedNode');
+      return termShape?.parts;
+    }
+
+    it('should declare the shape of the IRIs of its calls', () => {
+      expect(isShapedExpressionFunction(templateIri)).toBe(true);
+    });
+
+    it('should describe an encoded referenced value as a hole of the characters of its encoding', () => {
+      expect(describeParts('iri', text('http://example.org/stop/'), id, text('/'), id))
+        .toEqual([ 'http://example.org/stop/', iriEncodedHole, '/', iriEncodedHole ]);
+    });
+
+    it('should describe a value in the uri encoding as a hole without text, as no expression encodes like it', () => {
+      expect(describeParts('uri', text('http://example.org/stop/'), id))
+        .toEqual([ 'http://example.org/stop/', { characterClass: IRI_VALUE_ENCODINGS.uri.encodedCharacterClass }]);
+    });
+
+    it('should describe a referenced value that is not encoded as a hole of its string value', () => {
+      for (const encoding of [ 'unencoded-iri', 'unencoded-uri', 'unsafe' ]) {
+        expect(describeParts(encoding, text('http://example.org/stop/'), id))
+          .toEqual([ 'http://example.org/stop/', { text: stringOfId }]);
+      }
+    });
+
+    it('should describe a part that is no variable as a hole of its string value, whatever the encoding', () => {
+      expect(describeParts('iri', text('http://example.org/'), stringOfId))
+        .toEqual([ 'http://example.org/', { text: AF.createOperatorExpression('str', [ stringOfId ]) }]);
+    });
+
+    it('should prepend the base IRI to a value that never has a scheme', () => {
+      expect(describeParts('iri', text('stop/'), id)).toEqual([ 'http://base.org/stop/', iriEncodedHole ]);
+      expect(describeParts('unsafe', text('stop'))).toEqual([ 'http://base.org/stop' ]);
+      expect(describeParts('unsafe')).toEqual([ 'http://base.org/' ]);
+      // Which is what the call gives: the base IRI, and the encoded value after the fixed text
+      expect(ExpressionFunctionMappingToIri.toIri('stop/a%20b', 'http://base.org/', 'IRI'))
+        .toBe('http://base.org/stop/a%20b');
+    });
+
+    it('should describe no shape if a referenced value decides if the value has a scheme', () => {
+      expect(describeParts('unencoded-iri', id)).toBeUndefined();
+      expect(describeParts('unencoded-iri', text('urn'), id)).toBeUndefined();
+      // Which the call shows: the value is the IRI with a scheme, and follows the base IRI without
+      expect(ExpressionFunctionMappingToIri.toIri('urn:a', 'http://base.org/', 'IRI')).toBe('urn:a');
+      expect(ExpressionFunctionMappingToIri.toIri('urna', 'http://base.org/', 'IRI')).toBe('http://base.org/urna');
+    });
+
+    it('should describe no shape if the base IRI or the encoding is no constant, or no encoding', () => {
+      expect(templateIri.describeCallShape([ id, text('iri'), text('http://example.org/') ], AF)).toBeUndefined();
+      expect(templateIri.describeCallShape([ base, id, text('http://example.org/') ], AF)).toBeUndefined();
+      expect(describeParts('toString', text('http://example.org/'))).toBeUndefined();
     });
   });
 });

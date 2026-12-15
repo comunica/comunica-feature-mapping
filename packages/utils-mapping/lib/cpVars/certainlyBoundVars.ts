@@ -3,6 +3,8 @@ import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2
 import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
 import { getMappingSourceVariables, isMappingSource } from '../Algebra';
 import { MAPPING_FUNCTION_RANGES } from '../MappingFunctionNames';
+import type { CallShapeDescriber } from '../termShapes/TermShape';
+import { getTermShapeOfTerm } from '../termShapes/TermShape';
 import { booleanOperators, constructedTermOf, splitConjunction, splitDisjunction } from './expressionHelpers';
 import {
   asAssertableTermType,
@@ -259,7 +261,9 @@ export function standardExpressionRange(
   switch (expression.subType) {
     case ExpressionTypes.TERM: {
       if (expression.term.termType !== 'Variable') {
-        return new RangeSet([ expression.term.termType ]);
+        // A constant is exactly one term, which its shape says for an IRI or a literal.
+        const termShape = getTermShapeOfTerm(expression.term);
+        return new RangeSet([ expression.term.termType ], termShape && [ termShape ]);
       }
       // A variable the input does not have in scope is never bound, so neither is the target: the bottom
       // {@link VRanges.rangeOf} reports for it is exactly right.
@@ -295,6 +299,25 @@ export function standardExpressionRange(
       return objectRange;
     }
   }
+}
+
+/**
+ * Create the ranges of expressions that also give the shape that a function declares for the result of a call of
+ * itself, so that a variable bound to such a call only meets terms that the call can give.
+ * @param describeCallShape Gives the shape that a function declares for a call of itself.
+ * @return The term types and shapes an expression can evaluate to, which are those of {@link standardExpressionRange}
+ *   for anything but a call with a declared shape.
+ */
+export function createShapedExpressionRange(describeCallShape: CallShapeDescriber): typeof standardExpressionRange {
+  return (c, expression, input) => {
+    if (expression.subType === ExpressionTypes.NAMED) {
+      const termShape = describeCallShape(expression.name.value, expression.args);
+      if (termShape !== undefined) {
+        return new RangeSet([ termShape.termType ], [ termShape ]);
+      }
+    }
+    return standardExpressionRange(c, expression, input);
+  };
 }
 
 /**

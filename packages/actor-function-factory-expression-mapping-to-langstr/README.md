@@ -11,6 +11,9 @@ The string values of the parts are concatenated: `<internal://mapping/to-langstr
 The query fails if the language tag is not well-formed.
 It replaces `STRLANG` over a `CONCAT` of `STR` calls, so that a literal needs a single function call.
 
+The function declares the shape of the literal that a call gives, as an `IShapedExpressionFunction` of `@comunica/utils-mapping`:
+its language, if that is a constant, and its parts as fixed text and holes.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 

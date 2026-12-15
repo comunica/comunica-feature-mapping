@@ -1,8 +1,13 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
-import { LangStringLiteral } from '@comunica/utils-expression-evaluator';
+import type { AlgebraFactory } from '@comunica/utils-algebra';
+import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
+import { LangStringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
+import type { IShapedExpressionFunction, ITermShape } from '@comunica/utils-mapping';
 import {
   concatenateMappingArguments,
+  createTermShape,
+  describeMappingArguments,
   FUNCTION_MAPPING_TO_LANGSTR,
   WELL_FORMED_LANGUAGE_TAG,
 } from '@comunica/utils-mapping';
@@ -14,7 +19,7 @@ import {
  * are concatenated, such as the fixed text and referenced values of a template.
  * It replaces STRLANG over a CONCAT of STR calls, so that a literal needs a single function call.
  */
-export class ExpressionFunctionMappingToLangstr extends ExpressionFunctionBase {
+export class ExpressionFunctionMappingToLangstr extends ExpressionFunctionBase implements IShapedExpressionFunction {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_LANGSTR;
 
   public constructor() {
@@ -32,5 +37,24 @@ export class ExpressionFunctionMappingToLangstr extends ExpressionFunctionBase {
         return new LangStringLiteral(value, language.toLowerCase());
       },
     });
+  }
+
+  /**
+   * Describe the language-tagged string of a call: its language tag if that is a constant, and its parts as its
+   * lexical form. `to-langstr("en", ?x)` is a string in `en` of one hole.
+   * @param args The arguments of the call: the language tag, and the parts of the value.
+   * @param algebraFactory The factory to create the expressions of the holes with.
+   * @return The shape of the language-tagged string.
+   */
+  public describeCallShape(args: Algebra.Expression[], algebraFactory: AlgebraFactory): ITermShape {
+    const [ language, ...parts ] = args;
+    const constantLanguage = isKnownSubType(language, Algebra.ExpressionTypes.TERM) &&
+      language.term.termType === 'Literal' ?
+      language.term.value.toLowerCase() :
+      undefined;
+    return createTermShape(
+      { termType: 'Literal', datatype: TypeURL.RDF_LANG_STRING, language: constantLanguage },
+      describeMappingArguments(parts, algebraFactory),
+    );
   }
 }

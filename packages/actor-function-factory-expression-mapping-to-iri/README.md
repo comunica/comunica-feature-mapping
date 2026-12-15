@@ -21,6 +21,11 @@ The encoding says how referenced values are encoded, and what the result is chec
 A value that is not valid by itself is prepended with the base IRI, as [RML-Core](https://w3id.org/rml/core/spec) generates IRIs. This is not IRI resolution.
 The query fails if the result is not valid either.
 An unsafe value is not checked, and is prepended with the base IRI if it has no scheme.
+The function declares the shape of the IRI that a call gives, as an `IShapedExpressionFunction` of `@comunica/utils-mapping`:
+its parts as fixed text and holes, after the base IRI if the fixed start of the value cannot become a scheme.
+A hole of an encoded value holds only the characters that its encoding gives, so `/` splits the template `{a}/{b}` in one way.
+A call declares no shape if a referenced value decides whether its value is relative, as in `{scheme}://example.org/`.
+
 For example, with `?id` bound to `"a b"`:
 
 ```text
