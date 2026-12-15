@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797326221365,
+  "lastUpdate": 1797336519223,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1016,6 +1016,126 @@ window.BENCHMARK_DATA = {
             "value": 0.4139368173292966,
             "unit": "ratio to reference",
             "extra": "Current: 11518.38 ms, 98460e8: 27826.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d578410afb607d00499516488d3174a5eb700c83",
+          "message": "Write constant binds into the template of a CONSTRUCT (#48)\n\n* Write constant binds into the template of a CONSTRUCT\n\nThe pull-up of extends now treats a CONSTRUCT as a drop site: it deletes a\nbind its template does not read, and writes a ground term without blank nodes\ninto the template in place of the variable it binds. A rebuilt operation gets\nevery bind that leaves, dropped or risen, to write into what it reads.\n\n* Share the substitution of departed binds, and only write admitted terms\n\nA CONSTRUCT now only writes a term into its template where every position\nthat reads the variable admits it, as SPARQL cannot write a literal predicate,\nwhich patternsAdmitTermSubstitution checks next to admitsTermSubstitution.\nOne generic fold writes departed binds into expressions and template patterns,\nsubstituteTermInPattern keeps a pattern without the variable, and GROUP and\nCONSTRUCT drop their stable binds through one helper.\n\n* Stop the solution-modifier chain at the query form\n\nsolutionModifierChainOf walked on below the query form, so it sealed a\nsub-SELECT directly under it, which its documentation calls part of the\npattern. A CONSTRUCT now takes the constants that such a sub-SELECT projects.\n\n* Update the KROWN query plans\n\n* cleanup",
+          "timestamp": "2026-12-15T12:58:16+01:00",
+          "tree_id": "aa27a93be3932310efa745cbe0a489ca41d2d193",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/d578410afb607d00499516488d3174a5eb700c83"
+        },
+        "date": 1797336518838,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.9675870348139256,
+            "unit": "ratio to reference",
+            "extra": "Current: 403 ms, 61959ba: 416.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.9712023038156947,
+            "unit": "ratio to reference",
+            "extra": "Current: 674.5 ms, 61959ba: 694.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.9469026548672567,
+            "unit": "ratio to reference",
+            "extra": "Current: 374.5 ms, 61959ba: 395.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.9463487332339792,
+            "unit": "ratio to reference",
+            "extra": "Current: 635 ms, 61959ba: 671 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.7741935483870968,
+            "unit": "ratio to reference",
+            "extra": "Current: 288 ms, 61959ba: 372 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 1.145229566916314,
+            "unit": "ratio to reference",
+            "extra": "Current: 3517 ms, 61959ba: 3071 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.8810511756569848,
+            "unit": "ratio to reference",
+            "extra": "Current: 318.5 ms, 61959ba: 361.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.39497264052686476,
+            "unit": "ratio to reference",
+            "extra": "Current: 2977.8 ms, 98460e8: 7539.26 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2935300519106255,
+            "unit": "ratio to reference",
+            "extra": "Current: 917.13 ms, 98460e8: 3124.47 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.37174951142178986,
+            "unit": "ratio to reference",
+            "extra": "Current: 7956.4 ms, 98460e8: 21402.59 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.378420259377497,
+            "unit": "ratio to reference",
+            "extra": "Current: 2671.42 ms, 98460e8: 7059.4 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.3727331153422219,
+            "unit": "ratio to reference",
+            "extra": "Current: 3004.19 ms, 98460e8: 8059.91 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.37187848051960876,
+            "unit": "ratio to reference",
+            "extra": "Current: 3963.09 ms, 98460e8: 10656.94 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.38987885663963634,
+            "unit": "ratio to reference",
+            "extra": "Current: 6423.14 ms, 98460e8: 16474.7 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
