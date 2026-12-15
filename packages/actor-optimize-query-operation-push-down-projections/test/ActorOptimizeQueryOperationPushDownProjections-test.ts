@@ -111,6 +111,22 @@ LIMIT 1`,
     );
   });
 
+  it('should keep a join on a key that both operands bind and nothing projects', async() => {
+    await expectPushedDown(
+      'SELECT ?s WHERE { { ?s :p ?o BIND(STR(?o) AS ?k) } { ?t :q ?w BIND(STR(?w) AS ?k) } }',
+      `SELECT ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+    BIND( STR( ?o ) AS ?k )
+  }
+  {
+    ?t <ex://q> ?w .
+    BIND( STR( ?w ) AS ?k )
+  }
+}`,
+    );
+  });
+
   it('should keep the projection below a DISTINCT, and a bind right below it', async() => {
     await expectPushedDown(
       'SELECT ?s WHERE { { SELECT DISTINCT ?s ?o WHERE { ?s :p ?o BIND(:a AS ?x) } } }',
@@ -175,11 +191,20 @@ GROUP BY ?s`,
     );
   });
 
-  it('should keep one variable of a projection of which none is read', async() => {
+  it('should keep one variable of a projection of which none is read, but all of one below a DISTINCT', async() => {
     await expectPushedDown(
       'ASK { { SELECT ?s ?o WHERE { ?s :p ?o } } }',
       `ASK WHERE {
   SELECT ?s WHERE {
+    ?s <ex://p> ?o .
+  }
+}`,
+    );
+    // A DISTINCT tells solutions apart by every variable it has in scope.
+    await expectPushedDown(
+      'ASK { { SELECT DISTINCT ?s ?x WHERE { ?s :p ?o BIND(STR(?o) AS ?x) } } }',
+      `ASK WHERE {
+  SELECT DISTINCT ?s ( STR( ?o ) AS ?x ) WHERE {
     ?s <ex://p> ?o .
   }
 }`,
