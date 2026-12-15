@@ -55,7 +55,8 @@ The actor knows nothing about a reference formulation or a function itself. It a
 * the resolver of a reference formulation, from the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source),
   for what holds for every value of a reference;
 * a function, from the [Function Factory bus](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory),
-  for simpler expressions of calls of itself (`ISimplifiableExpressionFunction` of `@comunica/utils-mapping`).
+  for simpler expressions of calls of itself (`ISimplifiableExpressionFunction` of `@comunica/utils-mapping`),
+  and for the shape of the terms that its calls give (`IShapedExpressionFunction`).
 
 Each step uses one fact. A referencing object map that joins `people.csv` with itself on the column `city` is lowered into:
 
@@ -68,11 +69,27 @@ Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string,
 |---|---|---|---|
 | `shareSingleValuedReferenceVariables` | A record has at most one value for the reference, so variables that read it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
 | `simplifyFunctionCalls` | An `xsd:string` of one part is the string value of that part. | the function: `to-literal(xsd:string, ?x)` is `STR(?x)` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
+| `equateHolesOfJoinKeys` | Two join keys of the same shape with one way to split their text are equal exactly if their holes are. | the function: the shape of its calls | nothing here, see below |
 | `dropStringConversionsOfStrings` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `valueDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
 
 The join keys are then copies of the joined values, so
 [`@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-eliminate-redundant-self-joins)
 can drop the second operand, without knowing of CSV or of `to-literal`.
+
+**Join keys that stay calls.** A join key of the template `city {city}` in both `rml:childMap` and `rml:parentMap` is no copy:
+it stays `to-literal(xsd:string, "city ", ?a1)`.
+`to-literal` declares the shape of that term: an `xsd:string` of the text `city ` and one hole, whose text is `STR(?a1)`.
+Joining on two such keys is solving the word equation `"city " · X = "city " · Y`, which has the one solution `X = Y`.
+`equateHolesOfJoinKeys` writes that solution into the plan, next to the key:
+
+```text
+Join( SOURCE(?a0 ← id, ?a1 ← city) BIND(to-literal(xsd:string, "city ", ?a1) AS ?key) BIND(STR(?a1) AS ?keyPart),
+      SOURCE(?a2 ← city)           BIND(to-literal(xsd:string, "city ", ?a2) AS ?key) BIND(STR(?a2) AS ?keyPart) )
+```
+
+`dropStringConversionsOfStrings` then makes `?keyPart` a copy over CSV, so that the second operand is dropped as before.
+The equation is solved by `solveTermShapeEquation` of `@comunica/utils-mapping`, which only answers when the answer is plain:
+a key of the template `{city}-{id}` is kept, as `a-b-c` is `a` and `b-c`, or `a-b` and `c`.
 
 A fact that is not declared only costs a simplification.
 JSONPath declares neither fact of a reference, so only the second step applies to it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.

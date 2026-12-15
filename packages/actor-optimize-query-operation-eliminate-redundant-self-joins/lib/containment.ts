@@ -5,6 +5,7 @@ import {
   expressionsEqual,
   isMappingSource,
   isRdfVar,
+  isVariableExpression,
   operationTransformer,
   readsSameRecords,
 } from '@comunica/utils-mapping';
@@ -23,6 +24,11 @@ export type Homomorphism = ReadonlyMap<string, RDF.Term>;
  * Gives every extension of a homomorphism that maps an element onto a target.
  */
 type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
+
+/**
+ * Gives every extension of a homomorphism that maps an element.
+ */
+type MapElement<T> = (element: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
 
 /**
  * The most extensions that one search for a homomorphism tries, as the search is exponential in the atoms: past it, the
@@ -53,9 +59,17 @@ export function findHomomorphism(
 
   const identity: Homomorphism = new Map(keptVariables.map(variable => [ variable.value, variable ]));
 
+  const mapAtomOntoTargetAtom = ontoAnyOf(target.atoms, withinBudget(mapAtom));
+  const mapBindOntoTargetBind = ontoAnyOf(target.binds, withinBudget(mapBind));
+  // A bind maps onto a bind of the target, and a copy also onto the term that it copies there
+  function* mapBindIntoTarget(bind: Bind, homomorphism: Homomorphism): Generator<Homomorphism> {
+    yield* definedOnly(mapCopy(bind, homomorphism));
+    yield* mapBindOntoTargetBind(bind, homomorphism);
+  }
+
   const binds = bindsReadFor(query, keptVariables);
-  for (const atomMapping of mapEach(query.atoms, target.atoms, withinBudget(mapAtom), identity)) {
-    for (const mapping of mapEach(binds, target.binds, withinBudget(mapBind), atomMapping)) {
+  for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, identity)) {
+    for (const mapping of mapEach(binds, mapBindIntoTarget, atomMapping)) {
       if (query.conditions.every(condition => isEntailed(condition, mapping, target.conditions)) &&
         isAccepted(mapping)) {
         return mapping;
@@ -65,29 +79,35 @@ export function findHomomorphism(
 }
 
 /**
- * Extend a homomorphism so that it maps each of some elements onto one of some targets.
+ * Extend a homomorphism so that it maps each of some elements.
  * @param elements The elements to map.
- * @param targets The elements to map onto.
- * @param mapOne Gives every extension of a homomorphism that maps an element onto a target.
+ * @param mapElement Gives every extension of a homomorphism that maps an element.
  * @param homomorphism The homomorphism to extend.
  * @return Every extension, lazily.
  */
-function* mapEach<T>(
-  elements: T[],
-  targets: T[],
-  mapOne: MapOne<T>,
-  homomorphism: Homomorphism,
-): Generator<Homomorphism> {
+function* mapEach<T>(elements: T[], mapElement: MapElement<T>, homomorphism: Homomorphism): Generator<Homomorphism> {
   if (elements.length === 0) {
     yield homomorphism;
     return;
   }
   const [ element, ...rest ] = elements;
-  for (const target of targets) {
-    for (const extended of mapOne(element, target, homomorphism)) {
-      yield* mapEach(rest, targets, mapOne, extended);
-    }
+  for (const extended of mapElement(element, homomorphism)) {
+    yield* mapEach(rest, mapElement, extended);
   }
+}
+
+/**
+ * Map an element onto any of some targets.
+ * @param targets The elements to map onto.
+ * @param mapOne Gives every extension of a homomorphism that maps an element onto a target.
+ * @return Gives every extension of a homomorphism that maps an element onto one of the targets, lazily.
+ */
+function ontoAnyOf<T>(targets: T[], mapOne: MapOne<T>): MapElement<T> {
+  return function* (element, homomorphism) {
+    for (const target of targets) {
+      yield* mapOne(element, target, homomorphism);
+    }
+  };
 }
 
 /**
@@ -134,10 +154,10 @@ function mapReferences(
   }
   return mapEach(
     mappingSource.references,
-    target.references,
-    ({ variable, reference }, targetReference, partial) => reference === targetReference.reference ?
-      definedOnly(extend(partial, variable, targetReference.variable)) :
-        [],
+    ontoAnyOf(target.references, ({ variable, reference }, targetReference, partial) =>
+      reference === targetReference.reference ?
+        definedOnly(extend(partial, variable, targetReference.variable)) :
+          []),
     withRecord,
   );
 }
@@ -153,6 +173,21 @@ function mapBind(bind: Bind, target: Bind, homomorphism: Homomorphism): Iterable
   return expressionsEqual(substitute(bind.expression, homomorphism), target.expression) ?
     definedOnly(extend(homomorphism, bind.variable, target.variable)) :
       [];
+}
+
+/**
+ * Give the extension of a homomorphism that maps the variable of a bind that copies a variable onto the term that the
+ * copied one maps to. The copy then holds in the target as it is, without a bind there: `BIND(?b AS ?a)` holds where
+ * both map onto `?c`.
+ * @param bind The bind to map.
+ * @param homomorphism The homomorphism to extend.
+ * @return The extension, or undefined if the bind is no copy of a mapped variable, or its variable maps elsewhere.
+ */
+function mapCopy(bind: Bind, homomorphism: Homomorphism): Homomorphism | undefined {
+  const copiedTerm = isVariableExpression(bind.expression) ?
+    homomorphism.get(bind.expression.term.value) :
+    undefined;
+  return copiedTerm && extend(homomorphism, bind.variable, copiedTerm);
 }
 
 /**

@@ -10,7 +10,10 @@ ex:PersonMap a rml:TriplesMap ;
   rml:predicateObjectMap [ rml:predicate ex:id ; rml:objectMap [ rml:reference "id" ; rml:datatype xsd:integer ] ] ;
   rml:predicateObjectMap [ rml:predicate ex:address ; rml:objectMap [ rml:template "address {id}" ; rml:termType rml:BlankNode ] ; rml:graph ex:addresses ] ;
   rml:predicateObjectMap [ rml:predicate ex:livesIn ; rml:objectMap [ rml:parentTriplesMap ex:CityMap ; rml:joinCondition [ rml:child "city" ; rml:parent "city" ] ] ] ;
-  rml:predicateObjectMap [ rml:predicate ex:hometown ; rml:objectMap [ rml:parentTriplesMap ex:HometownMap ; rml:joinCondition [ rml:child "city" ; rml:parent "city" ] ] ] .
+  rml:predicateObjectMap [ rml:predicate ex:hometown ; rml:objectMap [ rml:parentTriplesMap ex:HometownMap ; rml:joinCondition [ rml:child "city" ; rml:parent "city" ] ] ] ;
+  # The same join, on keys that templates construct
+  rml:predicateObjectMap [ rml:predicate ex:birthplace ; rml:objectMap [ rml:parentTriplesMap ex:HometownMap ; rml:joinCondition [
+    rml:childMap [ rml:template "city {city}" ] ; rml:parentMap [ rml:template "city {city}" ] ] ] ] .
 
 # A parent over the same logical source, whose subject only reads the joined column
 ex:HometownMap a rml:TriplesMap ;

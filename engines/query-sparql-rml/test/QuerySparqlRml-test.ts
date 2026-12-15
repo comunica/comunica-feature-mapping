@@ -81,6 +81,10 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a join over a referencing object map', `
       SELECT ?name ?country WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:country ?country }` ],
     [ 'a referencing object map over the same logical source', 'SELECT * WHERE { ?person ex:hometown ?city }' ],
+    [ 'a referencing object map that joins on templates', 'SELECT * WHERE { ?person ex:birthplace ?city }' ],
+    [ 'a subject of one of the subject templates', 'SELECT * WHERE { <http://example.org/city/Ghent> ?p ?o }' ],
+    [ 'a subject that fits no subject template of the predicate', `
+      SELECT * WHERE { <http://example.org/city/Ghent> foaf:name ?name }`, { isEmpty: true }],
     [ 'a join without solutions', 'SELECT * WHERE { ?subject foaf:name ?name ; ex:country ?country }', {
       isEmpty: true,
     }],
@@ -224,6 +228,24 @@ describe('System test: QuerySparqlRml', () => {
   it('should read the logical source once for a referencing object map over that logical source', async() => {
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:hometown ?city }', mapping);
     expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
+  });
+
+  it('should read the logical source once for a referencing object map that joins it on equal templates', async() => {
+    // The join keys are `city {city}` on both sides, which are equal exactly if the cities are
+    const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:birthplace ?city }', mapping);
+    expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
+  });
+
+  it('should only read the logical sources whose subject template the subject of a pattern fits', async() => {
+    // Of the triples maps that generate quads, only that of the cities has subjects like http://example.org/city/{city}
+    const ofCity = await getPlanOperationTypes('SELECT * WHERE { <http://example.org/city/Ghent> ?p ?o }', mapping);
+    expect(ofCity.filter(type => type === 'mappingsource')).toHaveLength(1);
+    // No subject with a name is like it, so nothing is read
+    const nameOfCity = await getPlanOperationTypes(
+      'SELECT * WHERE { <http://example.org/city/Ghent> foaf:name ?name }',
+      mapping,
+    );
+    expect(nameOfCity).not.toContain('mappingsource');
   });
 
   it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {

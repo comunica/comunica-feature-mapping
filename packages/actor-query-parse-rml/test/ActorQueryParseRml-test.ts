@@ -82,9 +82,10 @@ describe('ActorQueryParseRml', () => {
     /**
      * Create a mapping with a referencing object map that joins a logical source with itself on `city`.
      * @param referenceFormulation The reference formulation of the logical source, as Turtle.
+     * @param joinCondition The properties of the join condition, as Turtle.
      * @return The mapping.
      */
-    function joinMapping(referenceFormulation: string): string {
+    function joinMapping(referenceFormulation: string, joinCondition: string): string {
       return `
 @prefix rml: <http://w3id.org/rml/> .
 @prefix ex: <http://example.org/> .
@@ -92,7 +93,7 @@ ex:Source rml:source "people" ; rml:referenceFormulation ${referenceFormulation}
 ex:PersonMap rml:logicalSource ex:Source ;
   rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
   rml:predicateObjectMap [ rml:predicate ex:sameCity ; rml:objectMap [
-    rml:parentTriplesMap ex:CityMap ; rml:joinCondition [ rml:child "city" ; rml:parent "city" ] ] ] .
+    rml:parentTriplesMap ex:CityMap ; rml:joinCondition [ ${joinCondition} ] ] ] .
 ex:CityMap rml:logicalSource ex:Source ;
   rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`;
     }
@@ -100,10 +101,14 @@ ex:CityMap rml:logicalSource ex:Source ;
     /**
      * Translate the first construct of the referencing object map of {@link joinMapping}.
      * @param referenceFormulation The reference formulation of the logical source, as Turtle.
+     * @param joinCondition The properties of the join condition, as Turtle, which joins on the references by default.
      * @return The construct of the default graph, as SPARQL with SOURCE operations.
      */
-    async function translateJoin(referenceFormulation: string): Promise<string> {
-      const { operation } = await actor.run(createAction(joinMapping(referenceFormulation)));
+    async function translateJoin(
+      referenceFormulation: string,
+      joinCondition = 'rml:child "city" ; rml:parent "city"',
+    ): Promise<string> {
+      const { operation } = await actor.run(createAction(joinMapping(referenceFormulation, joinCondition)));
       return getOutermostConstructs(operation)
         .map(construct => toSparqlWithMappingSources(construct))
         .find(query => query.includes('sameCity'))!;
@@ -160,6 +165,22 @@ ex:CityMap rml:logicalSource ex:Source ;
       expect(query).toContain('BIND( ?a2 AS ?a5 )');
     });
 
+    it('should bind the hole of a join key of a template, by the shape that to-literal declares', async() => {
+      const template = (property: string): string => `rml:${property} [ rml:template "city {city}" ]`;
+      const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
+      // Both operands construct the key `city {city}`, and they agree on it exactly if they agree on the city
+      expect(query.match(/"city "\^\^xsd:string , \?a\d \) AS \?a\d/gu)).toHaveLength(2);
+      // So both also bind the city, which is a copy of the value over CSV, and join on it too
+      expect(query).toContain('BIND( ?a1 AS ?keyPart0 )');
+      expect(query).toContain('BIND( ?a2 AS ?keyPart0 )');
+    });
+
+    it('should keep a join key of a template with several references, which can be equal for other values', async() => {
+      const template = (property: string): string => `rml:${property} [ rml:template "{city}-{id}" ]`;
+      const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
+      expect(query).not.toContain('keyPart');
+    });
+
     it('should rewrite a join key over JSONPath into a string value, as JSONPath declares nothing', async() => {
       const query = await translateJoin('rml:JSONPath');
       // The parent reads the query twice, as it can select several values
@@ -176,7 +197,7 @@ ex:CityMap rml:logicalSource ex:Source ;
       expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
     });
 
-    it('should keep the calls of functions that declare no simpler expression, or that no actor provides', async() => {
+    it('should keep the calls of functions that declare nothing, or that no actor provides', async() => {
       const algebraFactory = new AlgebraFactory(DF);
       const x = algebraFactory.createTermExpression(DF.variable('x'));
       const calls = [ 'http://example.org/opaque', 'http://example.org/unknown' ]
@@ -185,6 +206,8 @@ ex:CityMap rml:logicalSource ex:Source ;
         .map(call => algebraFactory.createExtend(algebraFactory.createBgp([]), DF.variable('y'), call));
       const simplifyFunctionCall = await actor.createFunctionCallSimplifier(operations, context, algebraFactory);
       expect(calls.map(call => simplifyFunctionCall(call.name.value, call.args))).toEqual([ undefined, undefined ]);
+      const describeCallShape = await actor.createCallShapeDescriber(operations, context, algebraFactory);
+      expect(calls.map(call => describeCallShape(call.name.value, call.args))).toEqual([ undefined, undefined ]);
     });
 
     it('should reject a mapping that is not valid', async() => {

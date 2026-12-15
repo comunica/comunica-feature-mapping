@@ -246,6 +246,25 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
+    it('should map a copy onto the term that the variable it copies maps onto', async() => {
+      // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(STR(?c) AS ?key) FILTER(BOUND(?key)) }
+          { SELECT ?key ?name WHERE {
+            ?t :city ?city BIND(STR(?city) AS ?name) BIND(?name AS ?key) FILTER(BOUND(?key))
+          } }
+        }`,
+        `SELECT DISTINCT ?c ?key ( ?key AS ?name ) ?s WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( STR( ?c ) AS ?key )
+  }
+  FILTER ( BOUND( ?key ) )
+}`,
+      );
+    });
+
     it('should search on past a homomorphism onto a variable that the other operand hides', async() => {
       await expectEliminated(
         `SELECT DISTINCT * WHERE {

@@ -7,13 +7,17 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { ISimplifiableExpressionFunction } from '@comunica/utils-mapping';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { CallShapeDescriber } from '@comunica/utils-mapping';
 import {
+  createCallShapeDescriber,
   createDistinctQuads,
   getMappingSources,
+  isShapedExpressionFunction,
   isSimplifiableExpressionFunction,
   KeysQueryParseMapping,
+  resolveCalledFunctions,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import {
@@ -25,6 +29,7 @@ import {
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
 import { dropStringConversionsOfStrings } from './dropStringConversionsOfStrings';
+import { equateHolesOfJoinKeys } from './equateHolesOfJoinKeys';
 import { optimizeExpressions } from './optimizeExpressions';
 import type { ReferenceDescriber } from './ReferenceDescriber';
 import { NO_REFERENCE_FACTS } from './ReferenceDescriber';
@@ -92,9 +97,10 @@ export class ActorQueryParseRml extends ActorQueryParse {
     const constructs = lowerRmlDataset(rmlAlgebra, loweringContext)
       .map(construct => optimizeExpressions(construct, loweringContext));
 
+    const algebraFactory = new AlgebraFactory(dataFactory);
     const describeReference = await this.createReferenceDescriber(constructs, context);
-    const simplifyFunctionCall = await this
-      .createFunctionCallSimplifier(constructs, context, new AlgebraFactory(dataFactory));
+    const simplifyFunctionCall = await this.createFunctionCallSimplifier(constructs, context, algebraFactory);
+    const describeCallShape = await this.createCallShapeDescriber(constructs, context, algebraFactory);
     // Each step rewrites by one fact, which its owner declares. As an example, a referencing object map that joins a
     // CSV file with itself on the column `city` is lowered into:
     //   Join( SOURCE(?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string, ?a1) AS ?key),
@@ -106,9 +112,14 @@ export class ActorQueryParseRml extends ActorQueryParse {
       // 2. to-literal declares that its xsd:string of one part is the STR of that part:
       //      BIND(STR(?a1) AS ?key) and BIND(STR(?a2) AS ?key)
       const withSimplifiedCalls = simplifyFunctionCalls(withSharedVariables, simplifyFunctionCall);
-      // 3. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
-      //      BIND(?a1 AS ?key) and BIND(?a2 AS ?key)
-      const withoutStringConversions = dropStringConversionsOfStrings(withSimplifiedCalls, describeReference);
+      // 3. A key that is still a call, such as to-literal(xsd:string, "city ", ?a1), has the shape that its function
+      //    declares: `city ` and a hole. The equation between two such keys holds exactly if their holes are equal,
+      //    so both operands bind the text of that hole too:
+      //      BIND(STR(?a1) AS ?keyPart) and BIND(STR(?a2) AS ?keyPart)
+      const withEquatedHoles = equateHolesOfJoinKeys(withSimplifiedCalls, describeCallShape, algebraFactory);
+      // 4. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
+      //      BIND(?a1 AS ?key) and BIND(?a2 AS ?key), or BIND(?a1 AS ?keyPart) and BIND(?a2 AS ?keyPart)
+      const withoutStringConversions = dropStringConversionsOfStrings(withEquatedHoles, describeReference);
       // The join is now on copies of ?a1 and ?a2, so an optimizer can tell that its second operand is redundant,
       // without knowing of CSV or of to-literal.
       return withoutStringConversions;
@@ -149,24 +160,42 @@ export class ActorQueryParseRml extends ActorQueryParse {
     context: IActionContext,
     algebraFactory: AlgebraFactory,
   ): Promise<FunctionCallSimplifier> {
-    const functionNames = new Set<string>();
-    for (const operation of operations) {
-      algebraUtils.visitOperation(operation, {
-        [Algebra.Types.EXPRESSION]: { visitor: (expression) => {
-          if (expression.subType === Algebra.ExpressionTypes.NAMED) {
-            functionNames.add(expression.name.value);
-          }
-        } },
-      });
-    }
-    const simplifiableFunctions = new Map<string, ISimplifiableExpressionFunction>();
-    for (const functionName of functionNames) {
-      const expressionFunction = (await this.mediatorFunctionFactory.mediateTestable({ functionName, context })).get();
-      if (expressionFunction && isSimplifiableExpressionFunction(expressionFunction)) {
-        simplifiableFunctions.set(functionName, expressionFunction);
-      }
-    }
+    const simplifiableFunctions = await resolveCalledFunctions(
+      operations,
+      functionName => this.resolveFunction(functionName, context),
+      isSimplifiableExpressionFunction,
+    );
     return (functionName, args) => simplifiableFunctions.get(functionName)?.simplifyCall(args, algebraFactory);
+  }
+
+  /**
+   * Ask each function that the operations call for the shape it declares for the terms that its calls give.
+   * @param operations The lowered operations.
+   * @param context The context to mediate with.
+   * @param algebraFactory The factory that the functions create the expressions of holes with.
+   * @return Gives the shape of a call, which is none for a function that declares none.
+   */
+  public async createCallShapeDescriber(
+    operations: Algebra.Operation[],
+    context: IActionContext,
+    algebraFactory: AlgebraFactory,
+  ): Promise<CallShapeDescriber> {
+    const shapedFunctions = await resolveCalledFunctions(
+      operations,
+      functionName => this.resolveFunction(functionName, context),
+      isShapedExpressionFunction,
+    );
+    return createCallShapeDescriber(shapedFunctions, algebraFactory);
+  }
+
+  /**
+   * Get the function of a name from the function factory.
+   * @param functionName The name of the function.
+   * @param context The context to mediate with.
+   * @return The function, or undefined if no actor creates it: calling it fails later, with the message of the bus.
+   */
+  public async resolveFunction(functionName: string, context: IActionContext): Promise<object | undefined> {
+    return (await this.mediatorFunctionFactory.mediateTestable({ functionName, context })).get();
   }
 
   /**
@@ -200,7 +229,8 @@ export interface IActorQueryParseRmlArgs extends IActorQueryParseArgs {
    */
   mediatorResolveMappingSource: MediatorResolveMappingSource;
   /**
-   * The mediator to get the functions that a mapping calls with, which declare simpler expressions for their calls.
+   * The mediator to get the functions that a mapping calls with, which declare simpler expressions for their calls
+   * and the shapes of the terms they give.
    */
   mediatorFunctionFactory: MediatorFunctionFactoryUnsafe;
 }
