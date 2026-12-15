@@ -1,9 +1,14 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { FUNCTION_MAPPING_TO_IRI } from '../MappingFunctionNames';
-import { asAccess, componentOf } from './accesses';
+import { asAccess, componentAlong } from './accesses';
 import { termVars } from './certainlyBoundVars';
-import { asksBoundOfVariable, createBooleanExpression, holdsExpression } from './expressionHelpers';
+import {
+  asksBoundOfVariable,
+  createBooleanExpression,
+  holdsExpression,
+  isVariableExpression,
+} from './expressionHelpers';
 import { graphRange, rangeOfPosition } from './RangeSet';
 import { tripleTerm, triplePositions } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
@@ -32,16 +37,25 @@ export function admitsTermSubstitution(
 }
 
 /**
+ * Check if an argument of a call is a part of a `to-iri` call, which encodes a part that is a variable as a referenced
+ * value and inserts any other part as is.
+ * @param call The call.
+ * @param argumentIndex The index of the argument.
+ * @return If the argument follows the base IRI and the encoding of a `to-iri` call.
+ */
+export function isToIriPart(call: Algebra.NamedExpression, argumentIndex: number): boolean {
+  return call.name.value === FUNCTION_MAPPING_TO_IRI && argumentIndex >= 2;
+}
+
+/**
  * Check if an expression is a call of `to-iri` with a variable as a part, which it encodes as a referenced value.
  * @param expression The expression.
  * @param variableName The variable.
  * @return If the call would not encode a term written in its place.
  */
 function encodesAsReferencedValue(expression: Algebra.Expression, variableName: string): boolean {
-  // The parts follow the base IRI and the encoding.
-  return expression.subType === Algebra.ExpressionTypes.NAMED && expression.name.value === FUNCTION_MAPPING_TO_IRI &&
-    expression.args.slice(2).some(part => part.subType === Algebra.ExpressionTypes.TERM &&
-      part.term.termType === 'Variable' && part.term.value === variableName);
+  return expression.subType === Algebra.ExpressionTypes.NAMED && expression.args.some((part, index) =>
+    isToIriPart(expression, index) && isVariableExpression(part) && part.term.value === variableName);
 }
 
 /**
@@ -215,8 +229,5 @@ function readAccessOfTerm(expression: Algebra.Expression, variableName: string, 
   if (access === undefined || access.name !== variableName) {
     return undefined;
   }
-  return access.positions.reduce<RDF.Term | undefined>(
-    (component, position) => component === undefined ? undefined : componentOf(component, position),
-    term,
-  );
+  return componentAlong(term, access.positions);
 }

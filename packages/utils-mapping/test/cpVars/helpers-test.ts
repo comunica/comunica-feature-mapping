@@ -3,6 +3,7 @@ import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import {
   admitsTermSubstitution,
+  asTransferSource,
   booleanConstantOf,
   boundExpression,
   conjunctionOf,
@@ -436,5 +437,11 @@ describe('existence scopes', () => {
     expect(scopes).toContain('o,p,q,r,s');
     // Each top-level pass sees no scope, and the EXISTS in the SERVICE is left alone.
     expect(scopes.filter(scope => scope === undefined)).toHaveLength(4);
+  });
+});
+
+describe('asTransferSource', () => {
+  it('names nothing for a quad with a graph, which is no triple term', () => {
+    expect(asTransferSource(term(DF.quad(s, DF.namedNode('ex:p'), x, DF.namedNode('ex:g'))))).toBeUndefined();
   });
 });

@@ -1,0 +1,67 @@
+import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
+import { KeysInitQuery } from '@comunica/context-entries';
+import { ActionContext, Bus } from '@comunica/core';
+import type { IActionContext } from '@comunica/types';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { DataFactory } from 'rdf-data-factory';
+import { ActorOptimizeQueryOperationPushDownAssertions } from '../lib/ActorOptimizeQueryOperationPushDownAssertions';
+import '@comunica/utils-jest';
+
+const DF = new DataFactory();
+const AF = new AlgebraFactory(DF);
+
+describe('ActorOptimizeQueryOperationPushDownAssertions', () => {
+  const source = { source: <any> { referenceValue: 'source' }};
+  const s = DF.variable('s');
+  const a = DF.namedNode('ex:a');
+  let actor: ActorOptimizeQueryOperationPushDownAssertions;
+  let context: IActionContext;
+
+  beforeEach(() => {
+    actor = new ActorOptimizeQueryOperationPushDownAssertions({ name: 'actor', bus: new Bus({ name: 'bus' }) });
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+  });
+
+  /**
+   * Run the actor on an operation filtered on `sameTerm(?s, ex:a)`.
+   * @param operation The operation to filter.
+   * @return The operation the assertion is written into, below the bind of `?s` that the rewrite adds.
+   */
+  async function pushInto(operation: Algebra.Operation): Promise<Algebra.Operation> {
+    const filter = AF.createFilter(operation, AF.createOperatorExpression('sameterm', [
+      AF.createTermExpression(s),
+      AF.createTermExpression(a),
+    ]));
+    const { operation: result } = await actor.run({ operation: filter, context });
+    return (<Algebra.Extend> result).input;
+  }
+
+  it('should be an ActorOptimizeQueryOperation', () => {
+    expect(actor).toBeInstanceOf(ActorOptimizeQueryOperation);
+  });
+
+  it('should always test', async() => {
+    await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
+  });
+
+  it('should return an operation without filters as it is', async() => {
+    const operation = AF.createProject(AF.createPattern(s, DF.namedNode('ex:p'), DF.variable('o')), []);
+    await expect(actor.run({ operation, context })).resolves.toEqual({ operation, context });
+  });
+
+  it('should keep the source of a pattern it writes a term into', async() => {
+    const pattern = assignOperationSource(AF.createPattern(s, DF.namedNode('ex:p'), DF.variable('o')), source);
+    const [ result ] = (<Algebra.Bgp> await pushInto(AF.createBgp([ pattern ]))).patterns;
+    expect(result.subject).toEqual(a);
+    expect(getOperationSource(result)).toBe(source);
+  });
+
+  it('should keep the source of a path it writes a term into', async() => {
+    const path = assignOperationSource(AF.createPath(s, AF.createLink(DF.namedNode('ex:p')), DF.variable('o')), source);
+    const result = <Algebra.Path> await pushInto(path);
+    expect(result.subject).toEqual(a);
+    expect(getOperationSource(result)).toBe(source);
+  });
+});
