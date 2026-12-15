@@ -13,13 +13,3 @@ WHERE {
   BIND( rml:defaultGraph AS ?graph )
   BIND( <http://example.com/p1> AS ?predicate )
 }
-
-CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
-}

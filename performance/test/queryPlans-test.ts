@@ -55,16 +55,6 @@ WHERE {
   }
   BIND( rml:defaultGraph AS ?graph )
   BIND( <http://example.org/name> AS ?predicate )
-}
-
-CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
 }`);
     });
   });

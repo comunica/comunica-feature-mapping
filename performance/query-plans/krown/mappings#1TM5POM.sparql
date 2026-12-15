@@ -15,16 +15,6 @@ WHERE {
 }
 
 CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
-}
-
-CONSTRUCT {
   ?subject ?predicate ?object .
 }
 WHERE {
@@ -38,16 +28,6 @@ WHERE {
   }
   BIND( rml:defaultGraph AS ?graph )
   BIND( <http://example.com/p4> AS ?predicate )
-}
-
-CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
 }
 
 CONSTRUCT {
@@ -67,16 +47,6 @@ WHERE {
 }
 
 CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
-}
-
-CONSTRUCT {
   ?subject ?predicate ?object .
 }
 WHERE {
@@ -93,16 +63,6 @@ WHERE {
 }
 
 CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
-}
-
-CONSTRUCT {
   ?subject ?predicate ?object .
 }
 WHERE {
@@ -116,14 +76,4 @@ WHERE {
   }
   BIND( rml:defaultGraph AS ?graph )
   BIND( <http://example.com/p2> AS ?predicate )
-}
-
-CONSTRUCT {
-  GRAPH ?graph {
-    ?subject ?predicate ?object .
-  }
-}
-WHERE {
-  VALUES( ){
-  }
 }
