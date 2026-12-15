@@ -36,9 +36,11 @@ export function pushDownProjections(
 ): Algebra.Operation {
   switch (operation.type) {
     case Algebra.Types.PROJECT:
+      // Drop the project and continue more narrowed
       return pushDownIntoProject(c, operation, readAbove);
     case Algebra.Types.EXTEND:
       if (readAbove !== 'all' && !readAbove.has(operation.variable.value)) {
+        // Drop the extend
         return pushDownProjections(c, operation.input, readAbove);
       }
       // A BIND that is read reads its expression, as a FILTER does: falls through.
