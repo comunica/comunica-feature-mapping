@@ -24,16 +24,16 @@ export interface ChainBind {
   extendNode: Algebra.Extend;
 }
 
-/** An operation split into the maximal EXTEND chain at its top and what is left below it. */
+/** An operation split into the maximal chain of peelable EXTENDs at its top and what is left below it. */
 export interface PeeledChain {
-  /** The first operation that is not an EXTEND: everything the chain stands on. */
+  /** The first operation that is not a peelable EXTEND: everything the chain stands on. */
   core: Algebra.Operation;
   /** The binds of the chain, in evaluation order: `binds[0]` is the innermost, closest to {@link core}. */
   binds: ChainBind[];
 }
 
 /**
- * Splits the maximal EXTEND chain at the top of `op` off its core,
+ * Splits the maximal chain of peelable EXTENDs at the top of `op` off its core,
  * the binds coming back in evaluation order.
  * @example Extend1(Extend2(A)) -> {core: A, binds: [Extend2, Extend1]}
  * @param c - The transformation context, for collecting the variables of an expression

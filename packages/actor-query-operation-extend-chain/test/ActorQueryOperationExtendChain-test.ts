@@ -94,6 +94,10 @@ describe('ActorQueryOperationExtendChain', () => {
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   async function run(operation: Algebra.Extend): Promise<IQueryOperationResultBindings> {
     return <IQueryOperationResultBindings> await actor.run({ operation, context }, undefined);
   }
