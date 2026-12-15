@@ -40,25 +40,16 @@ export function parseQuery(query: string, quads = false): Algebra.Operation {
 }
 
 /**
- * Generate the query of an operation.
- * @param operation The operation.
- * @return The query.
- */
-export function generateQuery(operation: Algebra.Operation): string {
-  // SPARQL cannot write the union without operands that Comunica writes for no solutions, so it is FILTER(FALSE) here.
-  const printable = operationTransformer.transformNode<'unsafe', Algebra.Operation>(operation, {
-    [Algebra.Types.UNION]: { transform: union => union.input.length === 0 ? createFilterFalse(context) : union },
-  });
-  return generator.queryOrUpdate(<Query> toAst(printable), completeGeneratorContext({})).trim();
-}
-
-/**
  * Generate the query of an operation, and check that it parses.
  * @param operation The operation.
  * @return The query.
  */
 export function generateValidQuery(operation: Algebra.Operation): string {
-  const query = generateQuery(operation);
+  // SPARQL cannot write the union without operands that Comunica writes for no solutions, so it is FILTER(FALSE) here.
+  const printable = operationTransformer.transformNode<'unsafe', Algebra.Operation>(operation, {
+    [Algebra.Types.UNION]: { transform: union => union.input.length === 0 ? createFilterFalse(context) : union },
+  });
+  const query = generator.queryOrUpdate(<Query> toAst(printable), completeGeneratorContext({}));
   parser.parse(query);
-  return query;
+  return query.trim();
 }

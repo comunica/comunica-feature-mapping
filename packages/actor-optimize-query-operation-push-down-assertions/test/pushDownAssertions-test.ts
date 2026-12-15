@@ -18,12 +18,32 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 describe('pushDownAssertions', () => {
   const AF = new AlgebraFactory();
 
-  function transform(query: string): string {
-    return generateValidQuery(pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query)));
+  /**
+   * Pushes down the assertions of a query.
+   * @param query - The query, without prefixes
+   * @param quads - Whether a GRAPH is the graph of each pattern in it, the only shape in which one pattern carries
+   * both a graph and a triple term
+   * @returns the rewritten query
+   */
+  function transform(query: string, quads = false): string {
+    return generateValidQuery(pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query, quads)));
   }
 
-  function expectTransform(query: string, expected: string): void {
-    expect(transform(query)).toEqual(expected.trim());
+  function expectTransform(query: string, expected: string, quads = false): void {
+    expect(transform(query, quads)).toEqual(expected.trim());
+  }
+
+  /**
+   * Filters an operation on `sameTerm(?x, term)`, for a plan that no query text spells.
+   * @param input - The operation to filter
+   * @param term - The term `?x` has to be
+   * @returns the filter
+   */
+  function filterOnX(input: AlgebraTypes.Operation, term: RDF.Term): AlgebraTypes.Filter {
+    return AF.createFilter(input, AF.createOperatorExpression('sameterm', [
+      AF.createTermExpression(DF.variable('x')),
+      AF.createTermExpression(term),
+    ]));
   }
 
   /**
@@ -47,20 +67,6 @@ describe('pushDownAssertions', () => {
   function expectStableTransform(query: string, expected: string): void {
     expectTransform(query, expected);
     expectIdempotent(query);
-  }
-
-  /**
-   * Transforms a query parsed *in quad mode*, where a GRAPH clause is the graph component of every pattern
-   * below it rather than an operation of its own. The rewriter parses a query out of quad mode, but this is
-   * the only shape in which one pattern carries both a graph and a triple term, which two rules below are
-   * about.
-   */
-  function transformOverQuads(query: string): string {
-    return generateValidQuery(pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query, true)));
-  }
-
-  function expectTransformOverQuads(query: string, expected: string): void {
-    expect(transformOverQuads(query)).toEqual(expected.trim());
   }
 
   describe('base cases', () => {
@@ -377,21 +383,23 @@ describe('pushDownAssertions', () => {
     });
 
     it('is transparent for GRAPH, and selects the single graph when asserting its name', () => {
-      expectTransformOverQuads(
+      expectTransform(
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?g ( <ex://c> AS ?x ) ?y WHERE {
   GRAPH ?g {
     <ex://c> <ex://p> ?y .
   }
 }`,
+        true,
       );
-      expectTransformOverQuads(
+      expectTransform(
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?g, :g1)) }',
         `SELECT ( <ex://g1> AS ?g ) ?x ?y WHERE {
   GRAPH <ex://g1> {
     ?x <ex://p> ?y .
   }
 }`,
+        true,
       );
     });
 
@@ -438,7 +446,7 @@ describe('pushDownAssertions', () => {
     });
 
     it('empties a quad pattern whose graph is asserted to be a literal', () => {
-      expectTransformOverQuads(
+      expectTransform(
         'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(sameTerm(?g, "lit")) }',
         `SELECT ?g ?o ?s WHERE {
   GRAPH ?g {
@@ -448,11 +456,12 @@ describe('pushDownAssertions', () => {
     }
   }
 }`,
+        true,
       );
     });
 
     it('empties a quad path whose graph is asserted to be a literal', () => {
-      expectTransformOverQuads(
+      expectTransform(
         'SELECT * WHERE { GRAPH ?g { ?s :p+ ?o } FILTER(sameTerm(?g, "lit")) }',
         `SELECT ?g ?o ?s WHERE {
   GRAPH ?g {
@@ -462,6 +471,7 @@ describe('pushDownAssertions', () => {
     }
   }
 }`,
+        true,
       );
     });
 
@@ -476,10 +486,7 @@ describe('pushDownAssertions', () => {
        */
       function pushIllFormed(query: string): AlgebraTypes.Operation {
         const project = <AlgebraTypes.Project> parseQuery(prefixes + query);
-        const filter = AF.createFilter(project.input, AF.createOperatorExpression('sameterm', [
-          AF.createTermExpression(DF.variable('x')),
-          AF.createTermExpression(illFormed),
-        ]));
+        const filter = filterOnX(project.input, illFormed);
         return pushDownAssertions(createTransformationContext(AF), AF.createProject(filter, project.variables)).input;
       }
 
@@ -595,11 +602,8 @@ describe('pushDownAssertions', () => {
     it('passes a FROM', () => {
       // A filter above a FROM is not reachable from query text, so the plan is built directly here.
       const from = <AlgebraTypes.From> parseQuery(`${prefixes}SELECT * FROM <ex://g> WHERE { ?x :p ?y }`);
-      const filter = AF.createFilter(from, AF.createOperatorExpression('sameterm', [
-        AF.createTermExpression(DF.variable('x')),
-        AF.createTermExpression(DF.namedNode('ex://c')),
-      ]));
-      expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), filter))).toBe(`\
+      expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), filterOnX(from, DF.namedNode('ex://c')))))
+        .toBe(`\
 SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
   <ex://c> <ex://p> ?y .
 }`);
@@ -2210,19 +2214,20 @@ GROUP BY ?x ( ?x AS ?y )`,
       // than an operation - the one shape where a pattern holds both a graph and a triple term at once.
       // The two positions have to stay apart: the term lands in the object, and the graph is left to say
       // which graph the triple is in.
-      expectTransformOverQuads(
+      expectTransform(
         'SELECT * WHERE { GRAPH ?g { ?s :p ?t } FILTER(sameTerm(?t, <<( :a :b :c )>>)) }',
         `SELECT ?g ?s ( <<( <ex://a> <ex://b> <ex://c> )>> AS ?t ) WHERE {
   GRAPH ?g {
     ?s <ex://p> <<( <ex://a> <ex://b> <ex://c> )>> .
   }
 }`,
+        true,
       );
     });
 
     it('empties a graph-carrying pattern that would need one in its subject position', () => {
       // The other half: the graph component does not make the subject any more accommodating.
-      expectTransformOverQuads(
+      expectTransform(
         'SELECT * WHERE { GRAPH ?g { ?t :p ?w } FILTER(sameTerm(?t, <<( :a :b :c )>>)) }',
         `SELECT ?g ?t ?w WHERE {
   GRAPH ?g {
@@ -2232,6 +2237,7 @@ GROUP BY ?x ( ?x AS ?y )`,
     }
   }
 }`,
+        true,
       );
     });
 

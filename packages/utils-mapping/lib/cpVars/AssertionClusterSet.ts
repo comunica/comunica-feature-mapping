@@ -135,7 +135,7 @@ export class AssertionClusterSet extends TermClusterSet<string, RDF.Term> {
  * @param right - The other
  * @returns what the group is left with plus what the meet entailed, or `false` on a contradiction
  */
-export function meetTermPins(left: Pin<RDF.Term>, right: Pin<RDF.Term>): PinMeet<RDF.Term> | false {
+function meetTermPins(left: Pin<RDF.Term>, right: Pin<RDF.Term>): PinMeet<RDF.Term> | false {
   if (left.kind === 'triple') {
     return right.kind === 'triple' ? meetShapes(left, right) : decomposedAgainst(left, right.term);
   }

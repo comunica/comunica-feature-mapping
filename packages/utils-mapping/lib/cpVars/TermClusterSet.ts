@@ -76,7 +76,7 @@ export function meetShapes<Term>(left: TriplePin, right: TriplePin): PinMeet<Ter
  * - **liveness**: a group that is the child of a live pin survives {@link remove} however few members it
  *   has left, or the pin pointing at it would dangle.
  */
-export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> extends ClusterSet<T> {
+export abstract class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> extends ClusterSet<T> {
   /** Maps group ID to what the group is pinned to (if anything) - read through {@link pinOf}. */
   protected groupToPin!: Record<number, Pin<Term> | undefined>;
   /** Maps group ID to the term types its value may have - read through {@link storedRangeOf}. */
@@ -195,12 +195,10 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
 
   /**
    * The term types a group's value may have.
-   * @param group - The group to look up
+   * @param group - The group to look up, which exists
    * @returns its range, the top of the lattice when nothing narrowed it
    */
-  public rangeOf(group: number): RangeSet {
-    return this.storedRangeOf(group);
-  }
+  public abstract rangeOf(group: number): RangeSet;
 
   /**
    * The range this class stores for a group, which subclasses may meet with ranges they keep apart in {@link rangeOf}.
@@ -209,7 +207,7 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
    * @returns its stored range, the top of the lattice when nothing narrowed it
    */
   protected storedRangeOf(group: number): RangeSet {
-    return this.groupToRange[this.resolveGroup(group)] ?? objectRange;
+    return this.groupToRange[this.resolveGroup(group)];
   }
 
   /**
@@ -293,32 +291,13 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
   }
 
   /**
-   * Unifies two groups by id - the merge {@link mergeGroups} is, for the groups no value names.
+   * Unifies two groups by id.
    * @param left - One group
    * @param right - The other
    * @returns `false` when the two cannot hold the same value
    */
   public unifyGroups(left: number, right: number): boolean {
     return this.resolveAllConstraints([{ kind: 'unify', left, right }]);
-  }
-
-  /**
-   * Merges two groups, carrying over everything the disappearing one held.
-   * @param from - One of the values whose group to merge
-   * @param to - The other
-   * @returns the ids involved and whether the two could not hold the same value, which leaves the set in a
-   * state no caller may read - what to do about that is up to the two subclasses; `undefined` when both
-   * values were already in one group
-   */
-  public mergeGroups(from: T, to: T): { oldGroup: number; newGroup: number; conflict: boolean } | undefined {
-    const fromGroup = this.getGroup(from);
-    const toGroup = this.getGroup(to);
-    if (fromGroup === toGroup) {
-      return undefined;
-    }
-    const conflict = !this.unifyGroups(fromGroup, toGroup);
-    const newGroup = this.resolveGroup(toGroup);
-    return { oldGroup: newGroup === toGroup ? fromGroup : toGroup, newGroup, conflict };
   }
 
   /**

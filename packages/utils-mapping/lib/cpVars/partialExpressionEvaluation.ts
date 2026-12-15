@@ -245,11 +245,11 @@ function constantFoldOperator(
       // A construction of three ground terms *is* the triple term, unless no triple term can hold them -
       // and then it raises, which leaves the target of a BIND unbound and a FILTER false, neither of
       // which a term folds to.
-      const constructed = constructedTermOf(c.AF.createOperatorExpression(operator, args));
-      if (constructed !== undefined && isAssertableTerm(constructed)) {
-        return c.AF.createTermExpression(constructed);
-      }
-      break;
+      const construction = c.AF.createOperatorExpression(operator, args);
+      const constructed = constructedTermOf(construction);
+      return constructed !== undefined && isAssertableTerm(constructed) ?
+        c.AF.createTermExpression(constructed) :
+        construction;
     }
     case 'sameterm': {
       // Evaluate sameTerm if LHS and RHS are static terms

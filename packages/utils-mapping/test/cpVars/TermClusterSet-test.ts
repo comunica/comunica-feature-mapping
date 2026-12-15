@@ -1,12 +1,20 @@
-import type * as RDF from '@rdfjs/types';
-import { meetTermPins } from '../../lib/cpVars/AssertionClusterSet';
-import { objectRange, predicateRange, rangeOfPosition, subjectRange } from '../../lib/cpVars/RangeSet';
+import { AssertionClusterSet } from '../../lib/cpVars/AssertionClusterSet';
+import { predicateRange, rangeOfPosition, subjectRange } from '../../lib/cpVars/RangeSet';
 import { DF } from '../../lib/cpVars/rdfDatatypes';
 import type { PinChildren } from '../../lib/cpVars/TermClusterSet';
-import { TermClusterSet } from '../../lib/cpVars/TermClusterSet';
 
-function newSet(): TermClusterSet<string, RDF.Term> {
-  return new TermClusterSet<string, RDF.Term>(name => name, meetTermPins, rangeOfPosition);
+function newSet(): AssertionClusterSet {
+  return new AssertionClusterSet(rangeOfPosition);
+}
+
+/** Unifies the groups of two values, reporting whether they can hold the same value. */
+function unify(set: AssertionClusterSet, left: string, right: string): boolean {
+  return set.unifyGroups(set.getGroup(left), set.getGroup(right));
+}
+
+/** Whether the set still holds a group. */
+function holds(set: AssertionClusterSet, group: number): boolean {
+  return set.groupEntries().some(([ held ]) => held === group);
 }
 
 const termA = DF.namedNode('ex://a');
@@ -32,34 +40,13 @@ describe('termClusterSet', () => {
       const set = newSet();
       set.setTerm(set.getGroup('x'), termA);
       set.getGroup('y');
-      expect(set.mergeGroups('x', 'y')?.conflict).toBe(false);
+      expect(unify(set, 'x', 'y')).toBe(true);
       expect(set.termOf(set.getGroup('y'))).toEqual(termA);
 
       const conflicting = newSet();
       conflicting.setTerm(conflicting.getGroup('x'), termA);
       conflicting.setTerm(conflicting.getGroup('y'), termB);
-      expect(conflicting.mergeGroups('x', 'y')?.conflict).toBe(true);
-    });
-
-    it('reports which of the two groups survives a merge, the larger one', () => {
-      const set = newSet();
-      set.mergeGroups('x', 'z');
-      const larger = set.getGroup('x');
-      const smaller = set.getGroup('y');
-      expect(set.mergeGroups('x', 'y')).toEqual({ oldGroup: smaller, newGroup: larger, conflict: false });
-      const largest = set.getGroup('x');
-      const other = set.getGroup('w');
-      expect(set.mergeGroups('w', 'x')).toEqual({ oldGroup: other, newGroup: largest, conflict: false });
-    });
-
-    it('leaves a group it does not hold the whole range', () => {
-      expect([ ...newSet().rangeOf(0) ]).toEqual([ ...objectRange ]);
-    });
-
-    it('merges nothing for two values already in one group', () => {
-      const set = newSet();
-      set.mergeGroups('x', 'y');
-      expect(set.mergeGroups('y', 'x')).toBeUndefined();
+      expect(unify(conflicting, 'x', 'y')).toBe(false);
     });
   });
 
@@ -87,7 +74,7 @@ describe('termClusterSet', () => {
       const first = <PinChildren> set.assertTriplePin(set.getGroup('o'));
       set.setTerm(first.subject, termA);
       set.assertTriplePin(set.getGroup('x'));
-      expect(set.mergeGroups('o', 'x')?.conflict).toBe(false);
+      expect(unify(set, 'o', 'x')).toBe(true);
       // Everything known about the subject of `?o` is now known about the subject of `?x`.
       expect(set.termOf(<number> set.childrenOf(set.getGroup('x'))?.subject)).toEqual(termA);
     });
@@ -131,7 +118,7 @@ describe('termClusterSet', () => {
       const second = <PinChildren> set.assertTriplePin(set.getGroup('x'));
       const otherNested = <PinChildren> set.assertTriplePin(second.object);
       set.setTerm(otherNested.predicate, termB);
-      expect(set.mergeGroups('o', 'x')?.conflict).toBe(false);
+      expect(unify(set, 'o', 'x')).toBe(true);
       const object = <number> set.childrenOf(set.getGroup('o'))?.object;
       const deep = set.childrenOf(object)!;
       expect(set.termOf(deep.subject)).toEqual(termA);
@@ -152,7 +139,7 @@ describe('termClusterSet', () => {
       const children = <PinChildren> set.assertTriplePin(set.getGroup('o'));
       expect(set.unifyGroups(set.getGroup('o'), children.object)).toBe(false);
       // The refused run is not known to be acyclic, so the next one looks at every group, not only its own.
-      expect(set.mergeGroups('a', 'b')?.conflict).toBe(true);
+      expect(unify(set, 'a', 'b')).toBe(false);
     });
 
     it('refuses a merge that closes a cycle rather than one that only makes one deeper', () => {
@@ -173,7 +160,7 @@ describe('termClusterSet', () => {
       set.remove('s');
       // Dropping it would leave the shape of `?o` naming a group that is no longer there.
       expect(set.childrenOf(set.getGroup('o'))?.subject).toBe(set.resolveGroup(shared));
-      expect(set.hasGroup(set.resolveGroup(shared))).toBe(true);
+      expect(holds(set, set.resolveGroup(shared))).toBe(true);
     });
 
     it('prunes an owner whose shape no longer points at the group', () => {
@@ -186,16 +173,16 @@ describe('termClusterSet', () => {
       const opened = <{ pinChildToOwners: Record<number, Set<number>> }> <unknown> set;
       opened.pinChildToOwners[shared] = new Set([ stale, set.getGroup('o') ]);
       set.remove('s');
-      expect(set.hasGroup(shared)).toBe(true);
+      expect(holds(set, shared)).toBe(true);
       expect([ ...opened.pinChildToOwners[shared] ]).toEqual([ set.getGroup('o') ]);
     });
 
     it('still drops a group nothing points at and nothing constrains', () => {
       const set = newSet();
-      set.mergeGroups('x', 'y');
+      unify(set, 'x', 'y');
       const group = set.getGroup('x');
       set.remove('x');
-      expect(set.hasGroup(group)).toBe(false);
+      expect(holds(set, group)).toBe(false);
     });
   });
 });

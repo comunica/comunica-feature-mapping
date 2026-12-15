@@ -4,53 +4,16 @@ import { DF } from '../../lib/cpVars/rdfDatatypes';
 import type { PinChildren } from '../../lib/cpVars/TermClusterSet';
 
 /**
- * @fileoverview The invariant the memos of
- * {@link utils/assertionConjunction!AssertionConjunction} rest on: **every write moves
- * {@link datastructures/ClusterSet!ClusterSet.revision | revision} on**, so that a memo keyed by a stamp
- * is valid for exactly as long as the set still reports that stamp.
- *
- * Tested here rather than through the rewriting, because the rewriting cannot test it. Losing one
- * `touch` is invisible end to end: over 5 000 fuzzed queries, dropping the call from any single one of
- * `copyInto`, `createEmptyGroup`, `remove`, `dropGroup`, `mergeGroupIds`, `narrowRange`,
- * `resolveAllConstraints` or `assertTermTypeRange` left the memos never once holding a value that had
- * gone stale, let alone writing a different query - the choke points cover the same paths several times
- * over, so one of them going missing changes nothing until another does too. Only freezing the stamp
- * altogether reached the output, and then for 1 query in 5 000. A test that fires once every choke point
- * is gone would be worth almost nothing; these pin them one at a time.
- *
- * **Ten of the twelve calls are covered**, in the sense that removing any one of them fails a case here.
- * The two that are not are stamped a second time on the same path by a call they cannot avoid making, so
- * nothing outside can tell whether their own call is there:
- *
- * - `TermClusterSet.resolveAllConstraints`, whose every work list drains through `mergeGroupIds` or
- *   `narrowRange` before it settles, and which is private besides.
- * - `AssertionClusterSet.assertTermTypeRange`, which writes the asserted range and then narrows
- *   unconditionally.
- *
- * Both keep their call anyway: what covers them is a fact about the callee, not about them, and the
- * point of the contract is that a method is answerable for its own writes.
- *
- * So a new write needs a case here, and a subclass writing state no ancestor writes needs its own
- * `touch` - see the contract on `ClusterSet.touch`.
+ * @fileoverview The invariant the memos of an assertion conjunction rest on: every write moves the revision of a
+ * cluster set on, and no read does.
  */
 
-/**
- * The set with the three writes that are `protected` because nothing outside the hierarchy may call them
- * opened up, so that a case can reach one on its own.
- *
- * They need reaching directly: each is only ever called from a method that stamps the set as well, so a
- * `touch` going missing from one of them is invisible through the public API - which is a redundancy to
- * rely on for correctness and not for testing. Opened by a cast rather than by a subclass, so that what
- * the cases run against is the class itself.
- */
+/** The set with its protected writes opened up, so that a case can reach one on its own. */
 type OpenedSet = AssertionClusterSet & {
   copyInto: (target: AssertionClusterSet) => void;
   dropGroup: (group: number) => void;
   mergeGroupIds: (from: number, to: number) => { oldGroup: number; newGroup: number } | undefined;
 };
-
-/** Anything that reports a revision stamp: any of the three sets. */
-type Stamped = Pick<AssertionClusterSet, 'revision'>;
 
 describe('cluster set revision', () => {
   const termA = DF.namedNode('ex://a');
@@ -70,7 +33,7 @@ describe('cluster set revision', () => {
      * @param write - The write to make
      * @returns whether {@link AssertionClusterSet.revision} differs afterwards
      */
-    function moves(set: Stamped, write: () => void): boolean {
+    function moves(set: AssertionClusterSet, write: () => void): boolean {
       const before = set.revision;
       write();
       return set.revision !== before;
@@ -90,15 +53,10 @@ describe('cluster set revision', () => {
       // Three members, so that removing one leaves a live group and `dropGroup` does not run - which is
       // what makes this the `touch` of `remove` alone rather than of either.
       const set = new AssertionClusterSet(rangeOfPosition);
-      set.mergeGroups('x', 'y');
-      set.mergeGroups('y', 'z');
+      set.unifyGroups(set.getGroup('x'), set.getGroup('y'));
+      set.unifyGroups(set.getGroup('y'), set.getGroup('z'));
       expect(moves(set, () => set.remove('x'))).toBe(true);
       expect(set.valuesOf(set.getGroup('y'))).toHaveLength(2);
-    });
-
-    it('mergeGroups', () => {
-      const set = twoGroups();
-      expect(moves(set, () => void set.mergeGroups('x', 'y'))).toBe(true);
     });
 
     it('unifyGroups', () => {
@@ -125,7 +83,7 @@ describe('cluster set revision', () => {
       const set = <OpenedSet> new AssertionClusterSet(rangeOfPosition);
       const group = set.getGroup('x');
       expect(moves(set, () => set.dropGroup(group))).toBe(true);
-      expect(set.hasGroup(group)).toBe(false);
+      expect(set.groupEntries()).toEqual([]);
     });
 
     it('mergeGroupIds', () => {
@@ -137,7 +95,7 @@ describe('cluster set revision', () => {
 
     it('copyInto, which stamps the set it writes rather than the one it reads', () => {
       const source = <OpenedSet> new AssertionClusterSet(rangeOfPosition);
-      source.mergeGroups('x', 'y');
+      source.unifyGroups(source.getGroup('x'), source.getGroup('y'));
       const target = new AssertionClusterSet(rangeOfPosition);
       const sourceStamp = source.revision;
       expect(moves(target, () => source.copyInto(target))).toBe(true);
@@ -155,7 +113,7 @@ describe('cluster set revision', () => {
       const set = twoGroups();
       set.assertTermTypeRange(set.getGroup('x'), subjectRange);
       set.assertTermTypeRange(set.getGroup('y'), subjectRange);
-      expect(moves(set, () => void set.mergeGroups('x', 'y'))).toBe(true);
+      expect(moves(set, () => void set.unifyGroups(set.getGroup('x'), set.getGroup('y')))).toBe(true);
     });
   });
 
@@ -170,7 +128,6 @@ describe('cluster set revision', () => {
       set.getGroup('x');
       set.valuesOf(set.groupOf('x')!);
       set.groupEntries();
-      set.hasGroup(set.groupOf('x')!);
       set.pinOf(set.groupOf('y')!);
       set.termOf(set.groupOf('x')!);
       set.childrenOf(set.groupOf('y')!);

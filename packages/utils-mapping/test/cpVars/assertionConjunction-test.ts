@@ -35,7 +35,7 @@ import {
   subjectRange,
   tripleTermRange,
 } from '../../lib/cpVars/RangeSet';
-import { generateQuery, parseQuery } from './sparql-util';
+import { generateValidQuery, parseQuery } from './sparql-util';
 
 const c = createTransformationContext(new AlgebraFactory());
 const termC = DF.namedNode('ex://c');
@@ -128,9 +128,9 @@ function reads(name: string, ...positions: string[]): AlgebraTypes.Expression {
 
 /** The conjunction, serialised through the generator - which is also how the pass writes it into a plan. */
 function conditionOf(assertions: AssertionConjunction): string {
-  const query = generateQuery(c.AF.createProject(
+  const query = generateValidQuery(c.AF.createProject(
     c.AF.createFilter(c.AF.createBgp([]), assertions.toExpression(c)),
-    [],
+    [ DF.variable('x') ],
   ));
   return query.split('\n').map(line => line.trim()).filter(line => line.startsWith('FILTER')).join(' ');
 }
@@ -1459,19 +1459,6 @@ describe('assertionConjunction', () => {
       expect(() => new AssertionConjunction(c).assert(access('o', 'subject'), assertion))
         .toThrow(`Unreachable: ${form} is only ever asserted of a variable, not of o.subject`);
     });
-
-    it('raises on a weak member that shares its group', () => {
-      const opened = <{ assertWeakMemberIsAlone: (root: string) => void }> <unknown>
-        conjunctionOf([ 'x', assertStrong(DF.variable('y')) ]);
-      expect(() => opened.assertWeakMemberIsAlone('z')).not.toThrow();
-      expect(() => opened.assertWeakMemberIsAlone('x')).toThrow('Unreachable: the weak ?x shares a group with');
-    });
-
-    it('names no group for a position of a variable it says nothing about', () => {
-      const opened = <{ resolveAccess: (read: Access) => number | undefined }> <unknown>
-        new AssertionConjunction(c);
-      expect(opened.resolveAccess(access('o', 'subject'))).toBeUndefined();
-    });
   });
 
   describe('shapes nothing else names', () => {
@@ -1514,17 +1501,6 @@ describe('assertionConjunction', () => {
       jest.restoreAllMocks();
     });
 
-    /**
-     * Makes the substitutions the collection compares the given ones, in order.
-     * @param rounds - The substitution per call, as variable name to term
-     */
-    function substituting(...rounds: Record<string, RDF.Term>[]): void {
-      const spy = jest.spyOn(AssertionConjunction.prototype, 'rebuildingSubstitution');
-      for (const round of rounds) {
-        spy.mockReturnValueOnce(new Map(Object.entries(round)));
-      }
-    }
-
     it('pins a clique on a residual the substitution turns into an assertion', () => {
       const collected = collectedFrom(
         'sameTerm(?q, <ex://c>) && sameTerm(?x, ?y) && (sameTerm(?q, <ex://b>) || sameTerm(?y, <ex://a>))',
@@ -1545,23 +1521,6 @@ describe('assertionConjunction', () => {
         sameTerm(OBJECT(?o), ?w) && sameTerm(?q, <ex://c>) && (sameTerm(?q, <ex://b>) || sameTerm(?s, <ex://a>))`);
       expect(substitutionOf(collected!.assertions.rebuildingSubstitution()))
         .toContain('o=<<( ex://a ?p ?w )>>');
-    });
-
-    it('lets a variable leave the substitution by becoming unbound', () => {
-      substituting({ x: termC }, {});
-      expect(conjunctsOf(collectedFrom('!BOUND(?x)')?.assertions)).toEqual([ 'x=unbound' ]);
-    });
-
-    it('raises when a variable leaves the substitution otherwise', () => {
-      substituting({ x: termC }, {});
-      expect(() => collectedFrom('sameTerm(?x, <ex://c>)'))
-        .toThrow('Unreachable: ?x left the substitution without becoming unbound');
-    });
-
-    it('raises when what it substitutes for a variable changes rather than grows', () => {
-      substituting({ x: termC }, { x: termD });
-      expect(() => collectedFrom('sameTerm(?x, <ex://c>)'))
-        .toThrow('Unreachable: what Θ substitutes for ?x changed rather than grew, from NamedNode to NamedNode');
     });
 
     it('raises when the substitution keeps growing', () => {

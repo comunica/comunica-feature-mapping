@@ -423,7 +423,7 @@ export class AssertionConjunction {
    * a conjunct rather than off the form of the conjunct. `asWritten` is what it has to be read against once
    * the pattern holds those values: Θ keeps saying `OBJECT(?o)` where the plan says `?o_o`, so
    * `isIRI(OBJECT(?o))` is written as `isIRI(?o_o)`, a condition over a variable the pattern binds.
-   * @param namer - Coins the variable for a position, once per position and query ({@link utils!derivedVarNamer})
+   * @param namer - Coins the variable for a position, once per position and query ({@link derivedVarNamer})
    * @param variableOnlyNames - The variables whose group the pattern may only hold a variable for, as a term
    * there would not restrict what the pattern matches
    * @returns the substitution to write into the pattern, the residual to state over it, and the view that
@@ -439,10 +439,6 @@ export class AssertionConjunction {
       substitution: this.strongMembersReplacedBy(group => values.get(group)),
       residual: AssertionConjunction.of(this, this.conjuncts()
         .filter(conjunct => !this.enforcedByPattern(conjunct, values))),
-      // TODO: why do we need this? I thought we concluded that coining the variables indeed break cVars/ pVars
-      //  and thus we need not wory about what we coined exactly?
-      //  D6 can happen while passing an expression because we already know at the time of passing the expression
-      //  what variable can and will be coined to represent e.g. subject(?o)
       // No `typeRange`: the kinds of term are what the residual is *about* here, and what the pattern
       // decided about one has already taken the conjunct out of the residual.
       asWritten: { resolve: access => this.patternValueOf(access, values), bound: this.boundImpliedBy() },
@@ -885,32 +881,9 @@ export class AssertionConjunction {
     attempt.strength.set(root, 'weak');
     if (apply(attempt)) {
       this.adopt(attempt);
-      this.assertWeakMemberIsAlone(root);
       return true;
     }
     return this.assertUnbound(root);
-  }
-
-  /**
-   * Checks the invariant a weak member rests on: it is the only variable naming its group.
-   *
-   * {@link get} reports any other member of a group as a strong edge to its representative without reading
-   * {@link strength}, which is right only where no weak member has another member to point at. The single
-   * way into a group of several is {@link assertUnify}, which makes both of its sides strong, so a weak
-   * member is alone in its group - and a violation would state a weak edge as a strong one, adding
-   * solutions.
-   * @param root - The variable just made weak
-   * @throws when that variable shares its group with another
-   */
-  private assertWeakMemberIsAlone(root: string): void {
-    const group = this.clusters.groupOf(root);
-    if (group === undefined) {
-      return;
-    }
-    const members = this.namedMembers(group);
-    if (members.length > 1) {
-      throw new Error(`Unreachable: the weak ?${root} shares a group with ${members.join(', ')}`);
-    }
   }
 
   /**
@@ -933,16 +906,13 @@ export class AssertionConjunction {
   }
 
   /**
-   * The group an access names, without asserting anything.
-   * @param access - The access to resolve
+   * The group a strong access names, without asserting anything.
+   * @param access - The access to resolve, whose root is strong and so in a group
    * @returns the group, or `undefined` when Θ does not name it yet
    */
   private resolveAccess(access: Access): number | undefined {
-    let group = this.clusters.groupOf(access.name);
+    let group = this.clusters.groupOf(access.name)!;
     for (const position of access.positions) {
-      if (group === undefined) {
-        return undefined;
-      }
       const children = this.clusters.childrenOf(group);
       if (children === undefined) {
         return undefined;
@@ -953,14 +923,8 @@ export class AssertionConjunction {
   }
 
   /**
-   * The conjuncts one group of Θ contributes, given how the whole of it can be read, remembered on the walk
-   * that asked for them.
-   *
-   * Without the memo the walk is exponential in the depth of the shape: writing a group out asks whether its
-   * positions speak up ({@link shapeIsWitnessed}), which writes each of them out *and* asks the same of
-   * their own positions, so every group below is written once per ancestor and once again per ancestor's
-   * question. `FILTER(sameTerm(OBJECT(OBJECT(...(?z))), ?w))` nests as deep as it is written, which made a
-   * fourteen-deep chain a million calls.
+   * The conjuncts one group of Θ contributes, remembered on the walk that asked for them, as writing a group out
+   * asks the same of its positions and would otherwise be exponential in the depth of a shape.
    * @param group - The group to write out
    * @param walk - The decomposition being written, whose memo this fills in
    * @returns its conjuncts, shared with whoever asks again on the same walk and so not to be written to
@@ -1147,13 +1111,8 @@ export class AssertionConjunction {
   }
 
   /**
-   * The variables in a group, memoised per state of {@link clusters}.
-   *
-   * Sorting is what makes a group's representative the same one every time, and so what keeps the pass
-   * idempotent - but hardly anything asks about a group once. {@link get} takes a representative per
-   * variable it is asked about, {@link rebuildingSubstitution} one per group it rebuilds, and
-   * {@link walkReadingsPerGroup} two per group, so a pushdown over a filter of a few hundred conditions
-   * sorts some thousands of times over, under an eighth of which reads a group this has not already got.
+   * The variables in a group, sorted so that its representative is the same every time, which keeps the pass
+   * idempotent, and memoised per state of {@link clusters}.
    * @param group - The group to read
    * @returns them lexicographically, the first being the group's representative; handed out read-only, the
    * memo being shared
@@ -1557,9 +1516,6 @@ export function collectAssertions(
 
   let learned = true;
   let residual: Algebra.Expression[] = [];
-  // The rounds that learned something, which is what the fixpoint terminating comes down to: a round only
-  // runs again when the substitution changed, and {@link substitutionGrew} is where the argument that such
-  // a change is always a *gain* - and so only ever made finitely often - is written down and checked.
   let rounds = 0;
   while (learned) {
     residual = [];
@@ -1592,13 +1548,11 @@ export function collectAssertions(
 
     const grown = assertions.rebuildingSubstitution();
     // Only a change to what can be substituted below can collapse a leftover into an assertion.
-    if (substitutionGrew(substitution, grown, assertions)) {
+    if (!sameSubstitution(substitution, grown)) {
       learned = true;
       rounds += 1;
-      // The steps of {@link substitutionGrew} counted for the variables Θ has: each enters the substitution
-      // once, moves to an earlier representative at most `size - 1` times, is pinned once and leaves once.
-      // Every step a round took was a step of a variable Θ already names, so a round past that many has
-      // taken one twice - which the per-round check missed, the variables themselves having grown.
+      // A variable enters the substitution once, moves to an earlier representative at most `size - 1` times, is
+      // pinned once and leaves once, so a round past that many would not converge.
       if (rounds > assertions.size * (assertions.size + 2)) {
         throw new Error(`Unreachable: the assertions of a condition over ${assertions.size} variables kept ` +
           `growing for ${rounds} rounds`);
@@ -1616,75 +1570,11 @@ export function collectAssertions(
 }
 
 /**
- * Whether the round that just ran learned something, which is what makes the fixpoint of
- * {@link collectAssertions} terminate.
- *
- * A round runs again whenever the substitution changed, so termination rests on a change never being a
- * *different* answer to a question Θ already answered. Every way a round writes into Θ is a step down one
- * finite chain per variable:
- *
- * - A variable enters the substitution when it becomes a strong member of a group, and it does so once:
- *   {@link AssertionConjunction.assertUnbound} is the only thing that takes one out again, and it takes it
- *   out into U⟨?x⟩, where every further assertion about it is a contradiction that ends the collection.
- * - A member of an unpinned group substitutes to the representative of the group, its lexicographically
- *   first member. Groups only ever merge over a round - nothing splits one, and the single member that
- *   leaves is a weak one, which is alone in its group - so a group only gains members and its
- *   representative only moves earlier: at most as many steps as Θ names variables.
- * - A pinned group substitutes to its term, and a pin is final: a second one either meets the first to the
- *   same term or contradicts. So the step from a representative to a term is taken once, and a shape is the
- *   same argument one position at a time, the positions being groups of their own.
- *
- * The chain is finite, a round that runs again steps down at least one of them, and the collection stops.
- * @param before - The substitution the round started with
- * @param after - The substitution Θ rebuilds now that the round has run
- * @param assertions - Θ as the round left it, which is what says a variable left the substitution because it
- * is unbound
- * @returns whether anything changed, which is whether the leftovers are worth another round
- * @throws when a variable's value changed into one that does not refine it, Θ answering a question twice
- * over being the one thing that could keep the loop running
+ * Whether two substitutions map the same variables to the same terms.
+ * @param left - One substitution
+ * @param right - The other
+ * @returns whether they are equal
  */
-function substitutionGrew(before: Assertions, after: Assertions, assertions: AssertionConjunction): boolean {
-  let grew = false;
-  // The variables of `before` that `after` still has, so that the ones only `after` has are what is left.
-  let kept = 0;
-  for (const [ name, value ] of before) {
-    const now = after.get(name);
-    if (now === undefined) {
-      if (assertions.get(name)?.subType !== 'unbound') {
-        throw new Error(`Unreachable: ?${name} left the substitution without becoming unbound`);
-      }
-      grew = true;
-    } else {
-      kept += 1;
-      if (!now.equals(value)) {
-        if (!refinesTerm(value, now)) {
-          throw new Error(`Unreachable: what Θ substitutes for ?${name} changed rather than grew, ` +
-              `from ${value.termType} to ${now.termType}`);
-        }
-        grew = true;
-      }
-    }
-  }
-  return grew || after.size > kept;
-}
-
-/**
- * Whether the value Θ substitutes for a variable now *refines* the one it substituted before - the same
- * value, decided further - which is the step {@link substitutionGrew} allows a round to take.
- * @param before - What was substituted before the round
- * @param after - What is substituted now
- * @returns whether the second is a refinement of the first
- */
-function refinesTerm(before: RDF.Term, after: RDF.Term): boolean {
-  if (before.termType === 'Variable') {
-    // A representative, which a merge moves earlier and a pin replaces by the term the group is fixed to.
-    return after.termType !== 'Variable' || after.value.localeCompare(before.value) <= 0;
-  }
-  if (before.termType === 'Quad') {
-    // A shape written out: what a round can decide about it is a position of it, one group further down.
-    return after.termType === 'Quad' &&
-      triplePositions.every(position => refinesTerm(before[position], after[position]));
-  }
-  // A pin is final, so a term never becomes a different one.
-  return after.equals(before);
+function sameSubstitution(left: Assertions, right: Assertions): boolean {
+  return left.size === right.size && [ ...left ].every(([ name, term ]) => term.equals(right.get(name)));
 }

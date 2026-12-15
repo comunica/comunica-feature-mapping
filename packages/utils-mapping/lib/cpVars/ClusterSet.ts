@@ -38,18 +38,8 @@ export abstract class ClusterSet<T> {
   }
 
   /**
-   * Moves {@link revision} on, invalidating whatever was memoised off the state the set was just in.
-   *
-   * Called by the method that writes rather than by whoever asked for the write, so that a caller has
-   * nothing to remember. Most of the calls sit on the choke points the writes of this class pass through -
-   * {@link clear}, {@link copyInto}, {@link createEmptyGroup}, {@link remove}, {@link dropGroup},
-   * {@link mergeGroupIds} - which is what a subclass extending one of them inherits rather than has to
-   * repeat, and what makes `createGroup` and every `super`-chaining override safe without a call of their
-   * own.
-   *
-   * **A subclass writing state no ancestor writes owes a call here on its own account**, since no choke
-   * point of this class covers it. Those are `narrowRange` and `resolveAllConstraints` on
-   * {@link TermClusterSet}, and `assertTermTypeRange` on {@link AssertionClusterSet}.
+   * Moves {@link revision} on, invalidating whatever was memoised off the state the set was just in. Every method
+   * that writes state calls it, so a subclass writing state no ancestor writes calls it too.
    */
   protected touch(): void {
     revisions++;
@@ -89,20 +79,11 @@ export abstract class ClusterSet<T> {
 
   /**
    * The values of a group.
-   * @param group - The group to read
-   * @returns its values, empty when the group does not exist
+   * @param group - The group to read, which exists
+   * @returns its values
    */
   public valuesOf(group: number): readonly T[] {
-    return this.groupToValues[group] ?? [];
-  }
-
-  /**
-   * Whether the group exists at all - a group nothing points at any more does not.
-   * @param group - The group to check
-   * @returns whether it exists
-   */
-  public hasGroup(group: number): boolean {
-    return this.groupToValues[group] !== undefined;
+    return this.groupToValues[group];
   }
 
   /**
@@ -152,17 +133,13 @@ export abstract class ClusterSet<T> {
   }
 
   /**
-   * Takes a value out of the group it is in, dropping the group when it no longer says anything
-   * ({@link isLive}).
-   * @param value - The value to remove
+   * Takes a value out of its group, dropping the group when it no longer says anything ({@link isLive}).
+   * @param value - The value to remove, which is in a group
    */
   public remove(value: T): void {
     this.touch();
     const id = this.toId(value);
-    const group = this.valueToGroup.get(id);
-    if (group === undefined) {
-      return;
-    }
+    const group = this.valueToGroup.get(id)!;
     this.valueToGroup.delete(id);
     this.groupToValues[group] = this.groupToValues[group].filter(other => this.toId(other) !== id);
     if (!this.isLive(group)) {
@@ -178,7 +155,7 @@ export abstract class ClusterSet<T> {
    * at it overrides this, dropping such a group leaving that reference dangling
    */
   protected isLive(group: number): boolean {
-    const values = this.groupToValues[group]?.length ?? 0;
+    const values = this.groupToValues[group].length;
     return values > 1 || (values === 1 && this.carriesInformation(group));
   }
 
@@ -195,7 +172,7 @@ export abstract class ClusterSet<T> {
    */
   protected dropGroup(group: number): void {
     this.touch();
-    for (const value of this.groupToValues[group] ?? []) {
+    for (const value of this.groupToValues[group]) {
       this.valueToGroup.delete(this.toId(value));
     }
     delete this.groupToValues[group];
