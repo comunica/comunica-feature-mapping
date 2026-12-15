@@ -16,11 +16,13 @@ import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
+  createDistinctQuads,
   encodeForIri,
   encodeForUri,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  getOutermostConstructs,
   mapMappingSources,
   isMappingSource,
   isQuerySourceView,
@@ -116,6 +118,41 @@ describe('utils-mapping', () => {
       // The operation itself is not changed, and its terms are not copied
       expect(source.iterator).toBeUndefined();
       expect((<typeof pattern> mapped.input[1]).predicate).toBe(pattern.predicate);
+    });
+  });
+
+  describe('createDistinctQuads', () => {
+    const algebraFactory = new AlgebraFactory(DF);
+    const construct = algebraFactory.createConstruct(algebraFactory.createValues([], [{}]), []);
+
+    it('should give each quad of the constructs once', () => {
+      expect(createDistinctQuads([ construct, construct ], algebraFactory))
+        .toEqual(algebraFactory.createDistinct(algebraFactory.createUnion([ construct, construct ])));
+      expect(createDistinctQuads([ construct ], algebraFactory)).toEqual(algebraFactory.createDistinct(construct));
+    });
+
+    it('should give no quads without constructs', () => {
+      expect(createDistinctQuads([], algebraFactory)).toEqual(algebraFactory
+        .createDistinct(algebraFactory.createConstruct(algebraFactory.createValues([], []), [])));
+    });
+  });
+
+  describe('getOutermostConstructs', () => {
+    const algebraFactory = new AlgebraFactory(DF);
+    const construct = algebraFactory.createConstruct(algebraFactory.createValues([], [{}]), []);
+
+    it('should give the constructs that createDistinctQuads combined', () => {
+      for (const constructs of [[ construct ], [ construct, construct ]]) {
+        expect(getOutermostConstructs(createDistinctQuads(constructs, algebraFactory))).toEqual(constructs);
+      }
+      expect(getOutermostConstructs(createDistinctQuads([], algebraFactory)))
+        .toEqual([ algebraFactory.createConstruct(algebraFactory.createValues([], []), []) ]);
+    });
+
+    it('should give the outermost constructs of an operation', () => {
+      const nested = algebraFactory.createConstruct(algebraFactory.createProject(construct, []), []);
+      expect(getOutermostConstructs(algebraFactory.createUnion([ construct, nested ]))).toEqual([ construct, nested ]);
+      expect(getOutermostConstructs(algebraFactory.createValues([], []))).toEqual([]);
     });
   });
 

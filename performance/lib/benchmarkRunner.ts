@@ -56,6 +56,15 @@ interface MaterializeRmlModule {
 }
 
 /**
+ * Give the file URL of the directory of a mapping, which its relative sources resolve against.
+ * @param mappingFile The mapping.
+ * @return The URL, ending in a slash.
+ */
+export function mappingDirectoryUrl(mappingFile: string): string {
+  return pathToFileURL(`${dirname(mappingFile)}/`).href;
+}
+
+/**
  * Materialize a mapping with the engine of a repository, measuring from the start of the materialization,
  * after the engine is built, until its last quad, which is counted.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
@@ -68,9 +77,7 @@ export async function measureMaterialization(repositoryDirectory: string, mappin
   const mapping = readFileSync(mappingFile, 'utf8');
   const engine = new RmlEngine();
   const start = performance.now();
-  const quads = await engine.materialize(mapping, {
-    mappingDirectory: pathToFileURL(`${dirname(mappingFile)}/`).href,
-  });
+  const quads = await engine.materialize(mapping, { mappingDirectory: mappingDirectoryUrl(mappingFile) });
   let quadCount = 0;
   await new Promise((onEnd, onError) => {
     quads.on('data', () => quadCount++);

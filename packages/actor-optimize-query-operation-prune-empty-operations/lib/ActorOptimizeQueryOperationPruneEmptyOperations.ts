@@ -26,7 +26,8 @@ import { forEveryNodeType } from '@traqula/core';
  * A comunica Prune Empty Operations Optimize Query Operation Actor.
  * It replaces every operation without solutions by the union without operands, bottom-up, so nothing below it is
  * evaluated. An operation that certainly binds a variable to no term, a FILTER(FALSE), a JOIN with an empty operand, a
- * VALUES without rows, and an operation over a single empty input are empty. A UNION drops its empty operands, a MINUS
+ * VALUES without rows, and an operation over a single empty input are empty. A UNION drops its empty operands and its
+ * constructs of an empty pattern, of which it keeps one if it has nothing else, so that it still gives quads. A MINUS
  * or OPTIONAL with an empty operand or a false condition becomes its left operand, and EXISTS of an empty pattern
  * becomes false. A GROUP is kept, as an aggregate over nothing gives one solution, and so are the solution modifiers of
  * the query, whose variables are its answer.
@@ -105,10 +106,12 @@ function pruneEmptyOperations(
       wildcard: {},
       [Algebra.Types.JOIN]: pruneBy((join: Algebra.Join) => join.input.some(isEmpty) ? empty() : join),
       [Algebra.Types.UNION]: pruneBy((union: Algebra.Union) => {
-        const branches = union.input.filter(branch => !isEmpty(branch));
-        if (branches.length === union.input.length) {
+        const nonEmpty = union.input.filter(branch => !isEmpty(branch) && !constructsNothing(branch));
+        if (nonEmpty.length === union.input.length) {
           return union;
         }
+        // Comunica gives bindings for a union without operands, so a union of quads keeps a construct
+        const branches = nonEmpty.length > 0 ? nonEmpty : union.input.filter(constructsNothing).slice(0, 1);
         return branches.length === 1 ? branches[0] : { ...union, input: branches };
       }),
       [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
@@ -149,6 +152,15 @@ function pruneEmptyOperations(
 function certainlyBindsUnbindableVariable(rangeContext: RangeContext, operation: Algebra.Operation): boolean {
   const { cVars, vRanges } = cpMetaOf(rangeContext, operation);
   return [ ...cVars ].some(name => vRanges.neverBinds(name));
+}
+
+/**
+ * Check if an operation is a construct of an empty pattern, which gives no quads.
+ * @param operation The operation.
+ * @return If it is one.
+ */
+function constructsNothing(operation: Algebra.Operation): boolean {
+  return operation.type === Algebra.Types.CONSTRUCT && isEmpty(operation.input);
 }
 
 /**

@@ -1,3 +1,7 @@
+import type * as RDF from '@rdfjs/types';
+import { Parser, Writer } from 'n3';
+import { RDFC10 } from 'rdfjs-c14n';
+
 /**
  * The KROWN harness: the performance track of the KGCW Challenge, at the commit of its branch whose generator is used.
  * It is fetched from a fork, so that CI does not depend on the upstream repository staying available.
@@ -80,4 +84,23 @@ export function selectKrownInstances(configs: KrownScenarioConfig[], names: stri
  */
 export function relativizeSourcePaths(mapping: string): string {
   return mapping.replaceAll(CONTAINER_SOURCE_DIRECTORY, '"');
+}
+
+/**
+ * Canonicalize a generated mapping, whose blank nodes the generator orders at random, so that each generation of it is
+ * the same, and so are its query plans.
+ * @param mapping The generated mapping, in Turtle.
+ * @return The mapping with canonical blank nodes and quad order, in Turtle with its prefixes.
+ */
+export async function canonicalizeMapping(mapping: string): Promise<string> {
+  const prefixes: Record<string, RDF.NamedNode> = {};
+  const quads = new Parser().parse(mapping, null, (prefix, iri) => {
+    prefixes[prefix] = iri;
+  });
+  const canonicalQuads = new Parser({ format: 'N-Quads', blankNodePrefix: '' })
+    .parse(await new RDFC10().canonicalize(quads));
+  const writer = new Writer({ prefixes });
+  writer.addQuads(canonicalQuads);
+  // Without an output stream, the writer gives its output without error
+  return new Promise(onWritten => writer.end((_, written) => onWritten(written!)));
 }

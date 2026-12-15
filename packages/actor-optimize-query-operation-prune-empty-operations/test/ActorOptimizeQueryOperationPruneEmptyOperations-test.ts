@@ -87,6 +87,20 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 }`);
   });
 
+  it('should drop the constructs of an empty pattern from a UNION, but keep one if all are', async() => {
+    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o'));
+    const construct = AF.createConstruct(AF.createBgp([ pattern ]), [ pattern ]);
+    const [ first, second ] = [ 'ex://q', 'ex://r' ].map(predicate => AF.createConstruct(
+      AF.createUnion([]),
+      [ AF.createPattern(DF.variable('s'), DF.namedNode(predicate), DF.variable('o')) ],
+    ));
+    await expect(prune(AF.createDistinct(AF.createUnion([ first, construct, second ])))).resolves
+      .toEqual(AF.createDistinct(construct));
+    // A construct of an empty pattern gives quads, unlike the union without operands
+    await expect(prune(AF.createDistinct(AF.createUnion([ first, second ])))).resolves
+      .toEqual(AF.createDistinct(first));
+  });
+
   it('should empty a JOIN with an empty operand, and what stands on it, up to the query', async() => {
     await expectPruned('SELECT ?s WHERE { { SELECT DISTINCT ?s ?x WHERE { ?s :p ?o FILTER(false) BIND(:a AS ?x) } } ?s :q ?w }', `SELECT ?s WHERE {
   FILTER ( FALSE )

@@ -1,0 +1,15 @@
+CONSTRUCT {
+  ?subject ?predicate ?object .
+}
+WHERE {
+  {
+    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
+      SOURCE rml:CSV "data.csv" {
+        ?a0 "id" .
+        ?a1 "p1" .
+      }
+    }
+  }
+  BIND( rml:defaultGraph AS ?graph )
+  BIND( <http://example.com/p1> AS ?predicate )
+}

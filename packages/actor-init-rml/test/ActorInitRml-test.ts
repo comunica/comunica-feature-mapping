@@ -1,6 +1,7 @@
 import { ActorInit } from '@comunica/bus-init';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, ActionContextKey, Bus } from '@comunica/core';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
@@ -8,6 +9,7 @@ import { ActorInitRml, RmlEngineBase } from '../lib';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
+const AF = new AlgebraFactory(DF);
 const quad = DF.quad(DF.namedNode('ex:s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'));
 
 describe('ActorInitRml', () => {
@@ -88,6 +90,22 @@ describe('ActorInitRml', () => {
       expect(context.get(KeysQueryParseMapping.mappingMediaType)).toBe('application/ld+json');
       expect(context.get(key)).toBe('value');
       expect(context.get(KeysInitQuery.dataFactory)).toBe(DF);
+    });
+
+    it('should explain the optimized constructs of a mapping', async() => {
+      const pattern = AF.createPattern(DF.namedNode('ex:s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'));
+      const constructs = [
+        AF.createConstruct(AF.createValues([], [{}]), [ pattern ]),
+        AF.createConstruct(AF.createUnion([]), [ pattern ]),
+      ];
+      mediatorOptimizeQueryOperation.mediate.mockResolvedValueOnce({
+        operation: AF.createDistinct(AF.createUnion(constructs)),
+      });
+      await expect(engine.explainConstructs('mapping')).resolves.toEqual(constructs);
+
+      const { context } = mediatorQueryParse.mediate.mock.calls[0][0];
+      expect(mediatorOptimizeQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
+      expect(mediatorQueryOperation.mediate).not.toHaveBeenCalled();
     });
   });
 });

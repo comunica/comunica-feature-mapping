@@ -12,8 +12,7 @@ import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { Algebra, algebraUtils } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping, mapMappingSources } from '@comunica/utils-mapping';
+import { getOutermostConstructs, KeysQueryParseMapping, mapMappingSources } from '@comunica/utils-mapping';
 import { stringify as stringifyStream } from '@jeswr/stream-to-string';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
@@ -96,7 +95,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       .mediate({ query: mapping, queryFormat: RML_QUERY_FORMAT, baseIRI: url, context });
 
     // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
-    const constructs = ActorQuerySourceIdentifyRml.getConstructs(operation)
+    const constructs = getOutermostConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
         ...mappingSource,
         metadata: {
@@ -117,22 +116,6 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         context: sourceContext,
       },
     };
-  }
-
-  /**
-   * Get the constructs of the operation that a mapping is parsed into, which together give the quads of the mapping.
-   * @param operation The operation of a mapping.
-   * @return The outermost constructs within the operation.
-   */
-  public static getConstructs(operation: Algebra.Operation): Algebra.Construct[] {
-    const constructs: Algebra.Construct[] = [];
-    algebraUtils.visitOperation(operation, {
-      [Algebra.Types.CONSTRUCT]: { preVisitor: (construct) => {
-        constructs.push(construct);
-        return { continue: false };
-      } },
-    });
-    return constructs;
   }
 
   /**

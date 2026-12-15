@@ -167,15 +167,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(defaultContext.has(KeysQueryParseMapping.mappingMediaType)).toBe(false);
   });
 
-  it('should give the outermost constructs of an operation', () => {
-    const construct = AF.createConstruct(AF.createValues([], [{}]), []);
-    const nested = AF.createConstruct(AF.createProject(construct, []), []);
-    expect(ActorQuerySourceIdentifyRml.getConstructs(AF.createDistinct(AF.createUnion([ construct, nested ]))))
-      .toEqual([ construct, nested ]);
-    expect(ActorQuerySourceIdentifyRml.getConstructs(construct)).toEqual([ construct ]);
-    expect(ActorQuerySourceIdentifyRml.getConstructs(AF.createValues([], []))).toEqual([]);
-  });
-
   const credentials = new ActionContext({ [KeysHttp.auth.name]: 'user:password' });
   const blockFileAccess = new ActionContext({ [KeysDereference.blockFileAccess.name]: true });
   it.each([

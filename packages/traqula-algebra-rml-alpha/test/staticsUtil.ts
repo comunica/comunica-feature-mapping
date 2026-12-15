@@ -5,7 +5,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { stringToTerm, termToString } from 'rdf-string';
-import { RmlAlgebra, RmlAlgebraFactory, toSparqlWithMappingSources } from '../lib';
+import { RmlAlgebra, RmlAlgebraFactory, toSparqlQueriesWithMappingSources } from '../lib';
 
 // The helpers of the static tests, which the packages that go on from the lowered algebra use too.
 
@@ -100,7 +100,7 @@ export function expectStaticJson(value: unknown, expectedPath: string): void {
  * @param expectedPath The path of the expected result.
  */
 export function expectStaticSparql(operations: Algebra.BaseOperation[], expectedPath: string): void {
-  const actual = `${operations.map(toSparqlWithMappingSources).join('\n\n')}\n`;
+  const actual = `${toSparqlQueriesWithMappingSources(operations)}\n`;
   expect(actual).toBe(readExpectedResult(expectedPath, actual));
 }
 

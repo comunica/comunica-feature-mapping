@@ -1,5 +1,10 @@
 import type { KrownScenarioConfig } from '../lib/krownInstances';
-import { KROWN_ENGINE_NAME, relativizeSourcePaths, selectKrownInstances } from '../lib/krownInstances';
+import {
+  canonicalizeMapping,
+  KROWN_ENGINE_NAME,
+  relativizeSourcePaths,
+  selectKrownInstances,
+} from '../lib/krownInstances';
 
 describe('krownInstances', () => {
   describe('selectKrownInstances', () => {
@@ -55,6 +60,27 @@ describe('krownInstances', () => {
 
     it('keeps other paths', () => {
       expect(relativizeSourcePaths('rml:path "/data/other/data.csv"')).toBe('rml:path "/data/other/data.csv"');
+    });
+  });
+
+  describe('canonicalizeMapping', () => {
+    const prefixes = '@prefix rml: <http://w3id.org/rml/> .\n';
+    const canonical = `@prefix rml: <http://w3id.org/rml/>.
+
+<http://ex.com/#TriplesMap> rml:predicateObjectMap _:c14n0, _:c14n1.
+_:c14n0 rml:reference "p2".
+_:c14n1 rml:reference "p1".
+`;
+
+    it('labels the blank nodes canonically, and orders the quads by them', async() => {
+      await expect(canonicalizeMapping(`${prefixes}<http://ex.com/#TriplesMap> rml:predicateObjectMap \
+[ rml:reference "p2" ], [ rml:reference "p1" ] .`)).resolves.toBe(canonical);
+      await expect(canonicalizeMapping(`${prefixes}<http://ex.com/#TriplesMap> rml:predicateObjectMap _:b, _:a .
+_:a rml:reference "p1" . _:b rml:reference "p2" .`)).resolves.toBe(canonical);
+    });
+
+    it('rejects a mapping that is not Turtle', async() => {
+      await expect(canonicalizeMapping('rml:path')).rejects.toThrow('Undefined prefix');
     });
   });
 });
