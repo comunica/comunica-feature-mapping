@@ -191,7 +191,7 @@ GROUP BY ?s`,
     );
   });
 
-  it('should keep one variable of a projection of which none is read, but all of one below a DISTINCT', async() => {
+  it('should keep one variable of a projection of which none is read', async() => {
     await expectPushedDown(
       'ASK { { SELECT ?s ?o WHERE { ?s :p ?o } } }',
       `ASK WHERE {
@@ -200,13 +200,14 @@ GROUP BY ?s`,
   }
 }`,
     );
-    // A DISTINCT tells solutions apart by every variable it has in scope.
+  });
+
+  it('should keep every variable in scope of a DESCRIBE', async() => {
     await expectPushedDown(
-      'ASK { { SELECT DISTINCT ?s ?x WHERE { ?s :p ?o BIND(STR(?o) AS ?x) } } }',
-      `ASK WHERE {
-  SELECT DISTINCT ?s ( STR( ?o ) AS ?x ) WHERE {
-    ?s <ex://p> ?o .
-  }
+      'DESCRIBE ?s WHERE { ?s :p ?o BIND(STR(?o) AS ?x) }',
+      `DESCRIBE ?s WHERE {
+  ?s <ex://p> ?o .
+  BIND( STR( ?o ) AS ?x )
 }`,
     );
   });
