@@ -469,6 +469,19 @@ WHERE {
       );
     });
 
+    it('keeps a bind of a term a CONSTRUCT template cannot write in the position that reads it', () => {
+      expectTransform(
+        'CONSTRUCT { ?s ?p ?o } WHERE { ?s :q ?o BIND("lit" AS ?p) }',
+        `CONSTRUCT {
+  ?s ?p ?o .
+}
+WHERE {
+  ?s <ex://q> ?o .
+  BIND( "lit" AS ?p )
+}`,
+      );
+    });
+
     it('keeps a bind of a blank node a CONSTRUCT template reads, which instantiates it anew per solution', () => {
       const [ s, p, o ] = [ DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o') ];
       for (const blankNode of [ DF.blankNode(), DF.quad(DF.blankNode(), p, p) ]) {

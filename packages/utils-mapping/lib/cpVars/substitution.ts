@@ -4,7 +4,7 @@ import { FUNCTION_MAPPING_TO_IRI } from '../MappingFunctionNames';
 import { asAccess, componentOf } from './accesses';
 import { termVars } from './certainlyBoundVars';
 import { asksBoundOfVariable, createBooleanExpression, holdsExpression } from './expressionHelpers';
-import { rangeOfPosition } from './RangeSet';
+import { graphRange, rangeOfPosition } from './RangeSet';
 import { tripleTerm, triplePositions } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 
@@ -126,12 +126,43 @@ function withArguments<T extends Algebra.OperatorExpression | Algebra.NamedExpre
 }
 
 /**
+ * Check if a term can be written into the quad patterns of a template in place of a variable, see
+ * {@link substituteTermInPattern}. The term must be ground without blank nodes, which a template makes anew per
+ * solution, and fit every RDF position that holds the variable, which SPARQL can only write that way.
+ * @param patterns The quad patterns.
+ * @param variableName The variable.
+ * @param term The term.
+ * @return If the term can be written in.
+ */
+export function patternsAdmitTermSubstitution(
+  patterns: readonly Algebra.Pattern[],
+  variableName: string,
+  term: RDF.Term,
+): boolean {
+  return isGroundWithoutBlankNodes(term) && patterns.every(pattern =>
+    tripleTermAdmits({ generalizedRdf: false }, pattern, variableName, term) &&
+    (pattern.graph.termType !== 'Variable' || pattern.graph.value !== variableName || graphRange.has(term.termType)));
+}
+
+/**
+ * Check if a term holds no variable or blank node, also within triple terms.
+ * @param term The term.
+ * @return If it is ground and holds no blank node.
+ */
+function isGroundWithoutBlankNodes(term: RDF.Term): boolean {
+  if (term.termType === 'Quad') {
+    return triplePositions.every(position => isGroundWithoutBlankNodes(term[position]));
+  }
+  return term.termType !== 'Variable' && term.termType !== 'BlankNode';
+}
+
+/**
  * Write a term into a quad pattern in place of a variable, also within triple terms.
  * @param c The context, with the factory to create patterns with.
  * @param pattern The pattern.
  * @param variableName The variable.
  * @param term The term.
- * @return The pattern with the term in place of the variable.
+ * @return The pattern with the term in place of the variable, or the same pattern if it does not hold the variable.
  */
 export function substituteTermInPattern(
   c: Pick<TransformationContext, 'AF'>,
@@ -139,6 +170,9 @@ export function substituteTermInPattern(
   variableName: string,
   term: RDF.Term,
 ): Algebra.Pattern {
+  if (!termVars(pattern).has(variableName)) {
+    return pattern;
+  }
   const [ subject, predicate, object, graph ] = [ pattern.subject, pattern.predicate, pattern.object, pattern.graph ]
     .map(component => substituteTermInTerm(component, variableName, term));
   return c.AF.createPattern(subject, predicate, object, graph);

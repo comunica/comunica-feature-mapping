@@ -15,9 +15,9 @@ import {
   querySolutionModifiersOf,
   replantExtends,
   rewriteInExistenceScopes,
+  patternsAdmitTermSubstitution,
   substituteTermInExpression,
   substituteTermInPattern,
-  termVars,
   unionSets,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -136,8 +136,7 @@ function floatBinds(
  * @param operation The operation, as the traversal copied it.
  * @param inputs Its inputs.
  * @param decide Gives each bind its disposition, before the readers and the order of the chains are checked.
- * @param rebuild Builds the operation on its rewritten inputs, writing the terms of the departed binds into what it
- * reads.
+ * @param rebuild Builds the operation on its rewritten inputs, writing the terms of departed binds into what it reads.
  * @return The rewritten operation, or the operation itself if no bind leaves.
  */
 function floatThrough(
@@ -275,26 +274,23 @@ function readerAdmitsSubstitution(
 }
 
 /**
- * Write the term of every bind that left from below a reader into it.
+ * Write the term of every bind that left from below a reader into it, such as an expression or a template pattern.
  * @param c The context to transform in.
- * @param expression The reader.
+ * @param reader The reader.
  * @param departedBinds The binds that left from below it.
+ * @param substitute Writes a term into the reader in place of a variable.
  * @return The reader with their terms in place of their variables.
  */
-function substituteDepartedBinds(
+function substituteDepartedBinds<T>(
   c: TransformationContext,
-  expression: Algebra.Expression,
+  reader: T,
   departedBinds: readonly FloatingBind[],
-): Algebra.Expression {
-  return departedBinds.reduce((substituted, departed) => departed.constructedTerm === undefined ?
-    substituted :
-    substituteTermInExpression(
-      c,
-      substituted,
-      departed.bind.variable.value,
-      departed.constructedTerm,
-      departed.bindsCertainly,
-    ), expression);
+  substitute: (c: TransformationContext, reader: T, variableName: string, term: RDF.Term, certain: boolean) => T,
+): T {
+  return departedBinds.reduce((substituted, { bind, constructedTerm, bindsCertainly }) =>
+    constructedTerm === undefined ?
+      substituted :
+      substitute(c, substituted, bind.variable.value, constructedTerm, bindsCertainly), reader);
 }
 
 /**
@@ -316,7 +312,12 @@ function assembleRewrittenNode(
       .filter(floatingBind => floatingBind.disposition === 'stay')
       .map(stayer => ({
         ...stayer.bind,
-        expression: substituteDepartedBinds(c, stayer.bind.expression, departedBelow(chain, stayer)),
+        expression: substituteDepartedBinds(
+          c,
+          stayer.bind.expression,
+          departedBelow(chain, stayer),
+          substituteTermInExpression,
+        ),
       })));
   });
   // A dropped bind is not written out: its variable is discarded, its term taken, or an identical bind stands for it.
@@ -333,6 +334,19 @@ function letStableBindsRise(peeled: PeeledInputs): void {
   for (const floatingBind of peeled.allBinds) {
     if (floatingBind.bindIsStable) {
       floatingBind.disposition = 'rise';
+    }
+  }
+}
+
+/**
+ * Drop every stable bind the operation discards, before the readers and the order of the chains are checked.
+ * @param peeled The inputs.
+ * @param discards Checks if the operation discards the variable of a bind, or takes its term in its place.
+ */
+function dropStableBinds(peeled: PeeledInputs, discards: (floatingBind: FloatingBind) => boolean): void {
+  for (const floatingBind of peeled.allBinds) {
+    if (floatingBind.bindIsStable && discards(floatingBind)) {
+      floatingBind.disposition = 'drop';
     }
   }
 }
@@ -360,7 +374,11 @@ function floatThroughSolutionPreservingOperation(
  */
 function floatThroughFilter(c: TransformationContext, filter: Algebra.Filter): Algebra.Operation {
   return floatThrough(c, filter, [ filter.input ], letStableBindsRise, ([ input ], departed) =>
-    ({ ...filter, input, expression: substituteDepartedBinds(c, filter.expression, departed) }));
+    ({
+      ...filter,
+      input,
+      expression: substituteDepartedBinds(c, filter.expression, departed, substituteTermInExpression),
+    }));
 }
 
 /**
@@ -375,7 +393,8 @@ function floatThroughOrderBy(c: TransformationContext, orderBy: Algebra.OrderBy)
     withoutConstantComparators(c, {
       ...orderBy,
       input,
-      expressions: orderBy.expressions.map(expression => substituteDepartedBinds(c, expression, departed)),
+      expressions: orderBy.expressions
+        .map(expression => substituteDepartedBinds(c, expression, departed, substituteTermInExpression)),
     }));
   return rewritten === orderBy ? withoutConstantComparators(c, orderBy) : rewritten;
 }
@@ -434,7 +453,7 @@ function floatThroughProject(c: TransformationContext, project: Algebra.Project,
       }
     }
   }, ([ input ], departed) => {
-    // A departed variable is bound above the projection or discarded by it, so it no longer projects it.
+    // A departed variable is bound above the projection, or was not projected, so it no longer projects it.
     const departedNames = new Set(departed.map(floatingBind => floatingBind.bind.variable.value));
     return { ...project, input, variables: project.variables.filter(variable => !departedNames.has(variable.value)) };
   });
@@ -453,11 +472,7 @@ function floatThroughGroup(c: TransformationContext, group: Algebra.Group): Alge
       new Set(group.variables.map(variable => variable.value)),
       ...group.aggregates.map(aggregate => collectVariableNames(c.astTransformer, aggregate)),
     ]);
-    for (const floatingBind of peeled.allBinds) {
-      if (floatingBind.bindIsStable && !readByGroup.has(floatingBind.bind.variable.value)) {
-        floatingBind.disposition = 'drop';
-      }
-    }
+    dropStableBinds(peeled, floatingBind => !readByGroup.has(floatingBind.bind.variable.value));
   }, ([ input ]) => ({ ...group, input }));
 }
 
@@ -530,7 +545,9 @@ function floatThroughLeftJoin(c: TransformationContext, leftJoin: Algebra.LeftJo
   }, ([ left, right ], departed) => ({
     ...leftJoin,
     input: [ left, right ],
-    ...leftJoin.expression && { expression: substituteDepartedBinds(c, leftJoin.expression, departed) },
+    ...leftJoin.expression && {
+      expression: substituteDepartedBinds(c, leftJoin.expression, departed, substituteTermInExpression),
+    },
   }));
 }
 
@@ -570,55 +587,24 @@ function floatThroughUnion(c: TransformationContext, union: Algebra.Union): Alge
 }
 
 /**
- * Float binds into a CONSTRUCT, which drops a bind its template does not read, and one whose term it takes instead.
- * A ground term without blank nodes instantiates the template the same as the variable bound to it, so it is taken.
+ * Float binds into a CONSTRUCT, which drops a bind its template does not read, or whose term the template admits.
+ * Such a term instantiates the template the same as the variable bound to it, so it is written in its place.
  * @param c The context to transform in.
  * @param construct The construct.
  * @return The rewritten operation.
  */
 function floatIntoConstruct(c: TransformationContext, construct: Algebra.Construct): Algebra.Operation {
-  const readByTemplate = unionSets(construct.template.map(termVars));
   return floatThrough(c, construct, [ construct.input ], (peeled) => {
-    for (const floatingBind of peeled.allBinds) {
-      if (floatingBind.bindIsStable && (!readByTemplate.has(floatingBind.bind.variable.value) ||
-        (floatingBind.constructedTerm !== undefined && isGroundWithoutBlankNodes(floatingBind.constructedTerm)))) {
-        floatingBind.disposition = 'drop';
-      }
-    }
+    const readByTemplate = collectVariableNames(c.astTransformer, construct.template);
+    dropStableBinds(peeled, ({ bind, constructedTerm }) => !readByTemplate.has(bind.variable.value) ||
+      (constructedTerm !== undefined &&
+        patternsAdmitTermSubstitution(construct.template, bind.variable.value, constructedTerm)));
   }, ([ input ], departed) => ({
     ...construct,
     input,
-    template: construct.template.map(pattern => substituteDepartedBindsInPattern(c, pattern, departed)),
+    template: construct.template
+      .map(pattern => substituteDepartedBinds(c, pattern, departed, substituteTermInPattern)),
   }));
-}
-
-/**
- * Write the term of every bind that left from below a template pattern into it.
- * @param c The context to transform in.
- * @param pattern The template pattern.
- * @param departedBinds The binds that left from below it.
- * @return The pattern with their terms in place of their variables.
- */
-function substituteDepartedBindsInPattern(
-  c: TransformationContext,
-  pattern: Algebra.Pattern,
-  departedBinds: readonly FloatingBind[],
-): Algebra.Pattern {
-  return departedBinds.reduce((substituted, departed) => departed.constructedTerm === undefined ?
-    substituted :
-    substituteTermInPattern(c, substituted, departed.bind.variable.value, departed.constructedTerm), pattern);
-}
-
-/**
- * Check if a term holds no variable or blank node, so a template instantiates it the same for every solution.
- * @param term The term.
- * @return If it is ground and holds no blank node, also within triple terms.
- */
-function isGroundWithoutBlankNodes(term: RDF.Term): boolean {
-  if (term.termType === 'Quad') {
-    return [ term.subject, term.predicate, term.object ].every(isGroundWithoutBlankNodes);
-  }
-  return term.termType !== 'Variable' && term.termType !== 'BlankNode';
 }
 
 /**
