@@ -7,6 +7,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             SOURCE rml:CSV "ROUTES.csv" {
               ?view176 "route_id" .
             }
+            FILTER ( BOUND( ?view176 ) )
           }
         }
         FILTER ( ( ISIRI( ?route ) || ISBLANK( ?route ) ) )
@@ -27,6 +28,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                   ?view146 "route_id" .
                   ?view145 "route_short_name" .
                 }
+                FILTER ( ( BOUND( ?view145 ) && BOUND( ?view146 ) ) )
               }
             }
             FILTER ( ( BOUND( ?routeShortName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
@@ -42,6 +44,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                   ?view370 "trip_id" .
                   ?view369 "trip_short_name" .
                 }
+                FILTER ( ( BOUND( ?view369 ) && BOUND( ?view370 ) ) )
               }
             }
             FILTER ( ( BOUND( ?routeShortName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
@@ -62,6 +65,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view150 "route_id" .
                 ?view149 "route_long_name" .
               }
+              FILTER ( ( BOUND( ?view149 ) && BOUND( ?view150 ) ) )
             }
           }
           FILTER ( ( BOUND( ?routeLongName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
@@ -82,6 +86,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                   ?view154 "route_id" .
                   ?view153 "route_desc" .
                 }
+                FILTER ( ( BOUND( ?view153 ) && BOUND( ?view154 ) ) )
               }
             }
             FILTER ( ( BOUND( ?routeDescription ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
@@ -97,6 +102,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                   ?view256 "stop_id" .
                   ?view255 "stop_desc" .
                 }
+                FILTER ( ( BOUND( ?view255 ) && BOUND( ?view256 ) ) )
               }
             }
             FILTER ( ( BOUND( ?routeDescription ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
@@ -115,9 +121,12 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             {
               {
                 {
-                  SOURCE rml:CSV "ROUTES.csv" {
-                    ?view176 "route_id" .
-                    ?view175 "agency_id" .
+                  {
+                    SOURCE rml:CSV "ROUTES.csv" {
+                      ?view176 "route_id" .
+                      ?view175 "agency_id" .
+                    }
+                    FILTER ( ( BOUND( ?view175 ) && BOUND( ?view176 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view175 ) AS ?view174 )
                 }
@@ -127,9 +136,12 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             }
             {
               {
-                SOURCE rml:CSV "AGENCY.csv" {
-                  ?view173 "agency_id" .
-                  ?view178 "agency_id" .
+                {
+                  SOURCE rml:CSV "AGENCY.csv" {
+                    ?view173 "agency_id" .
+                    ?view178 "agency_id" .
+                  }
+                  FILTER ( ( BOUND( ?view178 ) && BOUND( ?view173 ) ) )
                 }
                 BIND( <internal://mapping/to-literal> ( xsd:string , ?view178 ) AS ?view177 )
                 BIND( ?view177 AS ?view174 )
@@ -152,6 +164,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
             SOURCE rml:CSV "AGENCY.csv" {
               ?view3 "agency_id" .
             }
+            FILTER ( BOUND( ?view3 ) )
           }
         }
         FILTER ( ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) )
@@ -171,6 +184,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view6 "agency_id" .
                 ?view5 "agency_url" .
               }
+              FILTER ( ( BOUND( ?view5 ) && BOUND( ?view6 ) ) )
             }
           }
           FILTER ( ( BOUND( ?agencyPage ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
@@ -186,6 +200,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view90 "feed_publisher_name" .
                 ?view89 "feed_publisher_url" .
               }
+              FILTER ( ( BOUND( ?view89 ) && BOUND( ?view90 ) ) )
             }
           }
           FILTER ( ( BOUND( ?agencyPage ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
@@ -201,6 +216,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view272 "stop_id" .
                 ?view271 "stop_url" .
               }
+              FILTER ( ( BOUND( ?view271 ) && BOUND( ?view272 ) ) )
             }
           }
           FILTER ( ( BOUND( ?agencyPage ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
@@ -220,6 +236,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view10 "agency_id" .
                 ?view9 "agency_name" .
               }
+              FILTER ( ( BOUND( ?view9 ) && BOUND( ?view10 ) ) )
             }
           }
           FILTER ( ( BOUND( ?agencyName ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
@@ -235,6 +252,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view252 "stop_id" .
                 ?view251 "stop_name" .
               }
+              FILTER ( ( BOUND( ?view251 ) && BOUND( ?view252 ) ) )
             }
           }
           FILTER ( ( BOUND( ?agencyName ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )
@@ -254,6 +272,7 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
                 ?view22 "agency_id" .
                 ?view21 "agency_phone" .
               }
+              FILTER ( ( BOUND( ?view21 ) && BOUND( ?view22 ) ) )
             }
           }
           FILTER ( ( BOUND( ?agencyPhone ) && ( ISIRI( ?agency ) || ISBLANK( ?agency ) ) ) )

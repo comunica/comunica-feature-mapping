@@ -1,59 +1,23 @@
 CONSTRUCT {
   ?subject <http://example.com/p5> ?object .
+  ?subject <http://example.com/p4> ?object0 .
+  ?subject <http://example.com/p3> ?object1 .
+  ?subject <http://example.com/p1> ?object2 .
+  ?subject <http://example.com/p2> ?object3 .
 }
 WHERE {
-  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
-    SOURCE rml:CSV "data.csv" {
-      ?a0 "p1" .
-      ?a1 "p5" .
-    }
+  SOURCE rml:CSV "data.csv" {
+    ?hidden0 "p1" .
+    ?hidden1 "p5" .
+    ?hidden10 "p4" .
+    ?hidden11 "p3" .
+    ?hidden12 "p1" .
+    ?hidden13 "p2" .
   }
-}
-
-CONSTRUCT {
-  ?subject <http://example.com/p4> ?object .
-}
-WHERE {
-  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a2 ) AS ?subject ) ( ?a3 AS ?object ) WHERE {
-    SOURCE rml:CSV "data.csv" {
-      ?a2 "p1" .
-      ?a3 "p4" .
-    }
-  }
-}
-
-CONSTRUCT {
-  ?subject <http://example.com/p3> ?object .
-}
-WHERE {
-  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a4 ) AS ?subject ) ( ?a5 AS ?object ) WHERE {
-    SOURCE rml:CSV "data.csv" {
-      ?a4 "p1" .
-      ?a5 "p3" .
-    }
-  }
-}
-
-CONSTRUCT {
-  ?subject <http://example.com/p1> ?object .
-}
-WHERE {
-  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a6 ) AS ?subject ) ( ?a7 AS ?object ) WHERE {
-    SOURCE rml:CSV "data.csv" {
-      ?a6 "p1" .
-      ?a7 "p1" .
-    }
-  }
-}
-
-CONSTRUCT {
-  ?subject <http://example.com/p2> ?object .
-}
-WHERE {
-  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a8 ) AS ?subject ) ( ?a9 AS ?object ) WHERE {
-    SOURCE rml:CSV "data.csv" {
-      ?a8 "p1" .
-      ?a9 "p2" .
-    }
-  }
+  BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?hidden0 ) AS ?subject )
+  BIND( ?hidden1 AS ?object )
+  BIND( ?hidden10 AS ?object0 )
+  BIND( ?hidden11 AS ?object1 )
+  BIND( ?hidden12 AS ?object2 )
+  BIND( ?hidden13 AS ?object3 )
 }

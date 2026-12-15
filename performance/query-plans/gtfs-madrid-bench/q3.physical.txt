@@ -12,8 +12,9 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
                       filter
                         project (stop,location)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            filter
+                              mappingsource
+                                mappingsource src:0
               distinct
                 project (stop,stopDescription)
                   union
@@ -21,14 +22,16 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
                       filter
                         project (stop,stopDescription)
                           extend
-                            mappingsource
-                              mappingsource src:1
+                            filter
+                              mappingsource
+                                mappingsource src:1
                     extend
                       filter
                         project (stop,stopDescription)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            filter
+                              mappingsource
+                                mappingsource src:0
           join
             join-inner(hash-undef)
               distinct
@@ -38,14 +41,16 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
                       filter
                         project (stop,stopLat)
                           extend
-                            mappingsource
-                              mappingsource src:2
+                            filter
+                              mappingsource
+                                mappingsource src:2
                     extend
                       filter
                         project (stop,stopLat)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            filter
+                              mappingsource
+                                mappingsource src:0
               distinct
                 project (stop,stopLong)
                   union
@@ -53,14 +58,16 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
                       filter
                         project (stop,stopLong)
                           extend
-                            mappingsource
-                              mappingsource src:2
+                            filter
+                              mappingsource
+                                mappingsource src:2
                     extend
                       filter
                         project (stop,stopLong)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            filter
+                              mappingsource
+                                mappingsource src:0
       distinct
         project (stop,wheelchairAccessible)
           union
@@ -68,14 +75,16 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
               filter
                 project (stop,wheelchairAccessible)
                   extend
-                    mappingsource
-                      mappingsource src:0
+                    filter
+                      mappingsource
+                        mappingsource src:0
             extend
               filter
                 project (stop,wheelchairAccessible)
                   extend
-                    mappingsource
-                      mappingsource src:3
+                    filter
+                      mappingsource
+                        mappingsource src:3
 
 sources:
   0: QuerySourceLogicalSource(STOPS.csv)

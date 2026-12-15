@@ -7,5 +7,6 @@ WHERE {
       ?a0 "id" .
       ?a1 "p1" .
     }
+    FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
   }
 }

@@ -6,13 +6,16 @@ WHERE {
     {
       {
         {
-          SOURCE rml:CSV "data1.csv" {
-            ?a0 "id" .
-            ?a1 "p3" .
-            ?a2 "p4" .
-            ?a3 "p2" .
-            ?a4 "p1" .
-            ?a5 "p5" .
+          {
+            SOURCE rml:CSV "data1.csv" {
+              ?a0 "id" .
+              ?a1 "p3" .
+              ?a2 "p4" .
+              ?a3 "p2" .
+              ?a4 "p1" .
+              ?a5 "p5" .
+            }
+            FILTER ( ( ( ( ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) && BOUND( ?a2 ) ) && BOUND( ?a3 ) ) && BOUND( ?a4 ) ) && BOUND( ?a5 ) ) )
           }
           BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a12 )
           BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 ) AS ?a14 )
@@ -26,13 +29,16 @@ WHERE {
     }
     {
       {
-        SOURCE rml:CSV "data2.csv" {
-          ?a6 "id" .
-          ?a7 "p3" .
-          ?a8 "p4" .
-          ?a9 "p2" .
-          ?a10 "p1" .
-          ?a11 "p5" .
+        {
+          SOURCE rml:CSV "data2.csv" {
+            ?a6 "id" .
+            ?a7 "p3" .
+            ?a8 "p4" .
+            ?a9 "p2" .
+            ?a10 "p1" .
+            ?a11 "p5" .
+          }
+          FILTER ( ( ( ( ( ( BOUND( ?a6 ) && BOUND( ?a7 ) ) && BOUND( ?a8 ) ) && BOUND( ?a9 ) ) && BOUND( ?a10 ) ) && BOUND( ?a11 ) ) )
         }
         BIND( <internal://mapping/to-literal> ( xsd:string , ?a7 ) AS ?a13 )
         BIND( <internal://mapping/to-literal> ( xsd:string , ?a8 ) AS ?a15 )

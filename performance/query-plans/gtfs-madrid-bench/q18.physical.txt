@@ -12,8 +12,9 @@ project (longName,route,service,serviceRule,shortName,trip)
                       filter
                         project (route,longName)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            filter
+                              mappingsource
+                                mappingsource src:0
                 distinct
                   project (route,shortName)
                     union
@@ -21,14 +22,16 @@ project (longName,route,service,serviceRule,shortName,trip)
                         filter
                           project (route,shortName)
                             extend
-                              mappingsource
-                                mappingsource src:0
+                              filter
+                                mappingsource
+                                  mappingsource src:0
                       extend
                         filter
                           project (route,shortName)
                             extend
-                              mappingsource
-                                mappingsource src:1
+                              filter
+                                mappingsource
+                                  mappingsource src:1
               join-inner(hash-undef)
                 join-inner(hash-undef)
                   join-inner(hash-undef)
@@ -39,8 +42,9 @@ project (longName,route,service,serviceRule,shortName,trip)
                             filter
                               project (serviceRule,view86)
                                 extend
-                                  mappingsource
-                                    mappingsource src:2
+                                  filter
+                                    mappingsource
+                                      mappingsource src:2
                       distinct
                         project (service,serviceRule)
                           union
@@ -53,12 +57,14 @@ project (longName,route,service,serviceRule,shortName,trip)
                                         extend
                                           filter
                                             extend
-                                              mappingsource
-                                                mappingsource src:2
+                                              filter
+                                                mappingsource
+                                                  mappingsource src:2
                                         filter
                                           extend
-                                            mappingsource
-                                              mappingsource src:2
+                                            filter
+                                              mappingsource
+                                                mappingsource src:2
                             extend
                               filter
                                 project (service,serviceRule)
@@ -68,12 +74,14 @@ project (longName,route,service,serviceRule,shortName,trip)
                                         extend
                                           filter
                                             extend
-                                              mappingsource
-                                                mappingsource src:3
+                                              filter
+                                                mappingsource
+                                                  mappingsource src:3
                                         filter
                                           extend
-                                            mappingsource
-                                              mappingsource src:3
+                                            filter
+                                              mappingsource
+                                                mappingsource src:3
                     distinct
                       project (service)
                         union
@@ -81,14 +89,16 @@ project (longName,route,service,serviceRule,shortName,trip)
                             filter
                               project (service)
                                 extend
-                                  mappingsource
-                                    mappingsource src:2
+                                  filter
+                                    mappingsource
+                                      mappingsource src:2
                           extend
                             filter
                               project (service)
                                 extend
-                                  mappingsource
-                                    mappingsource src:3
+                                  filter
+                                    mappingsource
+                                      mappingsource src:3
                   distinct
                     project (trip,service)
                       union
@@ -101,12 +111,14 @@ project (longName,route,service,serviceRule,shortName,trip)
                                     extend
                                       filter
                                         extend
-                                          mappingsource
-                                            mappingsource src:1
+                                          filter
+                                            mappingsource
+                                              mappingsource src:1
                                     filter
                                       extend
-                                        mappingsource
-                                          mappingsource src:2
+                                        filter
+                                          mappingsource
+                                            mappingsource src:2
                         extend
                           filter
                             project (trip,service)
@@ -116,12 +128,14 @@ project (longName,route,service,serviceRule,shortName,trip)
                                     extend
                                       filter
                                         extend
-                                          mappingsource
-                                            mappingsource src:1
+                                          filter
+                                            mappingsource
+                                              mappingsource src:1
                                     filter
                                       extend
-                                        mappingsource
-                                          mappingsource src:3
+                                        filter
+                                          mappingsource
+                                            mappingsource src:3
                 distinct
                   project (trip,route)
                     extend
@@ -133,12 +147,14 @@ project (longName,route,service,serviceRule,shortName,trip)
                                 extend
                                   filter
                                     extend
-                                      mappingsource
-                                        mappingsource src:1
+                                      filter
+                                        mappingsource
+                                          mappingsource src:1
                                 filter
                                   extend
-                                    mappingsource
-                                      mappingsource src:0
+                                    filter
+                                      mappingsource
+                                        mappingsource src:0
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.csv)

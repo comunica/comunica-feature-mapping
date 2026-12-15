@@ -11,8 +11,9 @@ project (count)
                     filter
                       project (stopTime,departureTime)
                         extend
-                          mappingsource
-                            mappingsource src:0
+                          filter
+                            mappingsource
+                              mappingsource src:0
               join-inner(hash-undef)
                 distinct
                   project (trip)
@@ -20,8 +21,9 @@ project (count)
                       filter
                         project (trip)
                           extend
-                            mappingsource
-                              mappingsource src:1
+                            filter
+                              mappingsource
+                                mappingsource src:1
                 distinct
                   project (stopTime,trip)
                     union
@@ -34,12 +36,14 @@ project (count)
                                   extend
                                     filter
                                       extend
-                                        mappingsource
-                                          mappingsource src:2
+                                        filter
+                                          mappingsource
+                                            mappingsource src:2
                                   filter
                                     extend
-                                      mappingsource
-                                        mappingsource src:1
+                                      filter
+                                        mappingsource
+                                          mappingsource src:1
                       extend
                         filter
                           project (stopTime,trip)
@@ -49,12 +53,14 @@ project (count)
                                   extend
                                     filter
                                       extend
-                                        mappingsource
-                                          mappingsource src:0
+                                        filter
+                                          mappingsource
+                                            mappingsource src:0
                                   filter
                                     extend
-                                      mappingsource
-                                        mappingsource src:1
+                                      filter
+                                        mappingsource
+                                          mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)

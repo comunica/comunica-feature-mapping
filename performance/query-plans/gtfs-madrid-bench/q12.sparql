@@ -8,6 +8,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               ?view150 "route_id" .
               ?view149 "route_long_name" .
             }
+            FILTER ( ( BOUND( ?view149 ) && BOUND( ?view150 ) ) )
           }
         }
         FILTER ( ( BOUND( ?longName ) && ( ISIRI( ?route ) || ISBLANK( ?route ) ) ) )
@@ -24,9 +25,12 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             {
               {
                 {
-                  SOURCE rml:CSV "TRIPS.csv" {
-                    ?view404 "trip_id" .
-                    ?view403 "route_id" .
+                  {
+                    SOURCE rml:CSV "TRIPS.csv" {
+                      ?view404 "trip_id" .
+                      ?view403 "route_id" .
+                    }
+                    FILTER ( ( BOUND( ?view403 ) && BOUND( ?view404 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view403 ) AS ?view402 )
                 }
@@ -36,9 +40,12 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
             {
               {
-                SOURCE rml:CSV "ROUTES.csv" {
-                  ?view401 "route_id" .
-                  ?view406 "route_id" .
+                {
+                  SOURCE rml:CSV "ROUTES.csv" {
+                    ?view401 "route_id" .
+                    ?view406 "route_id" .
+                  }
+                  FILTER ( ( BOUND( ?view406 ) && BOUND( ?view401 ) ) )
                 }
                 BIND( <internal://mapping/to-literal> ( xsd:string , ?view406 ) AS ?view405 )
                 BIND( ?view405 AS ?view402 )
@@ -62,10 +69,13 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "FREQUENCIES.csv" {
-                      ?view136 "trip_id" .
-                      ?view137 "start_time" .
-                      ?view135 "trip_id" .
+                    {
+                      SOURCE rml:CSV "FREQUENCIES.csv" {
+                        ?view136 "trip_id" .
+                        ?view137 "start_time" .
+                        ?view135 "trip_id" .
+                      }
+                      FILTER ( ( BOUND( ?view135 ) && ( BOUND( ?view136 ) && BOUND( ?view137 ) ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view135 ) AS ?view134 )
                   }
@@ -75,9 +85,12 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "TRIPS.csv" {
-                    ?view133 "trip_id" .
-                    ?view139 "trip_id" .
+                  {
+                    SOURCE rml:CSV "TRIPS.csv" {
+                      ?view133 "trip_id" .
+                      ?view139 "trip_id" .
+                    }
+                    FILTER ( ( BOUND( ?view139 ) && BOUND( ?view133 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view139 ) AS ?view138 )
                   BIND( ?view138 AS ?view134 )
@@ -98,11 +111,14 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               {
                 {
                   {
-                    SOURCE rml:CSV "STOP_TIMES.csv" {
-                      ?view328 "trip_id" .
-                      ?view329 "stop_id" .
-                      ?view330 "arrival_time" .
-                      ?view327 "trip_id" .
+                    {
+                      SOURCE rml:CSV "STOP_TIMES.csv" {
+                        ?view328 "trip_id" .
+                        ?view329 "stop_id" .
+                        ?view330 "arrival_time" .
+                        ?view327 "trip_id" .
+                      }
+                      FILTER ( ( BOUND( ?view327 ) && ( ( BOUND( ?view328 ) && BOUND( ?view329 ) ) && BOUND( ?view330 ) ) ) )
                     }
                     BIND( <internal://mapping/to-literal> ( xsd:string , ?view327 ) AS ?view326 )
                   }
@@ -112,9 +128,12 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               }
               {
                 {
-                  SOURCE rml:CSV "TRIPS.csv" {
-                    ?view325 "trip_id" .
-                    ?view332 "trip_id" .
+                  {
+                    SOURCE rml:CSV "TRIPS.csv" {
+                      ?view325 "trip_id" .
+                      ?view332 "trip_id" .
+                    }
+                    FILTER ( ( BOUND( ?view332 ) && BOUND( ?view325 ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view332 ) AS ?view331 )
                   BIND( ?view331 AS ?view326 )
@@ -138,11 +157,14 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             {
               {
                 {
-                  SOURCE rml:CSV "STOP_TIMES.csv" {
-                    ?view343 "trip_id" .
-                    ?view344 "stop_id" .
-                    ?view345 "arrival_time" .
-                    ?view342 "stop_id" .
+                  {
+                    SOURCE rml:CSV "STOP_TIMES.csv" {
+                      ?view343 "trip_id" .
+                      ?view344 "stop_id" .
+                      ?view345 "arrival_time" .
+                      ?view342 "stop_id" .
+                    }
+                    FILTER ( ( BOUND( ?view342 ) && ( ( BOUND( ?view343 ) && BOUND( ?view344 ) ) && BOUND( ?view345 ) ) ) )
                   }
                   BIND( <internal://mapping/to-literal> ( xsd:string , ?view342 ) AS ?view341 )
                 }
@@ -152,9 +174,12 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             }
             {
               {
-                SOURCE rml:CSV "STOPS.csv" {
-                  ?view340 "stop_id" .
-                  ?view347 "stop_id" .
+                {
+                  SOURCE rml:CSV "STOPS.csv" {
+                    ?view340 "stop_id" .
+                    ?view347 "stop_id" .
+                  }
+                  FILTER ( ( BOUND( ?view347 ) && BOUND( ?view340 ) ) )
                 }
                 BIND( <internal://mapping/to-literal> ( xsd:string , ?view347 ) AS ?view346 )
                 BIND( ?view346 AS ?view341 )
@@ -177,6 +202,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             SOURCE rml:CSV "STOPS.csv" {
               ?view294 "stop_id" .
             }
+            FILTER ( BOUND( ?view294 ) )
           }
         }
         FILTER ( ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) )
@@ -196,6 +222,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
                 ?view10 "agency_id" .
                 ?view9 "agency_name" .
               }
+              FILTER ( ( BOUND( ?view9 ) && BOUND( ?view10 ) ) )
             }
           }
           FILTER ( ( BOUND( ?name ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -211,6 +238,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
                 ?view252 "stop_id" .
                 ?view251 "stop_name" .
               }
+              FILTER ( ( BOUND( ?view251 ) && BOUND( ?view252 ) ) )
             }
           }
           FILTER ( ( BOUND( ?name ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -230,6 +258,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
                 ?view349 "stop_id" .
                 ?view348 "wheelchair_boarding" .
               }
+              FILTER ( ( BOUND( ?view348 ) && BOUND( ?view349 ) ) )
             }
           }
           FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> , ?view346 ) && ( BOUND( ?view346 ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) ) )
@@ -245,6 +274,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
                 ?view464 "trip_id" .
                 ?view463 "wheelchair_accessible" .
               }
+              FILTER ( ( BOUND( ?view463 ) && BOUND( ?view464 ) ) )
             }
           }
           FILTER ( ( SAMETERM( <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> , ?view461 ) && ( BOUND( ?view461 ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) ) )
@@ -262,6 +292,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
             SOURCE rml:CSV "TRIPS.csv" {
               ?view439 "trip_id" .
             }
+            FILTER ( BOUND( ?view439 ) )
           }
         }
         FILTER ( ( ISIRI( ?trip ) || ISBLANK( ?trip ) ) )
@@ -281,6 +312,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
               ?view409 "stop_id" .
               ?view410 "arrival_time" .
             }
+            FILTER ( ( BOUND( ?view410 ) && ( BOUND( ?view408 ) && BOUND( ?view409 ) ) ) )
           }
         }
         FILTER ( ( ISIRI( ?stopTime ) || ISBLANK( ?stopTime ) ) )

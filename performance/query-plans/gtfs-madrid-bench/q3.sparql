@@ -9,6 +9,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                 ?view276 "stop_id" .
                 ?view275 "location_type" .
               }
+              FILTER ( ( BOUND( ?view275 ) && BOUND( ?view276 ) ) )
             }
           }
           FILTER ( ( BOUND( ?location ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -30,6 +31,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view154 "route_id" .
                   ?view153 "route_desc" .
                 }
+                FILTER ( ( BOUND( ?view153 ) && BOUND( ?view154 ) ) )
               }
             }
             FILTER ( ( BOUND( ?stopDescription ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -45,6 +47,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view256 "stop_id" .
                   ?view255 "stop_desc" .
                 }
+                FILTER ( ( BOUND( ?view255 ) && BOUND( ?view256 ) ) )
               }
             }
             FILTER ( ( BOUND( ?stopDescription ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -67,6 +70,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view210 "shape_pt_sequence" .
                   ?view208 "shape_pt_lat" .
                 }
+                FILTER ( ( BOUND( ?view208 ) && ( BOUND( ?view209 ) && BOUND( ?view210 ) ) ) )
               }
             }
             FILTER ( ( BOUND( ?stopLat ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -82,6 +86,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view260 "stop_id" .
                   ?view259 "stop_lat" .
                 }
+                FILTER ( ( BOUND( ?view259 ) && BOUND( ?view260 ) ) )
               }
             }
             FILTER ( ( BOUND( ?stopLat ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -102,6 +107,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view215 "shape_pt_sequence" .
                   ?view213 "shape_pt_lon" .
                 }
+                FILTER ( ( BOUND( ?view213 ) && ( BOUND( ?view214 ) && BOUND( ?view215 ) ) ) )
               }
             }
             FILTER ( ( BOUND( ?stopLong ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -117,6 +123,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view264 "stop_id" .
                   ?view263 "stop_lon" .
                 }
+                FILTER ( ( BOUND( ?view263 ) && BOUND( ?view264 ) ) )
               }
             }
             FILTER ( ( BOUND( ?stopLong ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -138,6 +145,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view284 "stop_id" .
                   ?view283 "wheelchair_boarding" .
                 }
+                FILTER ( ( BOUND( ?view283 ) && BOUND( ?view284 ) ) )
               }
             }
             FILTER ( ( BOUND( ?wheelchairAccessible ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )
@@ -153,6 +161,7 @@ SELECT ?location ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible
                   ?view382 "trip_id" .
                   ?view381 "wheelchair_accessible" .
                 }
+                FILTER ( ( BOUND( ?view381 ) && BOUND( ?view382 ) ) )
               }
             }
             FILTER ( ( BOUND( ?wheelchairAccessible ) && ( ISIRI( ?stop ) || ISBLANK( ?stop ) ) ) )

@@ -6,9 +6,12 @@ WHERE {
     {
       {
         {
-          SOURCE rml:CSV "data1.csv" {
-            ?a0 "id" .
-            ?a1 "p1" .
+          {
+            SOURCE rml:CSV "data1.csv" {
+              ?a0 "id" .
+              ?a1 "p1" .
+            }
+            FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
           }
           BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a4 )
         }
@@ -18,9 +21,12 @@ WHERE {
     }
     {
       {
-        SOURCE rml:CSV "data2.csv" {
-          ?a2 "id" .
-          ?a3 "p1" .
+        {
+          SOURCE rml:CSV "data2.csv" {
+            ?a2 "id" .
+            ?a3 "p1" .
+          }
+          FILTER ( ( BOUND( ?a2 ) && BOUND( ?a3 ) ) )
         }
         BIND( <internal://mapping/to-literal> ( xsd:string , ?a3 ) AS ?a5 )
         BIND( ?a5 AS ?a4 )
