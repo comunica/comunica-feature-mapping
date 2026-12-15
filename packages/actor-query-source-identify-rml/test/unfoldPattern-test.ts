@@ -180,6 +180,45 @@ describe('unfoldPattern', () => {
     });
   });
 
+  describe('matching constants of the body', () => {
+    // A lowered mapping binds the constant of a term map in the body, such as the class of a triples map
+    const ofClass = (name: string): Algebra.Construct =>
+      AF.createConstruct(bind(BODY, '?c', name), [ quad('?x', 'type', '?c') ]);
+    const classBody = (subject: string, object: string, other: string, theClass: string): Algebra.Operation =>
+      filter(bind(body(subject, object, other), theClass, 'Person'), resource(subject), bound(theClass));
+
+    it('should select the generated quads with the constant of the pattern', () => {
+      expect(unfold(quad('?s', 'type', 'Person'), [ ofClass('Person') ])).toEqual(unfolded(
+        [ '?s' ],
+        filter(classBody('?s', '?view1', '?view2', '?view0'), sameTerm('Person', '?view0')),
+      ));
+    });
+
+    it('should not unfold a view definition whose body binds a head variable to another constant', () => {
+      expect(unfold(quad('?s', 'type', 'Animal'), [ ofClass('Person') ])).toEqual(EMPTY);
+      // It is skipped before its variables are named, so the next one is named as if it were not there
+      expect(unfold(quad('?s', 'type', 'Person'), [ ofClass('Animal'), ofClass('Person') ]))
+        .toEqual(unfold(quad('?s', 'type', 'Person'), [ ofClass('Person') ]));
+    });
+
+    it('should leave a variable or a triple term with variables of the pattern to the unification', () => {
+      expect(unfold(quad('?s', 'type', '?o'), [ ofClass('Person') ]))
+        .toEqual(unfolded([ '?s', '?o' ], classBody('?s', '?view0', '?view1', '?o')));
+      expect(unfold(quad('?s', 'type', tripleTerm('?a', 'q', '?b')), [ ofClass('Person') ])).toEqual(unfolded(
+        [ '?s', '?a', '?b' ],
+        bind(bind(
+          filter(
+            classBody('?s', '?view1', '?view2', '?view0'),
+            call('istriple', '?view0'),
+            sameTerm('q', call('predicate', '?view0')),
+          ),
+          '?a',
+          call('subject', '?view0'),
+        ), '?b', call('object', '?view0')),
+      ));
+    });
+  });
+
   describe('matching graphs', () => {
     it('should only match the default graph with the default graph', () => {
       const inGraph = (graph: TermLike): Algebra.Construct => constructOf(quad('?x', 'name', '?y', graph));

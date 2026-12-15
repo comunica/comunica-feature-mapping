@@ -26,6 +26,11 @@ The directory of its URL is its mapping directory.
 **Unfolding.** The patterns of a query are unfolded while it is optimized, by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
 Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
+A pattern only unfolds into the view definitions that may generate a matching quad.
+A view definition whose body binds a head variable to another constant than the pattern has at its position,
+such as another predicate or class, is left out.
+The body of a mapping binds such constants with a BIND, which a naive walk over the body finds:
+a view definition whose constant it misses is still unfolded, and left out by the optimizations after the unfolding.
 Non-recursive paths become patterns before the unfolding, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
 A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.

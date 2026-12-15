@@ -2,7 +2,9 @@ import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import { createConjunctiveFilter } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
 import { someTermsNested } from 'rdf-terms';
+import { getBodyConstants } from './BodyConstants';
 import { createValidityConditions } from './quadValidity';
 
 /**
@@ -17,6 +19,11 @@ export interface IViewDefinition {
    * The operation whose solutions instantiate the head, which only keeps those that give a valid RDF 1.2 quad.
    */
   body: Algebra.Operation;
+  /**
+   * The constants that the body binds some of its variables to, if it binds them,
+   * so that a pattern with another term at the position of such a head variable is not unfolded.
+   */
+  constants: ReadonlyMap<string, RDF.Term>;
 }
 
 /**
@@ -45,6 +52,7 @@ export function createViewDefinitions(
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');
     }
+    const constants = getBodyConstants(input);
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
@@ -52,7 +60,11 @@ export function createViewDefinitions(
       // A head with a constant that its position does not admit generates no quads, so it defines nothing
       const validityConditions = createValidityConditions(head, algebraFactory, dataFactory);
       if (validityConditions) {
-        viewDefinitions.push({ head, body: createConjunctiveFilter(algebraFactory, input, validityConditions) });
+        viewDefinitions.push({
+          head,
+          body: createConjunctiveFilter(algebraFactory, input, validityConditions),
+          constants,
+        });
       }
     }
   }
