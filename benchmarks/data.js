@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797343680640,
+  "lastUpdate": 1797349496565,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1256,6 +1256,126 @@ window.BENCHMARK_DATA = {
             "value": 0.32266385462148794,
             "unit": "ratio to reference",
             "extra": "Current: 7400.43 ms, 98460e8: 22935.43 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5a22c235a3a1cb19924cbcee5ced3dbfe83f1eca",
+          "message": "Drop the binds nothing above reads with a projection pushdown (#50)\n\n* Drop the binds nothing above reads with a projection pushdown\n\nAdd an optimize actor that walks the plan top-down with the variables each\noperation's solutions are read on, drops every BIND whose variable is not\nread, and narrows every projection to the variables read above it. Below a\nDISTINCT or REDUCED every variable is read up to the next projection, and\nEXISTS and SERVICE patterns are left alone.\n\nAfter unfolding, the constants of a view sit in a union of its definitions,\nwhich pull-up-extends cannot float them out of. Once pruning leaves one\nbranch they stand right under the projection, so the query engine now runs\nthe pushdown after prune-empty-operations.\n\n* Float the constants of view definitions into their heads\n\nA lowered mapping binds the constants of its term maps in the body, so every\nview definition had a head of variables. A pattern then unfolded into a union\nover all view definitions, whose constant binds pull-up-extends could not\nfloat out of that union, and that stayed in the plan once pruning left one\nbranch.\n\ncreateViewDefinitions now runs pullUpExtends on each construct first, as the\nmaterialization engine does, so the constants are in the heads and a pattern\nonly unfolds into the view definitions whose constants match it. Unfolding\n?trip a gtfs:Trip shrinks from a union of every view definition to its one\nmatch, without binds.\n\nThis makes the projection pushdown redundant: with it, the GTFS-Madrid-Bench\nplans are the same, so it is removed again.\n\n* Test the unfolding of constants that a view body binds\n\n- Add differential cases for a constant predicate and graph that the body\n  binds, which the head now takes, and a literal subject that it does not.\n- Bind the head variable named like a pattern variable from the data, as a\n  constant is now written into the head and leaves nothing to rename.\n\n* Optimize the naive unfolding with the projection pushdown again\n\nWriting the constants of view definitions into their heads made the RML\nquery source reach into the pull-up actor, which breaks the composability\nof the actors. The unfolding stays naive instead, and the projection\npushdown drops the binds it leaves behind.\n\n- Each join operand is now only read on the variables that several operands\n  may bind, rather than on all those of the other operands.\n- utils-mapping gains variablesReadByGroup, which the pull-up and the\n  pushdown share.\n- A read set is only copied when an operation adds a variable to it.\n\n* Push projections down with a traqula transformer\n\n- Each operation tells its inputs what is read of them in a pre-visitor,\n  and BINDs and projections are rewritten on the way back up. An operation\n  of another type reads every variable of its inputs, and one that several\n  operations hold is read on what any of them reads.\n- A projection of which nothing is read keeps a variable its input never\n  binds, or gets a coined one, instead of its first variable, whose BIND\n  then had to stay.\n- A union no longer reads the variables that several branches bind.\n\n* Revert \"Push projections down with a traqula transformer\"\n\nThis reverts commit 7839449af003aac57697419b9d525150f3187118.\n\n* Test a join on an unprojected key and a DISTINCT under ASK\n\n- Both operands of a join bind its key, which nothing projects, so both\n  binds stay.\n- A projection below a DISTINCT under ASK keeps every variable, and the\n  bind of one, as the DISTINCT tells solutions apart by all of them.\n\n* docs\n\n* Test that a DESCRIBE keeps every variable in scope\n\nA DESCRIBE is left as it is, so its pattern keeps the binds of the\nvariables it does not describe. This replaces the DISTINCT under ASK,\nwhich the existing DISTINCT test already covers.\n\n* Say that a projection is narrowed, not dropped",
+          "timestamp": "2026-12-15T16:34:12+01:00",
+          "tree_id": "dfdc74e2ee627e2fdb7dc439956d48e6845c3fb9",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/5a22c235a3a1cb19924cbcee5ced3dbfe83f1eca"
+        },
+        "date": 1797349496261,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.7098646034816247,
+            "unit": "ratio to reference",
+            "extra": "Current: 367 ms, 61959ba: 517 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.678671918964547,
+            "unit": "ratio to reference",
+            "extra": "Current: 603 ms, 61959ba: 888.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.7184035476718403,
+            "unit": "ratio to reference",
+            "extra": "Current: 324 ms, 61959ba: 451 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.6850763807285546,
+            "unit": "ratio to reference",
+            "extra": "Current: 583 ms, 61959ba: 851 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.6125,
+            "unit": "ratio to reference",
+            "extra": "Current: 245 ms, 61959ba: 400 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.7154614139233675,
+            "unit": "ratio to reference",
+            "extra": "Current: 2651.5 ms, 61959ba: 3706 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.6828012358393409,
+            "unit": "ratio to reference",
+            "extra": "Current: 331.5 ms, 61959ba: 485.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.34958844964722297,
+            "unit": "ratio to reference",
+            "extra": "Current: 2837.59 ms, 98460e8: 8116.95 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.27146997754665353,
+            "unit": "ratio to reference",
+            "extra": "Current: 853.39 ms, 98460e8: 3143.6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3855184006636592,
+            "unit": "ratio to reference",
+            "extra": "Current: 8400.21 ms, 98460e8: 21789.4 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4294450100684401,
+            "unit": "ratio to reference",
+            "extra": "Current: 3060.49 ms, 98460e8: 7126.63 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4278184986976049,
+            "unit": "ratio to reference",
+            "extra": "Current: 3496.21 ms, 98460e8: 8172.17 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.39445918726405316,
+            "unit": "ratio to reference",
+            "extra": "Current: 4375.19 ms, 98460e8: 11091.61 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3465293570097272,
+            "unit": "ratio to reference",
+            "extra": "Current: 5878.61 ms, 98460e8: 16964.26 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
           },
           {
             "name": "Omitted instances vs 98460e8",
