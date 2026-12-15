@@ -7,8 +7,8 @@ import type { ChainBind } from '@comunica/utils-mapping';
  * @param binds The binds of the chain, in evaluation order.
  * @return The groups, in evaluation order.
  */
-export function groupIndependentBinds(binds: readonly ChainBind[]): ChainBind[][] {
-  const groups: ChainBind[][] = [];
+export function groupIndependentBinds<B extends Pick<ChainBind, 'variable' | 'reads'>>(binds: readonly B[]): B[][] {
+  const groups: B[][] = [];
   const groupWriting = new Map<string, number>();
   const lastGroupReading = new Map<string, number>();
   for (const bind of binds) {

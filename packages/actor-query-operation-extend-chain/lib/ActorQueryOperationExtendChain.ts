@@ -47,8 +47,7 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
       extend => !getOperationSource(extend),
     );
     const output = getSafeBindings(await this.mediatorQueryOperation.mediate({ operation: core, context }));
-    // Throws when a bind writes a variable that is already bound
-    extendVariables((await output.metadata()).variables, binds);
+    const variables = extendVariables((await output.metadata()).variables, binds);
 
     let bindingsStream = output.bindingsStream;
     for (const group of groupIndependentBinds(binds)) {
@@ -57,10 +56,7 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
     return {
       type: 'bindings',
       bindingsStream,
-      async metadata() {
-        const outputMetadata = await output.metadata();
-        return { ...outputMetadata, variables: extendVariables(outputMetadata.variables, binds) };
-      },
+      metadata: async() => ({ ...await output.metadata(), variables }),
     };
   }
 
