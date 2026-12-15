@@ -36,6 +36,7 @@ import {
   substituteTermInPattern,
   unboundExpression,
   unstableFunctionCalledBy,
+  variablesRequiredBy,
   withoutBooleanCast,
 } from '../../lib';
 import { asAccess, componentOf } from '../../lib/cpVars/accesses';
@@ -346,6 +347,15 @@ describe('terms, ranges and sets', () => {
 
   it('intersects no sets into the empty set', () => {
     expect(intersectSets([])).toEqual(new Set());
+  });
+
+  it('requires the variables of the arguments of strict functions only', () => {
+    const toIri = AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ term(x) ]);
+    expect(variablesRequiredBy(AF.createOperatorExpression('str', [ toIri, term(DF.quad(s, s, s)) ])))
+      .toEqual([ 'x', 's' ]);
+    expect(variablesRequiredBy(AF.createOperatorExpression('coalesce', [ term(x) ]))).toEqual([]);
+    expect(variablesRequiredBy(AF.createNamedExpression(DF.namedNode('ex:f'), [ term(x) ]))).toEqual([]);
+    expect(variablesRequiredBy(AF.createWildcardExpression())).toEqual([]);
   });
 
   it('gives any term for an expression it does not know', () => {

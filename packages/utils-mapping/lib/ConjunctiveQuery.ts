@@ -47,6 +47,7 @@ export interface ConjunctiveQuery {
  * same set of solutions, once restricted to the variables of the operation.
  * @param c The context, with the binding analysis.
  * @param operation The operation.
+ * @param usedNames The variable names that the variables hidden by projections are renamed apart from.
  * @return The conjunctive query, or undefined if the operation holds any other operation, an expression that may
  *   differ between evaluations or reads a variable out of scope, a bind of a variable that is bound elsewhere too, or a
  *   join on a variable that an operand can leave unbound.
@@ -54,8 +55,9 @@ export interface ConjunctiveQuery {
 export function toConjunctiveQuery(
   c: TransformationContext,
   operation: Algebra.Operation,
+  usedNames: ReadonlySet<string> = collectVariableNames(c.astTransformer, operation),
 ): ConjunctiveQuery | undefined {
-  const coinHiddenVariable = freshVarGenerator(collectVariableNames(c.astTransformer, operation), 'hidden');
+  const coinHiddenVariable = freshVarGenerator(new Set(usedNames), 'hidden');
 
   function flatten(current: Algebra.Operation): ConjunctiveQuery | undefined {
     switch (current.type) {

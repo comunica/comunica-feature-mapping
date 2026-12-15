@@ -365,6 +365,28 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
   return range.size > 0 && isSubsetOf(range, tripleTermRange);
 }
 
+/** The operators that SPARQL defines as functional forms, which can give a value where an argument errors. */
+const functionalForms = new Set([ '&&', '||', '=', 'bound', 'coalesce', 'if', 'in', 'notin', 'sameterm' ]);
+
+/**
+ * The variables an expression errors without: those of its terms, and the arguments of the strict functions, which are
+ * the operators other than the functional forms, and the mapping functions.
+ * @param expression - The expression to read
+ * @returns the names of the variables
+ */
+export function variablesRequiredBy(expression: A.Expression): string[] {
+  switch (expression.subType) {
+    case ExpressionTypes.TERM:
+      return [ ...termVars(expression.term) ];
+    case ExpressionTypes.OPERATOR:
+      return functionalForms.has(expression.operator) ? [] : expression.args.flatMap(variablesRequiredBy);
+    case ExpressionTypes.NAMED:
+      return MAPPING_FUNCTION_RANGES.has(expression.name.value) ? expression.args.flatMap(variablesRequiredBy) : [];
+    default:
+      return [];
+  }
+}
+
 /**
  * Get what an operation binds, cached per operation, existence scope and ranges, as a pass builds new operations.
  * @param c The context, with what an expression binds and the existence scope to join in.
