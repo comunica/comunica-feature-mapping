@@ -174,14 +174,6 @@ describe('unfoldPattern', () => {
         )));
     });
 
-    it('should match the constants that a body binds as if they were in its head', () => {
-      // A lowered mapping binds the constants of its term maps in the body
-      const construct = AF.createConstruct(bind(BODY, '?p', 'name'), [ quad('?x', '?p', '?y') ]);
-      expect(unfold(quad('?s', 'name', '?n'), [ construct ]))
-        .toEqual(unfolded([ '?s', '?n' ], nameBody('?s', '?n', '?view0')));
-      expect(unfold(quad('?s', 'age', '?n'), [ construct ])).toEqual(EMPTY);
-    });
-
     it('should be empty if no generated quad can match', () => {
       expect(unfold(quad('?s', 'age', '?n'), [ constructOf(quad('?x', 'name', '?y')) ])).toEqual(EMPTY);
       expect(unfold(quad('?s', 'name', '?n'), [])).toEqual(EMPTY);

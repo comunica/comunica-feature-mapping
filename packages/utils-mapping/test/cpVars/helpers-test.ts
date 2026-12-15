@@ -36,6 +36,7 @@ import {
   substituteTermInPattern,
   unboundExpression,
   unstableFunctionCalledBy,
+  variablesReadByGroup,
   withoutBooleanCast,
 } from '../../lib';
 import { asAccess, componentOf } from '../../lib/cpVars/accesses';
@@ -261,6 +262,11 @@ describe('operation helpers', () => {
     );
     expect(groupProjectedBy(group)?.type).toBe('group');
     expect(groupProjectedBy(<Algebra.Project> parseQuery('SELECT ?s WHERE { ?s ?p ?x }'))).toBeUndefined();
+  });
+
+  it('collects the keys of a group and the variables of its aggregates', () => {
+    const project = <Algebra.Project> parseQuery('SELECT (SUM(?x) AS ?sum) WHERE { ?s ?p ?x ; ?q ?y } GROUP BY ?s');
+    expect([ ...variablesReadByGroup(c, groupProjectedBy(project)!) ].sort()).toEqual([ 's', 'var0', 'x' ]);
   });
 
   it('peels an EXTEND chain down to the first EXTEND that is not peelable', () => {

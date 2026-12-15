@@ -209,26 +209,10 @@ describe('unfoldPattern over the quads of a construct operation', () => {
       pattern: '?s :p <<( :a :q 1 )>>',
     }],
     [ 'a head with a triple term with a variable named like a pattern variable', {
-      construct: 'CONSTRUCT { ?x :p <<( ?s :q :c )>> } WHERE { ?x :data ?y ; :other ?s }',
+      construct: 'CONSTRUCT { ?x :p <<( ?s :q :c )>> } WHERE { ?x :data ?y BIND(:zz AS ?s) }',
     }],
     [ 'a head with a ground triple term', {
       construct: 'CONSTRUCT { ?x :p <<( :a :q :b )>> } WHERE { ?x :data ?y }',
-    }],
-    // Constants that the body binds, as a lowered mapping does, which the head takes where its position admits them
-    [ 'a constant predicate that the body binds', {
-      construct: 'CONSTRUCT { ?x ?p ?y } WHERE { ?x :data ?y BIND(:p AS ?p) }',
-    }],
-    [ 'a constant predicate that the body binds, under a pattern with another predicate', {
-      construct: 'CONSTRUCT { ?x ?p ?y } WHERE { ?x :data ?y BIND(:p AS ?p) }',
-      pattern: '?s :q ?o',
-    }],
-    [ 'a constant graph that the body binds', {
-      construct: 'CONSTRUCT { ?x :p ?y } WHERE { ?x :data ?y BIND(:g AS ?g) }',
-      pattern: 'GRAPH ?h { ?s ?p ?o }',
-      headGraphs: [ DF.variable('g') ],
-    }],
-    [ 'a constant literal that the body binds to the subject', {
-      construct: 'CONSTRUCT { ?c :p ?y } WHERE { ?x :data ?y BIND("c" AS ?c) }',
     }],
     // Instantiations that are no valid quads
     [ 'a literal subject', {

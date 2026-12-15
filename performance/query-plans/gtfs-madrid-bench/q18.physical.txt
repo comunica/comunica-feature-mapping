@@ -33,7 +33,7 @@ project (longName,route,service,serviceRule,shortName,trip)
                       distinct
                         project (serviceRule)
                           filter
-                            project (serviceRule,view14)
+                            project (serviceRule,view86)
                               extend
                                 mappingsource
                                   mappingsource src:2

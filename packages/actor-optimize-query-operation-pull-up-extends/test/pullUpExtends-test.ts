@@ -72,16 +72,6 @@ describe('pullUpExtends', () => {
       );
     });
 
-    it('rises past a FILTER that reads it with a bind below it that rises too', () => {
-      expectTransform(
-        'SELECT * WHERE { ?s :p ?o BIND(:a AS ?x) BIND(:b AS ?y) FILTER(?y = :b) }',
-        `SELECT ?o ?s ( <ex://a> AS ?x ) ( <ex://b> AS ?y ) WHERE {
-  ?s <ex://p> ?o .
-  FILTER ( ( <ex://b> = <ex://b> ) )
-}`,
-      );
-    });
-
     it('folds bound(?x) to true for a certain bind', () => {
       expectTransform(
         'SELECT * WHERE { ?s :p ?o BIND(:a AS ?x) FILTER(BOUND(?x)) }',

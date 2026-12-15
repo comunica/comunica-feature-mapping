@@ -14,12 +14,12 @@ project (longName,count)
                           project (stop)
                             union
                               filter
-                                project (stop,view53)
+                                project (stop,view346)
                                   extend
                                     mappingsource
                                       mappingsource src:0
                               filter
-                                project (stop,view70)
+                                project (stop,view461)
                                   extend
                                     mappingsource
                                       mappingsource src:1

@@ -68,7 +68,7 @@ project (accName,name,parStation,stop)
               distinct
                 project (stop)
                   filter
-                    project (stop,view51)
+                    project (stop,view336)
                       extend
                         mappingsource
                           mappingsource src:1
