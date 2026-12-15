@@ -31,6 +31,7 @@ import {
   sameTermExpression,
   standardExpressionRange,
   substituteTermInExpression,
+  substituteTermInPattern,
   unboundExpression,
   unstableFunctionCalledBy,
   withoutBooleanCast,
@@ -103,6 +104,14 @@ describe('substituteTermInExpression', () => {
     expect(substituteTermInExpression(c, named, 's', a, true)).toBe(named);
     const existence = AF.createExistenceExpression(false, pattern());
     expect(substituteTermInExpression(c, existence, 'x', a, true)).toBe(existence);
+  });
+});
+
+describe('substituteTermInPattern', () => {
+  it('writes the term into every position, also within triple terms', () => {
+    const p = DF.namedNode('ex:p');
+    expect(substituteTermInPattern(c, AF.createPattern(x, p, DF.quad(s, p, x), x), 'x', a))
+      .toEqual(AF.createPattern(a, p, DF.quad(s, p, a), a));
   });
 });
 

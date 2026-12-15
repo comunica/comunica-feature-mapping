@@ -416,6 +416,69 @@ ORDER BY ASC ( ?x )`,
 }`,
       );
     });
+
+    it('writes a constant term into a CONSTRUCT template, and drops a bind the template does not read', () => {
+      expectTransform(
+        'CONSTRUCT { ?s ?p ?o } WHERE { ?s :q ?o BIND(:p AS ?p) BIND(STR(?o) AS ?g) }',
+        `CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  ?s <ex://q> ?o .
+}`,
+      );
+    });
+
+    it('writes a ground triple term into a CONSTRUCT template', () => {
+      expectTransform(
+        'CONSTRUCT { ?s :p ?o } WHERE { ?s :q ?x BIND(<<( :a :b :c )>> AS ?o) }',
+        `CONSTRUCT {
+  ?s <ex://p> <<( <ex://a> <ex://b> <ex://c> )>> .
+}
+WHERE {
+  ?s <ex://q> ?x .
+}`,
+      );
+    });
+
+    it('keeps a bind a CONSTRUCT template reads that is not a ground term', () => {
+      expectTransform(
+        'CONSTRUCT { ?s :p ?o ; :r ?t } WHERE { ?s :q ?x BIND(STR(?x) AS ?o) BIND(TRIPLE(?s, :b, :c) AS ?t) }',
+        `CONSTRUCT {
+  ?s <ex://p> ?o .
+  ?s <ex://r> ?t .
+}
+WHERE {
+  ?s <ex://q> ?x .
+  BIND( STR( ?x ) AS ?o )
+  BIND( TRIPLE( ?s , <ex://b> , <ex://c> ) AS ?t )
+}`,
+      );
+    });
+
+    it('writes the term a CONSTRUCT takes into the bind that stays above it', () => {
+      expectTransform(
+        'CONSTRUCT { ?s :p ?y } WHERE { ?s :q ?o BIND(:a AS ?x) BIND(CONCAT(STR(?x), ?o) AS ?y) }',
+        `CONSTRUCT {
+  ?s <ex://p> ?y .
+}
+WHERE {
+  ?s <ex://q> ?o .
+  BIND( CONCAT( STR( <ex://a> ) , ?o ) AS ?y )
+}`,
+      );
+    });
+
+    it('keeps a bind of a blank node a CONSTRUCT template reads, which instantiates it anew per solution', () => {
+      const [ s, p, o ] = [ DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o') ];
+      for (const blankNode of [ DF.blankNode(), DF.quad(DF.blankNode(), p, p) ]) {
+        const construct = AF.createConstruct(
+          AF.createExtend(AF.createPattern(s, p, p), o, AF.createTermExpression(blankNode)),
+          [ AF.createPattern(s, p, o) ],
+        );
+        expect(pullUp(construct)).toEqual(construct);
+      }
+    });
   });
 
   describe('joins', () => {

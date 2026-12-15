@@ -126,6 +126,25 @@ function withArguments<T extends Algebra.OperatorExpression | Algebra.NamedExpre
 }
 
 /**
+ * Write a term into a quad pattern in place of a variable, also within triple terms.
+ * @param c The context, with the factory to create patterns with.
+ * @param pattern The pattern.
+ * @param variableName The variable.
+ * @param term The term.
+ * @return The pattern with the term in place of the variable.
+ */
+export function substituteTermInPattern(
+  c: Pick<TransformationContext, 'AF'>,
+  pattern: Algebra.Pattern,
+  variableName: string,
+  term: RDF.Term,
+): Algebra.Pattern {
+  const [ subject, predicate, object, graph ] = [ pattern.subject, pattern.predicate, pattern.object, pattern.graph ]
+    .map(component => substituteTermInTerm(component, variableName, term));
+  return c.AF.createPattern(subject, predicate, object, graph);
+}
+
+/**
  * Write a term into another term in place of a variable, also within triple terms.
  * @param subject The term to write into.
  * @param variableName The variable.
