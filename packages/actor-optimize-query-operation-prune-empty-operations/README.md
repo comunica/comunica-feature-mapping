@@ -11,6 +11,16 @@ and an EXISTS of an empty pattern becomes false. A GROUP and the solution modifi
 After [`@comunica/actor-optimize-query-operation-fold-static-expressions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-fold-static-expressions),
 it prunes the parts of a view whose constants do not match a pattern.
 
+A variable is also bound to no term if it is certainly bound to terms of shapes that are never the same term.
+A function declares the shape of the terms that its calls give, as an `IShapedExpressionFunction` of
+[`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping):
+`<internal://mapping/to-iri>` over the template `http://example.org/stop/{id}` gives IRIs of that fixed text and a hole.
+A join of that IRI with one of the template `http://example.org/route/{id}`, or a `sameTerm` of it with `<http://example.org/route/1>`,
+is a word equation without solutions, so the join or filter is pruned
+(“Query-Specific Pruning of RML Mappings” by Min Oo and Hartig does the same for the triples maps of a mapping).
+The actor hard-codes no function: it asks the functions that the operation calls.
+This works bottom-up, so a join or condition above a union does not prune the operands of that union yet.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 
@@ -35,8 +45,13 @@ After installing, this package can be added to your engine's configuration as fo
     ...
     {
       "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations",
-      "@type": "ActorOptimizeQueryOperationPruneEmptyOperations"
+      "@type": "ActorOptimizeQueryOperationPruneEmptyOperations",
+      "mediatorFunctionFactory": { "@id": "urn:comunica:default:function-factory/mediators#main" }
     }
   ]
 }
 ```
+
+### Config Parameters
+
+* `mediatorFunctionFactory`: A mediator over the [Function Factory bus](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory), to ask functions for the shapes they declare.

@@ -1,6 +1,8 @@
+import { ExpressionFunctionMappingToIri } from '@comunica/actor-function-factory-expression-mapping-to-iri';
+import type { MediatorFunctionFactoryUnsafe } from '@comunica/bus-function-factory';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import { KeysInitQuery } from '@comunica/context-entries';
-import { ActionContext, Bus } from '@comunica/core';
+import { ActionContext, Bus, failTest, passTest } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -18,7 +20,18 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
   let context: IActionContext;
 
   beforeEach(() => {
-    actor = new ActorOptimizeQueryOperationPruneEmptyOperations({ name: 'actor', bus: new Bus({ name: 'bus' }) });
+    // The function factory only knows the to-iri function, which declares the shape of its IRIs
+    const mediatorFunctionFactory = <MediatorFunctionFactoryUnsafe> <unknown> {
+      mediateTestable: async({ functionName }: { functionName: string }) =>
+        functionName === ExpressionFunctionMappingToIri.FUNCTION_NAME ?
+          passTest(new ExpressionFunctionMappingToIri()) :
+          failTest(`no function ${functionName}`),
+    };
+    actor = new ActorOptimizeQueryOperationPruneEmptyOperations({
+      name: 'actor',
+      bus: new Bus({ name: 'bus' }),
+      mediatorFunctionFactory,
+    });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
@@ -209,5 +222,69 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
   FILTER ( FALSE )
 }
 LIMIT 5`);
+  });
+
+  describe('for terms of the shapes that functions declare', () => {
+    /**
+     * Bind ?s to the IRI of the template `http://ex.org/<kind>/{?<kind>}` for every `?<kind>` of a pattern.
+     * @param kind The fixed text of the template, and the name of the variable.
+     * @return The pattern, as an operation that binds ?s to an IRI in every solution.
+     */
+    const view = (kind: string): string => `{
+      ?x :${kind} ?${kind}
+      BIND(<internal://mapping/to-iri>("http://base.org/", "iri", "http://ex.org/${kind}/", ?${kind}) AS ?s)
+      FILTER(ISIRI(?s))
+    }`;
+
+    it('should prune a join of IRIs of templates that never give the same IRI', async() => {
+      await expectPruned(`SELECT * WHERE { ${view('stop')} ${view('route')} }`, `SELECT ?route ?s ?stop ?x WHERE {
+  FILTER ( FALSE )
+}`);
+    });
+
+    it('should keep a join of IRIs of templates that can give the same IRI', async() => {
+      const pruned = await prune(parseQuery(`${prefixes}SELECT * WHERE { ${view('stop')} ${view('stop')} }`));
+      expect(generateValidQuery(pruned)).toContain('http://ex.org/stop/');
+    });
+
+    it('should prune a branch of a union on which a constant never matches', async() => {
+      const query = `SELECT ?s WHERE {
+        { ${view('stop')} FILTER(SAMETERM(?s, <http://ex.org/route/1>)) }
+        UNION
+        { ${view('route')} FILTER(SAMETERM(?s, <http://ex.org/route/1>)) }
+      }`;
+      const pruned = generateValidQuery(await prune(parseQuery(prefixes + query)));
+      expect(pruned).not.toContain('http://ex.org/stop/');
+      expect(pruned).toContain('http://ex.org/route/');
+    });
+
+    it('should keep the branches of a union below a condition, which it does not push into them', async() => {
+      const query = `SELECT ?s WHERE {
+        { ${view('stop')} UNION ${view('route')} }
+        FILTER(SAMETERM(?s, <http://ex.org/route/1>))
+      }`;
+      const pruned = generateValidQuery(await prune(parseQuery(prefixes + query)));
+      expect(pruned).toContain('http://ex.org/stop/');
+      expect(pruned).toContain('http://ex.org/route/');
+    });
+
+    it('should prune a union below a condition that none of its branches matches', async() => {
+      await expectPruned(`SELECT ?s WHERE {
+        { ${view('stop')} UNION ${view('route')} }
+        FILTER(SAMETERM(?s, <http://ex.org/trip/1>))
+      }`, `SELECT ?s WHERE {
+  FILTER ( FALSE )
+}`);
+    });
+
+    it('should keep a join on a call of a function that declares no shape, or that no actor creates', async() => {
+      const opaque = (kind: string): string => `{
+        ?x :${kind} ?${kind}
+        BIND(<http://ex.org/unknown>("http://ex.org/${kind}/", ?${kind}) AS ?s)
+        FILTER(ISIRI(?s))
+      }`;
+      const pruned = await prune(parseQuery(`${prefixes}SELECT * WHERE { ${opaque('stop')} ${opaque('route')} }`));
+      expect(generateValidQuery(pruned)).toContain('http://ex.org/stop/');
+    });
   });
 });

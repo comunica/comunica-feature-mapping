@@ -39,6 +39,7 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations",
           "@type": "ActorOptimizeQueryOperationPruneEmptyOperations",
+          "mediatorFunctionFactory": { "@id": "urn:comunica:default:function-factory/mediators#main" },
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#eliminate-redundant-self-joins" }
           ]

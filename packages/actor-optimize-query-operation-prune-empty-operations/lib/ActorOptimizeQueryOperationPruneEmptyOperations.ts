@@ -1,3 +1,4 @@
+import type { MediatorFunctionFactory, MediatorFunctionFactoryUnsafe } from '@comunica/bus-function-factory';
 import type {
   IActionOptimizeQueryOperation,
   IActorOptimizeQueryOperationArgs,
@@ -13,10 +14,13 @@ import {
   booleanConstantOf,
   cpMetaOf,
   createBooleanExpression,
+  createCallShapeDescriber,
   createTransformationContext,
+  isShapedExpressionFunction,
   leaveExistencePatterns,
   operationTransformer,
   querySolutionModifiersOf,
+  resolveCalledFunctions,
   rewriteExistenceExpressionsOf,
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -31,10 +35,17 @@ import { forEveryNodeType } from '@traqula/core';
  * or OPTIONAL with an empty operand or a false condition becomes its left operand, and EXISTS of an empty pattern
  * becomes false. A GROUP is kept, as an aggregate over nothing gives one solution, and so are the solution modifiers of
  * the query, whose variables are its answer.
+ *
+ * A variable is bound to no term where it must be two terms at once: an IRI and a literal, or terms of two shapes of
+ * which the equation has no solution, such as IRIs of the templates `http://ex.org/stop/{id}` and
+ * `http://ex.org/route/{id}`. The functions that construct terms declare those shapes.
  */
 export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimizeQueryOperation {
-  public constructor(args: IActorOptimizeQueryOperationArgs) {
+  public readonly mediatorFunctionFactory: MediatorFunctionFactory;
+
+  public constructor(args: IActorOptimizeQueryOperationPruneEmptyOperationsArgs) {
     super(args);
+    this.mediatorFunctionFactory = <MediatorFunctionFactory> args.mediatorFunctionFactory;
   }
 
   public async test(_action: IActionOptimizeQueryOperation): Promise<TestResult<IActorTest>> {
@@ -42,14 +53,28 @@ export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimi
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
+    const { context } = action;
+    const algebraFactory = new AlgebraFactory(context.getSafe(KeysInitQuery.dataFactory));
+    const operation = <Algebra.Operation> action.operation;
+    // The functions that declare the shape of the terms they construct, so that terms of two shapes are told apart
+    const shapedFunctions = await resolveCalledFunctions(
+      [ operation ],
+      async functionName => (await this.mediatorFunctionFactory.mediateTestable({ functionName, context })).get(),
+      isShapedExpressionFunction,
+    );
     // What an operation binds is computed, and cached, in the context of the binding analysis.
-    const rangeContext = createTransformationContext(algebraFactory);
-    return {
-      operation: pruneEmptyOperations(rangeContext, algebraFactory, <Algebra.Operation> action.operation),
-      context: action.context,
-    };
+    const rangeContext =
+      createTransformationContext(algebraFactory, createCallShapeDescriber(shapedFunctions, algebraFactory));
+    return { operation: pruneEmptyOperations(rangeContext, algebraFactory, operation), context };
   }
+}
+
+export interface IActorOptimizeQueryOperationPruneEmptyOperationsArgs extends IActorOptimizeQueryOperationArgs {
+  /**
+   * The mediator to get the functions that the operation calls with, which declare the shape of the terms they
+   * construct.
+   */
+  mediatorFunctionFactory: MediatorFunctionFactoryUnsafe;
 }
 
 /**
