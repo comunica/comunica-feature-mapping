@@ -469,6 +469,20 @@ WHERE {
       );
     });
 
+    it('writes a constant a sub-SELECT directly under a CONSTRUCT projects into the template', () => {
+      expectTransform(
+        'CONSTRUCT { ?s ?p ?o } WHERE { SELECT ?s ?o (:p AS ?p) WHERE { ?s :q ?o } }',
+        `CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  SELECT ?s ?o WHERE {
+    ?s <ex://q> ?o .
+  }
+}`,
+      );
+    });
+
     it('keeps a bind of a term a CONSTRUCT template cannot write in the position that reads it', () => {
       expectTransform(
         'CONSTRUCT { ?s ?p ?o } WHERE { ?s :q ?o BIND("lit" AS ?p) }',
