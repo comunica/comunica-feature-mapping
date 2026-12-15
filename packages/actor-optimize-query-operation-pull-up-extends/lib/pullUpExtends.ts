@@ -18,7 +18,7 @@ import {
   patternsAdmitTermSubstitution,
   substituteTermInExpression,
   substituteTermInPattern,
-  unionSets,
+  variablesReadByGroup,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -467,11 +467,7 @@ function floatThroughProject(c: TransformationContext, project: Algebra.Project,
  */
 function floatThroughGroup(c: TransformationContext, group: Algebra.Group): Algebra.Operation {
   return floatThrough(c, group, [ group.input ], (peeled) => {
-    // A grouping reads its keys and the variables its aggregates read and write.
-    const readByGroup = unionSets([
-      new Set(group.variables.map(variable => variable.value)),
-      ...group.aggregates.map(aggregate => collectVariableNames(c.astTransformer, aggregate)),
-    ]);
+    const readByGroup = variablesReadByGroup(c, group);
     dropStableBinds(peeled, floatingBind => !readByGroup.has(floatingBind.bind.variable.value));
   }, ([ input ]) => ({ ...group, input }));
 }
