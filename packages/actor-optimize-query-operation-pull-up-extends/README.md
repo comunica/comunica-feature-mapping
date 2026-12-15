@@ -4,6 +4,7 @@
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
 that floats every BIND (extend) as high as the plan allows, and deletes the ones nothing above reads.
+A CONSTRUCT takes the ground term of a bind into its template instead.
 
 A bind passes an operation when that keeps its solutions and the variables it binds, possibly and certainly,
 which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) computes.

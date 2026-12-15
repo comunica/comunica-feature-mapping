@@ -30,7 +30,9 @@ import {
   rewriteInExistenceScopesBeforePass,
   sameTermExpression,
   standardExpressionRange,
+  patternsAdmitTermSubstitution,
   substituteTermInExpression,
+  substituteTermInPattern,
   unboundExpression,
   unstableFunctionCalledBy,
   withoutBooleanCast,
@@ -103,6 +105,42 @@ describe('substituteTermInExpression', () => {
     expect(substituteTermInExpression(c, named, 's', a, true)).toBe(named);
     const existence = AF.createExistenceExpression(false, pattern());
     expect(substituteTermInExpression(c, existence, 'x', a, true)).toBe(existence);
+  });
+});
+
+describe('substituteTermInPattern', () => {
+  const p = DF.namedNode('ex:p');
+
+  it('writes the term into every position, also within triple terms', () => {
+    expect(substituteTermInPattern(c, AF.createPattern(x, p, DF.quad(s, p, x), x), 'x', a))
+      .toEqual(AF.createPattern(a, p, DF.quad(s, p, a), a));
+  });
+
+  it('keeps a pattern that does not hold the variable', () => {
+    const unrelated = AF.createPattern(s, p, s);
+    expect(substituteTermInPattern(c, unrelated, 'x', a)).toBe(unrelated);
+  });
+});
+
+describe('patternsAdmitTermSubstitution', () => {
+  const p = DF.namedNode('ex:p');
+  const literal = DF.literal('l');
+
+  it('admits a ground term every position holding the variable admits', () => {
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(x, p, DF.quad(x, p, s), x) ], 'x', a)).toBe(true);
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', literal)).toBe(true);
+  });
+
+  it('rejects a term a position holding the variable does not admit', () => {
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, x, s) ], 'x', literal)).toBe(false);
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, DF.quad(x, p, s)) ], 'x', literal)).toBe(false);
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, s, x) ], 'x', literal)).toBe(false);
+  });
+
+  it('rejects a term with a variable or a blank node', () => {
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', DF.quad(a, p, s))).toBe(false);
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', DF.quad(a, p, DF.blankNode())))
+      .toBe(false);
   });
 });
 

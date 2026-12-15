@@ -41,20 +41,16 @@ SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
     it('explains the constructs as SPARQL, naming the sources relative to the mapping directory', async() => {
       await expect(explainOptimizedConstructs(new RmlEngine(), mappingFile)).resolves.toBe(`\
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.org/name> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
 "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a0 "id" .
-        ?a1 "name" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a0 "id" .
+      ?a1 "name" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.org/name> AS ?predicate )
 }`);
     });
   });
