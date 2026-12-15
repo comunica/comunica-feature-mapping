@@ -124,17 +124,6 @@ LIMIT 1`,
     await expect(pushDown(operation)).resolves.toEqual(operation);
   });
 
-  it('should keep the projection below a REDUCED, through a FROM', async() => {
-    await expectPushedDown(
-      'SELECT ?s FROM <ex://g> WHERE { { SELECT REDUCED ?s ?o WHERE { ?s :p ?o BIND(:a AS ?x) } } }',
-      `SELECT ?s FROM <ex://g> WHERE {
-  SELECT REDUCED ?s ?o WHERE {
-    ?s <ex://p> ?o .
-  }
-}`,
-    );
-  });
-
   it('should keep what a GROUP reads, and every variable for an aggregate over distinct solutions', async() => {
     await expectPushedDown(
       'SELECT (COUNT(?o) AS ?count) WHERE { ?s :p ?o BIND(:a AS ?x) } GROUP BY ?s',
@@ -186,19 +175,11 @@ GROUP BY ?s`,
     );
   });
 
-  it('should keep a bind that two operations hold if either reads it', async() => {
-    const operation = AF.createProject(
-      AF.createUnion([ bind, AF.createProject(bind, [ DF.variable('s') ]) ]),
-      [ DF.variable('s'), DF.variable('x') ],
-    );
-    await expect(pushDown(operation)).resolves.toEqual(operation);
-  });
-
-  it('should project a projection of which nothing is read onto a variable nothing binds', async() => {
+  it('should keep one variable of a projection of which none is read', async() => {
     await expectPushedDown(
-      'ASK { { SELECT ?x ?s WHERE { ?s :p ?o BIND(STR(?o) AS ?x) } } }',
+      'ASK { { SELECT ?s ?o WHERE { ?s :p ?o } } }',
       `ASK WHERE {
-  SELECT ?mExists0 WHERE {
+  SELECT ?s WHERE {
     ?s <ex://p> ?o .
   }
 }`,

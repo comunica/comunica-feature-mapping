@@ -1,23 +1,17 @@
-import { algebraUtils } from '@comunica/utils-algebra';
-import type { TransformationContext, VariableNaming } from '@comunica/utils-mapping';
+import type { TransformationContext } from '@comunica/utils-mapping';
 import {
   collectVariableNames,
   cpMetaOf,
-  createVariableNaming,
   expressionsEvaluatedBy,
   isSubsetOf,
-  leaveExistencePatterns,
   termVars,
   unionSets,
   variablesReadByGroup,
 } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { forEveryNodeType } from '@traqula/core';
 
 /**
- * @fileoverview Top-down, each operation tells its inputs which variables of their solutions it and the operations
- * above it read.
+ * @fileoverview Top-down, each operation learns which variables of its solutions the operations above read.
  * A BIND and a projection keep the multiplicity of their input, so neither changes what is read when it drops a
  * variable that is not.
  * A DISTINCT or REDUCED tells solutions apart by all their variables, so below it every variable is read
@@ -28,140 +22,113 @@ import { forEveryNodeType } from '@traqula/core';
 /** The variables of the solutions of an operation that the operations above read: a set of names, or all. */
 type ReadVariables = Set<string> | 'all';
 
-/** The callback that tells the inputs of an operation what is read of them, before they are visited. */
-interface InputReader<T> {
-  preVisitor: (operation: T) => object;
-}
-
 /**
  * Drop every BIND whose variable nothing above reads, and narrow every projection to the variables read above it.
  * @param c The context, with the binding analysis.
- * @param operation The operation, whose solutions are read whole.
+ * @param operation The operation.
+ * @param readAbove The variables of its solutions that the operations above read.
  * @return The operation without unread variables.
  */
-export function pushDownProjections(c: TransformationContext, operation: Algebra.Operation): Algebra.Operation {
-  // An operation that several operations hold is read on what any of them reads.
-  const readAboveOf = new Map<Algebra.Operation, ReadVariables>([[ operation, 'all' ]]);
-  const readAbove = (held: Algebra.Operation): ReadVariables => readAboveOf.get(held)!;
-  const readInput = (input: Algebra.Operation, reads: ReadVariables): void => {
-    const known = readAboveOf.get(input);
-    readAboveOf.set(input, known === undefined || reads === 'all' ? reads : withReads(known, reads));
-  };
-  const readSingleInput = <T extends Algebra.Single>(reads: (single: T) => ReadVariables): InputReader<T> => ({
-    preVisitor: (single: T) => {
-      readInput(single.input, reads(single));
-      return {};
-    },
-  });
-  // A join also reads the variables that several of its operands may bind.
-  const readOperands = <T extends Algebra.Multi>(reads: (join: T) => ReadVariables[]): InputReader<T> => ({
-    preVisitor: (join: T) => {
-      const shared = sharedVariables(c, join.input);
-      const readByJoin = reads(join);
-      for (const [ index, operand ] of join.input.entries()) {
-        readInput(operand, withReads(readByJoin[index], shared));
+export function pushDownProjections(
+  c: TransformationContext,
+  operation: Algebra.Operation,
+  readAbove: ReadVariables = 'all',
+): Algebra.Operation {
+  switch (operation.type) {
+    case Algebra.Types.PROJECT:
+      return pushDownIntoProject(c, operation, readAbove);
+    case Algebra.Types.EXTEND:
+      if (readAbove !== 'all' && !readAbove.has(operation.variable.value)) {
+        return pushDownProjections(c, operation.input, readAbove);
       }
-      return {};
-    },
-  });
-  const isUnread = (extend: Algebra.Extend): boolean => {
-    const readAboveExtend = readAbove(extend);
-    return readAboveExtend !== 'all' && !readAboveExtend.has(extend.variable.value);
-  };
-
-  let variableNaming: VariableNaming | undefined;
-  const narrowedVariables = new Map<Algebra.Operation, RDF.Variable[]>();
-  /**
-   * Narrow a projection to the variables read above it. As SPARQL has no empty projection, one of which nothing is read
-   * keeps a variable its input never binds, or gets a new one.
-   * @param project The projection.
-   * @return The variables it keeps.
-   */
-  const narrowProjection = (project: Algebra.Project): RDF.Variable[] => {
-    const readAboveProject = readAbove(project);
-    if (readAboveProject === 'all') {
-      return project.variables;
+      // A BIND that is read reads its expression, as a FILTER does: falls through.
+    case Algebra.Types.FILTER:
+    case Algebra.Types.ORDER_BY:
+      return pushDownIntoInput(c, operation, withEvaluatedReads(c, operation, readAbove));
+    case Algebra.Types.SLICE:
+    case Algebra.Types.FROM:
+      return pushDownIntoInput(c, operation, readAbove);
+    case Algebra.Types.DISTINCT:
+    case Algebra.Types.REDUCED:
+      return pushDownIntoInput(c, operation, 'all');
+    case Algebra.Types.GRAPH:
+      return pushDownIntoInput(c, operation, withReads(readAbove, termVars(operation.name)));
+    case Algebra.Types.GROUP:
+      return pushDownIntoInput(c, operation, readByGroup(c, operation));
+    case Algebra.Types.CONSTRUCT:
+      return pushDownIntoInput(c, operation, collectVariableNames(c.astTransformer, operation.template));
+    case Algebra.Types.ASK:
+      return pushDownIntoInput(c, operation, new Set());
+    case Algebra.Types.UNION:
+      return { ...operation, input: operation.input.map(input => pushDownProjections(c, input, readAbove)) };
+    case Algebra.Types.JOIN:
+      return { ...operation, input: pushDownIntoOperands(c, operation.input, operation.input.map(() => readAbove)) };
+    case Algebra.Types.LEFT_JOIN: {
+      const readByLeftJoin = withEvaluatedReads(c, operation, readAbove);
+      const [ left, right ] = pushDownIntoOperands(c, operation.input, [ readByLeftJoin, readByLeftJoin ]);
+      return { ...operation, input: [ left, right ]};
     }
-    const read = project.variables.filter(variable => readAboveProject.has(variable.value));
-    if (read.length > 0) {
-      return read;
-    }
-    const { vRanges } = cpMetaOf(c, project.input);
-    const unbound = project.variables.find(variable => vRanges.neverBinds(variable.value));
-    if (unbound) {
-      return [ unbound ];
-    }
-    variableNaming ??= createVariableNaming(operation);
-    return [ variableNaming.coinExistenceVariable() ];
-  };
-
-  return c.astTransformer.transformNode<'unsafe', Algebra.Operation>(operation, forEveryNodeType(
-    // An operation of another type reads every variable of its inputs.
-    { preVisitor: (other: Algebra.Operation) => {
-      for (const input of algebraUtils.getSubOperations(other)) {
-        readInput(<Algebra.Operation> input, 'all');
-      }
-      return {};
-    } },
-    {
-      [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
-      // A SERVICE is evaluated by its endpoint.
-      [Algebra.Types.SERVICE]: { preVisitor: () => ({ continue: false }) },
-      [Algebra.Types.PROJECT]: {
-        preVisitor: (project: Algebra.Project) => {
-          const variables = narrowProjection(project);
-          narrowedVariables.set(project, variables);
-          readInput(project.input, new Set(variables.map(variable => variable.value)));
-          return {};
-        },
-        transform: (copy: Algebra.Project, original: Algebra.Operation) =>
-          ({ ...copy, variables: narrowedVariables.get(original)! }),
-      },
-      [Algebra.Types.EXTEND]: {
-        ...readSingleInput((extend: Algebra.Extend) => isUnread(extend) ?
-          readAbove(extend) :
-          withEvaluatedReads(c, extend, readAbove(extend))),
-        transform: (copy: Algebra.Extend, original: Algebra.Operation) =>
-          isUnread(<Algebra.Extend> original) ? copy.input : copy,
-      },
-      [Algebra.Types.FILTER]: readSingleInput((filter: Algebra.Filter) =>
-        withEvaluatedReads(c, filter, readAbove(filter))),
-      [Algebra.Types.ORDER_BY]: readSingleInput((orderBy: Algebra.OrderBy) =>
-        withEvaluatedReads(c, orderBy, readAbove(orderBy))),
-      [Algebra.Types.SLICE]: readSingleInput((slice: Algebra.Slice) => readAbove(slice)),
-      [Algebra.Types.FROM]: readSingleInput((from: Algebra.From) => readAbove(from)),
-      [Algebra.Types.DISTINCT]: readSingleInput(() => 'all'),
-      [Algebra.Types.REDUCED]: readSingleInput(() => 'all'),
-      [Algebra.Types.GRAPH]: readSingleInput((graph: Algebra.Graph) =>
-        withReads(readAbove(graph), termVars(graph.name))),
-      [Algebra.Types.GROUP]: readSingleInput((group: Algebra.Group) => readByGroup(c, group)),
-      [Algebra.Types.CONSTRUCT]: readSingleInput((construct: Algebra.Construct) =>
-        collectVariableNames(c.astTransformer, construct.template)),
-      [Algebra.Types.ASK]: readSingleInput(() => new Set()),
-      [Algebra.Types.UNION]: { preVisitor: (union: Algebra.Union) => {
-        for (const input of union.input) {
-          readInput(input, readAbove(union));
-        }
-        return {};
-      } },
-      [Algebra.Types.JOIN]: readOperands((join: Algebra.Join) => join.input.map(() => readAbove(join))),
-      [Algebra.Types.LEFT_JOIN]: readOperands((leftJoin: Algebra.LeftJoin) => {
-        const readByLeftJoin = withEvaluatedReads(c, leftJoin, readAbove(leftJoin));
-        return [ readByLeftJoin, readByLeftJoin ];
-      }),
+    case Algebra.Types.MINUS: {
       // The right operand only removes the solutions it is compatible with, which only reads their shared variables.
-      [Algebra.Types.MINUS]: readOperands((minus: Algebra.Minus) => [ readAbove(minus), new Set() ]),
-    },
-  ));
+      const [ left, right ] = pushDownIntoOperands(c, operation.input, [ readAbove, new Set() ]);
+      return { ...operation, input: [ left, right ]};
+    }
+    // A SERVICE is evaluated by its endpoint, and other operations are kept as they are.
+    default:
+      return operation;
+  }
 }
 
 /**
- * Get the variables that several operands of a join may bind, which the join reads.
+ * Push down into the input of an operation.
+ * @param c The context, with the binding analysis.
+ * @param operation The operation.
+ * @param readByOperation The variables of its input that it and the operations above read.
+ * @return The operation on the rewritten input.
+ */
+function pushDownIntoInput<T extends Algebra.Single>(
+  c: TransformationContext,
+  operation: T,
+  readByOperation: ReadVariables,
+): T {
+  return { ...operation, input: pushDownProjections(c, operation.input, readByOperation) };
+}
+
+/**
+ * Narrow a projection to the variables read above it, keeping one if none are, as SPARQL has no empty projection.
+ * @param c The context, with the binding analysis.
+ * @param project The projection.
+ * @param readAbove The variables of its solutions that the operations above read.
+ * @return The narrowed projection.
+ */
+function pushDownIntoProject(
+  c: TransformationContext,
+  project: Algebra.Project,
+  readAbove: ReadVariables,
+): Algebra.Project {
+  const read = readAbove === 'all' ?
+    project.variables :
+    project.variables.filter(variable => readAbove.has(variable.value));
+  const variables = read.length > 0 ? read : project.variables.slice(0, 1);
+  return {
+    ...project,
+    variables,
+    input: pushDownProjections(c, project.input, new Set(variables.map(variable => variable.value))),
+  };
+}
+
+/**
+ * Push down into the operands of a join, which reads the variables that several of them may bind.
  * @param c The context, with the binding analysis.
  * @param operands The operands.
- * @return The names of those variables.
+ * @param readAboveOperands Per operand, the other variables of its solutions that are read.
+ * @return The rewritten operands.
  */
-function sharedVariables(c: TransformationContext, operands: readonly Algebra.Operation[]): Set<string> {
+function pushDownIntoOperands(
+  c: TransformationContext,
+  operands: readonly Algebra.Operation[],
+  readAboveOperands: readonly ReadVariables[],
+): Algebra.Operation[] {
   const seen = new Set<string>();
   const shared = new Set<string>();
   for (const operand of operands) {
@@ -169,7 +136,7 @@ function sharedVariables(c: TransformationContext, operands: readonly Algebra.Op
       (seen.has(name) ? shared : seen).add(name);
     }
   }
-  return shared;
+  return operands.map((operand, index) => pushDownProjections(c, operand, withReads(readAboveOperands[index], shared)));
 }
 
 /**
