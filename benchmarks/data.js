@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797336519223,
+  "lastUpdate": 1797343680640,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1136,6 +1136,126 @@ window.BENCHMARK_DATA = {
             "value": 0.38987885663963634,
             "unit": "ratio to reference",
             "extra": "Current: 6423.14 ms, 98460e8: 16474.7 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "209bab769dd037f3d331c901ed19445b1fd1d9e4",
+          "message": "Evaluate EXTEND chains in groups of independent binds (#49)\n\n* Evaluate EXTEND chains in groups of independent binds\n\nReplace Comunica's extend actor by one that evaluates the whole EXTEND chain\non top of an operation, piping one stream per group of binds that do not read\neach other's variables.\n\n* Compute the variables of an EXTEND chain once, and keep its grouping internal\n\n* Document the replaced extend actor in the engine configs",
+          "timestamp": "2026-12-15T14:33:07+01:00",
+          "tree_id": "88fe05b2b0db609b51abd8966e50e395a1a64e5a",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/209bab769dd037f3d331c901ed19445b1fd1d9e4"
+        },
+        "date": 1797343680203,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.7672,
+            "unit": "ratio to reference",
+            "extra": "Current: 479.5 ms, 61959ba: 625 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.7430221366698749,
+            "unit": "ratio to reference",
+            "extra": "Current: 772 ms, 61959ba: 1039 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.783287419651056,
+            "unit": "ratio to reference",
+            "extra": "Current: 426.5 ms, 61959ba: 544.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.7341834232466895,
+            "unit": "ratio to reference",
+            "extra": "Current: 748.5 ms, 61959ba: 1019.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.6716417910447762,
+            "unit": "ratio to reference",
+            "extra": "Current: 315 ms, 61959ba: 469 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.8205675272029016,
+            "unit": "ratio to reference",
+            "extra": "Current: 3846 ms, 61959ba: 4687 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.6651785714285714,
+            "unit": "ratio to reference",
+            "extra": "Current: 372.5 ms, 61959ba: 560 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.36094968534833094,
+            "unit": "ratio to reference",
+            "extra": "Current: 3539.03 ms, 98460e8: 9804.77 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.26272040082797754,
+            "unit": "ratio to reference",
+            "extra": "Current: 1096.03 ms, 98460e8: 4171.85 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.38267861356262045,
+            "unit": "ratio to reference",
+            "extra": "Current: 10606.21 ms, 98460e8: 27715.71 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4185943173274311,
+            "unit": "ratio to reference",
+            "extra": "Current: 3843.95 ms, 98460e8: 9183 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.42492774806586076,
+            "unit": "ratio to reference",
+            "extra": "Current: 4394.82 ms, 98460e8: 10342.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.392382902302884,
+            "unit": "ratio to reference",
+            "extra": "Current: 5519.74 ms, 98460e8: 14067.22 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.32266385462148794,
+            "unit": "ratio to reference",
+            "extra": "Current: 7400.43 ms, 98460e8: 22935.43 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
