@@ -6,24 +6,21 @@ project (accName,name,parStation,stop)
           distinct
             project (parStation,name)
               union
-                filter
-                  project (parStation,name)
-                    extend
-                      mappingsource
-                        mappingsource src:0
-                filter
-                  project (parStation,name)
-                    extend
-                      mappingsource
-                        mappingsource src:1
+                project (parStation,name)
+                  extend
+                    mappingsource
+                      mappingsource src:0
+                project (parStation,name)
+                  extend
+                    mappingsource
+                      mappingsource src:1
           join-inner(hash-undef)
             distinct
               project (parStation)
-                filter
-                  project (parStation)
-                    extend
-                      mappingsource
-                        mappingsource src:1
+                project (parStation)
+                  extend
+                    mappingsource
+                      mappingsource src:1
             join-inner(hash-undef)
               leftjoin
                 join-optional(hash-undef-blocking)
@@ -31,45 +28,38 @@ project (accName,name,parStation,stop)
                     join-inner(hash-undef)
                       distinct
                         project (stop)
-                          filter
-                            project (stop)
-                              extend
-                                mappingsource
-                                  mappingsource src:1
-                      distinct
-                        project (stop,parStation)
-                          filter
-                            project (stop,parStation)
-                              extend
-                                join
-                                  join-inner(hash-def)
-                                    extend
-                                      filter
-                                        extend
-                                          mappingsource
-                                            mappingsource src:1
-                                    filter
-                                      extend
-                                        mappingsource
-                                          mappingsource src:1
-                  distinct
-                    project (stop,accName)
-                      union
-                        filter
-                          project (stop,accName)
-                            extend
-                              mappingsource
-                                mappingsource src:0
-                        filter
-                          project (stop,accName)
+                          project (stop)
                             extend
                               mappingsource
                                 mappingsource src:1
+                      distinct
+                        project (stop,parStation)
+                          project (stop,parStation)
+                            extend
+                              join
+                                join-inner(hash-undef)
+                                  extend
+                                    mappingsource
+                                      mappingsource src:1
+                                  extend
+                                    mappingsource
+                                      mappingsource src:1
+                  distinct
+                    project (stop,accName)
+                      union
+                        project (stop,accName)
+                          extend
+                            mappingsource
+                              mappingsource src:0
+                        project (stop,accName)
+                          extend
+                            mappingsource
+                              mappingsource src:1
               distinct
                 project (stop)
-                  filter
-                    project (stop,view336)
-                      extend
+                  project (stop)
+                    extend
+                      filter
                         mappingsource
                           mappingsource src:1
 

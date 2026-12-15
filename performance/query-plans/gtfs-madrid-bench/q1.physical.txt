@@ -9,62 +9,52 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
             distinct
               project (shapePoint,shape_pt_lon)
                 union
-                  filter
-                    project (shapePoint,shape_pt_lon)
-                      extend
-                        mappingsource
-                          mappingsource src:0
-                  filter
-                    project (shapePoint,shape_pt_lon)
-                      extend
-                        mappingsource
-                          mappingsource src:1
+                  project (shapePoint,shape_pt_lon)
+                    extend
+                      mappingsource
+                        mappingsource src:0
+                  project (shapePoint,shape_pt_lon)
+                    extend
+                      mappingsource
+                        mappingsource src:1
             join-inner(hash-undef)
               join-inner(hash-undef)
                 distinct
                   project (shapePoint,shape_pt_sequence)
-                    filter
-                      project (shapePoint,shape_pt_sequence)
-                        extend
-                          mappingsource
-                            mappingsource src:0
+                    project (shapePoint,shape_pt_sequence)
+                      extend
+                        mappingsource
+                          mappingsource src:0
                 join-inner(hash-undef)
                   distinct
                     project (shape)
-                      filter
-                        project (shape)
-                          extend
-                            mappingsource
-                              mappingsource src:0
-                  distinct
-                    project (shape,shapePoint)
-                      filter
-                        project (shape,shapePoint)
-                          extend
-                            join
-                              join-inner(hash-def)
-                                extend
-                                  filter
-                                    extend
-                                      mappingsource
-                                        mappingsource src:0
-                                filter
-                                  extend
-                                    mappingsource
-                                      mappingsource src:0
-              distinct
-                project (shapePoint,shape_pt_lat)
-                  union
-                    filter
-                      project (shapePoint,shape_pt_lat)
+                      project (shape)
                         extend
                           mappingsource
                             mappingsource src:0
-                    filter
-                      project (shapePoint,shape_pt_lat)
+                  distinct
+                    project (shape,shapePoint)
+                      project (shape,shapePoint)
                         extend
-                          mappingsource
-                            mappingsource src:1
+                          join
+                            join-inner(hash-undef)
+                              extend
+                                mappingsource
+                                  mappingsource src:0
+                              extend
+                                mappingsource
+                                  mappingsource src:0
+              distinct
+                project (shapePoint,shape_pt_lat)
+                  union
+                    project (shapePoint,shape_pt_lat)
+                      extend
+                        mappingsource
+                          mappingsource src:0
+                    project (shapePoint,shape_pt_lat)
+                      extend
+                        mappingsource
+                          mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(SHAPES.csv)
