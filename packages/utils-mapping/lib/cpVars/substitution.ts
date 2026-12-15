@@ -139,9 +139,13 @@ export function patternsAdmitTermSubstitution(
   variableName: string,
   term: RDF.Term,
 ): boolean {
-  return isGroundWithoutBlankNodes(term) && patterns.every(pattern =>
-    tripleTermAdmits({ generalizedRdf: false }, pattern, variableName, term) &&
-    (pattern.graph.termType !== 'Variable' || pattern.graph.value !== variableName || graphRange.has(term.termType)));
+  return isGroundWithoutBlankNodes(term) && patterns.every((pattern) => {
+    if (tripleTermAdmits({ generalizedRdf: false }, pattern, variableName, term)) {
+      return !(pattern.graph.termType === 'Variable' && pattern.graph.value === variableName &&
+        !graphRange.has(term.termType));
+    }
+    return false;
+  });
 }
 
 /**
