@@ -526,3 +526,20 @@ describe('the target of an accessor BIND', () => {
     expect(certain(query)).toBe(expected);
   });
 });
+
+describe('the target of a mapping function BIND', () => {
+  /** Whether `?a` is certain in `query`. */
+  function certain(query: string): boolean {
+    return cpMetaOf(c, parseQuery(query)).cVars.has('a');
+  }
+
+  const toIri = '<internal://mapping/to-iri>';
+  it.each<[string, boolean]>([
+    [ `SELECT * { ?s ?p ?v BIND(${toIri}("ex://", "iri", "ex://s/", ?v) AS ?a) }`, true ],
+    [ `SELECT * { ?s ?p ?v BIND(${toIri}("ex://", "iri", <internal://mapping/iri-safe>(?v)) AS ?a) }`, true ],
+    [ `SELECT * { OPTIONAL { ?s ?p ?v } BIND(${toIri}("ex://", "iri", ?v) AS ?a) }`, false ],
+    [ 'SELECT * { ?s ?p ?v BIND(<ex://f>(?v) AS ?a) }', false ],
+  ])('reads %s', (query, expected) => {
+    expect(certain(query)).toBe(expected);
+  });
+});

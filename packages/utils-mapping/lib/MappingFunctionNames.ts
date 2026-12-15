@@ -30,7 +30,8 @@ export const FUNCTION_MAPPING_TO_LANGSTR = `${FUNCTION_MAPPING_PREFIX}to-langstr
 export const FUNCTION_MAPPING_IRI_SAFE = `${FUNCTION_MAPPING_PREFIX}iri-safe`;
 
 /**
- * The term types each mapping function gives. A mapping function gives the same term for the same arguments.
+ * The term types each mapping function gives. A mapping function gives the same term for the same arguments, and a
+ * term wherever its arguments evaluate: it fails the query rather than give no term.
  */
 export const MAPPING_FUNCTION_RANGES: ReadonlyMap<string, RangeSet> = new Map([
   [ FUNCTION_INTERNAL_BLANK_NODE, blankNodeRange ],

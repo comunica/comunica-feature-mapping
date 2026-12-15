@@ -339,8 +339,9 @@ function termCertainlyEvaluates(term: RDF.Term, input: CPMeta): boolean {
 }
 
 /**
- * Whether an expression evaluates in every solution of an operation: a term it constructs certainly evaluates, or it
- * is `SUBJECT`, `PREDICATE` or `OBJECT` of an expression that certainly evaluates to a triple term.
+ * Whether an expression evaluates in every solution of an operation: a term it constructs certainly evaluates, it is a
+ * mapping function of arguments that certainly evaluate, or it is `SUBJECT`, `PREDICATE` or `OBJECT` of an expression
+ * that certainly evaluates to a triple term.
  * @param c - The context whose `expressionRange` gives what an accessor reads
  * @param expression - The expression, like `?v`, `<<( ?s ?p ?o )>>` or `SUBJECT(?v)`
  * @param input - The metadata of the operation it is evaluated over
@@ -351,6 +352,9 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
   const constructed = constructedTermOf(expression);
   if (constructed !== undefined) {
     return termCertainlyEvaluates(constructed, input);
+  }
+  if (expression.subType === ExpressionTypes.NAMED && MAPPING_FUNCTION_RANGES.has(expression.name.value)) {
+    return expression.args.every(argument => expressionCertainlyEvaluates(c, argument, input));
   }
   if (expression.subType !== ExpressionTypes.OPERATOR || !isTriplePosition(expression.operator) ||
     expression.args.length !== 1) {
