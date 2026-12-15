@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797284249557,
+  "lastUpdate": 1797326221365,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -896,6 +896,126 @@ window.BENCHMARK_DATA = {
             "value": 0.4055025002290976,
             "unit": "ratio to reference",
             "extra": "Current: 9909.51 ms, 98460e8: 24437.61 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "18c42ad3cd58e24b33c61c2cf814c73fdb9719c7",
+          "message": "Drop the constructs of an empty pattern from a union (#47)\n\nA union of the constructs of a mapping kept those of an empty pattern, such as\nthat of the named graphs of a triples map without graph maps. It now drops\nthem, but keeps one if it has nothing else, as Comunica gives bindings for a\nunion without operands.",
+          "timestamp": "2026-12-15T10:02:50+01:00",
+          "tree_id": "1c471366cec3274557c71ae243e573b2c1f8f981",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/18c42ad3cd58e24b33c61c2cf814c73fdb9719c7"
+        },
+        "date": 1797326220868,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.7456499488229273,
+            "unit": "ratio to reference",
+            "extra": "Current: 728.5 ms, 61959ba: 977 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.7817669834565294,
+            "unit": "ratio to reference",
+            "extra": "Current: 1110.5 ms, 61959ba: 1420.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.7968337730870713,
+            "unit": "ratio to reference",
+            "extra": "Current: 604 ms, 61959ba: 758 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.7635327635327636,
+            "unit": "ratio to reference",
+            "extra": "Current: 1072 ms, 61959ba: 1404 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.7062600321027287,
+            "unit": "ratio to reference",
+            "extra": "Current: 440 ms, 61959ba: 623 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.9338298037390428,
+            "unit": "ratio to reference",
+            "extra": "Current: 6019 ms, 61959ba: 6445.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.6899798251513114,
+            "unit": "ratio to reference",
+            "extra": "Current: 513 ms, 61959ba: 743.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.45950236587875476,
+            "unit": "ratio to reference",
+            "extra": "Current: 5957.89 ms, 98460e8: 12965.96 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.3174427313140218,
+            "unit": "ratio to reference",
+            "extra": "Current: 1862.7 ms, 98460e8: 5867.84 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.4362051767964896,
+            "unit": "ratio to reference",
+            "extra": "Current: 16075.86 ms, 98460e8: 36853.9 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.3992271675508819,
+            "unit": "ratio to reference",
+            "extra": "Current: 4869.4 ms, 98460e8: 12197.07 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4026741228314043,
+            "unit": "ratio to reference",
+            "extra": "Current: 5714.64 ms, 98460e8: 14191.72 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.40386080401161695,
+            "unit": "ratio to reference",
+            "extra": "Current: 7762.41 ms, 98460e8: 19220.52 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.4139368173292966,
+            "unit": "ratio to reference",
+            "extra": "Current: 11518.38 ms, 98460e8: 27826.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
