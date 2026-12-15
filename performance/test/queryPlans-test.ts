@@ -29,6 +29,7 @@ SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
           ?view2 "id" .
           ?view1 "name" .
         }
+        FILTER ( ( BOUND( ?view1 ) && BOUND( ?view2 ) ) )
       }
     }
     FILTER ( ( BOUND( ?o ) && ( ISIRI( ?s ) || ISBLANK( ?s ) ) ) )
@@ -50,6 +51,7 @@ WHERE {
       ?a0 "id" .
       ?a1 "name" .
     }
+    FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
   }
 }`);
     });

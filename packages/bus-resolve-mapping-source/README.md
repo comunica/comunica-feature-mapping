@@ -23,7 +23,8 @@ The source operator of a mapping does work that is the same for every format, an
 * The logical source of [`@comunica/actor-query-source-identify-logical-source`](../actor-query-source-identify-logical-source) does the first.
   It dereferences the data and determines its size, removes duplicate references,
   turns the values of each record into bindings, and reports metadata.
-  A record gives one binding per combination of its values, so none if a reference has no value.
+  A record gives one binding per combination of its values, and at least one:
+  a reference without a value leaves its variable unbound.
 * An actor on this bus does the second.
   It splits the data into records with the iterator,
   evaluates the references, gives the values their natural datatype, and estimates the number of records.

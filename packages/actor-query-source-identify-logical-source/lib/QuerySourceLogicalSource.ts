@@ -82,7 +82,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
    * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
    * @param variables The variables that the operation binds.
    * @param context The query context.
-   * @return The bindings, which bind every variable, as a record without a value for a reference gives none.
+   * @return The bindings, at least one per record, which leave a reference without a value unbound.
    */
   protected async readBindings(
     mappingSource: MappingSource,
@@ -137,7 +137,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       metadata: {
         state: new MetadataValidationState(),
         cardinality: QuerySourceLogicalSource.getCardinality(records.recordCount),
-        variables: variables.map(variable => ({ variable, canBeUndef: false })),
+        variables: variables.map(variable => ({ variable, canBeUndef: !variable.equals(recordVariable) })),
       },
     };
   }
@@ -145,8 +145,8 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * Determine the cardinality of the bindings from the number of records, by which join actors order their inputs.
    * @param recordCount The number of records, if known or estimated.
-   * @return An exact zero for certainly no records, and otherwise an estimate above zero, as a record can give zero or
-   *   several bindings, and join actors take a zero of any type as proof of an empty join.
+   * @return An exact zero for certainly no records, and otherwise an estimate above zero, as a record can give several
+   *   bindings, and join actors take a zero of any type as proof of an empty join.
    */
   public static getCardinality(recordCount?: QueryResultCardinality): QueryResultCardinality {
     if (recordCount?.type === 'exact' && recordCount.value === 0) {
@@ -172,14 +172,13 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Create the bindings of a single record, as the Cartesian product of the values of each reference,
-   * as the source operator of the RML algebra does (Definition 6 of https://arxiv.org/abs/2503.10385).
+   * Create the bindings of a single record: the Cartesian product of the values of each reference that has values.
    * @param recordValues The referenced values of the record.
    * @param references The references and the variables to bind their values to.
    * @param bindingsFactory The factory to create bindings with.
    * @param recordEntries The entries that every bindings object of the record has, such as its position.
-   * @return One bindings object per combination of values, so none if a reference has no values, as the product X_d
-   *   of Definition 6 is then empty (section 2 of the algebra-equivalence.md of @traqula/algebra-rml-alpha).
+   * @return One bindings object per combination of values, at least one, without the variables of references without
+   *   values (section 2 of the algebra-equivalence.md of @traqula/algebra-rml-alpha).
    */
   public static getRecordBindings(
     recordValues: MappingReferencedValues,
@@ -192,7 +191,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     for (const { variable, reference } of references) {
       const values = recordValues[reference];
       if (!values?.length) {
-        return [];
+        continue;
       }
 
       if (values.length === 1) {

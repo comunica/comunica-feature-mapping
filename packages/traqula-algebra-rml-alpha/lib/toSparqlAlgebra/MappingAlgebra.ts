@@ -19,8 +19,8 @@ export interface MappingSourceReference {
 }
 
 /**
- * The SOURCE operation, the source operator of the RML algebra with a variable per attribute, see the
- * algebra-equivalence.md of this package.
+ * The SOURCE operation, which gives at least one solution per record, and leaves a reference without a value unbound,
+ * see the algebra-equivalence.md of this package.
  * It names its logical source, which whoever evaluates the operation reads.
  */
 export interface MappingSource extends Algebra.BaseOperation, RmlAlgebra.LogicalSource {

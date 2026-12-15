@@ -8,7 +8,10 @@ After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://g
 the class pattern of `?s a ex:Stop ; ex:name ?name` no longer reads the logical source of the triples map a second time.
 
 An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
-over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
+over quad patterns and `SOURCE` operations.
+A join only counts if its operands bind the variables they share in every solution,
+as a `SOURCE` leaves the variable of a reference without a value unbound, which SPARQL joins with any value.
+A homomorphism has to map the patterns of the operand onto patterns over the same source,
 its `SOURCE` operations onto ones over the same logical source with its references, and its binds and conditions onto equal ones,
 while keeping its variables, which both operands bind in every solution.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.

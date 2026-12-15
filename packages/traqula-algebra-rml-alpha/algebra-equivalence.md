@@ -39,21 +39,27 @@ SPARQL has no operator that reads non-RDF data, so the plan adds one: the source
 
 > **Definition.** SOURCE<sub>s,q</sub>(?a<sub>1</sub> ← q′<sub>1</sub>, …, ?a<sub>n</sub> ← q′<sub>n</sub>) reads the data source *s*.
 > The iterator *q* selects the records in its data, and each reference q′<sub>i</sub> gives the values of a record, as RDF terms.
-> For each record, the operation gives one solution per combination of a value for each variable ?a<sub>i</sub>, taken from the values of its reference q′<sub>i</sub>.
+> For each record, the operation gives one solution per combination of a value for each variable ?a<sub>i</sub> whose reference q′<sub>i</sub> has values in the record,
+> and leaves the other variables unbound. So it gives at least one solution per record.
 >
 > With a record variable ?r, each solution also binds ?r to the position of its record, as an `xsd:integer` from 0.
 
 For example, take SOURCE(?a ← `$.id`, ?b ← `$.names[*]`, ?c ← `$.names[*]`) with the record variable ?r,
 on the records `{ "id": 7, "names": ["Ann", "Anna"] }` and `{ "id": 8, "names": [] }`.
 The first record gives four solutions: each binds ?a to `7` and ?r to `0`, and ?b and ?c each to one of both names.
-The second record gives none, as `$.names[*]` has no value in it.
+The second record gives one solution, which binds ?a to `8` and ?r to `1`, and leaves ?b and ?c unbound.
 
-This is Source<sup>(s,q,ℙ)</sup> of Definition 6, where ℙ gives each attribute a<sub>i</sub> its reference q′<sub>i</sub>:
+Source<sup>(s,q,ℙ)</sup> of Definition 6, where ℙ gives each attribute a<sub>i</sub> its reference q′<sub>i</sub>,
+is lowered into `Filter(SOURCE(?a1 ← q′1, …), bound(?a1) && …)`, with a `bound` per reference:
 
 * Both give one tuple or solution per record and per combination of the values of its references.
-* Neither produces ϵ, so every variable is bound.
-* A record without a value for some reference has no combination, so it gives neither a tuple nor a solution.
+* A record without a value for some reference has no combination, so it gives no tuple.
+  SOURCE gives a solution without that variable, which the `bound` filter drops.
+* Neither produces ϵ: after the filter, every variable is bound.
 * Two variables with the same reference each range over its values. The translation relies on that.
+
+SOURCE keeps the records that the filter drops, so that a reference added to a SOURCE keeps the solutions of its other references.
+One SOURCE can thus read the references of several constructs, which skip the template triples with unbound variables.
 
 The record variable is an addition to Definition 6.
 A blank node map without expression needs it, as the position of a record identifies its blank node (`toRecordBNode` in [the README](./README.md#the-rml-algebra)).
@@ -74,6 +80,7 @@ A lowered expression thus gives the value of its expression (Definition 9), or e
 | Extend<sup>a</sup><sub>φ</sub>(r) (Def. 10) | `Extend(L(r), ?a, L(φ))` | SPARQL binds ?a to the value, or leaves it unbound on an error, which is ϵ. |
 | Project<sup>P</sup>(r) (Def. 11) | `Project(L(r), {?a \| a ∈ P})` | Both keep only the attributes of P. |
 | Union(r<sub>1</sub>, …, r<sub>n</sub>) (Def. 13) | `Union(L(r1), …, L(rn))` | Both give the tuples of every operand. |
+| Source<sup>(s,q,ℙ)</sup> (Def. 6) | `Filter(SOURCE(…), bound(?a1) && …)` | See section 2. |
 | Relation(A, I), a constant relation | `Values`, with a variable per attribute of A and a solution per tuple of I | Its solutions are those of the tuples by definition. |
 | EqJoin<sup>J</sup>(r<sub>1</sub>, r<sub>2</sub>) (Def. 12) | `Join(Filter(L(r1), bound(?a1)…), Filter(R, bound(?a1)…))`, where R is L(r<sub>2</sub>) with `Extend(·, ?a1, ?a2)` for each (a<sub>1</sub>, a<sub>2</sub>) ∈ J | See below. |
 

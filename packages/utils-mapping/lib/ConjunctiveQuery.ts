@@ -14,7 +14,8 @@ import {
 } from './cpVars';
 
 /**
- * An operation that reads data and binds each of its variables: a quad pattern, or a SOURCE operation.
+ * An operation that reads data: a quad pattern, which binds each of its variables, or a SOURCE operation, which can
+ * leave a reference unbound.
  * GRAPH, SERVICE and paths are not flattened yet: a GRAPH sets the graph of the patterns within, a SILENT SERVICE gives
  * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses.
  */
@@ -47,7 +48,8 @@ export interface ConjunctiveQuery {
  * @param c The context, with the binding analysis.
  * @param operation The operation.
  * @return The conjunctive query, or undefined if the operation holds any other operation, an expression that may
- *   differ between evaluations or reads a variable out of scope, or a bind of a variable that is bound elsewhere too.
+ *   differ between evaluations or reads a variable out of scope, a bind of a variable that is bound elsewhere too, or a
+ *   join on a variable that an operand can leave unbound.
  */
 export function toConjunctiveQuery(
   c: TransformationContext,
@@ -58,7 +60,7 @@ export function toConjunctiveQuery(
   function flatten(current: Algebra.Operation): ConjunctiveQuery | undefined {
     switch (current.type) {
       case Algebra.Types.JOIN:
-        return conjoin(current.input.map(flatten));
+        return joinsOnCertainVariables(c, current.input) ? conjoin(current.input.map(flatten)) : undefined;
       case Algebra.Types.BGP:
         return conjoin(current.patterns.map(flatten));
       case Algebra.Types.FILTER:
@@ -115,6 +117,19 @@ function conjoin(queries: (ConjunctiveQuery | undefined)[]): ConjunctiveQuery | 
     binds: queries.flatMap(query => query.binds),
     conditions: queries.flatMap(query => query.conditions),
   };
+}
+
+/**
+ * Check that the operands of a join certainly bind the variables they share, so that they join on equal values, as a
+ * SOURCE can leave a variable unbound, which SPARQL joins with any value.
+ * @param c The context, with the binding analysis.
+ * @param operands The operands of the join.
+ * @return If they do.
+ */
+function joinsOnCertainVariables(c: TransformationContext, operands: Algebra.Operation[]): boolean {
+  const metas = operands.map(operand => cpMetaOf(c, operand));
+  return metas.every((meta, index) => [ ...meta.vRanges.keys() ].every(name => meta.cVars.has(name) ||
+    metas.every((other, otherIndex) => otherIndex === index || !other.vRanges.has(name))));
 }
 
 /**

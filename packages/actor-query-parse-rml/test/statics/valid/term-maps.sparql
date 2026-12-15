@@ -8,6 +8,7 @@ WHERE {
         ?a0 "property" .
         ?a1 "age" .
       }
+      FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
     }
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
@@ -25,6 +26,7 @@ WHERE {
         ?a0 "property" .
         ?a1 "age" .
       }
+      FILTER ( ( BOUND( ?a0 ) && BOUND( ?a1 ) ) )
     }
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
@@ -40,6 +42,7 @@ WHERE {
         ?a2 "property" .
         ?a3 "name" .
       }
+      FILTER ( ( BOUND( ?a2 ) && BOUND( ?a3 ) ) )
     }
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
@@ -57,6 +60,7 @@ WHERE {
         ?a2 "property" .
         ?a3 "name" .
       }
+      FILTER ( ( BOUND( ?a2 ) && BOUND( ?a3 ) ) )
     }
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
@@ -72,6 +76,7 @@ WHERE {
         ?a4 "property" .
         ?a5 "id" .
       }
+      FILTER ( ( BOUND( ?a4 ) && BOUND( ?a5 ) ) )
     }
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
@@ -89,6 +94,7 @@ WHERE {
         ?a4 "property" .
         ?a5 "id" .
       }
+      FILTER ( ( BOUND( ?a4 ) && BOUND( ?a5 ) ) )
     }
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
@@ -104,6 +110,7 @@ WHERE {
         ?a6 "property" .
         ?a7 "id" .
       }
+      FILTER ( ( BOUND( ?a6 ) && BOUND( ?a7 ) ) )
     }
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
@@ -121,6 +128,7 @@ WHERE {
         ?a6 "property" .
         ?a7 "id" .
       }
+      FILTER ( ( BOUND( ?a6 ) && BOUND( ?a7 ) ) )
     }
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
@@ -136,6 +144,7 @@ WHERE {
         ?a8 "property" .
         ?a9 "homepage" .
       }
+      FILTER ( ( BOUND( ?a8 ) && BOUND( ?a9 ) ) )
     }
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
@@ -153,6 +162,7 @@ WHERE {
         ?a8 "property" .
         ?a9 "homepage" .
       }
+      FILTER ( ( BOUND( ?a8 ) && BOUND( ?a9 ) ) )
     }
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
@@ -169,6 +179,7 @@ WHERE {
         ?a11 "age" .
         ?a12 "type" .
       }
+      FILTER ( ( ( BOUND( ?a10 ) && BOUND( ?a11 ) ) && BOUND( ?a12 ) ) )
     }
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
@@ -187,6 +198,7 @@ WHERE {
         ?a11 "age" .
         ?a12 "type" .
       }
+      FILTER ( ( ( BOUND( ?a10 ) && BOUND( ?a11 ) ) && BOUND( ?a12 ) ) )
     }
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )

@@ -123,14 +123,17 @@ function lowerValidRmlOperation(operation: RmlAlgebra.Operation, context: IRmlLo
       [RmlAlgebra.Types.RELATION]: { transform: (_, { attributes, tuples }) =>
         algebraFactory.createValues(attributes.map(toVariable), tuples),
       },
-      // The SOURCE operation gives a solution per record and combination of the values of its references
-      [RmlAlgebra.Types.SOURCE]: { transform: (_, { logicalSource, queries, recordAttribute }) =>
-        algebraFactory.createMappingSource(
+      // The source operator drops a record without a value for a reference, where SOURCE leaves its variable unbound
+      [RmlAlgebra.Types.SOURCE]: { transform: (_, { logicalSource, queries, recordAttribute }) => {
+        const references = Object.entries(queries)
+          .map(([ attribute, reference ]) => ({ variable: toVariable(attribute), reference }));
+        const mappingSource = algebraFactory.createMappingSource(
           logicalSource,
-          Object.entries(queries).map(([ attribute, reference ]) => ({ variable: toVariable(attribute), reference })),
+          references,
           recordAttribute === undefined ? undefined : toVariable(recordAttribute),
-        ),
-      },
+        );
+        return filterBound(mappingSource, references.map(({ variable }) => variable));
+      } },
       [RmlAlgebra.Types.EXTEND]: { transform: (copy, orig) => algebraFactory.createExtend(
             <Algebra.BaseOperation> copy.input,
             toVariable(orig.attribute),
