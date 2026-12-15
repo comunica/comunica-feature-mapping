@@ -3,13 +3,20 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
 import { asTermTypeTest, isAssertableTerm } from './assertions';
-import { booleanConstantOf, constructedTermOf, createBooleanExpression, isIriExpression } from './expressionHelpers';
+import {
+  booleanConstantOf,
+  constructedTermOf,
+  createBooleanExpression,
+  foldLogicalOperator,
+  isIriExpression,
+  isVariableExpression,
+} from './expressionHelpers';
 import type { RangeSet } from './RangeSet';
 import { asAssertableTermType } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF } from './rdfDatatypes';
 import { isSubsetOf, unionSets } from './setUtils';
-import { isEncodedPartOf } from './substitution';
+import { isToIriPart } from './substitution';
 import type { TransformationContext } from './transformContext';
 
 /**
@@ -102,9 +109,13 @@ function substitute(
       // TODO: work out how to propagate an assertion into the pattern of an EXISTS.
       return expression;
     case Algebra.ExpressionTypes.NAMED:
-      // A part `to-iri` encodes stays a variable, as a term written in its place would be inserted as is.
-      return AF.createNamedExpression(expression.name, expression.args.map((arg, index) =>
-        isEncodedPartOf(expression, index) ? arg : substitute(c, arg, assertions, boundVariables)));
+      return AF.createNamedExpression(expression.name, expression.args.map((arg, index) => {
+        const substituted = substitute(c, arg, assertions, boundVariables);
+        // `to-iri` encodes a part that is a variable only, so a part keeps whether it is one.
+        return isToIriPart(expression, index) && isVariableExpression(arg) !== isVariableExpression(substituted) ?
+          arg :
+          substituted;
+      }));
     case Algebra.ExpressionTypes.AGGREGATE:
       return {
         ...expression,
@@ -212,7 +223,6 @@ function constantFoldOperator(
   args: Algebra.Expression[],
   boundVariables: ReadonlySet<string>,
 ): Algebra.Expression {
-  const constants = args.map(arg => booleanConstantOf(arg));
   switch (operator) {
     case 'subject':
     case 'predicate':
@@ -288,52 +298,18 @@ function constantFoldOperator(
       }
       break;
     }
-    case '!':
-      if (args.length === 1 && constants[0] !== undefined) {
-        return createBooleanExpression(c, !constants[0]);
+    case '!': {
+      const operand = args.length === 1 ? booleanConstantOf(args[0]) : undefined;
+      if (operand !== undefined) {
+        return createBooleanExpression(c, !operand);
       }
       break;
+    }
     case '&&':
-      // `false && error` is false, and `true && X` is X (an erroring X keeps erroring),
-      // so both the absorbing and the neutral element may be folded away.
-      if (constants.includes(false)) {
-        return createBooleanExpression(c, false);
-      }
-      return neutralFold(c, args, constants, true);
     case '||':
-      // Mirrors `&&`: `true || error` is true, and `false || X` is X.
-      if (constants.includes(true)) {
-        return createBooleanExpression(c, true);
-      }
-      return neutralFold(c, args, constants, false);
+      return foldLogicalOperator(c, operator, args);
     default:
       break;
   }
   return c.AF.createOperatorExpression(operator, args);
-}
-
-/**
- * Drops the arguments of an `&&` / `||` that are its neutral element.
- * @param c - The transformation context
- * @param args - The arguments of the operator
- * @param constants - The boolean each argument folds to, `undefined` where it folds to none
- * @param neutral - The neutral element: `true` for `&&`, `false` for `||`
- * @returns the operator over what is left, or that single argument, or the neutral element itself
- */
-function neutralFold(
-  c: TransformationContext,
-  args: Algebra.Expression[],
-  constants: (boolean | undefined)[],
-  neutral: boolean,
-): Algebra.Expression {
-  const remaining = args.filter((_, index) => constants[index] !== neutral);
-  if (remaining.length === 0) {
-    // Under `&&` you removed all 'true', non left -> true
-    // under '||' you removed all 'false', non left -> false.
-    return createBooleanExpression(c, neutral);
-  }
-  if (remaining.length === 1) {
-    return remaining[0];
-  }
-  return c.AF.createOperatorExpression(neutral ? '&&' : '||', remaining);
 }

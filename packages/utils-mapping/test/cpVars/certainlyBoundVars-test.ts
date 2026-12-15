@@ -535,10 +535,13 @@ describe('the target of a mapping function BIND', () => {
 
   const toIri = '<internal://mapping/to-iri>';
   it.each<[string, boolean]>([
-    [ `SELECT * { ?s ?p ?v BIND(${toIri}("ex://", "iri", "ex://s/", ?v) AS ?a) }`, true ],
-    [ `SELECT * { ?s ?p ?v BIND(${toIri}("ex://", "iri", <internal://mapping/iri-safe>(?v)) AS ?a) }`, true ],
-    [ `SELECT * { OPTIONAL { ?s ?p ?v } BIND(${toIri}("ex://", "iri", ?v) AS ?a) }`, false ],
-    [ 'SELECT * { ?s ?p ?v BIND(<ex://f>(?v) AS ?a) }', false ],
+    [ `SELECT * { VALUES ?v { "v" } BIND(${toIri}("ex://", "iri", "ex://s/", ?v) AS ?a) }`, true ],
+    [ `SELECT * { VALUES ?v { "v" } BIND(${toIri}("ex://", "iri", <internal://mapping/iri-safe>(?v)) AS ?a) }`, true ],
+    // An argument that may be a blank node has no string value, so the call may give no term.
+    [ `SELECT * { ?s ?p ?v BIND(${toIri}("ex://", "iri", ?v) AS ?a) }`, false ],
+    [ 'SELECT * { ?s ?p ?v BIND(<internal://blank>(?v) AS ?a) }', true ],
+    [ `SELECT * { OPTIONAL { VALUES ?v { "v" } } BIND(${toIri}("ex://", "iri", ?v) AS ?a) }`, false ],
+    [ 'SELECT * { VALUES ?v { "v" } BIND(<ex://f>(?v) AS ?a) }', false ],
   ])('reads %s', (query, expected) => {
     expect(certain(query)).toBe(expected);
   });

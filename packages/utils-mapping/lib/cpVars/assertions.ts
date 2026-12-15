@@ -297,7 +297,8 @@ export function asTransferSource(expression: Algebra.Expression): TransferSource
 /**
  * The same for a term, which is where a construction over variables actually arrives.
  * @param term - The term of a term expression
- * @returns the source, or `undefined` for a quad with a graph, which no value the conjunction can hold is
+ * @returns the source, or `undefined` for a quad with a graph and a variable, which no value the conjunction can hold
+ * is
  */
 function transferSourceOfTerm(term: RDF.Term): TransferSource | undefined {
   if (term.termType === 'Variable') {
@@ -305,8 +306,7 @@ function transferSourceOfTerm(term: RDF.Term): TransferSource | undefined {
   }
   if (term.termType === 'Quad' && !isAssertableTerm(term)) {
     // A quad carrying a graph is a generalised statement rather than a triple term, so no value Θ can
-    // hold is one and nothing is handed down. A *ground* one is a term like any other, and was decided
-    // by the branch above.
+    // hold is one and nothing is handed down. A *ground* one is a term like any other, handed down below.
     return term.graph.termType === 'DefaultGraph' ?
       constructionOf(triplePositions.map(position => transferSourceOfTerm(term[position]))) :
       undefined;

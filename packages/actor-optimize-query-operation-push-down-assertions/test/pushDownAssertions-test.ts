@@ -3754,9 +3754,11 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
 
     it('drops the term type test of a certainly bound target the mapping function gives a term of that type', () => {
       expectStableTransform(
-        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(isIRI(?x) || isBLANK(?x)) }`,
-        `SELECT ?s ?v ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x ) WHERE {
-  ?s <ex://p> ?v .
+        `SELECT * WHERE { VALUES ?v { "v" } BIND(${toIri} AS ?x) FILTER(isIRI(?x) || isBLANK(?x)) }`,
+        `SELECT ?v ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x ) WHERE {
+  VALUES ?v {
+    "v"
+  }
 }`,
       );
     });
@@ -3787,6 +3789,82 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://c> ) )
 }`,
       );
+    });
+  });
+
+  describe('regressions', () => {
+    it('keeps the cast to a boolean of a neutral operand in a BIND', () => {
+      expectStableTransform(
+        `SELECT ?x WHERE {
+          ?s :p ?v OPTIONAL { ?s :q ?y } BIND((sameTerm(?y, :y) && ?v) AS ?x) FILTER(sameTerm(?y, :y))
+        }`,
+        `SELECT ( ( TRUE && ?v ) AS ?x ) WHERE {
+  ?s <ex://p> ?v .
+  ?s <ex://q> <ex://y> .
+  BIND( <ex://y> AS ?y )
+}`,
+      );
+    });
+
+    it('writes no variable into a part to-iri inserts as is', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          ?s :p ?o . ?q :r ?z
+          BIND(<internal://mapping/to-iri>("b", "iri", SUBJECT(?o)) AS ?x)
+          FILTER(sameTerm(SUBJECT(?o), ?q))
+        }`,
+        `SELECT ( <<( ?q ?o_p ?o_o )>> AS ?o ) ?q ?s ( <internal://mapping/to-iri> ( "b" , "iri" , SUBJECT( ?o ) ) AS ?x ) \
+?z WHERE {
+  ?s <ex://p> <<( ?q ?o_p ?o_o )>> .
+  ?q <ex://r> ?z .
+}`,
+      );
+    });
+
+    it('renames a part to-iri encodes', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?a :p ?b BIND(<internal://mapping/to-iri>("b", "iri", ?b) AS ?x) FILTER(sameTerm(?a, ?b)) }',
+        `SELECT ?a ( ?a AS ?b ) ( <internal://mapping/to-iri> ( "b" , "iri" , ?a ) AS ?x ) WHERE {
+  ?a <ex://p> ?a .
+}`,
+      );
+    });
+
+    it('pushes a filter below one that asserts nothing the operation does not bind', () => {
+      const query = `${prefixes}SELECT * WHERE { { ?x :p ?y { ?y :q ?z FILTER(sameTerm(?z, :c)) } } FILTER(bound(?x)) }`;
+      const operation = parseQuery(query);
+      const input = JSON.stringify(operation);
+      expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), operation))).toBe(`SELECT ?x ?y ?z WHERE {
+  ?x <ex://p> ?y .
+  {
+    ?y <ex://q> <ex://c> .
+    BIND( <ex://c> AS ?z )
+  }
+}`);
+      expect(JSON.stringify(operation)).toBe(input);
+    });
+
+    it('joins the union of a pattern per source that a BGP holds', () => {
+      const pattern = (predicate: string): AlgebraTypes.Pattern =>
+        AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
+      const bgp = AF.createBgp([ <any> AF.createUnion([ pattern('ex://p'), pattern('ex://q') ]), pattern('ex://r') ]);
+      expect(generateValidQuery(AF.createProject(
+        pushDownAssertions(createTransformationContext(AF), filterOnX(bgp, DF.namedNode('ex://c'))),
+        [ DF.variable('y') ],
+      ))).toBe(`SELECT ?y WHERE {
+  {
+    <ex://c> <ex://p> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://r> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`);
     });
   });
 

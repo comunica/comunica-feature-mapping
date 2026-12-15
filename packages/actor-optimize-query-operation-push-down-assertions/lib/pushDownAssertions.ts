@@ -200,7 +200,8 @@ function pushAssertions(
     }
   }
   if (normalised.size === 0) {
-    return keep(op);
+    // Handed back to the traversal, which copies it and meets a filter it is in turn.
+    return { newValue: op, reTransform: true };
   }
   return swapWith(c, namer, normalised, op);
 }
@@ -235,7 +236,19 @@ function swapWith(
     // so what has to be restated over it. A pattern settles what a pattern can state - a term, an equality, a shape -
     // and no more, `isIRI(?x)` staying; a VALUES row settles everything at once ({@link pruneValues}).
     case Algebra.Types.BGP: {
+      // Assigning several sources leaves a union of a pattern per source in the BGP, which joins its entries.
+      if ((<Algebra.Operation[]> op.patterns).some(pattern => pattern.type !== Algebra.Types.PATTERN)) {
+        return { newValue: assertionFilter(c, AF.createJoin(op.patterns, false), assertions), reTransform: true };
+      }
       return keep(rewritePattern(c, assertions, namer, substitution => substituteIntoPatterns(c, op, substitution)));
+    }
+    case Algebra.Types.PATTERN: {
+      return keep(rewritePattern(
+        c,
+        assertions,
+        namer,
+        substitution => substituteIntoPatterns(c, AF.createBgp([ op ]), substitution),
+      ));
     }
     case Algebra.Types.PATH: {
       // Paths containing only vars are completely grounded in D and should remain so.

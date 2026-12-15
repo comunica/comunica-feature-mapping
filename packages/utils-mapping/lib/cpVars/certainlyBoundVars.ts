@@ -2,7 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
 import { getMappingSourceVariables, isMappingSource } from '../Algebra';
-import { MAPPING_FUNCTION_RANGES } from '../MappingFunctionNames';
+import { MAPPING_FUNCTION_SIGNATURES } from '../MappingFunctionNames';
 import { booleanOperators, constructedTermOf, splitConjunction, splitDisjunction } from './expressionHelpers';
 import {
   asAssertableTermType,
@@ -288,7 +288,7 @@ export function standardExpressionRange(
     }
     case ExpressionTypes.NAMED: {
       // A function of the XSD namespace is a cast to one of its datatypes.
-      return MAPPING_FUNCTION_RANGES.get(expression.name.value) ??
+      return MAPPING_FUNCTION_SIGNATURES.get(expression.name.value)?.range ??
         (expression.name.value.startsWith(xsd) ? literalRange : objectRange);
     }
     default: {
@@ -340,8 +340,8 @@ function termCertainlyEvaluates(term: RDF.Term, input: CPMeta): boolean {
 
 /**
  * Whether an expression evaluates in every solution of an operation: a term it constructs certainly evaluates, it is a
- * mapping function of arguments that certainly evaluate, or it is `SUBJECT`, `PREDICATE` or `OBJECT` of an expression
- * that certainly evaluates to a triple term.
+ * mapping function of arguments that certainly evaluate within its domain, or it is `SUBJECT`, `PREDICATE` or `OBJECT`
+ * of an expression that certainly evaluates to a triple term.
  * @param c - The context whose `expressionRange` gives what an accessor reads
  * @param expression - The expression, like `?v`, `<<( ?s ?p ?o )>>` or `SUBJECT(?v)`
  * @param input - The metadata of the operation it is evaluated over
@@ -353,8 +353,13 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
   if (constructed !== undefined) {
     return termCertainlyEvaluates(constructed, input);
   }
-  if (expression.subType === ExpressionTypes.NAMED && MAPPING_FUNCTION_RANGES.has(expression.name.value)) {
-    return expression.args.every(argument => expressionCertainlyEvaluates(c, argument, input));
+  const signature = expression.subType === ExpressionTypes.NAMED ?
+    MAPPING_FUNCTION_SIGNATURES.get(expression.name.value) :
+    undefined;
+  if (signature !== undefined) {
+    return (<Algebra.NamedExpression> expression).args.every(argument =>
+      expressionCertainlyEvaluates(c, argument, input) &&
+      isSubsetOf(c.expressionRange(c, argument, input), signature.domain));
   }
   if (expression.subType !== ExpressionTypes.OPERATOR || !isTriplePosition(expression.operator) ||
     expression.args.length !== 1) {
@@ -634,15 +639,14 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
 }
 
 /**
- * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables in every solution,
- * and any other operation possibly every variable it holds.
+ * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables to a literal in
+ * every solution, and any other operation possibly every variable it holds, at any term.
  * @param op The operation.
- * @return What it binds, at any term.
+ * @return What it binds.
  */
 function extensionOperationMeta(op: object): CPMeta {
   if (isMappingSource(op)) {
-    const vRanges = new VRanges();
-    vRanges.addAtTop(getMappingSourceVariables(op).map(variable => variable.value));
+    const vRanges = new VRanges(getMappingSourceVariables(op).map(variable => [ variable.value, literalRange ]));
     return { cVars: new Set(vRanges.keys()), vRanges };
   }
   const vRanges = new VRanges();
