@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QueryEngineBase, QueryEngineFactoryBase } from '@comunica/actor-init-query';
+import {
+  ActorOptimizeQueryOperationPruneEmptyOperations,
+} from '@comunica/actor-optimize-query-operation-prune-empty-operations';
+import { KeysInitQuery } from '@comunica/context-entries';
+import { ActionContext, Bus } from '@comunica/core';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { createTransformationContext, DF } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -27,6 +32,21 @@ describe('pushDownAssertions', () => {
    */
   function transform(query: string, quads = false): string {
     return generateValidQuery(pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query, quads)));
+  }
+
+  /**
+   * Pushes down the assertions of a query, then prunes the operations without solutions, as the engine does after.
+   * @param query - The query, without prefixes
+   * @returns the rewritten query
+   */
+  async function transformAndPrune(query: string): Promise<string> {
+    const bus = new Bus({ name: 'bus' });
+    const pruner = new ActorOptimizeQueryOperationPruneEmptyOperations({ name: 'prune', bus });
+    const { operation } = await pruner.run({
+      operation: pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query)),
+      context: new ActionContext({ [KeysInitQuery.dataFactory.name]: DF }),
+    });
+    return generateValidQuery(<AlgebraTypes.Operation> operation);
   }
 
   function expectTransform(query: string, expected: string, quads = false): void {
@@ -246,6 +266,24 @@ describe('pushDownAssertions', () => {
   }
 }`,
       );
+    });
+
+    it('leaves an emptied UNION branch for pruning to drop', async() => {
+      await expect(transformAndPrune(`SELECT * WHERE {
+        { { ?x :p ?y } UNION { ?z :q ?w } }
+        { SELECT ?a ?b WHERE { ?a :r ?b } }
+        FILTER(sameTerm(?x, :c))
+      }`)).resolves.toBe(`SELECT ?a ?b ?w ?x ?y ?z WHERE {
+  {
+    <ex://c> <ex://p> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT ?a ?b WHERE {
+      ?a <ex://r> ?b .
+    }
+  }
+}`);
     });
 
     it('replicates the assertion into both sides of a join that both bind it certainly', () => {
