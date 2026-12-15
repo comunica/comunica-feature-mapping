@@ -12,11 +12,8 @@ An operand is implied if both operands are conjunctive queries: joins, filters, 
 over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
 its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones,
 while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
-The shared variables have to determine its other variables, through binds and copies. A bind also maps onto a bind of what a variable copies.
+The shared variables have to determine its other variables, through binds and copies.
 Those are bound to their images, or computed by their binds over those images.
-A variable may also be determined up to its string value, through a mapping function that keeps it, such as `to-literal(xsd:string, ?x)` of a join key.
-It is then only bound to its image if the join only matters as a set, and nothing reads more than its string value:
-mapping functions such as `to-iri` read their arguments that way, which `MAPPING_FUNCTIONS_OF_STRING_VALUES` of `@comunica/utils-mapping` lists.
 The operand has to be a `DISTINCT`, or the join has to be within a `DISTINCT` or `REDUCED`, through operations without fresh terms per solution, so that the number of its solutions does not matter.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.
 

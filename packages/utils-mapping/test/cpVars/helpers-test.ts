@@ -18,7 +18,6 @@ import {
   foldsToConstantTerm,
   freshVarGenerator,
   FUNCTION_MAPPING_TO_IRI,
-  FUNCTION_MAPPING_TO_LITERAL,
   holdsExistence,
   intersectSets,
   isBooleanValued,
@@ -31,9 +30,7 @@ import {
   rewriteInExistenceScopesBeforePass,
   sameTermExpression,
   standardExpressionRange,
-  stringValueSourceOf,
   substituteTermInExpression,
-  termReadVariableNames,
   unboundExpression,
   unstableFunctionCalledBy,
   withoutBooleanCast,
@@ -152,26 +149,6 @@ describe('expression helpers', () => {
     expect(booleanConstantOf(term(a))).toBeUndefined();
     expect(booleanConstantOf(AF.createOperatorExpression('!', [ term(x) ]))).toBeUndefined();
     expect(booleanConstantOf(undefined)).toBeUndefined();
-  });
-
-  it('reads the variables that an expression reads beyond their string value', () => {
-    const toIri = (...args: Algebra.Expression[]): Algebra.Expression =>
-      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), args);
-    const str = AF.createOperatorExpression('str', [ term(s) ]);
-    expect(termReadVariableNames(toIri(term(a), term(x), str))).toEqual(new Set([ 's' ]));
-    expect(termReadVariableNames(AF.createNamedExpression(a, [ term(x) ]))).toEqual(new Set([ 'x' ]));
-    expect(termReadVariableNames(AF.createExistenceExpression(false, pattern()))).toEqual(new Set([ 's', 'x' ]));
-  });
-
-  it('reads the variable whose string value an expression has', () => {
-    const toLiteral = (...args: Algebra.Expression[]): Algebra.Expression =>
-      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), args);
-    expect(stringValueSourceOf(term(x))).toBe('x');
-    expect(stringValueSourceOf(toLiteral(term(a), term(x)))).toBe('x');
-    expect(stringValueSourceOf(toLiteral(term(a), term(x), term(s)))).toBeUndefined();
-    expect(stringValueSourceOf(toLiteral(term(a), toLiteral(term(a), term(x))))).toBeUndefined();
-    expect(stringValueSourceOf(AF.createNamedExpression(a, [ term(a), term(x) ]))).toBeUndefined();
-    expect(stringValueSourceOf(AF.createOperatorExpression('str', [ term(x) ]))).toBeUndefined();
   });
 
   it('drops a cast of an operand to a boolean', () => {

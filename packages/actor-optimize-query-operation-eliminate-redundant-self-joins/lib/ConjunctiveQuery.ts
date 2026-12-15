@@ -7,11 +7,9 @@ import {
   isStableExpression,
   isSubsetOf,
   isVariableExpression,
-  MAPPING_FUNCTIONS_OF_STRING_VALUES,
   operationTransformer,
   renameVariables,
   splitConjunction,
-  stringValueSourceOf,
   variableOfBound,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -110,66 +108,28 @@ export function toConjunctiveQuery(
 }
 
 /**
- * The variables of a conjunctive query whose values some given ones determine.
- */
-export interface DeterminedVariableNames {
-  /**
-   * The variables whose terms are determined.
-   */
-  terms: Set<string>;
-  /**
-   * The variables whose string values are determined, those whose terms are included.
-   */
-  stringValues: Set<string>;
-}
-
-/**
- * Get the variables whose values some given ones determine in a conjunctive query: the terms of binds over determined
- * terms, or over determined string values in a mapping function of string values, and what a determined bind copies,
- * or the string value of the only part of a mapping function that keeps it.
+ * Get the variables whose values some given ones determine in a conjunctive query: those of binds that read only
+ * determined variables, and those that a bind of a determined variable copies.
  * @param query The conjunctive query.
- * @param givenNames The variables whose terms are given.
+ * @param givenNames The variables whose values are given.
  * @return The determined variables, the given ones included.
  */
-export function getDeterminedVariableNames(query: ConjunctiveQuery, givenNames: Iterable<string>):
-DeterminedVariableNames {
-  const terms = new Set(givenNames);
-  const stringValues = new Set(givenNames);
-  const determineTerm = (name: string): void => {
-    terms.add(name);
-    stringValues.add(name);
-  };
-  const isTermDetermined = (expression: Algebra.Expression): boolean => {
-    if (expression.subType === Algebra.ExpressionTypes.NAMED &&
-      MAPPING_FUNCTIONS_OF_STRING_VALUES.has(expression.name.value)) {
-      return expression.args.every(argument => isVariableExpression(argument) ?
-        stringValues.has(argument.term.value) :
-        isTermDetermined(argument));
-    }
-    if (expression.subType === Algebra.ExpressionTypes.NAMED ||
-      expression.subType === Algebra.ExpressionTypes.OPERATOR) {
-      return expression.args.every(isTermDetermined);
-    }
-    return isSubsetOf(collectVariableNames(operationTransformer, expression), terms);
-  };
-
+export function getDeterminedVariableNames(query: ConjunctiveQuery, givenNames: Iterable<string>): Set<string> {
+  const determinedNames = new Set(givenNames);
+  const binds = query.binds.map(({ variable, expression }) =>
+    ({ variable, expression, readNames: collectVariableNames(operationTransformer, expression) }));
   let previousSize: number;
   do {
-    previousSize = terms.size + stringValues.size;
-    for (const { variable, expression } of query.binds) {
-      if (isTermDetermined(expression)) {
-        determineTerm(variable.value);
-      }
-      const source = stringValueSourceOf(expression);
-      if (source !== undefined && stringValues.has(variable.value)) {
-        stringValues.add(source);
-      }
-      if (isVariableExpression(expression) && terms.has(variable.value)) {
-        determineTerm(expression.term.value);
+    previousSize = determinedNames.size;
+    for (const { variable, expression, readNames } of binds) {
+      if (isSubsetOf(readNames, determinedNames)) {
+        determinedNames.add(variable.value);
+      } else if (determinedNames.has(variable.value) && isVariableExpression(expression)) {
+        determinedNames.add(expression.term.value);
       }
     }
-  } while (terms.size + stringValues.size > previousSize);
-  return { terms, stringValues };
+  } while (determinedNames.size > previousSize);
+  return determinedNames;
 }
 
 /**
