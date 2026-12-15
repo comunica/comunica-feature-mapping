@@ -21,7 +21,7 @@
     "ccqs:config/merge-bindings-context/mediators.json",
     "ccmr:config/optimize-query-operation/actors.json",
     "ccqs:config/optimize-query-operation/mediators.json",
-    "ccqs:config/query-operation/actors/query/extend.json",
+    "ccmr:config/query-operation/actors-extend-chain.json",
     "ccqs:config/query-operation/actors/query/construct.json",
     "ccqs:config/query-operation/actors/query/distinct.json",
     "ccqs:config/query-operation/actors/query/filter.json",

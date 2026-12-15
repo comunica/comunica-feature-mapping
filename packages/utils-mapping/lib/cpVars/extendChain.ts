@@ -38,14 +38,19 @@ export interface PeeledChain {
  * @example Extend1(Extend2(A)) -> {core: A, binds: [Extend2, Extend1]}
  * @param c - The transformation context, for collecting the variables of an expression
  * @param op - The operation to peel
+ * @param isPeelable - Whether an EXTEND belongs to the chain; the first one that does not is the core
  * @returns its core and the binds above it, innermost first
  */
-export function peelExtends(c: TransformationContext, op: Algebra.Operation): PeeledChain {
+export function peelExtends(
+  c: Pick<TransformationContext, 'astTransformer'>,
+  op: Algebra.Operation,
+  isPeelable: (extend: Algebra.Extend) => boolean = () => true,
+): PeeledChain {
   // Evaluation order is how every ordering argument in the pull-up is written: `binds[0]` is the innermost
   // bind, and a bind may only read what stands *before* it in the list.
   const binds: ChainBind[] = [];
   let deepestSoFar = op;
-  while (deepestSoFar.type === Types.EXTEND) {
+  while (deepestSoFar.type === Types.EXTEND && isPeelable(deepestSoFar)) {
     binds.push({
       variable: deepestSoFar.variable,
       expression: deepestSoFar.expression,

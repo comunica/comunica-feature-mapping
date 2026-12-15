@@ -11,13 +11,11 @@ project (route,sequence,stop,stopName,stopTime,trip)
                     distinct
                       project (stopTime,sequence)
                         extend
-                          extend
-                            filter
-                              project (stopTime,sequence)
-                                extend
-                                  extend
-                                    mappingsource
-                                      mappingsource src:0
+                          filter
+                            project (stopTime,sequence)
+                              extend
+                                mappingsource
+                                  mappingsource src:0
                     join-inner(hash-undef)
                       join-inner(hash-undef)
                         join-inner(hash-undef)
@@ -25,117 +23,101 @@ project (route,sequence,stop,stopName,stopTime,trip)
                             distinct
                               project (trip,route)
                                 extend
-                                  extend
-                                    filter
-                                      project (trip,route)
-                                        extend
-                                          join
-                                            join-inner(hash-def)
-                                              extend
-                                                filter
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:1
+                                  filter
+                                    project (trip,route)
+                                      extend
+                                        join
+                                          join-inner(hash-def)
+                                            extend
                                               filter
                                                 extend
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:2
+                                                  mappingsource
+                                                    mappingsource src:1
+                                            filter
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:2
                             distinct
                               project (trip)
                                 extend
-                                  extend
-                                    extend
-                                      filter
-                                        project (trip)
-                                          extend
-                                            mappingsource
-                                              mappingsource src:1
+                                  filter
+                                    project (trip)
+                                      extend
+                                        mappingsource
+                                          mappingsource src:1
                           distinct
                             project (stopTime,trip)
                               union
                                 extend
-                                  extend
-                                    filter
-                                      project (stopTime,trip)
-                                        extend
-                                          join
-                                            join-inner(hash-def)
-                                              extend
-                                                filter
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:3
+                                  filter
+                                    project (stopTime,trip)
+                                      extend
+                                        join
+                                          join-inner(hash-def)
+                                            extend
                                               filter
                                                 extend
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:1
-                                extend
-                                  extend
-                                    filter
-                                      project (stopTime,trip)
-                                        extend
-                                          join
-                                            join-inner(hash-def)
-                                              extend
-                                                filter
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:0
-                                              filter
-                                                extend
-                                                  extend
-                                                    mappingsource
-                                                      mappingsource src:1
-                        distinct
-                          project (stopTime,stop)
-                            extend
-                              extend
-                                filter
-                                  project (stopTime,stop)
-                                    extend
-                                      join
-                                        join-inner(hash-def)
-                                          extend
+                                                  mappingsource
+                                                    mappingsource src:3
                                             filter
                                               extend
                                                 mappingsource
-                                                  mappingsource src:0
-                                          filter
+                                                  mappingsource src:1
+                                extend
+                                  filter
+                                    project (stopTime,trip)
+                                      extend
+                                        join
+                                          join-inner(hash-def)
                                             extend
+                                              filter
+                                                extend
+                                                  mappingsource
+                                                    mappingsource src:0
+                                            filter
                                               extend
                                                 mappingsource
-                                                  mappingsource src:4
+                                                  mappingsource src:1
+                        distinct
+                          project (stopTime,stop)
+                            extend
+                              filter
+                                project (stopTime,stop)
+                                  extend
+                                    join
+                                      join-inner(hash-def)
+                                        extend
+                                          filter
+                                            extend
+                                              mappingsource
+                                                mappingsource src:0
+                                        filter
+                                          extend
+                                            mappingsource
+                                              mappingsource src:4
                       distinct
                         project (stop)
                           extend
-                            extend
-                              extend
-                                filter
-                                  project (stop)
-                                    extend
-                                      mappingsource
-                                        mappingsource src:4
+                            filter
+                              project (stop)
+                                extend
+                                  mappingsource
+                                    mappingsource src:4
         distinct
           project (stop,stopName)
             union
               extend
-                extend
-                  filter
-                    project (stop,stopName)
-                      extend
-                        extend
-                          mappingsource
-                            mappingsource src:5
+                filter
+                  project (stop,stopName)
+                    extend
+                      mappingsource
+                        mappingsource src:5
               extend
-                extend
-                  filter
-                    project (stop,stopName)
-                      extend
-                        extend
-                          mappingsource
-                            mappingsource src:4
+                filter
+                  project (stop,stopName)
+                    extend
+                      mappingsource
+                        mappingsource src:4
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)
