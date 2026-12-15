@@ -10,59 +10,49 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                   project (agency,agencyPage)
                     union
                       extend
-                        extend
-                          filter
-                            project (agency,agencyPage)
-                              extend
-                                extend
-                                  mappingsource
-                                    mappingsource src:0
+                        filter
+                          project (agency,agencyPage)
+                            extend
+                              mappingsource
+                                mappingsource src:0
                       extend
-                        extend
-                          filter
-                            project (agency,agencyPage)
-                              extend
-                                extend
-                                  mappingsource
-                                    mappingsource src:1
+                        filter
+                          project (agency,agencyPage)
+                            extend
+                              mappingsource
+                                mappingsource src:1
                       extend
-                        extend
-                          filter
-                            project (agency,agencyPage)
-                              extend
-                                extend
-                                  mappingsource
-                                    mappingsource src:2
+                        filter
+                          project (agency,agencyPage)
+                            extend
+                              mappingsource
+                                mappingsource src:2
                 join-inner(hash-undef)
                   join-inner(hash-undef)
                     join-inner(hash-undef)
                       distinct
                         project (route,agency)
                           extend
-                            extend
-                              filter
-                                project (route,agency)
-                                  extend
-                                    join
-                                      join-inner(hash-def)
+                            filter
+                              project (route,agency)
+                                extend
+                                  join
+                                    join-inner(hash-def)
+                                      extend
+                                        mappingsource
+                                          mappingsource src:3
+                                      filter
                                         extend
-                                          extend
-                                            mappingsource
-                                              mappingsource src:3
-                                        filter
-                                          extend
-                                            mappingsource
-                                              mappingsource src:0
+                                          mappingsource
+                                            mappingsource src:0
                       distinct
                         project (agency)
                           extend
-                            extend
-                              extend
-                                filter
-                                  project (agency)
-                                    extend
-                                      mappingsource
-                                        mappingsource src:0
+                            filter
+                              project (agency)
+                                extend
+                                  mappingsource
+                                    mappingsource src:0
                     leftjoin
                       join-optional(hash-undef-blocking)
                         leftjoin
@@ -72,90 +62,72 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                                 distinct
                                   project (route)
                                     extend
-                                      extend
-                                        extend
-                                          filter
-                                            project (route)
-                                              extend
-                                                mappingsource
-                                                  mappingsource src:3
+                                      filter
+                                        project (route)
+                                          extend
+                                            mappingsource
+                                              mappingsource src:3
                                 distinct
                                   project (route,routeShortName)
                                     union
                                       extend
-                                        extend
-                                          filter
-                                            project (route,routeShortName)
-                                              extend
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:3
+                                        filter
+                                          project (route,routeShortName)
+                                            extend
+                                              mappingsource
+                                                mappingsource src:3
                                       extend
-                                        extend
-                                          filter
-                                            project (route,routeShortName)
-                                              extend
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:4
+                                        filter
+                                          project (route,routeShortName)
+                                            extend
+                                              mappingsource
+                                                mappingsource src:4
                             distinct
                               project (route,routeLongName)
                                 extend
-                                  extend
-                                    filter
-                                      project (route,routeLongName)
-                                        extend
-                                          extend
-                                            mappingsource
-                                              mappingsource src:3
+                                  filter
+                                    project (route,routeLongName)
+                                      extend
+                                        mappingsource
+                                          mappingsource src:3
                         distinct
                           project (route,routeDescription)
                             union
                               extend
-                                extend
-                                  filter
-                                    project (route,routeDescription)
-                                      extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:3
+                                filter
+                                  project (route,routeDescription)
+                                    extend
+                                      mappingsource
+                                        mappingsource src:3
                               extend
-                                extend
-                                  filter
-                                    project (route,routeDescription)
-                                      extend
-                                        extend
-                                          mappingsource
-                                            mappingsource src:2
+                                filter
+                                  project (route,routeDescription)
+                                    extend
+                                      mappingsource
+                                        mappingsource src:2
                   distinct
                     project (agency,agencyName)
                       union
                         extend
-                          extend
-                            filter
-                              project (agency,agencyName)
-                                extend
-                                  extend
-                                    mappingsource
-                                      mappingsource src:0
+                          filter
+                            project (agency,agencyName)
+                              extend
+                                mappingsource
+                                  mappingsource src:0
                         extend
-                          extend
-                            filter
-                              project (agency,agencyName)
-                                extend
-                                  extend
-                                    mappingsource
-                                      mappingsource src:2
+                          filter
+                            project (agency,agencyName)
+                              extend
+                                mappingsource
+                                  mappingsource src:2
       distinct
         project (agency,agencyPhone)
           extend
-            extend
-              filter
-                project (agency,agencyPhone)
-                  extend
-                    extend
-                      mappingsource
-                        mappingsource src:0
+            filter
+              project (agency,agencyPhone)
+                extend
+                  mappingsource
+                    mappingsource src:0
 
 sources:
   0: QuerySourceLogicalSource(AGENCY.csv)

@@ -38,6 +38,7 @@
     "build:components": "componentsjs-generator"
   },
   "dependencies": {
+    "@comunica/actor-query-operation-extend": "^5.6.0",
     "@comunica/config-materialize-rml": "^0.0.0",
     "@comunica/config-query-sparql": "^5.6.0"
   }

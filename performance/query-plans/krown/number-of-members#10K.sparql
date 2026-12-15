@@ -1,319 +1,239 @@
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p8> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a0 "id" .
-        ?a1 "p8" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a0 "id" .
+      ?a1 "p8" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p8> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p5> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a2 ) AS ?subject ) ( ?a3 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a2 "id" .
-        ?a3 "p5" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a2 ) AS ?subject ) ( ?a3 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a2 "id" .
+      ?a3 "p5" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p5> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p10> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a4 ) AS ?subject ) ( ?a5 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a4 "id" .
-        ?a5 "p10" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a4 ) AS ?subject ) ( ?a5 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a4 "id" .
+      ?a5 "p10" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p10> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p12> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a6 ) AS ?subject ) ( ?a7 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a6 "id" .
-        ?a7 "p12" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a6 ) AS ?subject ) ( ?a7 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a6 "id" .
+      ?a7 "p12" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p12> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p2> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a8 ) AS ?subject ) ( ?a9 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a8 "id" .
-        ?a9 "p2" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a8 ) AS ?subject ) ( ?a9 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a8 "id" .
+      ?a9 "p2" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p2> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p1> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a10 ) AS ?subject ) ( ?a11 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a10 "id" .
-        ?a11 "p1" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a10 ) AS ?subject ) ( ?a11 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a10 "id" .
+      ?a11 "p1" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p1> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p6> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a12 ) AS ?subject ) ( ?a13 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a12 "id" .
-        ?a13 "p6" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a12 ) AS ?subject ) ( ?a13 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a12 "id" .
+      ?a13 "p6" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p6> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p11> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a14 ) AS ?subject ) ( ?a15 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a14 "id" .
-        ?a15 "p11" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a14 ) AS ?subject ) ( ?a15 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a14 "id" .
+      ?a15 "p11" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p11> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p13> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a16 ) AS ?subject ) ( ?a17 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a16 "id" .
-        ?a17 "p13" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a16 ) AS ?subject ) ( ?a17 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a16 "id" .
+      ?a17 "p13" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p13> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p14> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a18 ) AS ?subject ) ( ?a19 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a18 "id" .
-        ?a19 "p14" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a18 ) AS ?subject ) ( ?a19 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a18 "id" .
+      ?a19 "p14" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p14> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p18> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a20 ) AS ?subject ) ( ?a21 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a20 "id" .
-        ?a21 "p18" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a20 ) AS ?subject ) ( ?a21 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a20 "id" .
+      ?a21 "p18" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p18> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p15> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a22 ) AS ?subject ) ( ?a23 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a22 "id" .
-        ?a23 "p15" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a22 ) AS ?subject ) ( ?a23 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a22 "id" .
+      ?a23 "p15" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p15> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p9> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a24 ) AS ?subject ) ( ?a25 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a24 "id" .
-        ?a25 "p9" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a24 ) AS ?subject ) ( ?a25 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a24 "id" .
+      ?a25 "p9" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p9> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p20> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a26 ) AS ?subject ) ( ?a27 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a26 "id" .
-        ?a27 "p20" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a26 ) AS ?subject ) ( ?a27 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a26 "id" .
+      ?a27 "p20" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p20> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p3> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a28 ) AS ?subject ) ( ?a29 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a28 "id" .
-        ?a29 "p3" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a28 ) AS ?subject ) ( ?a29 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a28 "id" .
+      ?a29 "p3" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p3> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p16> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a30 ) AS ?subject ) ( ?a31 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a30 "id" .
-        ?a31 "p16" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a30 ) AS ?subject ) ( ?a31 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a30 "id" .
+      ?a31 "p16" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p16> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p7> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a32 ) AS ?subject ) ( ?a33 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a32 "id" .
-        ?a33 "p7" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a32 ) AS ?subject ) ( ?a33 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a32 "id" .
+      ?a33 "p7" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p7> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p17> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a34 ) AS ?subject ) ( ?a35 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a34 "id" .
-        ?a35 "p17" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a34 ) AS ?subject ) ( ?a35 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a34 "id" .
+      ?a35 "p17" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p17> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p4> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a36 ) AS ?subject ) ( ?a37 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a36 "id" .
-        ?a37 "p4" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a36 ) AS ?subject ) ( ?a37 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a36 "id" .
+      ?a37 "p4" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p4> AS ?predicate )
 }
 
 CONSTRUCT {
-  ?subject ?predicate ?object .
+  ?subject <http://example.com/p19> ?object .
 }
 WHERE {
-  {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a38 ) AS ?subject ) ( ?a39 AS ?object ) WHERE {
-      SOURCE rml:CSV "data.csv" {
-        ?a38 "id" .
-        ?a39 "p19" .
-      }
+  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a38 ) AS ?subject ) ( ?a39 AS ?object ) WHERE {
+    SOURCE rml:CSV "data.csv" {
+      ?a38 "id" .
+      ?a39 "p19" .
     }
   }
-  BIND( rml:defaultGraph AS ?graph )
-  BIND( <http://example.com/p19> AS ?predicate )
 }

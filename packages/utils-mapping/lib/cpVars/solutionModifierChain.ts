@@ -42,6 +42,9 @@ export function solutionModifierChainOf(root: Algebra.Operation): Set<Algebra.Op
   let current = root;
   while (solutionModifierTypes.has(current.type)) {
     sealed.add(current);
+    if (queryFormTypes.has(current.type)) {
+      break;
+    }
     current = (<Algebra.Single> current).input;
   }
   return sealed;
