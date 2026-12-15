@@ -39,3 +39,23 @@ export const MAPPING_FUNCTION_RANGES: ReadonlyMap<string, RangeSet> = new Map([
   [ FUNCTION_MAPPING_TO_LANGSTR, literalRange ],
   [ FUNCTION_MAPPING_IRI_SAFE, literalRange ],
 ]);
+
+/**
+ * The mapping functions that read each argument only through its string value, so that arguments with the same string
+ * value give the same result.
+ */
+export const MAPPING_FUNCTIONS_OF_STRING_VALUES: ReadonlySet<string> = new Set([
+  FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LITERAL,
+  FUNCTION_MAPPING_TO_LANGSTR,
+  FUNCTION_MAPPING_IRI_SAFE,
+]);
+
+/**
+ * The index of the first part of each mapping function whose result has the concatenated string values of its parts
+ * as string value.
+ */
+export const MAPPING_FUNCTION_FIRST_PARTS: ReadonlyMap<string, number> = new Map([
+  [ FUNCTION_MAPPING_TO_LITERAL, 1 ],
+  [ FUNCTION_MAPPING_TO_LANGSTR, 1 ],
+]);

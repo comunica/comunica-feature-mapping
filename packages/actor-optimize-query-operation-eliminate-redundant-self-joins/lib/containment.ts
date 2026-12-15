@@ -5,6 +5,7 @@ import {
   expressionsEqual,
   isMappingSource,
   isRdfVar,
+  isVariableExpression,
   operationTransformer,
   readsSameRecords,
 } from '@comunica/utils-mapping';
@@ -51,11 +52,47 @@ export function findHomomorphism(
     (element, mappedElement, homomorphism) =>
       remainingExtensions-- > 0 ? mapOne(element, mappedElement, homomorphism) : [];
 
-  const identity: Homomorphism = new Map(keptVariables.map(variable => [ variable.value, variable ]));
+  // A copy in the target has the term of what it copies
+  const representativeOf = getCopyRepresentatives(target);
+  const isCopyOf = (term: RDF.Term, other: RDF.Term): boolean => term.equals(other) ||
+    (term.termType === 'Variable' && other.termType === 'Variable' &&
+      representativeOf(term.value) === representativeOf(other.value));
 
+  /**
+   * Extend a homomorphism so that it maps each bind onto one with the same expression, as mapped, or onto nothing if
+   * its variable maps onto a copy of that expression already.
+   * @param binds The binds to map, in evaluation order.
+   * @param homomorphism The homomorphism to extend.
+   * @return Every extension, lazily.
+   */
+  function* mapBinds(binds: Bind[], homomorphism: Homomorphism): Generator<Homomorphism> {
+    if (binds.length === 0) {
+      yield homomorphism;
+      return;
+    }
+    const [{ variable, expression }, ...rest ] = binds;
+    const mapped = substitute(expression, homomorphism);
+    const image = homomorphism.get(variable.value);
+    if (image && isVariableExpression(mapped) && isCopyOf(image, mapped.term)) {
+      yield* mapBinds(rest, homomorphism);
+      return;
+    }
+    for (const targetBind of target.binds) {
+      if (remainingExtensions-- > 0 && expressionsEqual(mapped, targetBind.expression)) {
+        const extended = image ?
+            (isCopyOf(image, targetBind.variable) ? homomorphism : undefined) :
+          extend(homomorphism, variable, targetBind.variable);
+        if (extended) {
+          yield* mapBinds(rest, extended);
+        }
+      }
+    }
+  }
+
+  const identity: Homomorphism = new Map(keptVariables.map(variable => [ variable.value, variable ]));
   const binds = bindsReadFor(query, keptVariables);
   for (const atomMapping of mapEach(query.atoms, target.atoms, withinBudget(mapAtom), identity)) {
-    for (const mapping of mapEach(binds, target.binds, withinBudget(mapBind), atomMapping)) {
+    for (const mapping of mapBinds(binds, atomMapping)) {
       if (query.conditions.every(condition => isEntailed(condition, mapping, target.conditions)) &&
         isAccepted(mapping)) {
         return mapping;
@@ -143,16 +180,22 @@ function mapReferences(
 }
 
 /**
- * Give the extension of a homomorphism that maps a bind onto another one with the same expression, as mapped.
- * @param bind The bind to map.
- * @param target The bind to map it onto.
- * @param homomorphism The homomorphism to extend, which maps the variables of the expression already.
- * @return The extension, if any.
+ * Get the representative of the variables that copy each other in a conjunctive query, through its binds of variables.
+ * @param query The conjunctive query.
+ * @return Gives the representative of a variable, which is the same for variables with the same term.
  */
-function mapBind(bind: Bind, target: Bind, homomorphism: Homomorphism): Iterable<Homomorphism> {
-  return expressionsEqual(substitute(bind.expression, homomorphism), target.expression) ?
-    definedOnly(extend(homomorphism, bind.variable, target.variable)) :
-      [];
+function getCopyRepresentatives(query: ConjunctiveQuery): (name: string) => string {
+  const copied = new Map<string, string>();
+  const representativeOf = (name: string): string => {
+    const parent = copied.get(name);
+    return parent === undefined ? name : representativeOf(parent);
+  };
+  for (const { variable, expression } of query.binds) {
+    if (isVariableExpression(expression)) {
+      copied.set(variable.value, representativeOf(expression.term.value));
+    }
+  }
+  return representativeOf;
 }
 
 /**

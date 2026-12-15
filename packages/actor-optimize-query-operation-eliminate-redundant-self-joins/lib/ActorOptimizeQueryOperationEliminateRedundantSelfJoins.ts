@@ -13,18 +13,18 @@ import {
   collectVariableNames,
   cpMetaOf,
   createTransformationContext,
-  expressionsEvaluatedBy,
-  isStableExpression,
   isSubsetOf,
   leaveExistencePatterns,
   termIsStaticTerm,
+  termReadVariableNames,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { someTermsNested } from 'rdf-terms';
 import type { ConjunctiveQuery } from './ConjunctiveQuery';
 import { getDeterminedVariableNames, toConjunctiveQuery } from './ConjunctiveQuery';
 import { bindsReadFor, findHomomorphism, substitute } from './containment';
+import type { JoinContext } from './joinContexts';
+import { getJoinContexts } from './joinContexts';
 
 /**
  * A comunica Eliminate Redundant Self Joins Optimize Query Operation Actor.
@@ -59,59 +59,6 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
 }
 
 /**
- * The operations whose set of solutions only depends on the sets of solutions of their inputs.
- */
-const SET_PRESERVING_TYPES = new Set<string>([
-  Algebra.Types.CONSTRUCT,
-  Algebra.Types.EXTEND,
-  Algebra.Types.FILTER,
-  Algebra.Types.GRAPH,
-  Algebra.Types.JOIN,
-  Algebra.Types.LEFT_JOIN,
-  Algebra.Types.MINUS,
-  Algebra.Types.ORDER_BY,
-  Algebra.Types.PROJECT,
-  Algebra.Types.UNION,
-]);
-
-/**
- * Check if the set of solutions of an operation only depends on the sets of solutions of its inputs: its type does,
- * its expressions are stable, and its construct template mints no blank nodes, which are fresh per solution.
- * @param c The context, with the transformer.
- * @param operation The operation.
- * @return If it does.
- */
-function preservesSets(c: TransformationContext, operation: Algebra.Operation): boolean {
-  return SET_PRESERVING_TYPES.has(operation.type) &&
-    expressionsEvaluatedBy(operation).every(expression => isStableExpression(c, expression)) &&
-    (operation.type !== Algebra.Types.CONSTRUCT ||
-      !operation.template.some(quad => someTermsNested(quad, term => term.termType === 'BlankNode')));
-}
-
-/**
- * Get the joins whose solutions only matter as a set: those within a DISTINCT or REDUCED, through operations that
- * preserve sets.
- * @param c The context, with the transformer.
- * @param operation The operation.
- * @return The joins.
- */
-function getJoinsOfSets(c: TransformationContext, operation: Algebra.Operation): Set<Algebra.Operation> {
-  const joins = new Set<Algebra.Operation>();
-  const visit = (current: Algebra.Operation, isSet: boolean): void => {
-    const isInputSet = current.type === Algebra.Types.DISTINCT || current.type === Algebra.Types.REDUCED ||
-      (isSet && preservesSets(c, current));
-    if (isInputSet && current.type === Algebra.Types.JOIN) {
-      joins.add(current);
-    }
-    for (const input of algebraUtils.getSubOperations(current)) {
-      visit(<Algebra.Operation> input, isInputSet);
-    }
-  };
-  visit(operation, false);
-  return joins;
-}
-
-/**
  * A variable of a dropped operand, and the expression over another operand that it is bound to instead.
  */
 type Substitute = [RDF.Variable, Algebra.Expression];
@@ -129,7 +76,7 @@ function eliminateRedundantSelfJoins(
   createVariable: (name: string) => RDF.Variable,
   operation: Algebra.Operation,
 ): Algebra.Operation {
-  const joinsOfSets = getJoinsOfSets(c, operation);
+  const joinContexts = getJoinContexts(c, operation);
   const conjunctiveQueries = new Map<Algebra.Operation, ConjunctiveQuery | undefined>();
   const conjunctiveQueryOf = (operand: Algebra.Operation): ConjunctiveQuery | undefined => {
     if (!conjunctiveQueries.has(operand)) {
@@ -190,10 +137,11 @@ function eliminateRedundantSelfJoins(
    * An operand is redundant if the number of its solutions does not matter, it binds the variables it shares with the
    * other operands in every solution, those determine its other ones, and another operand implies it.
    * @param join The join.
-   * @param isSet If the join only matters as a set.
+   * @param context What the operations around the join make of its solutions.
    * @return The join without its redundant operands.
    */
-  function withoutRedundantOperands(join: Algebra.Join, isSet: boolean): Algebra.Operation {
+  function withoutRedundantOperands(join: Algebra.Join, context: JoinContext): Algebra.Operation {
+    const { isSet, termReadNames } = context;
     let kept = join.input;
     // The substitutes of a later dropped operand go first, as an earlier one may read the variables they bind
     let substitutes: Substitute[] = [];
@@ -207,9 +155,14 @@ function eliminateRedundantSelfJoins(
       const others = kept.filter(other => other !== operand);
       const otherNames = new Set(others.flatMap(other => [ ...cpMetaOf(c, other).vRanges.keys() ]));
       const sharedNames = new Set(names.filter(name => otherNames.has(name)));
-      // Its other variables are those of atoms, or of binds that its substitutes compute the same way
-      const determinedNames = getDeterminedVariableNames(query, sharedNames);
-      if (!isSubsetOf(sharedNames, cVars) || !names.every(name => determinedNames.has(name))) {
+      // A variable of which only the string value is determined can have other terms with that string value. It may
+      // only be substituted if nothing reads more than its string value, and only the set of solutions matters.
+      const { terms, stringValues } = getDeterminedVariableNames(query, sharedNames);
+      const operandTermReadNames = new Set([ ...query.binds.map(({ expression }) => expression), ...query.conditions ]
+        .flatMap(expression => [ ...termReadVariableNames(expression) ]));
+      const isDetermined = (name: string): boolean => terms.has(name) || (isSet && stringValues.has(name) &&
+        termReadNames !== undefined && !termReadNames.has(name) && !operandTermReadNames.has(name));
+      if (!isSubsetOf(sharedNames, cVars) || !names.every(isDetermined)) {
         continue;
       }
       for (const other of others) {
@@ -230,7 +183,7 @@ function eliminateRedundantSelfJoins(
   return c.astTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(
     operation,
     { [Algebra.Types.JOIN]: {
-      transform: (join, original) => withoutRedundantOperands(join, joinsOfSets.has(original)),
+      transform: (join, original) => withoutRedundantOperands(join, joinContexts.get(original)!),
     }},
     { [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: leaveExistencePatterns }},
   );

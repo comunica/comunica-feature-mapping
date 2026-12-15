@@ -1,12 +1,16 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { MAPPING_FUNCTION_RANGES } from '../MappingFunctionNames';
+import {
+  MAPPING_FUNCTION_FIRST_PARTS,
+  MAPPING_FUNCTION_RANGES,
+  MAPPING_FUNCTIONS_OF_STRING_VALUES,
+} from '../MappingFunctionNames';
 import { termFalse, termTrue } from './operationhelpers';
 import { objectRange, predicateRange, subjectRange } from './RangeSet';
 import { DF, tripleTerm } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 import { termIsStaticTerm } from './typeGuards';
-import { operationTransformer } from './utils';
+import { collectVariableNames, operationTransformer } from './utils';
 
 /**
  * Splits an expression into the operands of the `&&` or `||` it nests at its top level.
@@ -370,6 +374,51 @@ export function isIriExpression(expression: Algebra.Expression):
 export function isVariableExpression(expression: Algebra.Expression):
     expression is Algebra.TermExpression & { term: RDF.Variable } {
   return expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'Variable';
+}
+
+/**
+ * The variables an expression reads beyond their string value: all but those that a mapping function of string values
+ * takes as an argument.
+ * @param expression - The expression to read
+ * @returns the names of the variables
+ */
+export function termReadVariableNames(expression: Algebra.Expression): Set<string> {
+  const names = new Set<string>();
+  const visit = (current: Algebra.Expression): void => {
+    if (current.subType !== Algebra.ExpressionTypes.OPERATOR && current.subType !== Algebra.ExpressionTypes.NAMED) {
+      for (const name of collectVariableNames(operationTransformer, current)) {
+        names.add(name);
+      }
+      return;
+    }
+    const readsStringValues = current.subType === Algebra.ExpressionTypes.NAMED &&
+      MAPPING_FUNCTIONS_OF_STRING_VALUES.has(current.name.value);
+    for (const argument of current.args) {
+      if (!readsStringValues || !isVariableExpression(argument)) {
+        visit(argument);
+      }
+    }
+  };
+  visit(expression);
+  return names;
+}
+
+/**
+ * The variable whose string value an expression has: the variable itself, or the only part of a mapping function that
+ * concatenates the string values of its parts.
+ * @param expression - The expression to read
+ * @returns the name of the variable, or undefined for another expression
+ */
+export function stringValueSourceOf(expression: Algebra.Expression): string | undefined {
+  if (isVariableExpression(expression)) {
+    return expression.term.value;
+  }
+  if (expression.subType !== Algebra.ExpressionTypes.NAMED) {
+    return undefined;
+  }
+  const firstPart = MAPPING_FUNCTION_FIRST_PARTS.get(expression.name.value);
+  const part = expression.args.at(-1)!;
+  return firstPart === expression.args.length - 1 && isVariableExpression(part) ? part.term.value : undefined;
 }
 
 /**

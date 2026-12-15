@@ -329,6 +329,130 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     });
   });
 
+  describe('with variables of which the join key determines the string value', () => {
+    const toLiteral = (variable: string): string =>
+      `<internal://mapping/to-literal>(<http://www.w3.org/2001/XMLSchema#string>, ?${variable})`;
+    const toIri = (variable: string): string => `<internal://mapping/to-iri>("ex://", "iri", ?${variable})`;
+    // A person with the key of their city, and a city with its key, which joins only on a bound key, as a lowering does
+    const person = `{ ?s :city ?c BIND(${toLiteral('c')} AS ?key) FILTER(bound(?key)) }`;
+    const city = `{ SELECT ?key ?city WHERE { ?t :city ?city BIND(${toLiteral('city')} AS ?key) FILTER(bound(?key)) } }`;
+    const cityIri = `BIND(${toIri('city')} AS ?iri)`;
+
+    it('should bind a variable that is only read through its string value to one with that string value', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?iri WHERE { ${person} ${city} ${cityIri} BIND(STR(?city) AS ?unused) }`,
+        `SELECT DISTINCT ?s ?iri WHERE {
+  {
+    {
+      ?s <ex://city> ?c .
+      BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , ?c ) AS ?key )
+    }
+    FILTER ( BOUND( ?key ) )
+  }
+  BIND( ?c AS ?city )
+  BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , ?city ) AS ?iri )
+  BIND( STR( ?city ) AS ?unused )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?iri WHERE {
+          {
+            ?s :city ?c BIND(${toLiteral('c')} AS ?other) BIND(${toLiteral('c')} AS ?copied) BIND(?copied AS ?key)
+            FILTER(bound(?key))
+          }
+          { SELECT ?key ?iri WHERE { ?t :city ?city BIND(${toLiteral('city')} AS ?key) FILTER(bound(?key)) ${cityIri} } }
+        }`,
+        `SELECT DISTINCT ?s ( <internal://mapping/to-iri> ( "ex://" , "iri" , ?c ) AS ?iri ) WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , ?c ) AS ?other )
+    BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , ?c ) AS ?copied )
+    BIND( ?copied AS ?key )
+  }
+  FILTER ( BOUND( ?key ) )
+}`,
+      );
+    });
+
+    it('should keep an operand with a variable whose term is read', async() => {
+      await expectKept(`SELECT DISTINCT ?s ?city WHERE { ${person} ${city} }`);
+      await expectKept(`SELECT DISTINCT ?s ?iri WHERE { ${person} ${city} ${cityIri} FILTER(isLiteral(?city)) }`);
+      await expectKept(`SELECT DISTINCT ?s ?iri WHERE {
+        ${person}
+        { SELECT ?key ?city WHERE { ?t :city ?city BIND(${toLiteral('city')} AS ?key) FILTER(bound(?key) && isLiteral(?city)) } }
+        ${cityIri}
+      }`);
+      await expectKept(`SELECT DISTINCT ?s ?iri WHERE { ${person} ${city} ${cityIri} } ORDER BY ?city`);
+      await expectKept(`SELECT DISTINCT ?iri ?count WHERE {
+        { SELECT ?iri (COUNT(*) AS ?count) WHERE { ${person} ${city} ${cityIri} } GROUP BY ?iri }
+      }`);
+    });
+
+    it('should keep an operand whose solutions are counted', async() => {
+      await expectKept(`SELECT ?s ?iri WHERE {
+        ${person} { SELECT DISTINCT ?key ?city WHERE { ?t :city ?city BIND(${toLiteral('city')} AS ?key) FILTER(bound(?key)) } }
+        ${cityIri}
+      }`);
+    });
+
+    it('should read the terms that operations above the join read', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?iri WHERE { ${person} ${city} ${cityIri} } ORDER BY ?iri LIMIT 1`,
+        `SELECT DISTINCT ?s ( <internal://mapping/to-iri> ( "ex://" , "iri" , ?city ) AS ?iri ) WHERE {
+  {
+    {
+      ?s <ex://city> ?c .
+      BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , ?c ) AS ?key )
+    }
+    FILTER ( BOUND( ?key ) )
+  }
+  BIND( ?c AS ?city )
+}
+ORDER BY ASC ( ?iri )
+LIMIT 1`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?iri WHERE { { ${person} ${city} ${cityIri} } UNION { ?s :p ?iri } }`,
+        `SELECT DISTINCT ?s ?iri WHERE {
+  {
+    {
+      {
+        ?s <ex://city> ?c .
+        BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , ?c ) AS ?key )
+      }
+      FILTER ( BOUND( ?key ) )
+    }
+    BIND( ?c AS ?city )
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , ?city ) AS ?iri )
+  }
+  UNION {
+    ?s <ex://p> ?iri .
+  }
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?iri WHERE { ${person} ${city} ${cityIri} OPTIONAL { ?s :name ?n FILTER(?n != "") } }`,
+        `SELECT DISTINCT ?s ?iri WHERE {
+  {
+    {
+      {
+        ?s <ex://city> ?c .
+        BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , ?c ) AS ?key )
+      }
+      FILTER ( BOUND( ?key ) )
+    }
+    BIND( ?c AS ?city )
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , ?city ) AS ?iri )
+  }
+  OPTIONAL {
+    ?s <ex://name> ?n .
+    FILTER ( ( ?n != "" ) )
+  }
+}`,
+      );
+    });
+  });
+
   it('should keep an operand with an expression that reads a variable out of scope, or is unstable', async() => {
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(bound(?x)) } } ?s a :C }');
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C BIND(?x AS ?y) } } ?s a :C }');
