@@ -214,6 +214,11 @@ describe('System test: QuerySparqlRml', () => {
     expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
   });
 
+  it('should not test the term type of a subject that its template generates', async() => {
+    const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person foaf:name ?name }', mapping);
+    expect(operationTypes).not.toContain('filter');
+  });
+
   it('should read the logical source once for a class next to a property of its triples map', async() => {
     const query = 'SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name }';
     const operationTypes = await getPlanOperationTypes(query, mapping);

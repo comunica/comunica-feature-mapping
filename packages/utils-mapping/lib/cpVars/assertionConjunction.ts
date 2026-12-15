@@ -1,24 +1,18 @@
 import type * as RDF from '@rdfjs/types';
-import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { AssertionClusterSet } from '../datastructures/AssertionClusterSet.js';
-import type { PinChildren, TriplePosition } from '../datastructures/TermClusterSet.js';
-import { childGroupsOf, triplePositions } from '../datastructures/TermClusterSet.js';
-import type { RangeSet } from '../RangeSet.js';
-import { objectRange, positionRangeOf, rangeOfPosition, tripleTermRange } from '../RangeSet.js';
-import type { TransformationContext } from '../transformContext.js';
-import type { DerivedVarNamer } from '../utils.js';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import type { Access } from './accesses';
+import { componentOf } from './accesses';
+import { AssertionClusterSet } from './AssertionClusterSet';
 import type {
-  Access,
   Assertion,
   AssertionConjunct,
   Assertions,
   TransferSource,
-} from './assertions.js';
+} from './assertions';
 import {
   access,
   accessId,
   compareAccesses,
-  componentOf,
   assertBound,
   asAssertionConjuncts,
   assertStrong,
@@ -36,14 +30,21 @@ import {
   isTripleConstruction,
   normalisedTarget,
   sameAccessAs,
-} from './assertions.js';
-import type { CPMeta } from './certainlyBoundVars.js';
-import { withCpVars } from './certainlyBoundVars.js';
-import { booleanConstantOf, conjunctionOf, splitConjunction } from './expressionHelpers.js';
-import type { AssertionView } from './partialExpressionEvaluation.js';
-import { substituteInExpression } from './partialExpressionEvaluation.js';
-import { DF } from './rdfDatatypes.js';
-import { isSubsetOf } from './setUtils.js';
+} from './assertions';
+import type { CPMeta } from './certainlyBoundVars';
+import { cpMetaOf } from './certainlyBoundVars';
+import { booleanConstantOf, conjunctionOf, splitConjunction } from './expressionHelpers';
+import type { AssertionView } from './partialExpressionEvaluation';
+import { substituteInExpression } from './partialExpressionEvaluation';
+import type { RangeSet } from './RangeSet';
+import { objectRange, positionRangeOf, rangeOfPosition, tripleTermRange } from './RangeSet';
+import type { TriplePosition } from './rdfDatatypes';
+import { DF, triplePositions } from './rdfDatatypes';
+import { isSubsetOf } from './setUtils';
+import type { PinChildren } from './TermClusterSet';
+import { childGroupsOf } from './TermClusterSet';
+import type { TransformationContext } from './transformContext';
+import type { DerivedVarNamer } from './utils';
 
 /**
  * @fileoverview The conjunction of assertions (Θ) the pushdown moves around, and how a filter
@@ -77,7 +78,7 @@ import { isSubsetOf } from './setUtils.js';
  *
  * The two travel together because the second is a function of the first, of the pins and of the strengths -
  * so the memo lives for exactly one walk, rather than being stamped on the cluster set's
- * {@link datastructures/ClusterSet!ClusterSet.revision | revision} the way `readingsPerGroup` is. A
+ * {@link ClusterSet.revision | revision} the way `readingsPerGroup` is. A
  * strength alone can change without the clusters being written at all (`assertBound` completing a weak
  * member), which that stamp would not catch.
  */
@@ -126,8 +127,8 @@ export class AssertionConjunction {
    */
   private order: Set<string>;
   /**
-   * The last {@link readingsPerGroup} taken, with the {@link datastructures/ClusterSet!ClusterSet.revision |
-   * revision} of {@link clusters} it was taken at.
+   * The last {@link readingsPerGroup} taken, with the {@link ClusterSet.revision | revision} of {@link clusters}
+   * it was taken at.
    *
    * Nothing invalidates it: the decomposition is a function of `clusters` alone, and a stamp is unique to
    * one state of one set, so a write - or {@link adopt} putting a different set here altogether - leaves
@@ -136,7 +137,7 @@ export class AssertionConjunction {
   private readings: { revision: number; value: ReadonlyMap<number, readonly Access[]> } | undefined;
   /**
    * The groups {@link namedMembers} was asked about, with the
-   * {@link datastructures/ClusterSet!ClusterSet.revision | revision} of {@link clusters} they were read at.
+   * {@link ClusterSet.revision | revision} of {@link clusters} they were read at.
    *
    * Filled in group by group rather than in one walk, most of the callers wanting a single group. It goes
    * stale the way {@link readings} does, and for the same reason: the members of a group are a function of
@@ -1013,16 +1014,13 @@ export class AssertionConjunction {
   }
 
   /**
-   * The term types the group has to be *told* to be: only what is not already entailed by the rest of what
-   * the group writes out, since restating it would stop the pass being idempotent.
+   * The term types a group no term pins has to be *told* to be: only what is not already entailed by the rest
+   * of what the group writes out, since restating it would stop the pass being idempotent.
    * @param group - The group to look at
    * @param walk - The decomposition being written
    * @returns the term types, or `undefined` when nothing has to be told
    */
   private termTypesToState(group: number, walk: Decomposition): RangeSet | undefined {
-    if (this.clusters.pinOf(group)?.kind === 'term') {
-      return undefined;
-    }
     if (this.clusters.childrenOf(group) !== undefined) {
       // I have kids, so I should assert that if they don't speak up
       return this.shapeIsWitnessed(group, walk) ? undefined : tripleTermRange;
@@ -1052,7 +1050,8 @@ export class AssertionConjunction {
     const childGroups = childGroupsOf(this.clusters.childrenOf(group));
     // Any of my kids write something, or I am getting accessed.
     return childGroups.some((child) => {
-      const lengthOfAccessPath = (walk.accessesPerGroup.get(child)?.length ?? 0);
+      // The walk reaches every position of a shape it reaches.
+      const lengthOfAccessPath = walk.accessesPerGroup.get(child)!.length;
       return lengthOfAccessPath > 1 || this.writesAnything(child, walk);
     });
   }
@@ -1380,11 +1379,10 @@ export class AssertionConjunction {
 
   /**
    * Takes a variable out of its group, dropping the group when nothing is left to be equal to.
-   * @param name - The variable to remove
+   * @param name - The variable to remove, which is a member of a group
    */
   private removeMember(name: string): void {
-    const group = this.clusters.groupOf(name);
-    const others = group === undefined ? [] : this.clusters.valuesOf(group).filter(member => member !== name);
+    const others = this.clusters.valuesOf(this.clusters.groupOf(name)!).filter(member => member !== name);
     this.clusters.remove(name);
     this.strength.delete(name);
     this.releaseUngrouped(others);
@@ -1480,8 +1478,7 @@ function rootVarOfBare(access: Access, form: string): string {
 }
 
 /**
- * What the top level conjunction of a filter condition says about the variables, cached on the filter
- * the way {@link CPMeta} is cached on any operation.
+ * What the top level conjunction of a filter condition says about the variables.
  */
 export interface AssertionConjunctionMeta {
   /** The assertions (Θ) the top level conjunction carries. */
@@ -1498,51 +1495,38 @@ export interface AssertionConjunctionMeta {
   contradictory: boolean;
 }
 
-/** A filter of which we know what its top level conjunction says about the variables. */
-export type AssertionFilter = Algebra.Filter & {
-  metadata: Partial<CPMeta> & { assertions: AssertionConjunctionMeta };
-};
+/**
+ * The context of a pass over assertion filters, which caches what each filter carries for the length of the pass.
+ */
+export interface AssertionFilterContext extends TransformationContext {
+  /** What each filter carries, by the filter as the pass created or met it. */
+  assertionFilters: WeakMap<Algebra.Filter, AssertionConjunctionMeta>;
+}
 
 /**
- * Attaches - or reuses - the {@link AssertionConjunctionMeta} of a filter.
- *
- * Like {@link withCpVars} this is dynamic programming: a filter this pass created already knows its own
- * assertions, and one met in the input tree is analysed once and carries the result from then on.
- * @param c - The transformation context
- * @param filter - The filter to analyse
- * @returns the same filter, with its conjunction cached on it
+ * What the top level conjunction of a filter carries, analysed once per filter: a filter the pass created already
+ * knows its own assertions.
+ * @param c - The context of the pass
+ * @param filter - The filter, as the pass created or met it
+ * @returns what it carries, or `undefined` when it says nothing about any variable and is not contradictory, which
+ * leaves it where it is
  */
-function withAssertionConjunction(c: TransformationContext, filter: Algebra.Filter): AssertionFilter {
-  const casted = <Algebra.Filter & { metadata?: Partial<AssertionFilter['metadata']> }> filter;
-  const known = casted.metadata?.assertions;
-  if (known === undefined) {
+export function assertionsCarriedBy(
+  c: AssertionFilterContext,
+  filter: Algebra.Filter,
+): AssertionConjunctionMeta | undefined {
+  let carried = c.assertionFilters.get(filter);
+  if (carried === undefined) {
     // The condition is evaluated over the solutions of the input, so those are the variables bound in it.
-    const collected = collectAssertions(c, filter.expression, undefined, withCpVars(c, filter.input).metadata.cVars);
-    casted.metadata ??= {};
-    casted.metadata.assertions = collected ?? {
+    carried = collectAssertions(c, filter.expression, undefined, cpMetaOf(c, filter.input).cVars) ?? {
       assertions: new AssertionConjunction(c),
       residual: undefined,
       // If the collection returns `undefined`, it is a sign of a contradiction.
       contradictory: true,
     };
+    c.assertionFilters.set(filter, carried);
   }
-  return <AssertionFilter> casted;
-}
-
-/**
- * Guard recognizing the filters this pass is about: the ones whose top level conjunction says something
- * about at least one variable, and the contradictory ones, which are the empty operation.
- * @param c - The transformation context
- * @param op - The operation to check
- * @returns whether it is such a filter; anything else is left where it is, and the traversal keeps
- * descending into it looking for the filters deeper down
- */
-export function isAssertionFilter(c: TransformationContext, op: Algebra.Operation): op is AssertionFilter {
-  if (op.type !== Algebra.Types.FILTER) {
-    return false;
-  }
-  const { assertions } = withAssertionConjunction(c, op).metadata;
-  return assertions.contradictory || assertions.assertions.size > 0;
+  return carried.contradictory || carried.assertions.size > 0 ? carried : undefined;
 }
 
 /**

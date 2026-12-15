@@ -1,42 +1,49 @@
-import type * as RDF from '@rdfjs/types';
-import { Algebra, algebraUtils } from '@traqula/algebra-transformations-1-2';
-import type { PreOrderMappingReturn } from '@traqula/core';
-import { forEveryNodeType } from '@traqula/core';
-import type { TransformationContext } from '../transformContext.js';
-import type { QueryTransformation } from '../types.js';
-import type { AssertionFilter, EquatedGroup } from '../utils/assertionConjunction.js';
-import {
-  AssertionConjunction,
-  collectAssertions,
-  isAssertionFilter,
-  termTypesOfReadings,
-} from '../utils/assertionConjunction.js';
-import type { Access, AssertionConjunct, Assertions } from '../utils/assertions.js';
+import { algebraUtils } from '@comunica/utils-algebra';
+import type {
+  Access,
+  AssertionConjunct,
+  AssertionFilterContext,
+  Assertions,
+  DerivedVarNamer,
+  EquatedGroup,
+  TransformationContext,
+} from '@comunica/utils-mapping';
 import {
   accessId,
   asTransferSource,
+  AssertionConjunction,
+  assertionsCarriedBy,
   assertStrong,
   assertTermType,
+  asWeakenedConjunct,
+  booleanConstantOf,
+  canMatchZeroLength,
+  collectAssertions,
+  collectVariableNames,
   compareAccesses,
+  cpMetaOf,
+  createFilterFalse,
+  derivedVarNamer,
+  DF,
   entailedByReading,
-  variablesReadByConjunct,
   hasTarget,
   impliesBound,
-  targetIsAccess,
   isAssertableTerm,
+  leaveExistencePatternsPreOrder,
+  rewriteInExistenceScopes,
+  sameTermExpression,
+  substituteInExpression,
   substituteInPattern,
   substituteInTerm,
+  targetIsAccess,
+  termTypesOfReadings,
+  unionSets,
   variablesOfTransferSource,
-  asWeakenedConjunct,
-} from '../utils/assertions.js';
-import { cpMetaOf } from '../utils/certainlyBoundVars.js';
-import { leaveExistencePatternsPreOrder, rewriteInExistenceScopes } from '../utils/existenceScopes.js';
-import { booleanConstantOf, sameTermExpression } from '../utils/expressionHelpers.js';
-import { canMatchZeroLength, createFilterFalse } from '../utils/operationhelpers.js';
-import { substituteInExpression } from '../utils/partialExpressionEvaluation.js';
-import { unionSets } from '../utils/setUtils.js';
-import type { DerivedVarNamer } from '../utils.js';
-import { derivedVarNamer, markVariableNamesUsed } from '../utils.js';
+  variablesReadByConjunct,
+} from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
+import { Algebra } from '@traqula/algebra-transformations-1-2';
+import type { PreOrderMappingReturn } from '@traqula/core';
 
 /**
  * @fileoverview Assertion filter pushdown.
@@ -92,9 +99,6 @@ import { derivedVarNamer, markVariableNamesUsed } from '../utils.js';
  * below without recomputing anything as they are rewritten.
  */
 
-/** Metadata is a cache to carry along, never a tree to iterate into: its sets do not survive that. */
-const keepMetadata = { shallowKeys: new Set([ 'metadata' ]) };
-
 /**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
  * for a join, that may be both sides at once.
@@ -122,16 +126,15 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
   // rewritten (D4). Both halves of that matter: a materialised position has to get the same name
   // wherever it is written, and a name coined against a part of the tree would collide with a variable
   // in the part that has not been met yet - which is also why this takes the root, see above.
-  const namer = derivedVarNamer(markVariableNamesUsed(c, rootOp));
-  // Metadata is cleared around the pass, not inside it: `keepMetadata` is how a filter hands its conjunction to the
-  // next `pushFilter`.
-  return rewriteInExistenceScopes(c, rootOp, (context, op) => {
-    const callbacks = forEveryNodeType(keep, {
-      [Algebra.Types.FILTER]: (filter: Algebra.Filter) => pushFilter(context, namer, filter),
+  const namer = derivedVarNamer(collectVariableNames(c.astTransformer, rootOp));
+  // The conjunctions live for the pass only: they are how a filter hands its conjunction to the next `pushFilter`.
+  const passContext: AssertionFilterContext = { ...c, assertionFilters: new WeakMap() };
+  return rewriteInExistenceScopes(passContext, rootOp, (context, op) =>
+    context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
+      [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
+        pushFilter(context, namer, filter, original),
       [Algebra.Types.EXPRESSION]: leaveExistencePatternsPreOrder,
-    });
-    return algebraUtils.mapOperationPreOrder<'unsafe', Algebra.Operation>(op, callbacks);
-  });
+    }));
 }
 
 /**
@@ -140,14 +143,21 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
  * substituted into it (FReord).
  * @param c - The transformation context
  * @param namer - Coins the variables a materialised shape needs
- * @param filter - The filter met by the traversal
+ * @param filter - The copy of the filter the traversal met
+ * @param original - The filter the traversal met, by which the pass knows its conjunction
  * @returns what the traversal should put in its place
  */
-function pushFilter(c: TransformationContext, namer: DerivedVarNamer, filter: Algebra.Filter): PreOrderMappingReturn {
-  if (!isAssertionFilter(c, filter)) {
+function pushFilter(
+  c: AssertionFilterContext,
+  namer: DerivedVarNamer,
+  filter: Algebra.Filter,
+  original: Algebra.Filter,
+): PreOrderMappingReturn {
+  const carried = assertionsCarriedBy(c, original);
+  if (carried === undefined) {
     return keep(filter);
   }
-  const { assertions, residual, contradictory } = filter.metadata.assertions;
+  const { assertions, residual, contradictory } = carried;
   if (contradictory) {
     // One variable cannot be two terms at once, so nothing below this can contribute anything.
     return empty(c, filter.input);
@@ -168,7 +178,7 @@ function pushFilter(c: TransformationContext, namer: DerivedVarNamer, filter: Al
  * @returns what the traversal should put in its place
  */
 function pushAssertions(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   namer: DerivedVarNamer,
   assertions: AssertionConjunction,
   op: Algebra.Operation,
@@ -207,7 +217,7 @@ function pushAssertions(
  * @returns what the traversal should put in its place
  */
 function swapWith(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   namer: DerivedVarNamer,
   assertions: AssertionConjunction,
   op: Algebra.Operation,
@@ -263,7 +273,7 @@ function swapWith(
       const below = assertionFilter(c, op.input, collected.assertions);
       return collected.residual === undefined ?
       // Nothing stays here, so the (bigger) conjunction has to be handed back to keep sinking.
-          { ...keepMetadata, newValue: below, reTransform: true } :
+          { newValue: below, reTransform: true } :
         keep(AF.createFilter(below, collected.residual));
     }
     case Algebra.Types.EXTEND: {
@@ -347,7 +357,7 @@ function swapWith(
  * @returns the rewritten BGP, or the empty operation when a term can no longer occupy its position
  */
 function substituteIntoPatterns(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   op: Algebra.Bgp,
   assertions: Assertions,
 ): Algebra.Operation {
@@ -375,14 +385,14 @@ function substituteIntoPatterns(
  * @param assertions - The substitution to write in
  * @returns the rewritten path, or the empty operation when a term can no longer occupy its position
  */
-function substituteIntoPath(c: TransformationContext, path: Algebra.Path, assertions: Assertions): Algebra.Operation {
+function substituteIntoPath(c: AssertionFilterContext, path: Algebra.Path, assertions: Assertions): Algebra.Operation {
   const subject = substituteInTerm(path.subject, assertions, 'object');
   const object = substituteInTerm(path.object, assertions, 'object');
   const graph = substituteInTerm(path.graph, assertions, 'graph');
   if (subject === undefined || object === undefined || graph === undefined) {
     return emptyOperation(c, path);
   }
-  return c.AF.createPath(subject, path.predicate, object, graph);
+  return algebraUtils.copyMetadata(c.AF.createPath(subject, path.predicate, object, graph), path);
 }
 
 /**
@@ -403,7 +413,7 @@ function substituteIntoPath(c: TransformationContext, path: Algebra.Path, assert
  * @returns the rewritten pattern, its condition and its re-bindings
  */
 function rewritePattern(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   assertions: AssertionConjunction,
   namer: DerivedVarNamer,
   substituteInto: (substitution: Assertions) => Algebra.Operation,
@@ -420,7 +430,7 @@ function rewritePattern(
     substituteInExpression(c, residual.toExpression(c), asWritten, cpMetaOf(c, pattern).cVars);
   // A conjunct the values decide - `bound(?x)` of a variable the pattern writes, say - leaves nothing to
   // ask. `false` is not the mirror of this and keeps its filter: that is the empty operation, which
-  // {@link transformFilterFalse} normalises away afterwards.
+  // the prune-empty-operations actor normalises away afterwards.
   const settled = condition === undefined || booleanConstantOf(condition) === true;
   return bindAssertedTerms(c, settled ? pattern : c.AF.createFilter(pattern, condition), substitution);
 }
@@ -442,7 +452,7 @@ function rewritePattern(
  * survives
  */
 function pruneValues(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   values: Algebra.Values,
   assertions: AssertionConjunction,
 ): Algebra.Operation {
@@ -568,7 +578,7 @@ function rowSatisfies(
  * @returns what the traversal should put in its place
  */
 function pushIntoExtend(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   extend: Algebra.Extend,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -659,7 +669,7 @@ function pushIntoExtend(
  * @returns what the traversal should put in its place
  */
 function pushIntoGraph(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   graph: Algebra.Graph,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -686,11 +696,8 @@ function pushIntoGraph(
     // with `{?g ↦ c}` is what would have dropped the solutions binding it to anything else.
     const graphIndependentAssertions = assertions.split(name => name !== graphVar).inside;
     // The split kept back every conjunct reading `?g`, so nothing in there constrains it and the pin lands
-    // on a group of its own. A contradiction would leave the conjunction in the unreadable state a failed
-    // narrowing documents, and this pushes it into the pattern, so it is raised rather than ignored.
-    if (!graphIndependentAssertions.assertTerm(graphVar, assertedGraphName.term, false)) {
-      throw new Error(`Unreachable: ?${graphVar} is not read by the conjunction it is pinned in`);
-    }
+    // on a group of its own, which it cannot contradict.
+    graphIndependentAssertions.assertTerm(graphVar, assertedGraphName.term, false);
     const selected = AF.createGraph(
       assertionFilter(c, graph.input, graphIndependentAssertions),
       assertedGraphName.term,
@@ -710,7 +717,7 @@ function pushIntoGraph(
       // TODO(future): we could provide a transformation that recognizes a BIND/VALUES join with a cVar join
       return keep(AF.createJoin([ selected, AF.createExtend(
         AF.createBgp([]),
-        c.DF.variable(graphVar),
+        DF.variable(graphVar),
         AF.createTermExpression(assertedGraphName.term),
       ) ], false));
     }
@@ -754,7 +761,7 @@ function pushIntoGraph(
  * @returns what the traversal should put in its place
  */
 function pushIntoJoin(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   join: Algebra.Join,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -762,7 +769,7 @@ function pushIntoJoin(
   if (merged !== undefined) {
     // A different operation now, so the conjunction is handed back rather than placed against the one
     // the licences were about to be read off.
-    return { ...keepMetadata, newValue: assertionFilter(c, merged, assertions), reTransform: true };
+    return { newValue: assertionFilter(c, merged, assertions), reTransform: true };
   }
 
   // Read before any rewriting: every rewrite preserves pVars and never shrinks cVars, so these licences
@@ -803,7 +810,7 @@ function pushIntoJoin(
  * @param join - The join to merge
  * @returns the merged join, or `undefined` when fewer than two operands are BGPs
  */
-function mergeBGPsOfJoin(c: TransformationContext, join: Algebra.Join): Algebra.Operation | undefined {
+function mergeBGPsOfJoin(c: AssertionFilterContext, join: Algebra.Join): Algebra.Operation | undefined {
   // An index into `notBgps`: how many non-BGP operands the first BGP was preceded by, so the merged BGP
   // goes back where the first of them stood and the operand order the join had is kept.
   let insertionPoint = -1;
@@ -845,7 +852,7 @@ function mergeBGPsOfJoin(c: TransformationContext, join: Algebra.Join): Algebra.
  * @returns what the traversal should put in its place
  */
 function pushIntoLeftJoin(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   leftJoin: Algebra.LeftJoin,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -857,7 +864,7 @@ function pushIntoLeftJoin(
     // Our filter asserts that one of variables ONLY appearing on RHS is bound, thus, the LeftJoin becomes Join.
     const joined = AF.createJoin([ left, right ], true);
     const rebuilt = leftJoin.expression === undefined ? joined : AF.createFilter(joined, leftJoin.expression);
-    return { ...keepMetadata, newValue: assertionFilter(c, rebuilt, assertions), reTransform: true };
+    return { newValue: assertionFilter(c, rebuilt, assertions), reTransform: true };
   }
 
   const rightVars = cpMetaOf(c, right);
@@ -1128,7 +1135,7 @@ function admissibleOnMinusRhs(assertions: AssertionConjunction): AssertionConjun
  * @returns the traversal's instruction
  */
 function keep(newValue: Algebra.Operation): PreOrderMappingReturn {
-  return { ...keepMetadata, newValue };
+  return { newValue };
 }
 
 /**
@@ -1138,8 +1145,8 @@ function keep(newValue: Algebra.Operation): PreOrderMappingReturn {
  * @param replaced - The operation being replaced
  * @returns the traversal's instruction
  */
-function empty(c: TransformationContext, replaced: Algebra.Operation): PreOrderMappingReturn {
-  return { ...keepMetadata, newValue: emptyOperation(c, replaced), continue: false };
+function empty(c: AssertionFilterContext, replaced: Algebra.Operation): PreOrderMappingReturn {
+  return { newValue: emptyOperation(c, replaced), continue: false };
 }
 
 /**
@@ -1148,9 +1155,9 @@ function empty(c: TransformationContext, replaced: Algebra.Operation): PreOrderM
  * @param replaced - The operation being replaced, kept as the input so that the metadata the traversal
  * carries still describes the tree
  * @returns the `FILTER(FALSE)` that is this codebase's empty operation, which
- * {@link transformFilterFalse} normalises structurally afterwards
+ * the prune-empty-operations actor normalises structurally afterwards
  */
-function emptyOperation(c: TransformationContext, replaced: Algebra.Operation): Algebra.Operation {
+function emptyOperation(c: AssertionFilterContext, replaced: Algebra.Operation): Algebra.Operation {
   return createFilterFalse(c, replaced);
 }
 
@@ -1163,13 +1170,13 @@ function emptyOperation(c: TransformationContext, replaced: Algebra.Operation): 
  * @returns the operation with one EXTEND per substituted variable
  */
 function bindAssertedTerms(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   op: Algebra.Operation,
   assertions: Assertions,
 ): Algebra.Operation {
   let result = op;
   for (const [ name, term ] of assertions) {
-    result = c.AF.createExtend(result, c.DF.variable(name), c.AF.createTermExpression(term));
+    result = c.AF.createExtend(result, DF.variable(name), c.AF.createTermExpression(term));
   }
   return result;
 }
@@ -1183,22 +1190,14 @@ function bindAssertedTerms(
  * @returns the filter, or `op` itself when the conjunction says nothing
  */
 function assertionFilter(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   op: Algebra.Operation,
   assertions: AssertionConjunction,
 ): Algebra.Operation {
   if (assertions.size === 0) {
     return op;
   }
-  const filter = <AssertionFilter> c.AF.createFilter(op, assertions.toExpression(c));
-  filter.metadata = { assertions: { assertions, residual: undefined, contradictory: false }};
+  const filter = c.AF.createFilter(op, assertions.toExpression(c));
+  c.assertionFilters.set(filter, { assertions, residual: undefined, contradictory: false });
   return filter;
-}
-
-/**
- * The pipeline step pushing every assertion filter as deep into the plan as it goes.
- * @returns the transformation
- */
-export function pushDownAssertionsTransformation(): QueryTransformation {
-  return pushDownAssertions;
 }

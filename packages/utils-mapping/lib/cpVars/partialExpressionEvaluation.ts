@@ -1,17 +1,19 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { TriplePosition } from '../datastructures/TermClusterSet.js';
-import type { RangeSet } from '../RangeSet.js';
-import { objectRange, predicateRange, subjectRange, asAssertableTermType } from '../RangeSet.js';
-import type { TransformationContext } from '../transformContext.js';
-import type { Access } from './assertions.js';
-import { asAccess, asTermTypeTest, componentOf, isAssertableTerm } from './assertions.js';
-import { booleanConstantOf, createBooleanExpression, isIriExpression } from './expressionHelpers.js';
-import { DF } from './rdfDatatypes.js';
-import { isSubsetOf, unionSets } from './setUtils.js';
+import type { Access } from './accesses';
+import { asAccess, componentOf } from './accesses';
+import { asTermTypeTest, isAssertableTerm } from './assertions';
+import { booleanConstantOf, createBooleanExpression, isIriExpression } from './expressionHelpers';
+import type { RangeSet } from './RangeSet';
+import { asAssertableTermType, objectRange, predicateRange, subjectRange } from './RangeSet';
+import type { TriplePosition } from './rdfDatatypes';
+import { DF } from './rdfDatatypes';
+import { isSubsetOf, unionSets } from './setUtils';
+import { isEncodedPartOf } from './substitution';
+import type { TransformationContext } from './transformContext';
 
 /**
- * What an {@link utils/assertionConjunction!AssertionConjunction} decides about the expressions it is substituted into.
+ * What an {@link AssertionConjunction} decides about the expressions it is substituted into.
  *
  * A *view* rather than a map of terms, because a conjunction knows things no map can hold: `SUBJECT(?o)`
  * may be decided where `?o` is not, and `?o` may be known to be a triple term without any term for it being
@@ -70,9 +72,7 @@ function substitute(
   boundVariables: ReadonlySet<string>,
 ): Algebra.Expression {
   // Only the folds the pushdown depends on are done here, synchronously. Evaluating arbitrary static
-  // operators (`1 + 2`, `CONCAT(...)`, ...) is handled separately by the asynchronous
-  // {@link transformations/staticExpressionEvaluation!simplifyStaticExpressionsTransformation} pass, which hands
-  // them to Comunica's standalone expression engine.
+  // operators (`1 + 2`, `CONCAT(...)`, ...) is left to the fold-static-expressions actor.
   const { AF } = c;
   switch (expression.subType) {
     case Algebra.ExpressionTypes.TERM: {
@@ -102,10 +102,9 @@ function substitute(
       // TODO: work out how to propagate an assertion into the pattern of an EXISTS.
       return expression;
     case Algebra.ExpressionTypes.NAMED:
-      return AF.createNamedExpression(
-        expression.name,
-        expression.args.map(arg => substitute(c, arg, assertions, boundVariables)),
-      );
+      // A part `to-iri` encodes stays a variable, as a term written in its place would be inserted as is.
+      return AF.createNamedExpression(expression.name, expression.args.map((arg, index) =>
+        isEncodedPartOf(expression, index) ? arg : substitute(c, arg, assertions, boundVariables)));
     case Algebra.ExpressionTypes.AGGREGATE:
       return {
         ...expression,
@@ -207,11 +206,11 @@ function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | undefine
  * `sameTerm(?x, ?x)` decidable: it is `true` of a bound `?x` and an *error* of an unbound one
  * @returns the folded expression, or the operator rebuilt over its arguments
  */
-export function constantFoldOperator(
+function constantFoldOperator(
   c: TransformationContext,
   operator: string,
   args: Algebra.Expression[],
-  boundVariables: ReadonlySet<string> = new Set(),
+  boundVariables: ReadonlySet<string>,
 ): Algebra.Expression {
   const constants = args.map(arg => booleanConstantOf(arg));
   switch (operator) {

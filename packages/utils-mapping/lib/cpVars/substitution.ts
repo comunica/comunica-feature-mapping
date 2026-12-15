@@ -32,16 +32,27 @@ export function admitsTermSubstitution(
 }
 
 /**
+ * Check if an argument of a call is a part that `to-iri` encodes as a referenced value, which it does not for a term
+ * written in its place.
+ * @param call The call.
+ * @param argumentIndex The index of the argument.
+ * @return If the argument is a variable after the base IRI and the encoding of a `to-iri` call.
+ */
+export function isEncodedPartOf(call: Algebra.NamedExpression, argumentIndex: number): boolean {
+  const part = call.args[argumentIndex];
+  return call.name.value === FUNCTION_MAPPING_TO_IRI && argumentIndex >= 2 &&
+    part.subType === Algebra.ExpressionTypes.TERM && part.term.termType === 'Variable';
+}
+
+/**
  * Check if an expression is a call of `to-iri` with a variable as a part, which it encodes as a referenced value.
  * @param expression The expression.
  * @param variableName The variable.
  * @return If the call would not encode a term written in its place.
  */
 function encodesAsReferencedValue(expression: Algebra.Expression, variableName: string): boolean {
-  // The parts follow the base IRI and the encoding.
-  return expression.subType === Algebra.ExpressionTypes.NAMED && expression.name.value === FUNCTION_MAPPING_TO_IRI &&
-    expression.args.slice(2).some(part => part.subType === Algebra.ExpressionTypes.TERM &&
-      part.term.termType === 'Variable' && part.term.value === variableName);
+  return expression.subType === Algebra.ExpressionTypes.NAMED && expression.args.some((part, index) =>
+    isEncodedPartOf(expression, index) && (<Algebra.TermExpression> part).term.value === variableName);
 }
 
 /**

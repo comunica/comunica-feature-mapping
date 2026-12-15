@@ -1,3 +1,4 @@
+import { algebraUtils } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { Access } from './accesses';
@@ -218,7 +219,7 @@ export function entailedByReading(read: Access): AssertionConjunct {
  * Whether an assertion may fix a variable to this *ground* term, i.e. whether it pins a group to it.
  *
  * A triple term is admitted exactly when it is ground: until its components are known it is a *shape*, and
- * that is the business of the pin lattice ({@link datastructures/TermClusterSet!TermClusterSet}) instead.
+ * that is the business of the pin lattice ({@link TermClusterSet}) instead.
  * @param term - The term to check
  * @returns whether the term is variable-free
  */
@@ -296,7 +297,7 @@ export function asTransferSource(expression: Algebra.Expression): TransferSource
 /**
  * The same for a term, which is where a construction over variables actually arrives.
  * @param term - The term of a term expression
- * @returns the source, or `undefined` when no value the conjunction can hold is one
+ * @returns the source, or `undefined` for a quad with a graph, which no value the conjunction can hold is
  */
 function transferSourceOfTerm(term: RDF.Term): TransferSource | undefined {
   if (term.termType === 'Variable') {
@@ -310,7 +311,8 @@ function transferSourceOfTerm(term: RDF.Term): TransferSource | undefined {
       constructionOf(triplePositions.map(position => transferSourceOfTerm(term[position]))) :
       undefined;
   }
-  return isAssertableTerm(term) ? term : undefined;
+  // Any other term holds no variable, and so is assertable.
+  return term;
 }
 
 /**
@@ -794,5 +796,5 @@ export function substituteInPattern(
   if (subject === undefined || predicate === undefined || object === undefined || graph === undefined) {
     return undefined;
   }
-  return c.AF.createPattern(subject, predicate, object, graph);
+  return algebraUtils.copyMetadata(c.AF.createPattern(subject, predicate, object, graph), pattern);
 }

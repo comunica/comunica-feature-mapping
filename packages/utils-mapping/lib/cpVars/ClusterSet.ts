@@ -3,27 +3,24 @@
  *
  * Globally unique rather than per set, so that a stamp identifies a *state of one set* and never collides
  * with the state of another. That is what lets a memo be keyed by a stamp alone: swapping a set for
- * another - which {@link utils/assertionConjunction!AssertionConjunction} does whenever it adopts a clone -
+ * another - which {@link AssertionConjunction} does whenever it adopts a clone -
  * can never hand back a stamp a memo of the old set was taken at.
  */
 let revisions = 0;
 
 /**
  * A union-find over values, grouping the ones that have to be equal. Complexity: n*log(n).
- *
- * Allegedly this can be compressed down to O(invAckerman(n)):
- * https://claude.ai/share/8db9c2e2-918f-42ed-af83-e5564a6f80a3
  */
-export class ClusterSet<T> {
+export abstract class ClusterSet<T> {
   /** Maps group ID to the values in it - read through {@link valuesOf} and {@link groupEntries}. */
-  protected groupToValues: Record<number, T[]>;
+  protected groupToValues!: Record<number, T[]>;
   /** Maps a value to the group it is in - read through {@link groupOf}. */
-  protected valueToGroup: Map<string, number>;
+  protected valueToGroup!: Map<string, number>;
 
   /** Counter for generating unique group IDs */
-  protected cleanNumber: number;
+  protected cleanNumber!: number;
   /** The stamp {@link revision} reports - read through it, and moved on by {@link touch}. */
-  private revisionStamp: number;
+  private revisionStamp!: number;
 
   public constructor(protected readonly toId: (value: T) => string) {
     this.clear();
@@ -52,11 +49,7 @@ export class ClusterSet<T> {
    *
    * **A subclass writing state no ancestor writes owes a call here on its own account**, since no choke
    * point of this class covers it. Those are `narrowRange` and `resolveAllConstraints` on
-   * {@link datastructures/TermClusterSet!TermClusterSet}, `assertTermTypeRange` on
-   * {@link datastructures/AssertionClusterSet!AssertionClusterSet}, and `sortClusters`,
-   * `registerExpressionToGroup` and the classification and static-validation branch of `register` on
-   * {@link ClusterSolver!ClusterSolver} - the last three of which write no group at all, which is exactly why
-   * they are easy to miss.
+   * {@link TermClusterSet}, and `assertTermTypeRange` on {@link AssertionClusterSet}.
    */
   protected touch(): void {
     revisions++;
@@ -121,16 +114,6 @@ export class ClusterSet<T> {
   }
 
   /**
-   * A copy that shares no state with this one, so that either may be mutated on its own.
-   * @returns the copy
-   */
-  public clone(): ClusterSet<T> {
-    const copy = new ClusterSet<T>(this.toId);
-    this.copyInto(copy);
-    return copy;
-  }
-
-  /**
    * Copies the state of this set into `target`, which subclasses extend with the state they add.
    * @param target - The set to copy into
    */
@@ -145,7 +128,7 @@ export class ClusterSet<T> {
 
   /**
    * Creates a group holding no values at all, which is only reachable through whatever a subclass makes point
-   * at it - the positions of a triple pin, for {@link datastructures/TermClusterSet!TermClusterSet}.
+   * at it - the positions of a triple pin, for {@link TermClusterSet}.
    * @returns the new group
    */
   protected createEmptyGroup(): number {
@@ -201,12 +184,10 @@ export class ClusterSet<T> {
 
   /**
    * Whether the group holds something its single remaining member would still be constrained by.
-   * @param _group - The group to check
-   * @returns whether it does; never at this level
+   * @param group - The group to check
+   * @returns whether it does
    */
-  protected carriesInformation(_group: number): boolean {
-    return false;
-  }
+  protected abstract carriesInformation(group: number): boolean;
 
   /**
    * Deletes a group and every value in it, which subclasses extend with the state they add.
@@ -218,16 +199,6 @@ export class ClusterSet<T> {
       this.valueToGroup.delete(this.toId(value));
     }
     delete this.groupToValues[group];
-  }
-
-  /**
-   * Merges the groups of two values into one.
-   * @param from - One of the values
-   * @param to - The other
-   * @returns the ids involved, or `undefined` when both values were already in the same group
-   */
-  public mergeGroups(from: T, to: T): { oldGroup: number; newGroup: number } | undefined {
-    return this.mergeGroupIds(this.getGroup(from), this.getGroup(to));
   }
 
   /**

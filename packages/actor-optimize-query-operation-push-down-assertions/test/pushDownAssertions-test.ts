@@ -1,70 +1,52 @@
-import { QueryEngine } from '@comunica/query-sparql-file';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { QueryEngineBase, QueryEngineFactoryBase } from '@comunica/actor-init-query';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import { createTransformationContext, DF } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
 import type { Algebra as AlgebraTypes } from '@traqula/algebra-transformations-1-2';
-import * as arrayifyStreamNS from 'arrayify-stream';
+import { Parser } from 'n3';
+import { RdfStore } from 'rdf-stores';
 import { termToString } from 'rdf-string';
-import type { expect as Expect } from 'vitest';
-import { describe, it } from 'vitest';
-import { transformFilterFalse } from '../lib/transformations/filterFalse.js';
-import { pushDownAssertions } from '../lib/transformations/pushDownAssertions.js';
-import { createTransformationContext, parseQuery } from '../lib/transformContext.js';
-import { generateValidQuery } from './validQuery.js';
-
-// Crazy workaround to support both CJS and ESM
-const arrayifyStream =
-  (<any> arrayifyStreamNS).default ?? arrayifyStreamNS;
+import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
+import { pushDownAssertions } from '../lib/pushDownAssertions';
 
 const prefixes = `PREFIX : <ex://>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 `;
 
 describe('pushDownAssertions', () => {
-  // PushDownAssertions only uses AF / DF / astTransformer / generator from the context, never the
-  // mapping, so a mapping-less partial context is sufficient here.
-  const c = createTransformationContext();
-
-  /** A context for a new rewrite: the shared factories, with no variable name in use yet. */
-  function newRewriteContext(): typeof c {
-    return { ...c, usedVariableNames: new Set() };
-  }
+  const AF = new AlgebraFactory();
 
   function transform(query: string): string {
-    const transformed = pushDownAssertions(newRewriteContext(), parseQuery(c, prefixes + query));
-    return generateValidQuery(c, transformed).trim();
+    return generateValidQuery(pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query)));
   }
 
-  /** Runs the FILTER(FALSE) normalisation of the design's normalisation pass on top of the pushdown. */
-  function transformAndNormalise(query: string): string {
-    const pushed = pushDownAssertions(newRewriteContext(), parseQuery(c, prefixes + query));
-    return generateValidQuery(c, transformFilterFalse(c, pushed)).trim();
-  }
-
-  function expectTransform(expect: typeof Expect, query: string, expected: string): void {
+  function expectTransform(query: string, expected: string): void {
     expect(transform(query)).toEqual(expected.trim());
   }
 
   /**
    * Checks that a second run of the pass changes nothing, over the algebra the first one left and over the query it
    * prints.
-   * @param expect - The `expect` of the test
    * @param query - The query to transform
    */
-  function expectIdempotent(expect: typeof Expect, query: string): void {
+  function expectIdempotent(query: string): void {
     const once = transform(query);
-    const rewrite = newRewriteContext();
-    const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(c, prefixes + query)));
-    expect(generateValidQuery(c, twice).trim()).toEqual(once);
+    const rewrite = createTransformationContext(AF);
+    const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(prefixes + query)));
+    expect(generateValidQuery(twice)).toEqual(once);
     expect(transform(once)).toEqual(once);
   }
 
   /**
    * {@link expectTransform}, and {@link expectIdempotent} of the same query.
-   * @param expect - The `expect` of the test
    * @param query - The query to transform
    * @param expected - The query it has to come to
    */
-  function expectStableTransform(expect: typeof Expect, query: string, expected: string): void {
-    expectTransform(expect, query, expected);
-    expectIdempotent(expect, query);
+  function expectStableTransform(query: string, expected: string): void {
+    expectTransform(query, expected);
+    expectIdempotent(query);
   }
 
   /**
@@ -74,18 +56,16 @@ describe('pushDownAssertions', () => {
    * about.
    */
   function transformOverQuads(query: string): string {
-    const pushed = pushDownAssertions(newRewriteContext(), parseQuery(c, prefixes + query, { quads: true }));
-    return generateValidQuery(c, pushed).trim();
+    return generateValidQuery(pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query, true)));
   }
 
-  function expectTransformOverQuads(expect: typeof Expect, query: string, expected: string): void {
+  function expectTransformOverQuads(query: string, expected: string): void {
     expect(transformOverQuads(query)).toEqual(expected.trim());
   }
 
   describe('base cases', () => {
-    it('substitutes the term into a BGP and re-binds the variable', ({ expect }) => {
+    it('substitutes the term into a BGP and re-binds the variable', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y . ?y :q ?z FILTER(sameTerm(?x, :c)) }',
         `SELECT ( <ex://c> AS ?x ) ?y ?z WHERE {
   <ex://c> <ex://p> ?y .
@@ -94,9 +74,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('empties a BGP that would need a literal in the subject position', ({ expect }) => {
+    it('empties a BGP that would need a literal in the subject position', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, "lit")) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -105,9 +84,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('substitutes the exact term, keeping a non-canonical lexical form (sameTerm, not =)', ({ expect }) => {
+    it('substitutes the exact term, keeping a non-canonical lexical form (sameTerm, not =)', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s :p ?x FILTER(sameTerm(?x, "01"^^xsd:integer)) }',
         `SELECT ?s ( "01"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?x ) WHERE {
   ?s <ex://p> "01"^^<http://www.w3.org/2001/XMLSchema#integer> .
@@ -115,9 +93,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('substitutes into a property path', ({ expect }) => {
+    it('substitutes into a property path', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :step+ ?y FILTER(sameTerm(?x, :a)) }',
         `SELECT ( <ex://a> AS ?x ) ?y WHERE {
   <ex://a> (<ex://step>+) ?y .
@@ -127,31 +104,30 @@ describe('pushDownAssertions', () => {
 
     // From a fixed term, a zero-length match yields that term even where the graph lacks it, while from a
     // variable it ranges over the nodes of the graph only.
-    it.for([
+    it.each([
       ':step?',
       ':step*',
       '^(:step?)',
       '(:step?)+',
       '(:step?/:onwards*)+',
       ':step|(:onwards?)',
-    ])('keeps a term asserted on an end of %s, which can match zero steps, a filter', (path, { expect }) => {
+    ])('keeps a term asserted on an end of %s, which can match zero steps, a filter', (path) => {
       const query = `SELECT * WHERE { ?x ${path} ?y FILTER(sameTerm(?x, :a)) }`;
       const transformed = transform(query);
       expect(transformed).toContain('FILTER ( SAMETERM( ?x , <ex://a> ) )');
       expect(transformed).not.toContain('<ex://a> (');
-      expectIdempotent(expect, query);
+      expectIdempotent(query);
     });
 
-    it.for([ '!:step', '^(:step+)', '(:step?/:onwards)+', ':step|:onwards' ])(
+    it.each([ '!:step', '^(:step+)', '(:step?/:onwards)+', ':step|:onwards' ])(
       'substitutes a term into an end of %s, which cannot match zero steps',
-      (path, { expect }) => {
+      (path) => {
         expect(transform(`SELECT * WHERE { ?x ${path} ?y FILTER(sameTerm(?x, :a)) }`)).not.toContain('FILTER');
       },
     );
 
-    it('unifies the ends of a zero-length-capable path, keeping their asserted term a filter', ({ expect }) => {
+    it('unifies the ends of a zero-length-capable path, keeping their asserted term a filter', () => {
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?x :step* ?y FILTER(sameTerm(?x, ?y) && sameTerm(?x, :a)) }',
         `SELECT ?x ( ?x AS ?y ) WHERE {
   ?x (<ex://step>*) ?x .
@@ -160,9 +136,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('substitutes a term into the end of a path that can match zero steps from a term', ({ expect }) => {
+    it('substitutes a term into the end of a path that can match zero steps from a term', () => {
       expectStableTransform(
-        expect,
         'SELECT * WHERE { :a :step* ?y FILTER(sameTerm(?y, :b)) }',
         `SELECT ( <ex://b> AS ?y ) WHERE {
   <ex://a> (<ex://step>*) <ex://b> .
@@ -170,9 +145,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('keeps a shape asserted on an end of a path that can match zero steps a filter', ({ expect }) => {
+    it('keeps a shape asserted on an end of a path that can match zero steps a filter', () => {
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?x :step* ?y FILTER(sameTerm(subject(?x), :a)) }',
         `SELECT ?x ?y WHERE {
   ?x (<ex://step>*) ?y .
@@ -181,9 +155,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('substitutes the graph of a path that can match zero steps', ({ expect }) => {
+    it('substitutes the graph of a path that can match zero steps', () => {
       expectStableTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?x :step* ?y } FILTER(sameTerm(?g, :g) && sameTerm(?x, :a)) }',
         `SELECT ( <ex://g> AS ?g ) ?x ?y WHERE {
   GRAPH <ex://g> {
@@ -196,9 +169,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('drops the VALUES rows that contradict the assertion, UNDEF included', ({ expect }) => {
+    it('drops the VALUES rows that contradict the assertion, UNDEF included', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { VALUES (?x ?y) { (:c :a) (UNDEF :b) (:d :e) } FILTER(sameTerm(?x, :c)) }',
         `SELECT ( <ex://c> AS ?x ) ?y WHERE {
   VALUES ?y {
@@ -208,19 +180,17 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('replaces a VALUES the assertions leave one empty row of by the empty BGP', ({ expect }) => {
+    it('replaces a VALUES the assertions leave one empty row of by the empty BGP', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { VALUES (?x) { (:c) (:d) } FILTER(sameTerm(?x, :c)) }',
         `SELECT ( <ex://c> AS ?x ) WHERE {
 }`,
       );
     });
 
-    it('keeps a VALUES the assertions leave several empty rows of, one solution per row', ({ expect }) => {
+    it('keeps a VALUES the assertions leave several empty rows of, one solution per row', () => {
       // `VALUES () { () () }` is two empty solution mappings, which the empty BGP cannot express.
       expectTransform(
-        expect,
         'SELECT * WHERE { VALUES (?x) { (:c) (:c) (:d) } FILTER(sameTerm(?x, :c)) }',
         `SELECT ( <ex://c> AS ?x ) WHERE {
   VALUES( ){
@@ -231,9 +201,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('empties a VALUES no row of which satisfies the assertion', ({ expect }) => {
+    it('empties a VALUES no row of which satisfies the assertion', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { VALUES (?x ?y) { (:d :e) } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
   VALUES( ?x ?y ){
@@ -246,11 +215,10 @@ describe('pushDownAssertions', () => {
   });
 
   describe('structural rules', () => {
-    it('sends the assertion into both UNION branches, emptying the one that cannot bind it', ({ expect }) => {
+    it('sends the assertion into both UNION branches, emptying the one that cannot bind it', () => {
       // The worked example of the design: `?x ∉ cVars(A₁)` fails the first disjunct of L, but
       // `?x ∉ pVars(A₂)` holds, so the assertion gets below the join and (FUPush) reaches the branches.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?x :p ?y } UNION { ?z :q ?w } }
           { SELECT ?a ?b WHERE { ?a :r ?b } }
@@ -274,27 +242,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('normalises the emptied UNION branch away', ({ expect }) => {
-      expect(transformAndNormalise(`SELECT * WHERE {
-        { { ?x :p ?y } UNION { ?z :q ?w } }
-        { SELECT ?a ?b WHERE { ?a :r ?b } }
-        FILTER(sameTerm(?x, :c))
-      }`)).toEqual(`SELECT ?a ?b ?w ?x ?y ?z WHERE {
-  {
-    <ex://c> <ex://p> ?y .
-    BIND( <ex://c> AS ?x )
-  }
-  {
-    SELECT ?a ?b WHERE {
-      ?a <ex://r> ?b .
-    }
-  }
-}`);
-    });
-
-    it('replicates the assertion into both sides of a join that both bind it certainly', ({ expect }) => {
+    it('replicates the assertion into both sides of a join that both bind it certainly', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { { ?x :p ?y } { ?x :q ?z } FILTER(sameTerm(?x, :c)) }',
         `SELECT ( <ex://c> AS ?x ) ?y ?z WHERE {
   <ex://c> <ex://p> ?y .
@@ -303,20 +252,19 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('turns an OPTIONAL over an optional-only variable into a plain join', ({ expect }) => {
+    it('turns an OPTIONAL over an optional-only variable into a plain join', () => {
       const result = transform('SELECT * WHERE { ?s :p ?o OPTIONAL { ?s :q ?x } FILTER(sameTerm(?x, :c)) }');
-      expect(result).toEqual(`SELECT ?o ?s ( <ex://c> AS ?x ) WHERE {
+      expect(result).toBe(`SELECT ?o ?s ( <ex://c> AS ?x ) WHERE {
   ?s <ex://p> ?o .
   ?s <ex://q> <ex://c> .
 }`);
       expect(result).not.toContain('OPTIONAL');
     });
 
-    it('keeps the MINUS and prunes its right hand side only weakly', ({ expect }) => {
+    it('keeps the MINUS and prunes its right hand side only weakly', () => {
       // The right hand side may not take the strong assertion: `∖` is anti-monotone in it, so the row
       // binding no ?x at all has to stay, and the whole MINUS has to stay.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           MINUS { VALUES (?x ?y) { (:c :a) (UNDEF :b) (:d :e) } }
@@ -337,9 +285,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('leaves a MINUS right hand side that cannot bind the variable alone', ({ expect }) => {
+    it('leaves a MINUS right hand side that cannot bind the variable alone', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y MINUS { ?z :q ?y } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
   {
@@ -353,13 +300,12 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('prunes a MINUS right hand side that binds the asserted variable certainly', ({ expect }) => {
+    it('prunes a MINUS right hand side that binds the asserted variable certainly', () => {
       // Only the weak form enters the right hand side, but `?y ∈ cVars` there promotes it back to the
       // strong one - and that is sound for the very reason the weak form was sent in: every surviving
       // left hand side mapping binds ?y to :c, so a right hand side mapping binding it to anything else
       // is incompatible with all of them and never removed anything.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y MINUS { ?z :q ?y } FILTER(sameTerm(?y, :c)) }',
         `SELECT ?x ?y WHERE {
   {
@@ -376,11 +322,10 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('collapses the weak assertion per branch inside a MINUS right hand side', ({ expect }) => {
+    it('collapses the weak assertion per branch inside a MINUS right hand side', () => {
       // W becomes the strong assertion in the branch that certainly binds ?x, and `true` - dropped,
       // never empty - in the branch that cannot bind it at all.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           MINUS { { ?x :q ?y } UNION { ?z :r ?y } }
@@ -404,11 +349,10 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('keeps the weak assertion above an OPTIONAL inside a MINUS right hand side', ({ expect }) => {
+    it('keeps the weak assertion above an OPTIONAL inside a MINUS right hand side', () => {
       // ?x is possible but not certain there, and pushing W into the right argument of a left join is
       // unsound, so it stays on top of it in its weak form.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           MINUS { ?y :s ?w OPTIONAL { ?y :q ?x } }
@@ -432,9 +376,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('is transparent for GRAPH, and selects the single graph when asserting its name', ({ expect }) => {
+    it('is transparent for GRAPH, and selects the single graph when asserting its name', () => {
       expectTransformOverQuads(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?g ( <ex://c> AS ?x ) ?y WHERE {
   GRAPH ?g {
@@ -443,7 +386,6 @@ describe('pushDownAssertions', () => {
 }`,
       );
       expectTransformOverQuads(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?g, :g1)) }',
         `SELECT ( <ex://g1> AS ?g ) ?x ?y WHERE {
   GRAPH <ex://g1> {
@@ -453,12 +395,11 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('travels into a GRAPH operation the conjunction says nothing about the name of', ({ expect }) => {
+    it('travels into a GRAPH operation the conjunction says nothing about the name of', () => {
       // A GRAPH that is an operation of its own, rather than the graph component of the quads below
       // it: the conjunction has no assertion on `?g` to read, and every rule here is about the ones
       // it does carry.
       expectTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?g ?x ?y WHERE {
   GRAPH ?g {
@@ -471,11 +412,10 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('selects the single graph of a GRAPH operation whose name is asserted', ({ expect }) => {
+    it('selects the single graph of a GRAPH operation whose name is asserted', () => {
       // `?g` is certainly bound by the GRAPH, so it leaves the pattern in the weak form and is
       // promoted back on arrival - and the binding it stood for has to be put back on top.
       expectTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?g, :g1)) }',
         `SELECT ( <ex://g1> AS ?g ) ?x ?y WHERE {
   GRAPH <ex://g1> {
@@ -485,9 +425,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('empties a GRAPH operation whose name is asserted to be a literal', ({ expect }) => {
+    it('empties a GRAPH operation whose name is asserted to be a literal', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?x :p ?y } FILTER(sameTerm(?g, "lit")) }',
         `SELECT ?g ?x ?y WHERE {
   GRAPH ?g {
@@ -498,9 +437,192 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('stops above a SLICE', ({ expect }) => {
+    it('empties a quad pattern whose graph is asserted to be a literal', () => {
+      expectTransformOverQuads(
+        'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(sameTerm(?g, "lit")) }',
+        `SELECT ?g ?o ?s WHERE {
+  GRAPH ?g {
+    {
+      ?s <ex://p> ?o .
+      FILTER ( FALSE )
+    }
+  }
+}`,
+      );
+    });
+
+    it('empties a quad path whose graph is asserted to be a literal', () => {
+      expectTransformOverQuads(
+        'SELECT * WHERE { GRAPH ?g { ?s :p+ ?o } FILTER(sameTerm(?g, "lit")) }',
+        `SELECT ?g ?o ?s WHERE {
+  GRAPH ?g {
+    {
+      ?s (<ex://p>+) ?o .
+      FILTER ( FALSE )
+    }
+  }
+}`,
+      );
+    });
+
+    describe('a triple term no triple can hold, which only a plan built directly can assert', () => {
+      const literalSubject = <RDF.Quad_Subject> <unknown> DF.literal('l');
+      const illFormed = DF.quad(literalSubject, DF.namedNode('ex://p'), DF.namedNode('ex://o'));
+
+      /**
+       * Push `sameTerm(?x, <<( "l" :p :o )>>)` into the WHERE clause of a query.
+       * @param query The query, without prefixes.
+       * @return The WHERE clause it comes to.
+       */
+      function pushIllFormed(query: string): AlgebraTypes.Operation {
+        const project = <AlgebraTypes.Project> parseQuery(prefixes + query);
+        const filter = AF.createFilter(project.input, AF.createOperatorExpression('sameterm', [
+          AF.createTermExpression(DF.variable('x')),
+          AF.createTermExpression(illFormed),
+        ]));
+        return pushDownAssertions(createTransformationContext(AF), AF.createProject(filter, project.variables)).input;
+      }
+
+      it('empties a pattern holding it in a triple term', () => {
+        expect(pushIllFormed('SELECT * WHERE { ?s :p <<( :a :q ?x )>> }')).toMatchObject({
+          type: 'extend',
+          input: { type: 'filter', input: { type: 'bgp' }, expression: { term: { value: 'false' }}},
+        });
+      });
+
+      it('empties a path ending in it', () => {
+        expect(pushIllFormed('SELECT * WHERE { ?s :p+ ?x }')).toMatchObject({
+          type: 'extend',
+          input: { type: 'filter', input: { type: 'path' }, expression: { term: { value: 'false' }}},
+        });
+      });
+    });
+
+    it('travels into a GRAPH operation with a constant name', () => {
+      expectStableTransform(
+        'SELECT * WHERE { GRAPH :g { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
+        `SELECT ?x ?y WHERE {
+  GRAPH <ex://g> {
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+}`,
+      );
+    });
+
+    it('selects the single graph of a GRAPH whose pattern certainly binds its name, joining nothing back', () => {
+      expectStableTransform(
+        'SELECT * WHERE { GRAPH ?g { ?s :p ?g } FILTER(sameTerm(?g, :c)) }',
+        `SELECT ?g ?s WHERE {
+  GRAPH <ex://c> {
+    {
+      ?s <ex://p> <ex://c> .
+      BIND( <ex://c> AS ?g )
+    }
+  }
+}`,
+      );
+    });
+
+    it('joins the name back onto a GRAPH whose pattern may bind it', () => {
       expectTransform(
-        expect,
+        'SELECT * WHERE { GRAPH ?g { ?s :p ?o OPTIONAL { ?s :q ?g } } FILTER(sameTerm(?g, :c)) }',
+        `SELECT ?g ?o ?s WHERE {
+  GRAPH <ex://c> {
+    {
+      ?s <ex://p> ?o .
+      OPTIONAL {
+        ?s <ex://q> ?g .
+      }
+      FILTER ( ( ! BOUND( ?g ) || SAMETERM( ?g , <ex://c> ) ) )
+    }
+  }
+  {
+    BIND( <ex://c> AS ?g )
+  }
+}`,
+      );
+    });
+
+    it('keeps a term type test of the name of a GRAPH above it', () => {
+      expectStableTransform(
+        'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(isIRI(?g)) }',
+        `SELECT ?g ?o ?s WHERE {
+  GRAPH ?g {
+    ?s <ex://p> ?o .
+  }
+  FILTER ( ISIRI( ?g ) )
+}`,
+      );
+    });
+
+    it('passes a DISTINCT', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { SELECT DISTINCT ?x ?y WHERE { ?x :p ?y } } FILTER(sameTerm(?x, :c)) }',
+        `SELECT ?x ?y WHERE {
+  SELECT DISTINCT ( <ex://c> AS ?x ) ?y WHERE {
+    <ex://c> <ex://p> ?y .
+  }
+}`,
+      );
+    });
+
+    it('passes a REDUCED', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { SELECT REDUCED ?x ?y WHERE { ?x :p ?y } } FILTER(sameTerm(?x, :c)) }',
+        `SELECT ?x ?y WHERE {
+  SELECT REDUCED ( <ex://c> AS ?x ) ?y WHERE {
+    <ex://c> <ex://p> ?y .
+  }
+}`,
+      );
+    });
+
+    it('passes an ORDER BY', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { SELECT ?x ?y WHERE { ?x :p ?y } ORDER BY ?y } FILTER(sameTerm(?x, :c)) }',
+        `SELECT ?x ?y WHERE {
+  SELECT ( <ex://c> AS ?x ) ?y WHERE {
+    <ex://c> <ex://p> ?y .
+  }
+  ORDER BY ASC ( ?y )
+}`,
+      );
+    });
+
+    it('passes a FROM', () => {
+      // A filter above a FROM is not reachable from query text, so the plan is built directly here.
+      const from = <AlgebraTypes.From> parseQuery(`${prefixes}SELECT * FROM <ex://g> WHERE { ?x :p ?y }`);
+      const filter = AF.createFilter(from, AF.createOperatorExpression('sameterm', [
+        AF.createTermExpression(DF.variable('x')),
+        AF.createTermExpression(DF.namedNode('ex://c')),
+      ]));
+      expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), filter))).toBe(`\
+SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
+  <ex://c> <ex://p> ?y .
+}`);
+    });
+
+    it('merges the BGP operands of a join where the first of them stood, keeping the other operands', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { ?x :p ?y } { VALUES ?w { :a } } { ?y :q ?z } FILTER(sameTerm(?x, :c)) }',
+        `SELECT ?w ?x ?y ?z WHERE {
+  {
+    <ex://c> <ex://p> ?y .
+    ?y <ex://q> ?z .
+    BIND( <ex://c> AS ?x )
+  }
+  VALUES ?w {
+    <ex://a>
+  }
+}`,
+      );
+    });
+
+    it('stops above a SLICE', () => {
+      expectTransform(
         'SELECT * WHERE { { SELECT ?x ?y WHERE { ?x :p ?y } LIMIT 3 } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
   {
@@ -514,11 +636,10 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('stops above a SERVICE', ({ expect }) => {
+    it('stops above a SERVICE', () => {
       // Sound to push, but it has to be a replication rather than a move because of SILENT, so this
       // pass treats it as a barrier.
       expectTransform(
-        expect,
         'SELECT * WHERE { SERVICE <ex://endpoint> { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
   SERVICE <ex://endpoint> {
@@ -529,9 +650,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('keeps pushing the assertions it finds below a barrier', ({ expect }) => {
+    it('keeps pushing the assertions it finds below a barrier', () => {
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?x ?y WHERE { ?x :p ?y FILTER(sameTerm(?y, :d)) } LIMIT 3 }
           FILTER(sameTerm(?x, :c))
@@ -548,9 +668,8 @@ describe('pushDownAssertions', () => {
       );
     });
 
-    it('pushes below a GROUP BY for a grouping key', ({ expect }) => {
+    it('pushes below a GROUP BY for a grouping key', () => {
       expectTransform(
-        expect,
         `SELECT ?x (COUNT(?y) AS ?count) WHERE { ?x :p ?y }
          GROUP BY ?x HAVING(sameTerm(?x, :c))`,
         `SELECT ?x ( COUNT( ?y ) AS ?count ) WHERE {
@@ -560,11 +679,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('stops above a GROUP BY for a variable that is not a grouping key', ({ expect }) => {
+    it('stops above a GROUP BY for a variable that is not a grouping key', () => {
       // Filtering an aggregate before the aggregation would change it. Not reachable from query text -
       // a HAVING over an aggregate references the internal variable the translation coins for it - so
       // the plan is built directly here.
-      const { AF, DF } = c;
       const group = AF.createGroup(
         AF.createBgp([ AF.createPattern(DF.variable('x'), DF.namedNode('ex://p'), DF.variable('y')) ]),
         [ DF.variable('x') ],
@@ -575,7 +693,7 @@ GROUP BY ( <ex://c> AS ?x )`,
           false,
         ) ],
       );
-      const rewrite = newRewriteContext();
+      const rewrite = createTransformationContext(AF);
       const pushed = pushDownAssertions(rewrite, AF.createFilter(group, AF.createOperatorExpression('sameterm', [
         AF.createTermExpression(DF.variable('total')),
         AF.createTermExpression(DF.namedNode('ex://c')),
@@ -588,12 +706,11 @@ GROUP BY ( <ex://c> AS ?x )`,
   });
 
   describe('the weak form', () => {
-    it('is discharged by the left hand side where the right can never bind the variable', ({ expect }) => {
+    it('is discharged by the left hand side where the right can never bind the variable', () => {
       // `σ_W(A₁ ⟕ A₂) ≡ σ_W(σ_W(A₁) ⟕ A₂)` keeps W on top because `A₂` may bind `?y` to something else
       // and the merged solution is the one W discards. Where `A₂` has no `?y` to bind, every solution
       // takes it from `A₁` alone, so pushing it there settles it and nothing is restated above.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?s :p ?y } UNION { ?s :r ?d } }
           OPTIONAL { ?s :q ?w }
@@ -614,12 +731,11 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('stays above the left join whose right hand side can bind the variable', ({ expect }) => {
+    it('stays above the left join whose right hand side can bind the variable', () => {
       // The same query with `?y` on the right of the OPTIONAL: a `μ₂` binding it to another term makes a
       // merged solution W discards, and pruning `A₂` would instead let the unmatched `μ₁` through the
       // anti-join half. So the LHS takes it and it is restated above as well.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?s :p ?y } UNION { ?s :r ?d } }
           OPTIONAL { ?s :q ?y }
@@ -641,12 +757,11 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('demotes into the join operand the strong form may not enter', ({ expect }) => {
+    it('demotes into the join operand the strong form may not enter', () => {
       // L fails for the union: ?x is not certain in it, and it is possible in the subquery. Left at
       // that, the union keeps both of its branches. Demoted, the assertion reaches them, becomes strong
       // again in the branch that binds ?x certainly, and is dropped by the one that cannot bind it.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?x :p ?y } UNION { ?z :q ?w } }
           { SELECT ?x ?d WHERE { ?x :r ?d } }
@@ -669,11 +784,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('demotes into the left hand side of an OPTIONAL that may bind the variable', ({ expect }) => {
+    it('demotes into the left hand side of an OPTIONAL that may bind the variable', () => {
       // The strong assertion stays on top - the OPTIONAL can still bind ?x to something else - but the
       // weak one reaches the union below and prunes it.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?x :p ?y } UNION { ?u :s ?v } }
           OPTIONAL { ?x :q ?z }
@@ -695,12 +809,11 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('promotes back to the strong form at a GRAPH, which binds its variable certainly', ({ expect }) => {
+    it('promotes back to the strong form at a GRAPH, which binds its variable certainly', () => {
       // The right hand side of the MINUS takes the weak form. A GRAPH binds ?g certainly, so it is the
       // strong assertion again by the time it gets there - which is what lets it select the graph
       // rather than park on top of it.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           GRAPH ?g { ?x :p ?y }
           MINUS { GRAPH ?g { ?x :q ?z } }
@@ -725,12 +838,11 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('reads two weak assertions about one variable as `!bound`', ({ expect }) => {
+    it('reads two weak assertions about one variable as `!bound`', () => {
       // `(¬b ∨ ?x ≡ :c) ∧ (¬b ∨ ?x ≡ :d)` is `¬b ∨ (?x ≡ :c ∧ ?x ≡ :d)`, and for two distinct terms
       // that is exactly `!bound(?x)`. Without the unbound form there would be nothing to merge the
       // second conjunct into - it has no term - and it would be stranded as a residual.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?a :p ?b
           OPTIONAL { ?a :q ?x }
@@ -746,12 +858,11 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('empties the plan where that `!bound` meets a variable that is certainly bound', ({ expect }) => {
+    it('empties the plan where that `!bound` meets a variable that is certainly bound', () => {
       // A BGP binds ?x certainly, so `!bound(?x)` cannot hold and the whole plan is empty. Substituting
       // :c and stranding the second conjunct above it would be correct too, but it is a plan that does
       // work to return nothing.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           FILTER((!bound(?x) || sameTerm(?x, :c)) && (!bound(?x) || sameTerm(?x, :d)))
@@ -763,10 +874,9 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('empties the plan where `!bound` meets a strong assertion', ({ expect }) => {
+    it('empties the plan where `!bound` meets a strong assertion', () => {
       // The strong form implies `bound(?x)`, so the two cannot both hold whatever the operation binds.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?a :p ?b
           OPTIONAL { ?a :q ?x }
@@ -782,11 +892,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('contradicts a weak assertion it meets on a variable it knows is bound', ({ expect }) => {
+    it('contradicts a weak assertion it meets on a variable it knows is bound', () => {
       // Inside the MINUS the conjunction is weak, but the pattern binds ?x certainly, so it is the
       // strong `?x ≡ :c` there - and `!bound(?x) || ?x ≡ :d` cannot hold of that.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           MINUS { ?x :q ?z FILTER(!bound(?x) || sameTerm(?x, :d)) }
@@ -811,13 +920,85 @@ GROUP BY ( <ex://c> AS ?x )`,
     });
   });
 
+  describe('the condition of an OPTIONAL', () => {
+    it('stays on the join an OPTIONAL over an optional-only variable collapses into', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o OPTIONAL { ?s :q ?x FILTER(?x != :d) } FILTER(sameTerm(?x, :c)) }',
+        `SELECT ?o ?s ?x WHERE {
+  {
+    ?s <ex://p> ?o .
+    ?s <ex://q> <ex://c> .
+    BIND( <ex://c> AS ?x )
+  }
+  FILTER ( ( <ex://c> != <ex://d> ) )
+}`,
+      );
+    });
+
+    it('gets the term an assertion pushed into the left hand side fixes a variable to', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o OPTIONAL { ?o :q ?x FILTER(?x != ?s) } FILTER(sameTerm(?s, :c)) }',
+        `SELECT ?o ?s ?x WHERE {
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?s )
+  }
+  OPTIONAL {
+    ?o <ex://q> ?x .
+    FILTER ( ( ?x != <ex://c> ) )
+  }
+}`,
+      );
+    });
+  });
+
+  describe('conditions that are no assertion', () => {
+    it('leaves a sameTerm with a compound expression a residual, on either side', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o FILTER(sameTerm(?s, STR(?o))) }',
+        `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( SAMETERM( ?s , STR( ?o ) ) )
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o FILTER(sameTerm(STR(?o), ?s)) }',
+        `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( SAMETERM( STR( ?o ) , ?s ) )
+}`,
+      );
+    });
+
+    it('leaves the weak form of a condition that is no assertion a residual', () => {
+      expectStableTransform(
+        'SELECT * WHERE { OPTIONAL { ?s :p ?o } FILTER(!BOUND(?o) || ?o > 3) }',
+        `SELECT ?o ?s WHERE {
+  OPTIONAL {
+    ?s <ex://p> ?o .
+  }
+  FILTER ( ( ! BOUND( ?o ) || ( ?o > "3"^^<http://www.w3.org/2001/XMLSchema#integer> ) ) )
+}`,
+      );
+    });
+
+    it('transfers nothing through a triple term construction with a compound position', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o BIND(TRIPLE(?s, :p, STR(?o)) AS ?t) FILTER(sameTerm(?t, <<( :a :p "b" )>>)) }',
+        `SELECT ?o ?s ( <<( <ex://a> <ex://p> "b" )>> AS ?t ) WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( SAMETERM( TRIPLE( ?s , <ex://p> , STR( ?o ) ) , <<( <ex://a> <ex://p> "b" )>> ) )
+}`,
+      );
+    });
+  });
+
   describe('the unbound form', () => {
-    it('empties the union branch that binds the variable certainly', ({ expect }) => {
+    it('empties the union branch that binds the variable certainly', () => {
       // `FILTER(!bound(?x))` is SPARQL's negation idiom, so this is the form assertions most often
       // start in. It distributes over a union like the others, and the branch that cannot leave ?x
       // unbound is empty.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?a :p ?b OPTIONAL { ?a :q ?x } } UNION { ?c :r ?x } }
           FILTER(!bound(?x))
@@ -838,11 +1019,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('drops the VALUES rows that bind the variable, and its column with them', ({ expect }) => {
+    it('drops the VALUES rows that bind the variable, and its column with them', () => {
       // The column has to go: a VALUES declares its own `pVars`, so leaving an all-UNDEF column would
       // put ?x back in scope - which is what `!bound(?x)` took it out of.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           VALUES (?x ?y) { (:a 1) (UNDEF 2) (UNDEF 3) }
           FILTER(!bound(?x))
@@ -856,11 +1036,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('stays where the negation idiom put it when nothing below can take it', ({ expect }) => {
+    it('stays where the negation idiom put it when nothing below can take it', () => {
       // The plain shape: the OPTIONAL is the only thing that binds ?x, and pushing into the right hand
       // side of a left join is exactly what no form of assertion may do.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?x } FILTER(!bound(?x)) }',
         `SELECT ?a ?b ?x WHERE {
   ?a <ex://p> ?b .
@@ -874,11 +1053,10 @@ GROUP BY ( <ex://c> AS ?x )`,
   });
 
   describe('the bound form', () => {
-    it('disappears where the variable is certainly bound', ({ expect }) => {
+    it('disappears where the variable is certainly bound', () => {
       // `bound(?x)` fixes no term, so all it can do is decide whether a solution exists at all - and a
       // BGP binds every variable of it, so it decides nothing here.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(bound(?x)) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -886,11 +1064,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('turns an OPTIONAL over an optional-only variable into a plain join', ({ expect }) => {
+    it('turns an OPTIONAL over an optional-only variable into a plain join', () => {
       // The structural rule the strong form triggers, on the half of it that has nothing to do with the
       // term: the anti-join half of the left join leaves ?x unbound, so `bound(?x)` discards all of it.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?x } FILTER(bound(?x)) }',
         `SELECT ?a ?b ?x WHERE {
   ?a <ex://p> ?b .
@@ -899,10 +1076,9 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('empties the union branch that can never bind the variable', ({ expect }) => {
+    it('empties the union branch that can never bind the variable', () => {
       // (FBndII) reads off `bound(?x)` alone: the branch that has no ?x to bind contributes nothing.
       expectTransform(
-        expect,
         'SELECT * WHERE { { { ?a :p ?b } UNION { ?c :r ?x } } FILTER(bound(?x)) }',
         `SELECT ?a ?b ?c ?x WHERE {
   {
@@ -916,11 +1092,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('drops the VALUES rows that leave the variable UNDEF, and keeps its column', ({ expect }) => {
+    it('drops the VALUES rows that leave the variable UNDEF, and keeps its column', () => {
       // The column stays where an `!bound` or a strong assertion would have taken it out: the rows still
       // decide which term ?x takes, this only says there has to be one.
       expectTransform(
-        expect,
         'SELECT * WHERE { VALUES (?x ?y) { (:a 1) (UNDEF 2) } FILTER(bound(?x)) }',
         `SELECT ?x ?y WHERE {
   VALUES( ?x ?y ){
@@ -930,12 +1105,11 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('completes a weak assertion it meets into a strong one', ({ expect }) => {
+    it('completes a weak assertion it meets into a strong one', () => {
       // `b ∧ (¬b ∨ ?x ≡ c) ≡ ?x ≡ c`: the two together are what neither is on its own, and the strong
       // assertion they come to then does everything a strong assertion does - here turning the OPTIONAL
       // into a join and substituting :c into the pattern below it.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?a :p ?b
           OPTIONAL { ?a :q ?x }
@@ -948,10 +1122,9 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('completes the weak assertion of a filter it passes on its way down', ({ expect }) => {
+    it('completes the weak assertion of a filter it passes on its way down', () => {
       // The same merge, but between two filters the conjunction only meets one after the other.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { ?a :p ?b OPTIONAL { ?a :q ?x } FILTER(!bound(?x) || sameTerm(?x, :c)) }
           FILTER(bound(?x))
@@ -963,9 +1136,8 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('empties the plan where it meets the `!bound` of the same variable', ({ expect }) => {
+    it('empties the plan where it meets the `!bound` of the same variable', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?x } FILTER(bound(?x) && !bound(?x)) }',
         `SELECT ?a ?b ?x WHERE {
   ?a <ex://p> ?b .
@@ -977,11 +1149,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('enters the one join operand that can bind the variable', ({ expect }) => {
+    it('enters the one join operand that can bind the variable', () => {
       // The licence of the strong form, on an assertion carrying no term: the right operand has no ?x,
       // so `bound(?x)` on the join is `bound(?x)` on the left one - where it turns the OPTIONAL into a join.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { ?a :p ?b OPTIONAL { ?a :q ?x } }
           { ?c :r ?d }
@@ -995,11 +1166,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('stays above a join both operands may bind the variable in', ({ expect }) => {
+    it('stays above a join both operands may bind the variable in', () => {
       // Where the weak form would be demoted into both operands, this one may not go anywhere: a merged
       // mapping binds ?x as soon as *one* half does, so an operand leaving it unbound still contributes.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { ?a :p ?b OPTIONAL { ?a :q ?x } }
           { ?c :r ?d OPTIONAL { ?c :s ?x } }
@@ -1021,11 +1191,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('stays above an OPTIONAL whose right hand side may bind the variable', ({ expect }) => {
+    it('stays above an OPTIONAL whose right hand side may bind the variable', () => {
       // The same reason on a left join: the right hand side is what may bind ?x, so the left one may not
       // be pruned - and there is no weaker form to demote to.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { ?a :p ?b OPTIONAL { ?a :q ?x } }
           OPTIONAL { ?c :s ?x }
@@ -1044,11 +1213,10 @@ GROUP BY ( <ex://c> AS ?x )`,
       );
     });
 
-    it('pushes below a GROUP BY for a grouping key', ({ expect }) => {
+    it('pushes below a GROUP BY for a grouping key', () => {
       // Selecting the groups whose key is bound selects exactly the solutions binding it, the group of
       // the unbound key included - and below the GROUP the assertion still turns the OPTIONAL into a join.
       expectTransform(
-        expect,
         `SELECT ?x (COUNT(?y) AS ?cnt) WHERE {
           ?a :p ?b OPTIONAL { ?a :q ?x } . ?a :t ?y
           FILTER(bound(?x))
@@ -1062,10 +1230,9 @@ GROUP BY ?x`,
       );
     });
 
-    it('stops above a SLICE', ({ expect }) => {
+    it('stops above a SLICE', () => {
       // A barrier for every form: filtering before the slice changes which rows fall in the window.
       expectTransform(
-        expect,
         'SELECT * WHERE { { SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?x } } LIMIT 5 } FILTER(bound(?x)) }',
         `SELECT ?a ?b ?x WHERE {
   {
@@ -1084,11 +1251,10 @@ GROUP BY ?x`,
   });
 
   describe('variable unification', () => {
-    it('unifies a pattern onto the representative of the clique and re-binds the other member', ({ expect }) => {
+    it('unifies a pattern onto the representative of the clique and re-binds the other member', () => {
       // The representative is the lexicographically first member, so `{?s, ?o}` unifies onto `?o`.
       // The BIND is mandatory: substituting takes `?s` out of the pattern, and `pVars` is preserved.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(?s, ?o)) }',
           `SELECT ?o ?p ( ?o AS ?s ) WHERE {
   ?o ?p ?o .
@@ -1096,11 +1262,10 @@ GROUP BY ?x`,
       );
     });
 
-    it('drags a term met above a unification onto every variable it unified', ({ expect }) => {
+    it('drags a term met above a unification onto every variable it unified', () => {
       // The interop case: the left branch pins `?s`, the unification above hands that term to `?o` as
       // well, and the right branch - which learns no term - unifies onto its representative instead.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { ?s ?p ?o FILTER(sameTerm(?s, :x)) } UNION { ?s :p ?o }
           FILTER(sameTerm(?s, ?o))
@@ -1119,9 +1284,8 @@ GROUP BY ?x`,
       );
     });
 
-    it('collapses a three way unification onto one variable', ({ expect }) => {
+    it('collapses a three way unification onto one variable', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?b :p ?c . ?c :q ?a FILTER(sameTerm(?a, ?b) && sameTerm(?b, ?c)) }',
         `SELECT ?a ( ?a AS ?b ) ( ?a AS ?c ) WHERE {
   ?a <ex://p> ?a .
@@ -1130,9 +1294,8 @@ GROUP BY ?x`,
       );
     });
 
-    it('substitutes the term into every member once the clique is pinned', ({ expect }) => {
+    it('substitutes the term into every member once the clique is pinned', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, ?y) && sameTerm(?y, :c)) }',
         `SELECT ( <ex://c> AS ?x ) ( <ex://c> AS ?y ) WHERE {
   <ex://c> <ex://p> <ex://c> .
@@ -1140,9 +1303,8 @@ GROUP BY ?x`,
       );
     });
 
-    it('empties the plan where the clique is pinned to two distinct terms', ({ expect }) => {
+    it('empties the plan where the clique is pinned to two distinct terms', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, ?y) && sameTerm(?x, :c) && sameTerm(?y, :d)) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1151,9 +1313,8 @@ GROUP BY ?x`,
       );
     });
 
-    it('empties the plan where `!bound` meets a clique member, which is always strong', ({ expect }) => {
+    it('empties the plan where `!bound` meets a clique member, which is always strong', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, ?y) && !bound(?x)) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1162,11 +1323,10 @@ GROUP BY ?x`,
       );
     });
 
-    it('completes a weak assertion it meets, membership implying bound', ({ expect }) => {
+    it('completes a weak assertion it meets, membership implying bound', () => {
       // `sameTerm(?x, ?y)` says `?x` is bound, which promotes W⟨?x ≡ :c⟩ to the strong form; that pins
       // the clique, and the `bound(?x)` it entails turns the OPTIONAL into a join on the way.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?s :p ?y OPTIONAL { ?s :r ?x }
           FILTER(sameTerm(?x, ?y) && (!bound(?x) || sameTerm(?x, :c)))
@@ -1178,11 +1338,10 @@ GROUP BY ?x`,
       );
     });
 
-    it('prunes the VALUES rows whose two columns differ, and re-binds the column it drops', ({ expect }) => {
+    it('prunes the VALUES rows whose two columns differ, and re-binds the column it drops', () => {
       // Three ways for a row to go: the columns differ, one of them is UNDEF where the clique requires
       // it bound, or they agree - in which case only the representative's column has to stay.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           VALUES (?s ?o ?k) { (:a :a 1) (:a :b 2) (UNDEF :c 3) (:d :d 4) }
           FILTER(sameTerm(?s, ?o))
@@ -1196,11 +1355,10 @@ GROUP BY ?x`,
       );
     });
 
-    it('splits the clique over a join, keeping one edge to span what it pushed', ({ expect }) => {
+    it('splits the clique over a join, keeping one edge to span what it pushed', () => {
       // No operand is licensed for the whole clique, but each is for half of it, and one edge between
       // the halves puts it back together: `σ_{y≡w}( σ_{w≡x}(L) ⋈ σ_{y≡z}(R) )`.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?w ?x WHERE { ?w :p ?x } }
           { SELECT ?y ?z WHERE { ?y :q ?z } }
@@ -1222,10 +1380,9 @@ GROUP BY ?x`,
       );
     });
 
-    it('needs no spanning edge when the two halves share a variable', ({ expect }) => {
+    it('needs no spanning edge when the two halves share a variable', () => {
       // `?y` is certain on both sides, so join compatibility *is* the equality that would connect them.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?x ?y WHERE { ?x :p ?y } }
           { SELECT ?y ?z WHERE { ?y :q ?z } }
@@ -1246,11 +1403,10 @@ GROUP BY ?x`,
       );
     });
 
-    it('empties the plan where one member of the clique is not a grouping key', ({ expect }) => {
+    it('empties the plan where one member of the clique is not a grouping key', () => {
       // The edge stays above the GROUP, where `?y` is out of scope, and a strong assertion on a variable
       // outside `pVars` is (FBndII). Splitting the clique per *variable* would have lost that.
       expectTransform(
-        expect,
         'SELECT ?x (COUNT(?y) AS ?n) WHERE { ?x :p ?y } GROUP BY ?x HAVING(sameTerm(?x, ?y))',
         `SELECT ?x ( COUNT( ?y ) AS ?n ) WHERE {
   ?x <ex://p> ?y .
@@ -1260,9 +1416,8 @@ HAVING ( FALSE )`,
       );
     });
 
-    it('pushes below a GROUP BY whose keys hold the whole clique', ({ expect }) => {
+    it('pushes below a GROUP BY whose keys hold the whole clique', () => {
       expectTransform(
-        expect,
         'SELECT ?x ?y (COUNT(?z) AS ?n) WHERE { ?x :p ?y . ?y :q ?z } GROUP BY ?x ?y HAVING(sameTerm(?x, ?y))',
         `SELECT ?x ?y ( COUNT( ?z ) AS ?n ) WHERE {
   ?x <ex://p> ?x .
@@ -1272,11 +1427,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('transfers the clique of a BIND target to the variable it copies', ({ expect }) => {
+    it('transfers the clique of a BIND target to the variable it copies', () => {
       // `?t` has to leave Θ before descending, but its edges do not: below the EXTEND `?z` is what `?t`
       // was, so A⟨?t ≡ ?y⟩ becomes A⟨?z ≡ ?y⟩ there - and `?y` is the representative of what is left.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?z :p ?y BIND(?z AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ( ?y AS ?z ) ?y ( ?y AS ?t ) WHERE {
   ?y <ex://p> ?y .
@@ -1284,11 +1438,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('pins the clique to the term a constant BIND fixes its target to', ({ expect }) => {
+    it('pins the clique to the term a constant BIND fixes its target to', () => {
       // The other direction of the same transfer: `?t` is `:c` above the EXTEND, so `?t ≡ ?y` there is
       // `?y ≡ :c` below - a constant BIND is what gives a clique the term the assertions never found.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(:c AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ( <ex://c> AS ?y ) ?w ( <ex://c> AS ?t ) WHERE {
   <ex://c> <ex://p> ?w .
@@ -1296,9 +1449,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('pins every member of the clique, not just the one the BIND met', ({ expect }) => {
+    it('pins every member of the clique, not just the one the BIND met', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(:c AS ?t) FILTER(sameTerm(?t, ?y) && sameTerm(?y, ?w)) }',
         `SELECT ( <ex://c> AS ?y ) ( <ex://c> AS ?w ) ( <ex://c> AS ?t ) WHERE {
   <ex://c> <ex://p> <ex://c> .
@@ -1306,9 +1458,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where a constant BIND contradicts the term of the clique', ({ expect }) => {
+    it('empties the plan where a constant BIND contradicts the term of the clique', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(:c AS ?t) FILTER(sameTerm(?t, ?y) && sameTerm(?y, :d)) }',
         `SELECT ?t ?w ?y WHERE {
   {
@@ -1320,12 +1471,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where the term it pins the clique to cannot occupy its position', ({ expect }) => {
+    it('empties the plan where the term it pins the clique to cannot occupy its position', () => {
       // `?y ≡ "a"` cannot hold: `?y` is a subject, and no triple has a literal one. The *group* carries
       // that range, so the contradiction is decided where the BIND hands the clique its term - before the
       // term ever reaches the pattern that `canOccupy` would have refused it at.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND("a" AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ?t ?w ?y WHERE {
   {
@@ -1337,10 +1487,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties a clique whose BIND gives a term type no other member can take', ({ expect }) => {
+    it('empties a clique whose BIND gives a term type no other member can take', () => {
       // CONCAT gives a literal, which the subject ?y is never.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(CONCAT(?w, "x") AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ?t ?w ?y WHERE {
   {
@@ -1352,11 +1501,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps a clique above a BIND whose expression is compound', ({ expect }) => {
+    it('keeps a clique above a BIND whose expression is compound', () => {
       // `sameTerm(e, ?y)` over a compound `e` is a multi-variable condition, which this pass has no
       // licence for - so nothing transfers and the edge stays where it was.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(IRI(CONCAT(?w, "x")) AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ?t ?w ?y WHERE {
   {
@@ -1368,13 +1516,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('turns an OPTIONAL over a right-only member into a join, and unifies over the merged BGP', ({ expect }) => {
+    it('turns an OPTIONAL over a right-only member into a join, and unifies over the merged BGP', () => {
       // The B⟨?z⟩ the edge entails rules out the anti-join half. The edge itself is licensed for neither
       // operand of the join that leaves - a join enforces nothing between `?y` and `?z` - so it only
       // travels because the two BGPs are merged into the one that binds both of its endpoints, which is
       // the plan the same query written without the OPTIONAL has all along.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s :p ?y OPTIONAL { ?s :r ?z } FILTER(sameTerm(?y, ?z)) }',
         `SELECT ?s ?y ( ?y AS ?z ) WHERE {
   ?s <ex://p> ?y .
@@ -1383,9 +1530,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('sends nothing into the right hand side of a MINUS, which has no term to agree on', ({ expect }) => {
+    it('sends nothing into the right hand side of a MINUS, which has no term to agree on', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y MINUS { ?z :q ?y } FILTER(sameTerm(?x, ?y)) }',
         `SELECT ?x ?y WHERE {
   {
@@ -1399,9 +1545,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves a GRAPH whose name is only unified alone, naming no graph statically', ({ expect }) => {
+    it('leaves a GRAPH whose name is only unified alone, naming no graph statically', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(sameTerm(?g, ?s)) }',
         `SELECT ?g ?o ?s WHERE {
   GRAPH ?g {
@@ -1412,12 +1557,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('splits a clique over a GRAPH name into the pattern and back together on top', ({ expect }) => {
+    it('splits a clique over a GRAPH name into the pattern and back together on top', () => {
       // `?a` is the representative, so the star of the clique {a, b, g} is `?b ≡ ?a` and `?g ≡ ?a`. Only
       // the first mentions no `?g` and travels into the pattern; the second stays above, and the two
       // together still span the clique - `?b ≡ ?g` is what neither of them states on its own.
       expectTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?a :p ?b } FILTER(sameTerm(?a, ?g) && sameTerm(?a, ?b)) }',
         `SELECT ?a ?b ?g WHERE {
   GRAPH ?g {
@@ -1431,13 +1575,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('splits a clique whose representative is the GRAPH name', ({ expect }) => {
+    it('splits a clique whose representative is the GRAPH name', () => {
       // `?g` is the representative here, so no edge of the star `?s ≡ ?g`, `?t ≡ ?g` may travel as it
       // stands. The sub-clique over the members that are not `?g` still can: `?s ≡ ?t` - an edge the
       // star never states, only entails - goes into the pattern, and one edge back to `?g` stays here
       // to span the clique again.
       expectTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?s :p ?t } FILTER(sameTerm(?g, ?s) && sameTerm(?g, ?t)) }',
         `SELECT ?g ?s ?t WHERE {
   GRAPH ?g {
@@ -1451,9 +1594,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('unifies a property path onto its representative', ({ expect }) => {
+    it('unifies a property path onto its representative', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :step* ?y FILTER(sameTerm(?x, ?y)) }',
         `SELECT ?x ( ?x AS ?y ) WHERE {
   ?x (<ex://step>*) ?x .
@@ -1461,19 +1603,19 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves the input tree untouched', ({ expect }) => {
-      const algebra = parseQuery(c, `${prefixes}SELECT * WHERE {
+    it('leaves the input tree untouched', () => {
+      const algebra = parseQuery(`${prefixes}SELECT * WHERE {
         { SELECT ?w ?x WHERE { ?w :p ?x } }
         { SELECT ?y ?z WHERE { ?y :q ?z } }
         OPTIONAL { ?x :s ?t }
         FILTER(sameTerm(?w, ?x) && sameTerm(?x, ?y) && sameTerm(?y, ?z))
       }`);
       const before = JSON.stringify(algebra);
-      pushDownAssertions(newRewriteContext(), algebra);
+      pushDownAssertions(createTransformationContext(AF), algebra);
       expect(JSON.stringify(algebra)).toEqual(before);
     });
 
-    it('applying the transformation twice yields the same result as once', ({ expect }) => {
+    it('applying the transformation twice yields the same result as once', () => {
       // What the deterministic representative buys: re-reading `SAMETERM(?y, ?w)` rebuilds the same
       // clique, picks the same representative, and folds the `SAMETERM(?w, ?w)` it re-derives away.
       for (const query of [
@@ -1525,23 +1667,22 @@ GROUP BY ?x ( ?x AS ?y )`,
         // which it only does where the first one left the rows saying everything the condition said.
         'SELECT * WHERE { VALUES (?o ?s) { (<<( :a :b :c )>> :a) } FILTER(sameTerm(subject(?o), ?s)) }',
       ]) {
-        const once = pushDownAssertions(newRewriteContext(), parseQuery(c, prefixes + query));
-        const rewrite = newRewriteContext();
-        const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(c, prefixes + query)));
-        expect(generateValidQuery(c, twice)).toEqual(generateValidQuery(c, once));
+        const once = pushDownAssertions(createTransformationContext(AF), parseQuery(prefixes + query));
+        const rewrite = createTransformationContext(AF);
+        const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(prefixes + query)));
+        expect(generateValidQuery(twice)).toEqual(generateValidQuery(once));
       }
     });
   });
 
   describe('condition handling', () => {
-    it('keeps `bound` on a renamed variable, which collapses the OPTIONAL below', ({ expect }) => {
+    it('keeps `bound` on a renamed variable, which collapses the OPTIONAL below', () => {
       // B⟨?x⟩ is about the value the expression produced, so it transfers like everything else: below
       // `BIND(?z AS ?x)` it is B⟨?z⟩, which is what turns the OPTIONAL binding `?z` into a join.
       // Dropping it instead - which is what happens when a transfer only carries what the target was
       // *equal to* - keeps the solutions where the expression errored, and those are the ones
       // `bound(?x)` rules out.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?z } BIND(?z AS ?x) FILTER(bound(?x)) }',
         `SELECT ?a ?b ( ?z AS ?x ) ?z WHERE {
   ?a <ex://p> ?b .
@@ -1550,9 +1691,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('propagates the assertion through a renaming BIND', ({ expect }) => {
+    it('propagates the assertion through a renaming BIND', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { { SELECT ?x ?y WHERE { ?z :p ?y BIND(?z AS ?x) } } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
   SELECT ( <ex://c> AS ?x ) ?y WHERE {
@@ -1563,9 +1703,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where a BIND gives a term type the assertion rules out', ({ expect }) => {
+    it('empties the plan where a BIND gives a term type the assertion rules out', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { { SELECT ?x ?a WHERE { ?a :p ?b BIND(?a + ?b AS ?x) } } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?a ?x WHERE {
   {
@@ -1578,9 +1717,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('turns the assertion on a fallible BIND target into a condition on its expression', ({ expect }) => {
+    it('turns the assertion on a fallible BIND target into a condition on its expression', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { { SELECT ?x ?a WHERE { ?a :p ?b BIND(IRI(?b) AS ?x) } } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?a ?x WHERE {
   SELECT ( <ex://c> AS ?x ) ?a WHERE {
@@ -1591,9 +1729,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('propagates an assertion between two variables asserted equal', ({ expect }) => {
+    it('propagates an assertion between two variables asserted equal', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && sameTerm(?y, ?x)) }',
         `SELECT ( <ex://c> AS ?x ) ( <ex://c> AS ?y ) WHERE {
   <ex://c> <ex://p> <ex://c> .
@@ -1601,10 +1738,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('folds bound(?x) of an asserted variable to true instead of substituting it', ({ expect }) => {
+    it('folds bound(?x) of an asserted variable to true instead of substituting it', () => {
       // Substituting would produce the ungrammatical `BOUND(<ex://c>)`.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && (BOUND(?x) && ?y > 2)) }',
         `SELECT ?x ?y WHERE {
   {
@@ -1616,13 +1752,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('folds sameTerm(?y, ?y) inside a residual for a variable the operation below binds', ({ expect }) => {
+    it('folds sameTerm(?y, ?y) inside a residual for a variable the operation below binds', () => {
       // Under the `||` it is no conjunct of the top level, so nothing reads it as an assertion and
       // nothing substitutes for ?y: it is the `cVars` of the BGP that decide the fold, `sameTerm(?y, ?y)`
       // being `true` of a bound ?y and an error of an unbound one. Folding it makes the `||` true, which
       // takes the whole residual with it.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && (sameTerm(?y, ?y) || ?y > 2)) }',
         `SELECT ( <ex://c> AS ?x ) ?y WHERE {
   <ex://c> <ex://p> ?y .
@@ -1630,9 +1765,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('collapses the !bound(?x) negation idiom to the empty result', ({ expect }) => {
+    it('collapses the !bound(?x) negation idiom to the empty result', () => {
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { ?s :p ?o OPTIONAL { ?s :q ?x } }
           FILTER(sameTerm(?x, :c) && !BOUND(?x))
@@ -1647,9 +1781,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties a filter asserting one variable to be two distinct terms', ({ expect }) => {
+    it('empties a filter asserting one variable to be two distinct terms', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && sameTerm(?x, :d)) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1658,13 +1791,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves the pattern of an EXISTS alone', ({ expect }) => {
+    it('leaves the pattern of an EXISTS alone', () => {
       // Nothing travels into an EXISTS. The assertion still holds of every solution the condition is
       // evaluated against - the BIND keeps ?x bound to :c - and `substitute()` inlines it at evaluation
       // time, so this is a missed optimisation rather than a missed rewrite. See the TODO in
       // `substituteInExpression` for why neither obvious way of doing it is right.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && EXISTS { ?x :q ?w }) }',
         `SELECT ?x ?y WHERE {
   {
@@ -1679,10 +1811,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps a condition on a variable the solution of an EXISTS binds inside its pattern', ({ expect }) => {
+    it('keeps a condition on a variable the solution of an EXISTS binds inside its pattern', () => {
       // SPARQL 1.2 joins that solution into the pattern, so ?y is bound there, and a BIND of it is undefined.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, ?y)) } }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1697,9 +1828,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('still pushes a condition on a variable only the pattern of an EXISTS binds', ({ expect }) => {
+    it('still pushes a condition on a variable only the pattern of an EXISTS binds', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, :c)) } }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1714,9 +1844,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('pushes into an EXISTS whose filter the pushdown rebuilt', ({ expect }) => {
+    it('pushes into an EXISTS whose filter the pushdown rebuilt', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { { ?x :p ?y FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, :d)) } } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
   {
@@ -1734,10 +1863,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('decides a condition on a variable of the solution of an EXISTS by its range', ({ expect }) => {
+    it('decides a condition on a variable of the solution of an EXISTS by its range', () => {
       // ?y is a subject outside, so no solution the EXISTS is evaluated for makes it a literal.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?o FILTER EXISTS { ?z :q ?w FILTER(isLiteral(?y)) } }',
         `SELECT ?o ?y WHERE {
   ?y <ex://p> ?o .
@@ -1752,7 +1880,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('re-serialises to valid SPARQL, never emitting BOUND of a term', ({ expect }) => {
+    it('re-serialises to valid SPARQL, never emitting BOUND of a term', () => {
       // What may not happen is substituting the term into the `BOUND` - `BOUND(<ex://c>)` does not parse -
       // so it folds to `true` instead, and that is what takes the whole `BOUND(?z) || BOUND(?x)` conjunct
       // with it: `X || true` is `true` whatever `X` is. That ?z may be unbound is precisely what does not
@@ -1781,14 +1909,13 @@ GROUP BY ?x ( ?x AS ?y )`,
   )
 }`);
       // A round trip over the whole plan is the real check: the generated query has to parse again.
-      expect(() => parseQuery(c, result)).not.toThrow();
+      expect(() => parseQuery(result)).not.toThrow();
     });
 
-    it('leaves a BOUND the assertions do not decide alone', ({ expect }) => {
+    it('leaves a BOUND the assertions do not decide alone', () => {
       // The counterpart of the fold above: nothing is asserted about ?y, so neither disjunct is decided
       // and the condition stays exactly as it was written.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           OPTIONAL { ?y :q ?z }
@@ -1811,9 +1938,8 @@ GROUP BY ?x ( ?x AS ?y )`,
   describe('equality against an IRI', () => {
     // `=` raises a type error only when both of its arguments are literals, so against an IRI it is
     // term identity - the very function `sameTerm` is - and it may travel as an assertion.
-    it('is an assertion, and reaches the pattern like sameTerm does', ({ expect }) => {
+    it('is an assertion, and reaches the pattern like sameTerm does', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(?x = :c) }',
         `SELECT ( <ex://c> AS ?x ) ?y WHERE {
   <ex://c> <ex://p> ?y .
@@ -1821,9 +1947,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads the IRI on either side', ({ expect }) => {
+    it('reads the IRI on either side', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(:c = ?x) }',
         `SELECT ( <ex://c> AS ?x ) ?y WHERE {
   <ex://c> <ex://p> ?y .
@@ -1831,9 +1956,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('joins the conjunction, and contradicts it like any other assertion', ({ expect }) => {
+    it('joins the conjunction, and contradicts it like any other assertion', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(?x = :c && sameTerm(?x, :d)) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1842,11 +1966,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('decides two IRIs against each other, false included', ({ expect }) => {
+    it('decides two IRIs against each other, false included', () => {
       // The general `=` may only fold to true: comparing literals of unsupported datatypes raises an
       // error, and an error is not false everywhere. Between IRIs it may fold either way.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(:c = :d) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1855,10 +1978,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves an equality against a literal alone', ({ expect }) => {
+    it('leaves an equality against a literal alone', () => {
       // The case the two functions genuinely differ in, so it stays a value comparison on top.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s :value ?o FILTER(?o = "01"^^xsd:integer) }',
         `SELECT ?o ?s WHERE {
   ?s <ex://value> ?o .
@@ -1869,9 +1991,8 @@ GROUP BY ?x ( ?x AS ?y )`,
   });
 
   describe('the conjunction that travels', () => {
-    it('substitutes a conjunction of assertions in one go', ({ expect }) => {
+    it('substitutes a conjunction of assertions in one go', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y . ?y :q ?z FILTER(sameTerm(?x, :c) && sameTerm(?y, :d)) }',
         `SELECT ( <ex://c> AS ?x ) ( <ex://d> AS ?y ) ?z WHERE {
   <ex://c> <ex://p> <ex://d> .
@@ -1880,11 +2001,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('absorbs the assertions of a filter it passes', ({ expect }) => {
+    it('absorbs the assertions of a filter it passes', () => {
       // The second filter is met on the way down, and its assertion joins the conjunction rather than
       // starting a traversal of its own.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c)) FILTER(sameTerm(?y, :d)) }',
         `SELECT ( <ex://c> AS ?x ) ( <ex://d> AS ?y ) WHERE {
   <ex://c> <ex://p> <ex://d> .
@@ -1892,11 +2012,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('absorbs the weak form of something it already knows strongly', ({ expect }) => {
+    it('absorbs the weak form of something it already knows strongly', () => {
       // A ∧ W is A for the same term, so the weak conjunct adds nothing and disappears rather than
       // staying behind as a residual.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && (!bound(?x) || sameTerm(?x, :c))) }',
         `SELECT ( <ex://c> AS ?x ) ?y WHERE {
   <ex://c> <ex://p> ?y .
@@ -1904,11 +2023,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where the weak form contradicts what it knows strongly', ({ expect }) => {
+    it('empties the plan where the weak form contradicts what it knows strongly', () => {
       // The strong assertion says ?x is bound to :c; the weak one allows only unbound or :d. Neither
       // form alone is contradictory, which is why the two have to be read as one conjunction.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :c) && (!bound(?x) || sameTerm(?x, :d))) }',
         `SELECT ?x ?y WHERE {
   ?x <ex://p> ?y .
@@ -1917,7 +2035,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('re-running it changes nothing', ({ expect }) => {
+    it('re-running it changes nothing', () => {
       // A filter the conjunction passes is absorbed, not swapped with, so a second run re-derives the
       // same conjunction and merges it away instead of stacking a second copy of it.
       const query = `${prefixes}SELECT * WHERE {
@@ -1925,17 +2043,16 @@ GROUP BY ?x ( ?x AS ?y )`,
         { SELECT ?x ?d WHERE { ?x :r ?d } }
         FILTER(sameTerm(?x, :c))
       }`;
-      const rewrite = newRewriteContext();
-      const once = pushDownAssertions(rewrite, parseQuery(c, query));
+      const rewrite = createTransformationContext(AF);
+      const once = pushDownAssertions(rewrite, parseQuery(query));
       const twice = pushDownAssertions(rewrite, once);
-      expect(generateValidQuery(c, twice)).toEqual(generateValidQuery(c, once));
+      expect(generateValidQuery(twice)).toEqual(generateValidQuery(once));
     });
 
-    it('empties the plan where a passed assertion contradicts the conjunction', ({ expect }) => {
+    it('empties the plan where a passed assertion contradicts the conjunction', () => {
       // ?x cannot be both, so everything below is skipped rather than rewritten - the inner filter is
       // left exactly as it was.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT * WHERE { ?x :p ?y FILTER(sameTerm(?x, :d)) } }
           FILTER(sameTerm(?x, :c))
@@ -1954,13 +2071,12 @@ GROUP BY ?x ( ?x AS ?y )`,
   });
 
   describe('soundness guards', () => {
-    it('demotes rather than pushes into a join operand whose BIND may leave the variable unbound', ({ expect }) => {
+    it('demotes rather than pushes into a join operand whose BIND may leave the variable unbound', () => {
       // ?x is not certainly bound in the left operand (`IRI(?b)` errors when ?b is a blank node), and it is
       // possible in the right one, so L fails for the left: only the right operand may take the strong
       // assertion. The left still gets the weak one, which is what prunes it - and which stops above
       // the BIND, since it does not say `IRI(?b)` evaluated to anything.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?x ?a ?b WHERE { ?a :p ?b BIND(IRI(?b) AS ?x) } }
           { SELECT ?x ?d WHERE { ?x :q ?d } }
@@ -1985,12 +2101,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps sameTerm(?z, ?z) for a variable an OPTIONAL may leave unbound', ({ expect }) => {
+    it('keeps sameTerm(?z, ?z) for a variable an OPTIONAL may leave unbound', () => {
       // The counterpart of the fold in 'condition handling': ?z is only *possibly* bound, so
       // `sameTerm(?z, ?z)` is an error rather than `true` there - and there is nothing to rewrite it into
       // either, since `COALESCE` tells that error apart from the `false` of `bound(?z)`.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           OPTIONAL { ?x :q ?z }
@@ -2012,12 +2127,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps a weak assertion above the OPTIONAL that may bind its variable', ({ expect }) => {
+    it('keeps a weak assertion above the OPTIONAL that may bind its variable', () => {
       // The weak form goes into the left hand side of a left join, never into the right: if the left
       // leaves ?z unbound and the right binds it to another term, the merged solution is the one the
       // assertion discards - and pruning the right would instead let the unmatched left row through.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?x :p ?y
           OPTIONAL { ?x :q ?z }
@@ -2039,13 +2153,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties a pattern that would need a triple term in the subject position', ({ expect }) => {
+    it('empties a pattern that would need a triple term in the subject position', () => {
       // A ground triple term is a term like any other, so it pins `?t` - and `?t` only ever occurs in a
       // subject position, whose range holds no `Quad`, so this asks for a triple that cannot exist rather
       // than for a filter. `normalisedFor` proves that off the range before the assertion reaches the
       // pattern; `canOccupy` refusing to substitute it there says the same thing one step later.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?t :p ?w FILTER(sameTerm(?t, <<( :a :b :c )>>)) }',
         `SELECT ?t ?w WHERE {
   ?t <ex://p> ?w .
@@ -2054,13 +2167,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('lets a ground triple term BIND pin the clique of its target', ({ expect }) => {
+    it('lets a ground triple term BIND pin the clique of its target', () => {
       // The construction is infallible for ground components, so `?t` is certainly bound and the term
       // travels onto `?y` - which the pattern restricts to a subject, a position holding no triple term,
       // so the operation is empty. The *fallible* version is the test below, where the rows leaving `?t`
       // unbound are real.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(<<( :a :b :c )>> AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ?t ?w ?y WHERE {
   {
@@ -2072,7 +2184,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('does not let a fallible triple term BIND pin the clique of its target', ({ expect }) => {
+    it('does not let a fallible triple term BIND pin the clique of its target', () => {
       // `?w` may be a literal, in which case the construction errors and leaves `?t` unbound - so nothing
       // *transfers* onto the expression, and the edge stays an edge.
       //
@@ -2080,7 +2192,6 @@ GROUP BY ?x ( ?x AS ?y )`,
       // implies both of its endpoints are bound, `?t` bound is a triple term ({Quad}), and `?y` is a
       // subject. Those two ranges meet in nothing, so the group holds no value at all.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :p ?w BIND(<<( ?w :b :c )>> AS ?t) FILTER(sameTerm(?t, ?y)) }',
         `SELECT ?t ?w ?y WHERE {
   {
@@ -2092,9 +2203,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('substitutes a ground triple term into the object position it can occupy', ({ expect }) => {
+    it('substitutes a ground triple term into the object position it can occupy', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s :p ?t FILTER(sameTerm(?t, <<( :a :b :c )>>)) }',
         `SELECT ?s ( <<( <ex://a> <ex://b> <ex://c> )>> AS ?t ) WHERE {
   ?s <ex://p> <<( <ex://a> <ex://b> <ex://c> )>> .
@@ -2102,13 +2212,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('substitutes it into a pattern carrying a graph of its own', ({ expect }) => {
+    it('substitutes it into a pattern carrying a graph of its own', () => {
       // Parsed in quad mode, so a GRAPH clause is the *graph component* of the patterns below it rather
       // than an operation - the one shape where a pattern holds both a graph and a triple term at once.
       // The two positions have to stay apart: the term lands in the object, and the graph is left to say
       // which graph the triple is in.
       expectTransformOverQuads(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?s :p ?t } FILTER(sameTerm(?t, <<( :a :b :c )>>)) }',
         `SELECT ?g ?s ( <<( <ex://a> <ex://b> <ex://c> )>> AS ?t ) WHERE {
   GRAPH ?g {
@@ -2118,10 +2227,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties a graph-carrying pattern that would need one in its subject position', ({ expect }) => {
+    it('empties a graph-carrying pattern that would need one in its subject position', () => {
       // The other half: the graph component does not make the subject any more accommodating.
       expectTransformOverQuads(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?t :p ?w } FILTER(sameTerm(?t, <<( :a :b :c )>>)) }',
         `SELECT ?g ?t ?w WHERE {
   GRAPH ?g {
@@ -2134,7 +2242,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('meets no blank node, because the parse turned them into variables', ({ expect }) => {
+    it('meets no blank node, because the parse turned them into variables', () => {
       // What lets `isAssertableTerm` admit a blank node - and so lets the constant folding decide
       // `sameTerm` between two of them. A blank node label in an expression would be a fresh label
       // rather than a reference to one in the data, so nothing could be concluded from it.
@@ -2147,39 +2255,38 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`);
     });
 
-    it('leaves the input tree untouched', ({ expect }) => {
-      const algebra = parseQuery(c, `${prefixes}SELECT * WHERE {
+    it('leaves the input tree untouched', () => {
+      const algebra = parseQuery(`${prefixes}SELECT * WHERE {
         { { ?x :p ?y } UNION { ?z :q ?w } }
         ?x :r ?b
         OPTIONAL { ?x :s ?t }
         FILTER(sameTerm(?x, :c))
       }`);
       const before = JSON.stringify(algebra);
-      pushDownAssertions(newRewriteContext(), algebra);
+      pushDownAssertions(createTransformationContext(AF), algebra);
       expect(JSON.stringify(algebra)).toEqual(before);
     });
 
-    it('applying the transformation twice yields the same result as once', ({ expect }) => {
+    it('applying the transformation twice yields the same result as once', () => {
       const query = `${prefixes}SELECT * WHERE {
         { { ?x :p ?y } UNION { ?z :q ?w } }
         OPTIONAL { ?x :s ?t }
         { SELECT ?x ?b WHERE { ?x :r ?b } LIMIT 5 }
         FILTER(sameTerm(?x, :c))
       }`;
-      const once = pushDownAssertions(newRewriteContext(), parseQuery(c, query));
-      const rewrite = newRewriteContext();
-      const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(c, query)));
-      expect(generateValidQuery(c, twice)).toEqual(generateValidQuery(c, once));
+      const once = pushDownAssertions(createTransformationContext(AF), parseQuery(query));
+      const rewrite = createTransformationContext(AF);
+      const twice = pushDownAssertions(rewrite, pushDownAssertions(rewrite, parseQuery(query)));
+      expect(generateValidQuery(twice)).toEqual(generateValidQuery(once));
     });
   });
 
   describe('structural assertions', () => {
-    it('materialises a shape into a triple term pattern, re-binding the variable', ({ expect }) => {
+    it('materialises a shape into a triple term pattern, re-binding the variable', () => {
       // The pattern is what states the shape: `?s` written into the subject position is the equality the
       // condition carried, and the two coined variables are what the pattern binds the other positions
       // to. The `BIND` hands `?o` back the value the substitution took out of the pattern.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), ?s)) }',
         `SELECT ( <<( ?s ?o_p ?o_o )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( ?s ?o_p ?o_o )>> .
@@ -2187,12 +2294,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('materialises the same shape into every operand a join gives it to', ({ expect }) => {
+    it('materialises the same shape into every operand a join gives it to', () => {
       // Both operands write the *same* names for the positions, which is what keeps them joining on the
       // triple term after both have been rewritten: the positions are functionally determined by the
       // value the two already joined on, so agreeing on `?o` is agreeing on `?o_p` and `?o_o`.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?t :holds ?o } UNION { ?t :mirrors ?o } }
           ?s :holds ?o
@@ -2215,11 +2321,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('coins a name the query does not already use', ({ expect }) => {
+    it('coins a name the query does not already use', () => {
       // The candidate `?o_p` is taken by a variable of the query, so the position takes the first free
       // suffix instead - and the one nothing collides with keeps its plain name.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o . ?a :q ?o_p FILTER(sameTerm(subject(?o), ?s)) }',
         `SELECT ?a ( <<( ?s ?o_p0 ?o_o )>> AS ?o ) ?o_p ?p ?s WHERE {
   ?s ?p <<( ?s ?o_p0 ?o_o )>> .
@@ -2228,9 +2333,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('materialises a shape into a property path', ({ expect }) => {
+    it('materialises a shape into a property path', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?x :step+ ?y FILTER(sameTerm(subject(?x), :a)) }',
         `SELECT ( <<( <ex://a> ?x_p ?x_o )>> AS ?x ) ?y WHERE {
   <<( <ex://a> ?x_p ?x_o )>> (<ex://step>+) ?y .
@@ -2238,14 +2342,13 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps the kind of a position over the pattern that materialised it', ({ expect }) => {
+    it('keeps the kind of a position over the pattern that materialised it', () => {
       // A pattern states which term a position holds and which positions the value has; which *kind* of
       // term a variable takes is not something it states, so that conjunct stays a condition - read
       // against the value the pattern wrote for the position rather than through the accessor Θ names it
       // by, so it sits on the pattern itself, below the re-binding, and asks a variable an engine can
       // push into the scan instead of an accessor it has to evaluate.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), :a) && isIRI(object(?o))) }',
         `SELECT ( <<( <ex://a> ?o_p ?o_o )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> ?o_p ?o_o )>> .
@@ -2254,12 +2357,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a chain as deep as the pattern wrote it, in the one run', ({ expect }) => {
+    it('reads a chain as deep as the pattern wrote it, in the one run', () => {
       // Below a shape that is written, every nested one is written with it, so both steps of the chain
       // resolve: `OBJECT(OBJECT(?o))` is the variable the inner shape put in its object position. The
       // condition never mentions an accessor again, and it takes one run of the pass to get there.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), :a) && isIRI(object(object(?o)))) }',
         `SELECT ( <<( <ex://a> ?o_p <<( ?o_o_s ?o_o_p ?o_o_o )>> )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> ?o_p <<( ?o_o_s ?o_o_p ?o_o_o )>> )>> .
@@ -2268,13 +2370,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('drops the kind of a position the term written there already decides', ({ expect }) => {
+    it('drops the kind of a position the term written there already decides', () => {
       // The other side of the test above: `isIRI` says which kind of term the subject is, and the
       // pattern writes *which* term it is - a NamedNode, which is the kind. A term decides its own kind,
       // so the conjunct states nothing the pattern does not and is not written back, exactly as it is
       // not written back into a condition (`termTypesToState`).
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), :a) && isIRI(subject(?o))) }',
           `SELECT ( <<( <ex://a> ?o_p ?o_o )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> ?o_p ?o_o )>> .
@@ -2282,7 +2383,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves a shape no position of which says anything as the condition it is', ({ expect }) => {
+    it('leaves a shape no position of which says anything as the condition it is', () => {
       // Writing it would coin three variables to state that the value is a triple term, which is what
       // `isTRIPLE(?o)` states without coining any - and the two have to be the one plan, being the one
       // fact reached two ways.
@@ -2290,13 +2391,12 @@ GROUP BY ?x ( ?x AS ?y )`,
   ?s ?p ?o .
   FILTER ( ISTRIPLE( ?o ) )
 }`;
-      expectTransform(expect, 'SELECT * WHERE { ?s ?p ?o FILTER(isTRIPLE(?o)) }', expected);
-      expectTransform(expect, 'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), subject(?o))) }', expected);
+      expectTransform('SELECT * WHERE { ?s ?p ?o FILTER(isTRIPLE(?o)) }', expected);
+      expectTransform('SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), subject(?o))) }', expected);
     });
 
-    it('substitutes a shape every position of which is decided, being a term after all', ({ expect }) => {
+    it('substitutes a shape every position of which is decided, being a term after all', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(?o, TRIPLE(:a, :b, :c))) }',
         `SELECT ( <<( <ex://a> <ex://b> <ex://c> )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> <ex://b> <ex://c> )>> .
@@ -2304,11 +2404,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a triple term construction as one conjunct per position', ({ expect }) => {
+    it('reads a triple term construction as one conjunct per position', () => {
       // Not written back as itself: as *conjuncts of a FILTER* the two agree, differing only where one is
       // `false` and the other an error, which a FILTER discards either way.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(?o, TRIPLE(?s, ?p, :c))) }',
         `SELECT ( <<( ?s ?p <ex://c> )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( ?s ?p <ex://c> )>> .
@@ -2316,11 +2415,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a construction the same whichever way it is written', ({ expect }) => {
+    it('reads a construction the same whichever way it is written', () => {
       // `TRIPLE(?s, ?p, :c)` is an operator and `<<( ?s ?p :c )>>` parses to a term holding a quad. They
       // are the one fact, so a condition may no more care which was typed than a BIND does.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(?o, <<( ?s ?p :c )>>)) }',
         `SELECT ( <<( ?s ?p <ex://c> )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( ?s ?p <ex://c> )>> .
@@ -2328,11 +2426,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a construction holding a construction as deep as it is written', ({ expect }) => {
+    it('reads a construction holding a construction as deep as it is written', () => {
       // A conjunct is about an access and an access is a chain, so the inner one is `?o.object.subject`
       // and the two levels materialise together.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(?o, TRIPLE(:a, ?p, <<( ?s ?p :c )>>))) }',
         `SELECT ( <<( <ex://a> ?p <<( ?s ?p <ex://c> )>> )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> ?p <<( ?s ?p <ex://c> )>> )>> .
@@ -2340,11 +2437,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where the position a shape lands in holds no triple term', ({ expect }) => {
+    it('empties the plan where the position a shape lands in holds no triple term', () => {
       // No triple has a triple term as its subject, which the *group* range decides before anything
       // downstream has to type-check a term.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isTRIPLE(?s)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2353,11 +2449,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('collapses an OPTIONAL over a structurally asserted variable into a join (FLBndII)', ({ expect }) => {
+    it('collapses an OPTIONAL over a structurally asserted variable into a join (FLBndII)', () => {
       // A shape implies `bnd(?z)`, and `?z ∉ pVars` of the left hand side, so the anti-join half of the
       // left join produces nothing the assertion keeps.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o OPTIONAL { ?o :q ?z } FILTER(isTRIPLE(?z)) }',
         `SELECT ?o ?p ?s ?z WHERE {
   ?s ?p ?o .
@@ -2367,9 +2462,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('deletes the UNION branch that can never bind what the shape is about', ({ expect }) => {
+    it('deletes the UNION branch that can never bind what the shape is about', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { { ?s ?p ?o } UNION { ?s ?p ?q } FILTER(sameTerm(subject(?o), :a)) }',
         `SELECT ?o ?p ?q ?s WHERE {
   {
@@ -2384,14 +2478,13 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('transfers a shape onto the components the BIND builds its triple term out of', ({ expect }) => {
+    it('transfers a shape onto the components the BIND builds its triple term out of', () => {
       // The shape is taken apart by the construction that carries it: what Θ said about the subject of
       // `?t` is what it says about the variable the BIND writes there, so it reaches the pattern binding
       // that variable as an ordinary term assertion - and the construction above keeps building the same
       // value, with `:a` written into it rather than the `?s` it is proven equal to. `?s` is still
       // re-bound beside it, which is what keeps `pVars` exact, but nothing reads it any more.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o BIND(<<( ?s ?p ?o )>> AS ?t) FILTER(sameTerm(subject(?t), :a)) }',
         `SELECT ?o ?p ( <ex://a> AS ?s ) ( <<( <ex://a> ?p ?o )>> AS ?t ) WHERE {
   <ex://a> ?p ?o .
@@ -2399,13 +2492,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan for a triple term built into a position no triple term has one in', ({ expect }) => {
+    it('empties the plan for a triple term built into a position no triple term has one in', () => {
       // The construction is read as one wherever it is written, and that is what decides it: the
       // transfer opens a shape on the subject position of `?t`, whose range refuses a triple term the
       // way it refuses a Literal. Right rather than lucky - `TRIPLE(TRIPLE(…), …)` raises, so `?t` is
       // unbound in every solution, and the assertion the transfer was made for implies it is bound.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?s ?p ?o
           BIND(TRIPLE(TRIPLE(?s, ?p, ?o), ?p, ?o) AS ?t)
@@ -2421,12 +2513,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('transfers onto the access a BIND reads, which then shapes the variable it reads through', ({ expect }) => {
+    it('transfers onto the access a BIND reads, which then shapes the variable it reads through', () => {
       // `BIND(SUBJECT(?o) AS ?x)` under A⟨?x ≡ ?s⟩ leaves `SUBJECT(?o) ≡ ?s` below, which is a shape on
       // `?o` and materialises into the pattern - where the assertion had nowhere to go before, `?x`
       // being bound by the BIND alone.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o BIND(subject(?o) AS ?x) FILTER(sameTerm(?x, ?s)) }',
         `SELECT ( <<( ?s ?o_p ?o_o )>> AS ?o ) ?p ?s ( ?s AS ?x ) WHERE {
   ?s ?p <<( ?s ?o_p ?o_o )>> .
@@ -2434,7 +2525,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps an edge reading through an accessor above a join no operand licenses it for', ({ expect }) => {
+    it('keeps an edge reading through an accessor above a join no operand licenses it for', () => {
       // `?s` is bound by the union and `?o` by the pattern, so no single operand is licensed for the edge
       // - and dropping it rather than keeping it would be a wrong answer, not a missed optimisation.
       //
@@ -2443,7 +2534,6 @@ GROUP BY ?x ( ?x AS ?y )`,
       // and so travels where the edge cannot. The union learns nothing it did not already state, `?s`
       // being bound in it by construction.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { { ?s :q ?x } UNION { ?s :q2 ?x } }
           ?y :r ?o
@@ -2465,13 +2555,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('splits a group of both kinds of reading over the operands of a join', ({ expect }) => {
+    it('splits a group of both kinds of reading over the operands of a join', () => {
       // The mixed case: `?s ≡ ?t ≡ SUBJECT(?o)` is one group read three ways, and it splits over the
       // operands exactly as a clique of variables does - the left takes the edge between the two readings
       // it binds, the right takes what reading the third entails, and one edge back to the representative spans
       // what neither could connect.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?s ?t WHERE { ?s :q ?t } }
           { SELECT ?o WHERE { ?y :r ?o } }
@@ -2494,13 +2583,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('sends nothing into the right hand side of a MINUS that Θ holds only weakly', ({ expect }) => {
+    it('sends nothing into the right hand side of a MINUS that Θ holds only weakly', () => {
       // The argument for the RHS needs the surviving `μ₁` to *bind* `?o`: a compatible `μ₂` then either
       // misses `?o` or agrees with it on the value. Under the weak form `μ₁` may leave `?o` unbound, and
       // an RHS `μ₂` binding it to anything is still compatible - so filtering that `μ₂` out would keep a
       // `μ₁` the MINUS removes. The RHS is left alone.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           ?s :p ?y
           OPTIONAL { ?s :nosuch ?o }
@@ -2522,11 +2610,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('sends the weak form of a shape into the right hand side of a MINUS', ({ expect }) => {
+    it('sends the weak form of a shape into the right hand side of a MINUS', () => {
       // A unary predicate on the value is admissible there: the argument turns on the two sides agreeing
       // on that value. Here the RHS binds `?o` to a subject, which no triple term is, so it empties.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :r ?o MINUS { ?o :q ?z } FILTER(isTRIPLE(?o)) }',
         `SELECT ?o ?y WHERE {
   {
@@ -2543,9 +2630,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves the weak form of a shape weak where the variable may be unbound', ({ expect }) => {
+    it('leaves the weak form of a shape weak where the variable may be unbound', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?y :r ?o OPTIONAL { ?o :q ?z } FILTER(!bound(?z) || isTRIPLE(?z)) }',
         `SELECT ?o ?y ?z WHERE {
   ?y <ex://r> ?o .
@@ -2557,11 +2643,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where a position cannot be the kind of term asserted', ({ expect }) => {
+    it('empties the plan where a position cannot be the kind of term asserted', () => {
       // The predicate of a triple term is an IRI, so no solution has a literal there - the same rule for
       // a position of a shape that `isLITERAL(?s)` is for a subject of a pattern.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isLITERAL(predicate(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2570,9 +2655,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('states the kind of term without restating that it is a triple term', ({ expect }) => {
+    it('states the kind of term without restating that it is a triple term', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isIRI(subject(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2581,9 +2665,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan on a kind of term the position of a pattern cannot hold', ({ expect }) => {
+    it('empties the plan on a kind of term the position of a pattern cannot hold', () => {
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isLITERAL(?s)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2592,10 +2675,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads `isURI` as the synonym of `isIRI` that it is', ({ expect }) => {
+    it('reads `isURI` as the synonym of `isIRI` that it is', () => {
       // Written back as `isIRI`, which is the same non-verbatim round trip the other forms make.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isURI(?o)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2604,11 +2686,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('prunes the VALUES rows holding another kind of term', ({ expect }) => {
+    it('prunes the VALUES rows holding another kind of term', () => {
       // A row decides which kind of term its column holds, so the assertion is discharged here rather
       // than left on top - as is everything else it decides, a row being a solution mapping.
       expectTransform(
-        expect,
         'SELECT * WHERE { VALUES (?o) { (:a) ("l") (:b) } FILTER(isIRI(?o)) }',
         `SELECT ?o WHERE {
   VALUES ?o {
@@ -2619,13 +2700,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('prunes the VALUES rows a shape rules out, keeping the column it cannot rebuild', ({ expect }) => {
+    it('prunes the VALUES rows a shape rules out, keeping the column it cannot rebuild', () => {
       // The row holds the whole value, so it decides the positions of it as readily as the term: the
       // triple term whose subject is not the row's `?s` goes, and so does the row holding no triple term
       // at all. The column stays - the rows disagree about `?o`, so nothing left rebuilds it - and
       // nothing of the condition stays with it, the surviving rows being exactly the ones it selected.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           VALUES (?o ?s) { (<<( :a :b :c )>> :a) (<<( :d :e :f )>> :x) (:notATripleTerm :a) }
           FILTER(sameTerm(subject(?o), ?s))
@@ -2638,12 +2718,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('drops the VALUES column a shape rebuilds out of the ones that stay', ({ expect }) => {
+    it('drops the VALUES column a shape rebuilds out of the ones that stay', () => {
       // Every position of the shape is a column of its own, so what the dropped column held is written
       // again by the re-binding below - the case a per-column reading cannot reach, no single column
       // holding the value and no term being known for it.
       expectTransform(
-        expect,
         `SELECT * WHERE {
           VALUES (?o ?s ?q ?v) { (<<( :a :b :c )>> :a :b :c) (<<( :a :b :c )>> :a :b :x) }
           FILTER(sameTerm(?o, TRIPLE(?s, ?q, ?v)))
@@ -2656,13 +2735,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('drops an `isTRIPLE` the position read beside it already entails', ({ expect }) => {
+    it('drops an `isTRIPLE` the position read beside it already entails', () => {
       // `SUBJECT(?o)` cannot be read of anything but a triple term, so `isTRIPLE(?o)` beside it states a
       // second time what the row already has to satisfy. Writing both back would grow the condition on
       // every run of the pass, which is why the shape states it only where no position of it says
       // anything at all.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isTRIPLE(?o) && sameTerm(subject(?o), :a)) }',
         `SELECT ( <<( <ex://a> ?o_p ?o_o )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> ?o_p ?o_o )>> .
@@ -2670,29 +2748,26 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('drops it whichever way round the two are met', ({ expect }) => {
+    it('drops it whichever way round the two are met', () => {
       // The order they arrive in is not the order Θ decomposes into, so neither spelling can keep it -
       // including the one where they arrive as two filters and the second is absorbed into the first.
       const expected = `SELECT ( <<( <ex://a> ?o_p ?o_o )>> AS ?o ) ?p ?s WHERE {
   ?s ?p <<( <ex://a> ?o_p ?o_o )>> .
 }`;
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), :a) && isTRIPLE(?o)) }',
         expected,
       );
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isTRIPLE(?o)) FILTER(sameTerm(subject(?o), :a)) }',
         expected,
       );
     });
 
-    it('reads and writes back a chain of accessors', ({ expect }) => {
+    it('reads and writes back a chain of accessors', () => {
       // Two levels down, which is where a chain can go at all: only the object of a triple term holds
       // another one. Written back as the chain it was read from, and it re-parses as one.
       expectTransform(
-        expect,
         'SELECT * WHERE { { ?s ?p ?o } UNION { ?x ?y ?z } FILTER(sameTerm(subject(object(?o)), :subj)) }',
         `SELECT ?o ?p ?s ?x ?y ?z WHERE {
   {
@@ -2707,11 +2782,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads an `=` against an IRI over a chain as the `sameTerm` it is', ({ expect }) => {
+    it('reads an `=` against an IRI over a chain as the `sameTerm` it is', () => {
       // `=` and `sameTerm` coincide against an IRI - `=` only raises a type error where both sides are
       // literals - so the fold rewrites it before the recognisers ever see it.
       expectTransform(
-        expect,
         'SELECT * WHERE { { ?s ?p ?o } UNION { ?x ?y ?z } FILTER(subject(object(?o)) = :subj) }',
         `SELECT ?o ?p ?s ?x ?y ?z WHERE {
   {
@@ -2726,11 +2800,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads `sameTerm(a, a)` over an accessor as what it reads *through* being a triple term', ({ expect }) => {
+    it('reads `sameTerm(a, a)` over an accessor as what it reads *through* being a triple term', () => {
       // Not that `SUBJECT(?o)` is a triple term - that would be unsatisfiable, no subject being one.
       // Asserting the access shapes the groups on the way to it and leaves the one it names alone.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(subject(?o), subject(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2739,11 +2812,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where a chain would make a value its own position', ({ expect }) => {
+    it('empties the plan where a chain would make a value its own position', () => {
       // `OBJECT(?o) ≡ OBJECT(OBJECT(?o))` asks a triple term to be its own object, which the occurs
       // check refuses: a triple term is strictly larger than each of its positions.
       expectTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(sameTerm(object(object(?o)), object(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2752,14 +2824,14 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves the input tree untouched', ({ expect }) => {
-      const algebra = parseQuery(c, `${prefixes}SELECT * WHERE {
+    it('leaves the input tree untouched', () => {
+      const algebra = parseQuery(`${prefixes}SELECT * WHERE {
         ?s ?p ?o
         OPTIONAL { ?o :q ?z }
         FILTER(sameTerm(subject(?o), ?s) && isTRIPLE(?z) && isIRI(?p))
       }`);
       const before = JSON.stringify(algebra);
-      pushDownAssertions(newRewriteContext(), algebra);
+      pushDownAssertions(createTransformationContext(AF), algebra);
       expect(JSON.stringify(algebra)).toEqual(before);
     });
   });
@@ -2768,9 +2840,8 @@ GROUP BY ?x ( ?x AS ?y )`,
     describe('below a clique they make a range of', () => {
       // The filter confines `?o` to an IRI or a blank node, so its operation does too, which an equality met above
       // it must not carry down as known: it would fold the very test that made it true to `true`.
-      it('keeps a test on the representative', ({ expect }) => {
+      it('keeps a test on the representative', () => {
         expectStableTransform(
-          expect,
           'SELECT * { { ?t :x ?o . ?t :y ?o2 FILTER(isIRI(?o) || isBLANK(?o)) } FILTER(sameTerm(?o, ?o2)) }',
           `SELECT ?o ( ?o AS ?o2 ) ?t WHERE {
   ?t <ex://x> ?o .
@@ -2780,9 +2851,8 @@ GROUP BY ?x ( ?x AS ?y )`,
         );
       });
 
-      it('keeps a test on the other member', ({ expect }) => {
+      it('keeps a test on the other member', () => {
         expectStableTransform(
-          expect,
           'SELECT * { { ?t :x ?o . ?t :y ?o2 FILTER(isIRI(?o2)) } FILTER(sameTerm(?o, ?o2)) }',
           `SELECT ?o ( ?o AS ?o2 ) ?t WHERE {
   ?t <ex://x> ?o .
@@ -2792,10 +2862,9 @@ GROUP BY ?x ( ?x AS ?y )`,
         );
       });
 
-      it('keeps a test the operation made redundant above it', ({ expect }) => {
+      it('keeps a test the operation made redundant above it', () => {
         // The outer `isIRI(?o)` is forgotten at the filter that guarantees it, which has to forget it as known too.
         expectStableTransform(
-          expect,
           'SELECT * { { ?t :x ?o . ?t :y ?o2 FILTER(isIRI(?o)) } FILTER(isIRI(?o) && sameTerm(?o, ?o2)) }',
           `SELECT ?o ( ?o AS ?o2 ) ?t WHERE {
   ?t <ex://x> ?o .
@@ -2805,9 +2874,8 @@ GROUP BY ?x ( ?x AS ?y )`,
         );
       });
 
-      it('keeps a test below a subquery', ({ expect }) => {
+      it('keeps a test below a subquery', () => {
         expectStableTransform(
-          expect,
           'SELECT * { { SELECT * { ?t :x ?o . ?t :y ?o2 FILTER(isIRI(?o)) } } FILTER(sameTerm(?o, ?o2)) }',
           `SELECT ?o ?o2 ?t WHERE {
   SELECT ?o ( ?o AS ?o2 ) ?t WHERE {
@@ -2820,12 +2888,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       });
     });
 
-    it('reads a disjunction of tests over one variable as one assertion, in a fixed order', ({ expect }) => {
+    it('reads a disjunction of tests over one variable as one assertion, in a fixed order', () => {
       // `isBLANK(?o) || isIRI(?o)` holds of a row exactly when ?o is one of two kinds of term, which is a
       // statement about ?o alone: T⟨?o : {IRI, BlankNode}⟩. It is written back one test per term type, in the
       // order isIRI, isBLANK, isLITERAL, isTRIPLE, so that one range is always written the one way.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isBLANK(?o) || isIRI(?o)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2834,10 +2901,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads `isURI` in a disjunction as the `isIRI` it is a synonym of', ({ expect }) => {
+    it('reads `isURI` in a disjunction as the `isIRI` it is a synonym of', () => {
       // Which also makes a disjunction of the two the one test it is.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isLITERAL(?o) || isURI(?o)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2845,7 +2911,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isIRI(?o) || isURI(?o)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2854,7 +2919,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a disjunction the same however its `||` nests', ({ expect }) => {
+    it('reads a disjunction the same however its `||` nests', () => {
       // The parentheses group the tests without changing which term types they admit between them, so both
       // spellings are the one assertion, and the one plan.
       const expected = `SELECT ?o ?p ?s WHERE {
@@ -2862,23 +2927,20 @@ GROUP BY ?x ( ?x AS ?y )`,
   FILTER ( ( ( ISBLANK( ?o ) || ISLITERAL( ?o ) ) || ISTRIPLE( ?o ) ) )
 }`;
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER((isTRIPLE(?o) || isLITERAL(?o)) || isBLANK(?o)) }',
         expected,
       );
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isTRIPLE(?o) || (isLITERAL(?o) || isBLANK(?o))) }',
         expected,
       );
     });
 
-    it('leaves a disjunction over two different accesses where it is', ({ expect }) => {
+    it('leaves a disjunction over two different accesses where it is', () => {
       // A row the condition keeps need satisfy only one of the disjuncts, so it says nothing about either
       // access on its own - and an accessor is an access other than the variable it reads. So it stays above
       // the UNION an assertion would have gone into both branches of.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o } FILTER(isIRI(?s) || isIRI(?o)) }',
         `SELECT ?o ?s WHERE {
   {
@@ -2891,7 +2953,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         'SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o } FILTER(isIRI(?o) || isIRI(SUBJECT(?o))) }',
         `SELECT ?o ?s WHERE {
   {
@@ -2905,12 +2966,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('drops a disjunction the position of a pattern entails, and keeps one it does not', ({ expect }) => {
+    it('drops a disjunction the position of a pattern entails, and keeps one it does not', () => {
       // A subject is an IRI or a blank node and a predicate is an IRI, so the tests on ?s and ?p hold of
       // every row the pattern matches: all they still ask is that the variable is bound, which the pattern
       // sees to. An object may be any term, so the test on ?o still selects.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?s ?p ?o
           FILTER((isIRI(?s) || isBLANK(?s)) && (isIRI(?p) || isLITERAL(?p)) && (isBLANK(?o) || isIRI(?o)))
@@ -2922,10 +2982,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('narrows two disjunctions about one variable to the term types they share', ({ expect }) => {
+    it('narrows two disjunctions about one variable to the term types they share', () => {
       // Two tests of one access meet in the term types they share, as any two assertions about one variable do.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER((isIRI(?o) || isBLANK(?o)) && (isBLANK(?o) || isLITERAL(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2934,10 +2993,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where a disjunction contradicts a single term type', ({ expect }) => {
+    it('empties the plan where a disjunction contradicts a single term type', () => {
       // The meet of the two is empty, so no term passes both.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isLITERAL(?o) && (isIRI(?o) || isBLANK(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2946,11 +3004,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the plan where a disjunction admits nothing the position of a pattern holds', ({ expect }) => {
+    it('empties the plan where a disjunction admits nothing the position of a pattern holds', () => {
       // No subject is a literal or a triple term, which the range of the group decides before any term is
       // asked to occupy the position.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isLITERAL(?s) || isTRIPLE(?s)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -2959,7 +3016,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('keeps the weak form of a disjunction weak above the OPTIONAL that may bind it', ({ expect }) => {
+    it('keeps the weak form of a disjunction weak above the OPTIONAL that may bind it', () => {
       // `!bound(?z) || isBLANK(?z) || isIRI(?z)` is the weak form of the assertion, whichever end of the
       // disjunction the `!bound` is written at, and it is written back with the `!bound` first and the test
       // after it in its own order. Only the right hand side of the OPTIONAL binds ?z, and no form of
@@ -2972,22 +3029,19 @@ GROUP BY ?x ( ?x AS ?y )`,
   FILTER ( ( ! BOUND( ?z ) || ( ISIRI( ?z ) || ISBLANK( ?z ) ) ) )
 }`;
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?z } FILTER(!bound(?z) || isBLANK(?z) || isIRI(?z)) }',
         expected,
       );
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?a :q ?z } FILTER((isIRI(?z) || isBLANK(?z)) || !bound(?z)) }',
         expected,
       );
     });
 
-    it('promotes the weak form of a disjunction where the variable is certainly bound', ({ expect }) => {
+    it('promotes the weak form of a disjunction where the variable is certainly bound', () => {
       // The pattern binds ?z in every row, so `!bound(?z)` holds of none of them and what is left is the
       // strong form - which the object position does not entail, so it stays.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?z FILTER(!bound(?z) || isIRI(?z) || isBLANK(?z)) }',
         `SELECT ?a ?z WHERE {
   ?a <ex://p> ?z .
@@ -2996,11 +3050,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('drops the weak form of a disjunction the position it may be bound in entails', ({ expect }) => {
+    it('drops the weak form of a disjunction the position it may be bound in entails', () => {
       // Wherever the OPTIONAL binds ?z it binds it as a subject, so ?z is either unbound or an IRI or a blank
       // node: the condition holds of every row, and nothing of it is left to state.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?z :q ?b } FILTER(!bound(?z) || isIRI(?z) || isBLANK(?z)) }',
         `SELECT ?a ?b ?z WHERE {
   ?a <ex://p> ?b .
@@ -3011,11 +3064,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads the weak form of a disjunction that position rules out as `!bound`', ({ expect }) => {
+    it('reads the weak form of a disjunction that position rules out as `!bound`', () => {
       // The other side of the test above: no subject is a literal or a triple term, so the rows the condition
       // keeps are exactly the ones the OPTIONAL leaves ?z unbound in.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :p ?b OPTIONAL { ?z :q ?b } FILTER(!bound(?z) || isLITERAL(?z) || isTRIPLE(?z)) }',
         `SELECT ?a ?b ?z WHERE {
   ?a <ex://p> ?b .
@@ -3027,19 +3079,17 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a test of every term type as `bound`', ({ expect }) => {
+    it('reads a test of every term type as `bound`', () => {
       // Every term passes it, and an unbound variable fails it - by an error, which a FILTER discards all
       // the same. So it disappears over the pattern binding ?o, and turns the OPTIONAL binding ?z into a
       // join, the rows leaving ?z unbound being the only ones it rules out.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isIRI(?o) || isBLANK(?o) || isLITERAL(?o) || isTRIPLE(?o)) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
 }`,
       );
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?a :p ?b
           OPTIONAL { ?a :q ?z }
@@ -3052,11 +3102,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads the weak form of a test of every term type as nothing at all', ({ expect }) => {
+    it('reads the weak form of a test of every term type as nothing at all', () => {
       // `!bound(?z)` or any term at all holds of every row, so beside another assertion it adds nothing
       // to the conjunction: `isIRI(?b)` is all that is left, and it goes into the left hand side.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?a :p ?b
           OPTIONAL { ?a :q ?z }
@@ -3074,11 +3123,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads an accessor disjunction admitting all its position holds as `isTRIPLE`', ({ expect }) => {
+    it('reads an accessor disjunction admitting all its position holds as `isTRIPLE`', () => {
       // Every subject is an IRI or a blank node, so all that is left to ask of `SUBJECT(?o)` is that it can
       // be read - that ?o is a triple term - and the weak form asks the weak form of that.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isIRI(SUBJECT(?o)) || isBLANK(SUBJECT(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -3086,7 +3134,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?a :p ?b
           OPTIONAL { ?a :q ?o }
@@ -3102,7 +3149,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('decides an accessor test admitting all its position holds where `isTRIPLE` is decided', ({ expect }) => {
+    it('decides an accessor test admitting all its position holds where `isTRIPLE` is decided', () => {
       // The test is `isTRIPLE(?t)`, and the BIND binds ?t to a triple term wherever it binds it at all: the weak
       // form holds of every row in either spelling, so the one plan is the one with no condition left.
       const expected = `SELECT ?o ?s ( <<( ?s <ex://p> ?x )>> AS ?t ) ?x WHERE {
@@ -3113,18 +3160,16 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`;
       const bind = '?s :p ?o OPTIONAL { ?s :q ?x } BIND(<<( ?s :p ?x )>> AS ?t)';
       expectStableTransform(
-        expect,
         `SELECT * WHERE { ${bind} FILTER(!bound(?t) || isIRI(SUBJECT(?t)) || isBLANK(SUBJECT(?t))) }`,
         expected,
       );
-      expectStableTransform(expect, `SELECT * WHERE { ${bind} FILTER(!bound(?t) || isTRIPLE(?t)) }`, expected);
+      expectStableTransform(`SELECT * WHERE { ${bind} FILTER(!bound(?t) || isTRIPLE(?t)) }`, expected);
     });
 
-    it('states a type of a position only as far as the position does not decide it', ({ expect }) => {
+    it('states a type of a position only as far as the position does not decide it', () => {
       // A subject is an IRI or a blank node, so `isIRI(SUBJECT(?o)) || isLITERAL(SUBJECT(?o))` asks no more than
       // `isIRI(SUBJECT(?o))` does.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isIRI(SUBJECT(?o)) || isLITERAL(SUBJECT(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -3133,12 +3178,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('restates no type the edge to a position decides, giving each reading what it learns of it', ({ expect }) => {
+    it('restates no type the edge to a position decides, giving each reading what it learns of it', () => {
       // ?a is equal to the subject of ?z, which makes it an IRI or a blank node: the edge left above says all the
       // type does. Below, the left operand binds ?a as a subject, which decides it, and the right one learns of
       // `SUBJECT(?z)` - an IRI or a blank node, whatever the subject of a triple term is - that ?z is one.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?a WHERE { ?a :p ?b } }
           { SELECT ?z WHERE { ?y :q ?z } }
@@ -3161,11 +3205,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('gives both readings of an edge into a position a type the position does not decide', ({ expect }) => {
+    it('gives both readings of an edge into a position a type the position does not decide', () => {
       // A subject may also be a blank node, so `isIRI(?a)` says more than the edge does: each operand learns it of
       // the reading it binds, ?a on the left and `SUBJECT(?z)` on the right, and the edge above joins the two.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?a WHERE { ?a :p ?b } }
           { SELECT ?z WHERE { ?y :q ?z } }
@@ -3189,11 +3232,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('writes an accessor disjunction its position does not entail back over the accessor', ({ expect }) => {
+    it('writes an accessor disjunction its position does not entail back over the accessor', () => {
       // The object of a triple term may be any term, so the test still selects, written in the order a test
       // over a variable is.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?s ?p ?o FILTER(isBLANK(OBJECT(?o)) || isIRI(OBJECT(?o))) }',
         `SELECT ?o ?p ?s WHERE {
   ?s ?p ?o .
@@ -3202,11 +3244,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('sends a disjunction into every UNION branch, dropping it where the branch entails it', ({ expect }) => {
+    it('sends a disjunction into every UNION branch, dropping it where the branch entails it', () => {
       // (FUPush): the left branch binds ?o as an object and keeps the test, the right one binds it as a
       // subject, which is an IRI or a blank node already.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { { ?s :p ?o } UNION { ?o :q ?s } FILTER(isBLANK(?o) || isIRI(?o)) }',
         `SELECT ?o ?s WHERE {
   {
@@ -3220,9 +3261,8 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('empties the UNION branch whose pattern holds none of the term types', ({ expect }) => {
+    it('empties the UNION branch whose pattern holds none of the term types', () => {
       expectStableTransform(
-        expect,
         'SELECT * WHERE { { ?s :p ?o } UNION { ?o :q ?s } FILTER(isLITERAL(?o) || isTRIPLE(?o)) }',
         `SELECT ?o ?s WHERE {
   {
@@ -3237,10 +3277,9 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('prunes the VALUES rows holding a term type the disjunction rules out', ({ expect }) => {
+    it('prunes the VALUES rows holding a term type the disjunction rules out', () => {
       // A row decides the term type of every column it binds, and an UNDEF satisfies the weak form alone.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { VALUES (?o) { (:a) ("l") (<<( :a :b :c )>>) (UNDEF) } FILTER(isIRI(?o) || isTRIPLE(?o)) }',
         `SELECT ?o WHERE {
   VALUES ?o {
@@ -3250,7 +3289,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         'SELECT * WHERE { VALUES (?o) { (:a) ("l") (UNDEF) } FILTER(!bound(?o) || isLITERAL(?o) || isBLANK(?o)) }',
         `SELECT ?o WHERE {
   VALUES ?o {
@@ -3261,13 +3299,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('decides what it can of a type test in a condition it passes by the term types it knows', ({ expect }) => {
+    it('decides what it can of a type test in a condition it passes by the term types it knows', () => {
       // Below the assertion ?o is an IRI or a blank node, so in the condition it meets on the way down
       // `isBLANK(?o) || isIRI(?o)` is true - which takes the whole disjunction with it - and
       // `isLITERAL(?o) || isTRIPLE(?o)` is false, which leaves the remaining disjunct to decide. Where ?o is a
       // literal or a blank node instead, `isBLANK(?o) || isIRI(?o)` is decided only in part: `isIRI(?o)` drops out.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { ?s ?p ?o FILTER(isBLANK(?o) || isIRI(?o) || CONTAINS(STR(?o), "x")) }
           FILTER(isIRI(?o) || isBLANK(?o))
@@ -3278,7 +3315,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { ?s ?p ?o FILTER(isLITERAL(?o) || isTRIPLE(?o) || CONTAINS(STR(?o), "x")) }
           FILTER(isIRI(?o) || isBLANK(?o))
@@ -3292,7 +3328,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { ?s ?p ?o FILTER(isBLANK(?o) || isIRI(?o) || CONTAINS(STR(?o), "x")) }
           FILTER(isLiteral(?o) || isBLANK(?o))
@@ -3307,12 +3342,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('gives each operand of a join the type of the reading it binds, keeping the edge above', ({ expect }) => {
+    it('gives each operand of a join the type of the reading it binds, keeping the edge above', () => {
       // The term types of a group hold of every reading of it, so each operand learns them of the member it
       // is licensed for (FJPush). Neither binds both members, so the edge stays above, and it is what carries
       // the type from either member to the other.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?a ?b WHERE { ?a :p ?b } }
           { SELECT ?c ?d WHERE { ?c :q ?d } }
@@ -3336,11 +3370,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('does the same for a type written on the member that is not the representative', ({ expect }) => {
+    it('does the same for a type written on the member that is not the representative', () => {
       // The type belongs to the group rather than to the member the condition wrote it on: ?b is the
       // representative, and the operand binding it learns the type all the same.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?a ?b WHERE { ?a :p ?b } }
           { SELECT ?c ?d WHERE { ?c :q ?d } }
@@ -3364,7 +3397,7 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('reads a type test spread over the members of a clique as the type of the clique', ({ expect }) => {
+    it('reads a type test spread over the members of a clique as the type of the clique', () => {
       // `sameTerm(?b, ?d)` writes ?d as ?b in the rest of the condition, which makes `isLITERAL(?b) || isBLANK(?d)` a
       // test of the one value - whichever comes first, and whether or not the two share a FILTER.
       const expected = `SELECT ?a ?b ?c ?d WHERE {
@@ -3388,7 +3421,7 @@ GROUP BY ?x ( ?x AS ?y )`,
         'FILTER(isLITERAL(?b) || isBLANK(?d)) FILTER(sameTerm(?b, ?d))',
         'FILTER(sameTerm(?b, ?d)) FILTER(isLITERAL(?b) || isBLANK(?d))',
       ]) {
-        expectStableTransform(expect, `SELECT * WHERE {
+        expectStableTransform(`SELECT * WHERE {
           { SELECT ?a ?b WHERE { ?a :p ?b } }
           { SELECT ?c ?d WHERE { ?c :q ?d } }
           ${filters}
@@ -3396,12 +3429,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       }
     });
 
-    it('types every piece of a clique of three split over two operands', ({ expect }) => {
+    it('types every piece of a clique of three split over two operands', () => {
       // The right operand binds two of the members, so it takes the edge between them - written into its
       // pattern - and the type of what is left of them; the left takes the type of the third. One edge
       // between the two pieces stays above.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?a ?b WHERE { ?a :p ?b } }
           { SELECT ?c ?d WHERE { ?e :q ?c . ?e :r ?d } }
@@ -3426,14 +3458,13 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('demotes the type of a reading no operand is licensed for into the ones that may bind it', ({ expect }) => {
+    it('demotes the type of a reading no operand is licensed for into the ones that may bind it', () => {
       // Both operands may bind ?b and neither does so certainly, so neither is licensed for it. The left one
       // binds ?d in every row, though, and takes the type of that strongly - below its OPTIONAL. Of ?b each
       // operand that may bind it takes the weak form, which a join consumes:
       // `σ_W(A₁ ⋈ A₂) ≡ σ_W(A₁) ⋈ σ_W(A₂)`. Nothing of the type is restated above: the left enforces it of
       // ?d, and the edge carries it to ?b.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { ?a :p ?d OPTIONAL { ?a :r ?b } }
           { ?c :q ?e OPTIONAL { ?c :s ?b } }
@@ -3462,12 +3493,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('gives the right of an OPTIONAL the type only of a reading both sides certainly bind', ({ expect }) => {
+    it('gives the right of an OPTIONAL the type only of a reading both sides certainly bind', () => {
       // (FLPush) puts the whole clique into the left hand side, which binds both members. The right may take a
       // copy of what is about a variable both sides bind in every row - ?b - but not of ?c, which it may leave
       // unbound: pruning the rows that do would let the left row through the anti-join half unmatched.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?b ?c WHERE { ?a :p ?b . ?a :p2 ?c } }
           OPTIONAL { SELECT ?b ?c ?d WHERE { ?d :q ?b OPTIONAL { ?d :r ?c } } }
@@ -3498,13 +3528,12 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('sends the weak type of every reading of a clique into the right hand side of a MINUS', ({ expect }) => {
+    it('sends the weak type of every reading of a clique into the right hand side of a MINUS', () => {
       // A row of the left hand side binds ?a and ?b to one value of those term types, so a right hand side
       // row binding either of them to a term of another type is compatible with none of them. The edge may
       // not go there, having no weak form. The weak type becomes the strong one where the pattern binds ?a,
       // and stays weak above the OPTIONAL that may bind ?b.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?s :p ?a . ?s :q ?b
           MINUS { ?t :r ?a OPTIONAL { ?t :s ?b } }
@@ -3535,12 +3564,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('puts the type below a BIND the clique cannot pass, onto the member bound there', ({ expect }) => {
+    it('puts the type below a BIND the clique cannot pass, onto the member bound there', () => {
       // `COALESCE(...)` is nothing Θ can name, so the edge stays above the BIND. The type holds of ?o as much as
       // of the target, and ?o is bound below - whether or not the target is the representative of the group,
       // which ?t is not and ?a is.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?s :p ?o
           BIND(COALESCE(?s, "x") AS ?t)
@@ -3558,7 +3586,6 @@ GROUP BY ?x ( ?x AS ?y )`,
 }`,
       );
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           ?s :p ?o
           BIND(COALESCE(?s, "x") AS ?a)
@@ -3577,11 +3604,10 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('gives the operand binding a triple term the type of the position an edge reads', ({ expect }) => {
+    it('gives the operand binding a triple term the type of the position an edge reads', () => {
       // `OBJECT(?o)` is a reading of the group as much as ?s is, so the operand binding ?o learns the type of
       // its object position, written over the accessor - which says ?o is a triple term besides.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?s WHERE { ?x :p ?s } }
           { SELECT ?o WHERE { ?t :says ?o } }
@@ -3605,12 +3631,11 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('takes the type below a GROUP onto the key, leaving the edge to an aggregate above', ({ expect }) => {
+    it('takes the type below a GROUP onto the key, leaving the edge to an aggregate above', () => {
       // The HAVING equates the key with an aggregate, so the type it writes on the aggregate holds of the key,
       // and selecting the groups whose key has it selects exactly the solutions those groups are formed from.
       // The edge names a value the GROUP computes, and stays above it.
       expectStableTransform(
-        expect,
         `SELECT ?y (SAMPLE(?x) AS ?n) WHERE { ?x :p ?y }
          GROUP BY ?y HAVING(sameTerm(?y, SAMPLE(?x)) && (isIRI(SAMPLE(?x)) || isLITERAL(SAMPLE(?x))))`,
         `SELECT ?y ( SAMPLE( ?x ) AS ?n ) WHERE {
@@ -3622,11 +3647,10 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('drops the type of a clique the position of one member already confines', ({ expect }) => {
+    it('drops the type of a clique the position of one member already confines', () => {
       // ?a is a subject, so wherever the join binds the group it binds an IRI or a blank node: the type says
       // nothing the edge does not, once the edge holds, and the edge is all that is kept.
       expectStableTransform(
-        expect,
         `SELECT * WHERE {
           { SELECT ?a ?b WHERE { ?a :p ?b } }
           { SELECT ?c ?d WHERE { ?c :q ?d } }
@@ -3648,11 +3672,10 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('gives the pattern of a GRAPH the type of the member it binds, keeping the edge above', ({ expect }) => {
+    it('gives the pattern of a GRAPH the type of the member it binds, keeping the edge above', () => {
       // The pattern is licensed for every variable but the name, so it takes the type of ?o; the edge reads
       // ?g and stays above, where it carries the type to the name.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(sameTerm(?g, ?o) && (isLITERAL(?o) || isBLANK(?o))) }',
         `SELECT ?g ?o ?s WHERE {
   GRAPH ?g {
@@ -3666,12 +3689,11 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('empties the UNION branch that cannot bind what a BIND copies into a clique', ({ expect }) => {
+    it('empties the UNION branch that cannot bind what a BIND copies into a clique', () => {
       // Below `BIND(?z AS ?t)` the edge `?t ≡ ?z` is `?z ≡ ?z`: that ?z is bound. The right branch never binds
       // it, so it has no row the condition keeps - in each of them ?z and ?t are unbound and `sameTerm`
       // errors - and it is emptied rather than left to contribute those rows.
       expectStableTransform(
-        expect,
         'SELECT * WHERE { { ?a :p ?z } UNION { ?b :q ?c } BIND(?z AS ?t) FILTER(sameTerm(?t, ?z)) }',
         `SELECT ?a ?b ?c ( ?z AS ?t ) ?z WHERE {
   {
@@ -3685,7 +3707,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('keeps what a triple term construction needs of a component for its target to be bound', ({ expect }) => {
+    it('keeps what a triple term construction needs of a component for its target to be bound', () => {
       // `<<( ?b :q ?a )>>` raises where ?b is no term a subject can be, and leaves ?t unbound there. So
       // `bound(?t)` - and `isTRIPLE(?t)` with it, a construction only ever yielding a triple term - is, below
       // the BIND, that ?b is an IRI or a blank node. ?a is in the object position, which admits any term, so
@@ -3695,38 +3717,36 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   FILTER ( ( ISIRI( ?b ) || ISBLANK( ?b ) ) )
 }`;
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :value ?b BIND(<<( ?b :q ?a )>> AS ?t) FILTER(bound(?t)) }',
         expected,
       );
       expectStableTransform(
-        expect,
         'SELECT * WHERE { ?a :value ?b BIND(<<( ?b :q ?a )>> AS ?t) FILTER(isTRIPLE(?t)) }',
         expected,
       );
     });
 
-    it('leaves the input tree untouched', ({ expect }) => {
-      const algebra = parseQuery(c, `${prefixes}SELECT * WHERE {
+    it('leaves the input tree untouched', () => {
+      const algebra = parseQuery(`${prefixes}SELECT * WHERE {
         { SELECT ?a ?b WHERE { ?a :p ?b } }
         { ?c :q ?d OPTIONAL { ?c :s ?e } }
         FILTER(sameTerm(?b, ?d) && sameTerm(?d, ?e) && (isLITERAL(?e) || isBLANK(?e)) && (!bound(?c) || isIRI(?c)))
       }`);
       const before = JSON.stringify(algebra);
-      pushDownAssertions(newRewriteContext(), algebra);
+      pushDownAssertions(createTransformationContext(AF), algebra);
       expect(JSON.stringify(algebra)).toEqual(before);
     });
 
-    it('applying the transformation twice yields the same result as once', ({ expect }) => {
+    it('applying the transformation twice yields the same result as once', () => {
       // Every range is written in the one order, which reads back as the same range, and the types handed to the
       // readings of a group are read back into the one group - so the second run finds what the first left and
       // places it the same way. The cases above check that of their own queries; these are only checked here.
-      expectIdempotent(expect, `SELECT * WHERE {
+      expectIdempotent(`SELECT * WHERE {
         { ?a :p ?x OPTIONAL { ?a :r ?b } OPTIONAL { ?a :r2 ?d } }
         { ?c :q ?y OPTIONAL { ?c :s ?b } OPTIONAL { ?c :s2 ?d } }
         FILTER(sameTerm(?b, ?d) && (isLITERAL(?d) || isBLANK(?d)))
       }`);
-      expectIdempotent(expect, `SELECT * WHERE {
+      expectIdempotent(`SELECT * WHERE {
         { SELECT ?a WHERE { ?a :p ?b } }
         { SELECT ?z WHERE { ?y :q ?z } }
         FILTER(sameTerm(SUBJECT(?z), ?a) && (isIRI(?a) || isLITERAL(?a)))
@@ -3734,481 +3754,541 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
   });
 
+  describe('mapping functions', () => {
+    const toIri = '<internal://mapping/to-iri>("ex://", "iri", "ex://s/", ?v)';
+
+    it('drops the term type test of a certainly bound target the mapping function gives a term of that type', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(isIRI(?x) || isBLANK(?x)) }`,
+        `SELECT ?s ?v ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x ) WHERE {
+  ?s <ex://p> ?v .
+}`,
+      );
+    });
+
+    it('keeps the test of being bound of a target over a variable that may be unbound', () => {
+      expectStableTransform(
+        `SELECT * WHERE { OPTIONAL { ?s :p ?v } BIND(${toIri} AS ?x) FILTER(isIRI(?x) || isBLANK(?x)) }`,
+        `SELECT ?s ?v ?x WHERE {
+  {
+    OPTIONAL {
+      ?s <ex://p> ?v .
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x )
+  }
+  FILTER ( BOUND( ?x ) )
+}`,
+      );
+    });
+
+    it('writes no term into a part to-iri encodes', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, :c) && sameTerm(?v, "a b")) }`,
+        `SELECT ?s ?v ( <ex://c> AS ?x ) WHERE {
+  {
+    ?s <ex://p> "a b" .
+    BIND( "a b" AS ?v )
+  }
+  FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://c> ) )
+}`,
+      );
+    });
+  });
+
   describe('semantic equivalence (evaluation)', () => {
-    const engine = new QueryEngine();
+    /** Comunica without the optimizations of mappings, which would rewrite the original query too. */
+    let engine: QueryEngineBase;
+    beforeAll(async() => {
+      engine = await new QueryEngineFactoryBase(
+        join(__dirname, '../../..'),
+        require.resolve('@comunica/config-query-sparql/config/config-default.json'),
+        actorInitQuery => new QueryEngineBase(actorInitQuery),
+      ).create();
+    }, 60_000);
     /**
      * An IRI, a blank node, a literal and a triple term in each of the places the term type tests tell
      * apart. A file of its own, the tests counting the rows of the default one being left as they were.
      */
-    const termTypeData = './test/statics/termTypePushdown.ttl';
+    const termTypeData = join(__dirname, 'statics/termTypePushdown.ttl');
 
-    async function bindings(query: string, source = './test/statics/assertionPushdown.ttl'): Promise<string[]> {
-      const stream = await engine.queryBindings(query, {
-        sources: [ source ],
-      });
-      const rows: any[] = await arrayifyStream(stream);
+    /** The store of each data file, parsed once, so that a blank node keeps its label. */
+    const stores = new Map<string, RdfStore>();
+    function storeOf(source: string): RdfStore {
+      let store = stores.get(source);
+      if (store === undefined) {
+        store = RdfStore.createDefault(true);
+        for (const quad of new Parser().parse(readFileSync(source, 'utf8'))) {
+          store.addQuad(quad);
+        }
+        stores.set(source, store);
+      }
+      return store;
+    }
+
+    const defaultData = join(__dirname, 'statics/assertionPushdown.ttl');
+
+    async function bindings(query: string, source = defaultData): Promise<string[]> {
+      const rows = await (await engine.queryBindings(query, { sources: [ storeOf(source) ]})).toArray();
       // Sorted, but duplicates kept: the multiplicity of every row is part of the answer.
       return rows
-        .map(row => [ ...row ].map(([ k, v ]: [any, any]) => `${k.value}=${termToString(v)}`).sort().join('|'))
+        .map(row => [ ...row ].map(([ key, value ]) => `${key.value}=${termToString(value)}`).sort().join('|'))
         .sort();
     }
 
     async function assertEquivalent(
-      expect: typeof Expect,
       query: string,
       expectedRows: number,
       source?: string,
     ): Promise<void> {
-      // A blank node is compared by its label, which the engine keeps for as long as it keeps the file it read.
       const original = await bindings(prefixes + query, source);
       const transformed = await bindings(transform(query), source);
       expect(transformed).toEqual(original);
       expect(original).toHaveLength(expectedRows);
     }
 
-    it('still yields one solution when the VALUES collapses to the empty BGP', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('still yields one solution when the VALUES collapses to the empty BGP', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?x) { (:a) (:b) }
         FILTER(sameTerm(?x, :a))
       }`, 1);
     });
 
-    it('matches a condition in an EXISTS against the solution it is evaluated for', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('matches a condition in an EXISTS against the solution it is evaluated for', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, ?y)) }
       }`, 1);
     });
 
-    it('rejects a solution that matches no row of the pattern of an EXISTS', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('rejects a solution that matches no row of the pattern of an EXISTS', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :r ?y
         FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, ?y)) }
       }`, 0);
     });
 
-    it('writes no term for a variable of the pattern of an EXISTS the solution binds too', async({ expect }) => {
+    it('writes no term for a variable of the pattern of an EXISTS the solution binds too', async() => {
       // The engine leaves out a BIND of ?w, so `BIND(:shared AS ?w)` would stop comparing it to the ?w of the solution.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :r ?w
         FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, :shared)) }
       }`, 0);
     });
 
-    it('reads a BIND in an EXISTS over a variable of the solution with its range', async({ expect }) => {
+    it('reads a BIND in an EXISTS over a variable of the solution with its range', async() => {
       // `COALESCE(?y, "x")` gives the IRI ?y holds, which a literal range would rule out as a subject.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :step ?y
         FILTER EXISTS { ?z :onwards ?w BIND(COALESCE(?y, "x") AS ?t) FILTER(sameTerm(?t, ?z)) }
       }`, 4);
     });
 
-    it('keeps a condition on a variable a sub-SELECT in an EXISTS does not project above it', async({ expect }) => {
+    it('keeps a condition on a variable a sub-SELECT in an EXISTS does not project above it', async() => {
       // The ?y of the sub-SELECT is its own, and the condition reads the one of the solution, which the OPTIONAL leaves
       // unbound for :a.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?o OPTIONAL { ?x :q ?y }
         FILTER EXISTS { { SELECT ?a WHERE { ?a :r ?y } } FILTER(!bound(?y)) }
       }`, 1);
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?o OPTIONAL { ?x :q ?y }
         FILTER EXISTS { { SELECT ?a WHERE { ?a :r ?y } } FILTER(sameTerm(?y, :rd)) }
       }`, 0);
     });
 
-    it('keeps a condition on a BIND in an EXISTS of a variable the solution binds above it', async({ expect }) => {
+    it('keeps a condition on a BIND in an EXISTS of a variable the solution binds above it', async() => {
       // SPARQL 1.2 leaves that BIND undefined, and the engine leaves it out, so ?y keeps the value of the solution.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         FILTER EXISTS { ?z :q ?w BIND(?z AS ?y) FILTER(sameTerm(?y, :b)) }
       }`, 0);
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         FILTER EXISTS { ?z :q ?w BIND(?z AS ?y) FILTER(sameTerm(?y, :shared)) }
       }`, 1);
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?y :p ?o
         FILTER EXISTS { ?z :q ?w BIND("l" AS ?y) FILTER(isIRI(?y)) }
       }`, 1);
     });
 
-    it('matches a condition in a nested EXISTS against the outermost solution', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('matches a condition in a nested EXISTS against the outermost solution', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         FILTER EXISTS { ?z :q ?w FILTER EXISTS { ?a :q ?b FILTER(sameTerm(?b, ?y)) } }
       }`, 1);
     });
 
-    it('matches a condition in an EXISTS of an OPTIONAL against both of its sides', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('matches a condition in an EXISTS of an OPTIONAL against both of its sides', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         OPTIONAL { ?x :r ?v FILTER EXISTS { ?z :q ?w FILTER(sameTerm(?w, ?y)) } }
       }`, 1);
     });
 
-    it('keeps one solution per row of a VALUES the assertion strips every column from', async({ expect }) => {
+    it('keeps one solution per row of a VALUES the assertion strips every column from', async() => {
       // The empty BGP is one empty solution mapping, so it may only replace a *single* remaining row.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?x) { (:a) (:a) (:b) }
         FILTER(sameTerm(?x, :a))
       }`, 2);
     });
 
-    it('keeps the multiplicities a UNION produces', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the multiplicities a UNION produces', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?x :p ?y } UNION { ?x :p ?y } }
         FILTER(sameTerm(?x, :a))
       }`, 2);
     });
 
-    it('does not match a zero-length path from a term the graph lacks', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('does not match a zero-length path from a term the graph lacks', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :step? ?y
         FILTER(sameTerm(?x, :absent))
       }`, 0);
     });
 
-    it('keeps the per-pair witness count of a property path', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT ?x ?y WHERE {
+    it('keeps the per-pair witness count of a property path', async() => {
+      await assertEquivalent(`SELECT ?x ?y WHERE {
         ?x :step/:onwards ?y
         FILTER(sameTerm(?x, :a))
       }`, 2);
     });
 
-    it('matches the ground triple term it substituted into the object position', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('matches the ground triple term it substituted into the object position', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?t
         FILTER(sameTerm(?t, <<( :a :p :shared )>>))
       }`, 1);
     });
 
-    it('keeps a MINUS whose right hand side shares only the object variable', async({ expect }) => {
+    it('keeps a MINUS whose right hand side shares only the object variable', async() => {
       // The trap: a strong prune empties the right hand side by (FBndII), `A ∖ Empty ≡ A` deletes the
       // MINUS, and the query returns everything where the answer is nothing.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         MINUS { ?z :q ?y }
         FILTER(sameTerm(?x, :a))
       }`, 0);
     });
 
-    it('still removes the row when the right hand side of a MINUS is pruned strongly', async({ expect }) => {
+    it('still removes the row when the right hand side of a MINUS is pruned strongly', async() => {
       // The other side of the previous test: here the right hand side binds the asserted variable
       // certainly, so the weak form promotes and the prune *is* strong. It has to keep `:b :q :shared`,
       // which is what removes the only answer - pruning one term too many would yield a row.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         MINUS { ?z :q ?y }
         FILTER(sameTerm(?y, :shared))
       }`, 0);
     });
 
-    it('keeps the UNDEF row of a VALUES on the right of a MINUS', async({ expect }) => {
+    it('keeps the UNDEF row of a VALUES on the right of a MINUS', async() => {
       // The UNDEF row is what excludes the only answer: dropping it - as a strong prune would - turns
       // the empty answer into one row.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         MINUS { VALUES (?x ?y) { (:d :shared) (UNDEF :shared) } }
         FILTER(sameTerm(?x, :a))
       }`, 0);
     });
 
-    it('keeps the join rows whose operand never bound the asserted variable', async({ expect }) => {
+    it('keeps the join rows whose operand never bound the asserted variable', async() => {
       // The trap the demotion has to avoid: the right branch of the union does not bind ?x, so a
       // *strong* push into the union would empty it by (FBndII) and lose the row it contributes. The
       // weak form keeps it, because an unbound ?x satisfies it.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?x :p ?y } UNION { ?z :q ?w } }
         { SELECT ?x ?d WHERE { ?x :r ?d } }
         FILTER(sameTerm(?x, :a))
       }`, 2);
     });
 
-    it('keeps the OPTIONAL rows whose left hand side never bound the asserted variable', async({ expect }) => {
+    it('keeps the OPTIONAL rows whose left hand side never bound the asserted variable', async() => {
       // The same trap on the left of a left join, where the row survives by being completed from the
       // right hand side instead.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?x :p ?y } UNION { ?z :q ?w } }
         OPTIONAL { ?x :r ?d }
         FILTER(sameTerm(?x, :a))
       }`, 2);
     });
 
-    it('keeps the union branch an `!bound` leaves alone while emptying the other', async({ expect }) => {
+    it('keeps the union branch an `!bound` leaves alone while emptying the other', async() => {
       // The left branch binds ?y certainly and becomes empty; the right one cannot bind it at all and
       // is untouched. Getting either direction of that backwards changes the answer.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?x :p ?y } UNION { ?a :r ?d } }
         FILTER(!bound(?y))
       }`, 1);
     });
 
-    it('keeps the UNDEF rows when `!bound` takes the column out of a VALUES', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the UNDEF rows when `!bound` takes the column out of a VALUES', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?x ?y) { (:a 1) (UNDEF 2) }
         FILTER(!bound(?x))
       }`, 1);
     });
 
-    it('does not match a literal with another lexical form (sameTerm, not =)', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('does not match a literal with another lexical form (sameTerm, not =)', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :value ?o
         FILTER(sameTerm(?o, "01"^^xsd:integer))
       }`, 0);
       // The very same query under `=` does match, which is why this pass may never generalise to `=`.
-      expect(await bindings(`${prefixes}SELECT * WHERE {
+      await expect(bindings(`${prefixes}SELECT * WHERE {
         ?s :value ?o
         FILTER(?o = "01"^^xsd:integer)
-      }`)).toHaveLength(1);
+      }`)).resolves.toHaveLength(1);
     });
 
-    it('keeps the row an equality against a literal matches', async({ expect }) => {
+    it('keeps the row an equality against a literal matches', async() => {
       // The regression the IRI case has to stay clear of: reading this `=` as an assertion would
       // substitute "01"^^xsd:integer into the pattern and lose the row holding "1"^^xsd:integer.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :value ?o
         FILTER(?o = "01"^^xsd:integer)
       }`, 1);
     });
 
-    it('matches what an equality against an IRI matched', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('matches what an equality against an IRI matched', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :p ?y
         FILTER(?x = :a)
       }`, 1);
     });
 
-    it('keeps an OPTIONAL turned into a join equivalent', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps an OPTIONAL turned into a join equivalent', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?x :step ?m
         OPTIONAL { ?m :onwards ?y }
         FILTER(sameTerm(?y, :end))
       }`, 2);
     });
 
-    it('keeps the OPTIONAL rows a `bound` turns into a join', async({ expect }) => {
+    it('keeps the OPTIONAL rows a `bound` turns into a join', async() => {
       // Only the subjects `:r` reaches survive, and they survive exactly once.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s ?p2 ?o
         OPTIONAL { ?s :r ?d }
         FILTER(bound(?d))
       }`, 6);
     });
 
-    it('keeps the join rows whose operand never bound the variable `bound` asserts', async({ expect }) => {
+    it('keeps the join rows whose operand never bound the variable `bound` asserts', async() => {
       // The trap the missing weak form of `bound(?x)` avoids: the right operand leaves ?x unbound, and
       // the merged mapping still binds it from the left one. Pruning that operand would lose the row.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { ?s :p ?y OPTIONAL { ?s :r ?x } }
         { SELECT ?z ?w ?x WHERE { ?z :q ?w OPTIONAL { ?z :r ?x } } }
         FILTER(bound(?x))
       }`, 1);
     });
 
-    it('keeps the union branch a `bound` leaves alone while emptying the other', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the union branch a `bound` leaves alone while emptying the other', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?s :p ?y } UNION { ?z :r ?x } }
         FILTER(bound(?x))
       }`, 1);
     });
 
-    it('keeps exactly the rows whose two variables are the same term', async({ expect }) => {
+    it('keeps exactly the rows whose two variables are the same term', async() => {
       // `:loop` is its own object twice and `:other` once, so a rewrite that changed multiplicities -
       // or that matched the pairs `:loop :self :other` too - would show here.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s ?p ?o
         FILTER(sameTerm(?s, ?o))
       }`, 3);
     });
 
-    it('keeps the multiplicities a UNION produces over a unification', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the multiplicities a UNION produces over a unification', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?s :self ?o } UNION { ?s :self ?o } }
         FILTER(sameTerm(?s, ?o))
       }`, 4);
     });
 
-    it('keeps the MINUS a unification must not be pushed into', async({ expect }) => {
+    it('keeps the MINUS a unification must not be pushed into', async() => {
       // The trap the missing weak form of a clique avoids: pruning the right hand side by `?s ≡ ?o` -
       // which it has no term for - would stop it removing the `:loop` row, and yield two rows here.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :self ?o
         MINUS { ?o :twice ?x }
         FILTER(sameTerm(?s, ?o))
       }`, 1);
     });
 
-    it('keeps the per-pair witness count of a path whose two ends are unified', async({ expect }) => {
+    it('keeps the per-pair witness count of a path whose two ends are unified', async() => {
       // `:cyc` reaches itself through two intermediate witnesses, so the pair has multiplicity two.
-      await assertEquivalent(expect, `SELECT ?x ?y WHERE {
+      await assertEquivalent(`SELECT ?x ?y WHERE {
         ?x :step/:onwards ?y
         FILTER(sameTerm(?x, ?y))
       }`, 2);
     });
 
-    it('keeps the rows an OPTIONAL turned into a join by a unification selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows an OPTIONAL turned into a join by a unification selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :self ?o
         OPTIONAL { ?o :twice ?x }
         FILTER(sameTerm(?x, ?o))
       }`, 1);
     });
 
-    it('keeps the rows a clique split over a join selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a clique split over a join selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         { SELECT ?w ?x WHERE { ?w :self ?x } }
         { SELECT ?y ?z WHERE { ?y :twice ?z } }
         FILTER(sameTerm(?w, ?x) && sameTerm(?x, ?y) && sameTerm(?y, ?z))
       }`, 1);
     });
 
-    it('keeps the VALUES rows whose two columns agree', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the VALUES rows whose two columns agree', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?s ?o) { (:a :a) (:a :b) (UNDEF :c) (:d :d) }
         FILTER(sameTerm(?s, ?o))
       }`, 2);
     });
 
-    it('keeps the rows a unification transferred through a BIND selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a unification transferred through a BIND selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?z :self ?y
         BIND(?z AS ?t)
         FILTER(sameTerm(?t, ?y))
       }`, 2);
     });
 
-    it('keeps the rows a constant BIND pinning a unification selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a constant BIND pinning a unification selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?y :self ?w
         BIND(:loop AS ?t)
         FILTER(sameTerm(?t, ?y))
       }`, 2);
     });
 
-    it('keeps the rows a term meeting a unification selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a term meeting a unification selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :self ?o
         FILTER(sameTerm(?s, ?o) && sameTerm(?o, :loop))
       }`, 1);
     });
 
-    it('keeps the rows a `bound` completing a weak assertion selects', async({ expect }) => {
+    it('keeps the rows a `bound` completing a weak assertion selects', async() => {
       // The two conjuncts come to `sameTerm(?y, :end)`, which the OPTIONAL then becomes a join for.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :step ?m
         OPTIONAL { ?m :onwards ?y }
         FILTER(bound(?y) && (!bound(?y) || sameTerm(?y, :end)))
       }`, 2);
     });
 
-    it('keeps the rows the subject of a triple term agrees with its own subject on', async({ expect }) => {
+    it('keeps the rows the subject of a triple term agrees with its own subject on', async() => {
       // The target of this whole feature: `:a` and `:c` say a triple term whose subject is themselves,
       // `:b` says one whose subject is someone else, and `:d` says something that is not a triple term
       // at all - where the accessor errors, and the FILTER discards the row rather than the query
       // failing.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(sameTerm(subject(?o), ?s))
       }`, 2);
     });
 
-    it('returns nothing rather than erroring where the variable is no triple term', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('returns nothing rather than erroring where the variable is no triple term', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(sameTerm(subject(?o), :notATripleTerm))
       }`, 0);
     });
 
-    it('keeps the rows a shape selects, the parts of it decided one at a time', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a shape selects, the parts of it decided one at a time', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(sameTerm(predicate(?o), :p) && sameTerm(object(?o), :shared))
       }`, 1);
     });
 
-    it('keeps the rows a triple term construction selects', async({ expect }) => {
+    it('keeps the rows a triple term construction selects', async() => {
       // Read as one conjunct per position, which is not how it was written - and equivalent to it as a
       // conjunct of a FILTER, where `false` and an error both discard the row.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(sameTerm(?o, TRIPLE(?s, :p, :shared)))
       }`, 1);
     });
 
-    it('keeps the rows a bare shape selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a bare shape selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(isTRIPLE(?o))
       }`, 3);
     });
 
-    it('keeps the rows a shape pushed weakly into a join operand selects', async({ expect }) => {
+    it('keeps the rows a shape pushed weakly into a join operand selects', async() => {
       // `?o` is bound by one operand only, so the other takes the *weak* form - and the rows it leaves
       // `?o` unbound in have to survive that.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { ?s :says ?o } UNION { ?s :p ?y }
         ?s :says ?any
         FILTER(!bound(?o) || isTRIPLE(?o))
       }`, 4);
     });
 
-    it('keeps the rows a shape over a VALUES with an UNDEF column selects', async({ expect }) => {
+    it('keeps the rows a shape over a VALUES with an UNDEF column selects', async() => {
       // The UNDEF row leaves `?s` to the pattern, so it contributes every triple term whose subject is
       // the subject that says it; `:d` says something that is no triple term, and drops.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?s ?x) { (:a :one) (UNDEF :two) (:d :three) }
         ?s :says ?o
         FILTER(sameTerm(subject(?o), ?s))
       }`, 3);
     });
 
-    it('keeps the rows a shape on the right hand side of a MINUS removes', async({ expect }) => {
+    it('keeps the rows a shape on the right hand side of a MINUS removes', async() => {
       // The RHS takes the weak form, which is what keeps it from removing the rows the LHS binds `?o`
       // in and the RHS does not.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         MINUS { ?z :says ?o FILTER(sameTerm(?z, :a)) }
         FILTER(isTRIPLE(?o))
       }`, 2);
     });
 
-    it('keeps the rows a kind of term selects', async({ expect }) => {
+    it('keeps the rows a kind of term selects', async() => {
       // `:a :value "1"^^xsd:integer` is the only literal object in the fixture.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s ?p ?o
         FILTER(isLITERAL(?o))
       }`, 1);
     });
 
-    it('keeps the rows a kind of term over a position of a triple term selects', async({ expect }) => {
+    it('keeps the rows a kind of term over a position of a triple term selects', async() => {
       // Every triple term in the fixture has an IRI subject, and `:d` says something that is no triple
       // term at all - where the accessor errors and the row drops.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(isIRI(subject(?o)))
       }`, 3);
     });
 
-    it('returns nothing for a kind of term no position can hold', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('returns nothing for a kind of term no position can hold', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(isLITERAL(subject(?o)))
       }`, 0);
     });
 
-    it('keeps the rows a weak kind of term leaves under an OPTIONAL', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows a weak kind of term leaves under an OPTIONAL', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?any
         OPTIONAL { ?s :value ?o }
         FILTER(!bound(?o) || isLITERAL(?o))
       }`, 4);
     });
 
-    it('keeps the rows a MINUS removes through a variable Θ holds only weakly', async({ expect }) => {
+    it('keeps the rows a MINUS removes through a variable Θ holds only weakly', async() => {
       // `:a :value "1"` is an RHS solution binding `?o` to a literal, and the LHS leaves `?o` unbound -
       // compatible, sharing `?s`, so it removes the row. An RHS pruned by the weak `isIRI(?o)` would not
       // have, and the row would come back.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :p ?y
         OPTIONAL { ?s :nosuch ?o }
         MINUS { ?s :value ?o }
@@ -4216,7 +4296,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       }`, 0);
       // The same over a subject that has more to say, so the answer is not empty for want of anything to
       // remove: `:a` goes, the other three stay.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?y
         OPTIONAL { ?s :nosuch ?o }
         MINUS { ?s :value ?o }
@@ -4224,161 +4304,161 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       }`, 3);
     });
 
-    it('keeps the rows an `isTRIPLE` selected once the pass has dropped it', async({ expect }) => {
+    it('keeps the rows an `isTRIPLE` selected once the pass has dropped it', async() => {
       // The half that matters: dropping a conjunct is only sound where something else enforces it. `:d`
       // says a term that is not a triple one, and it has to be gone from the answer even though the
       // rewritten plan no longer mentions `isTRIPLE` - the accessor errors on it, and the FILTER drops
       // the row.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(isTRIPLE(?o) && sameTerm(subject(?o), :a))
       }`, 2);
     });
 
-    it('keeps the rows a chain of accessors selects', async({ expect }) => {
+    it('keeps the rows a chain of accessors selects', async() => {
       // `:e` nests a triple term inside one, `:f` holds an IRI there - so reading two levels down errors
       // on `:f` and the row drops, which is the answer the rewritten plan has to reproduce.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :nests ?o
         FILTER(sameTerm(subject(object(?o)), :b))
       }`, 1);
     });
 
-    it('keeps the rows a construction holding a construction selects', async({ expect }) => {
+    it('keeps the rows a construction holding a construction selects', async() => {
       // `:e` nests a triple term where `:f` holds an IRI, so reading the inner positions errors on `:f`
       // and the row drops - which the plan the two levels materialise into has to reproduce. `?t` is
       // bound by a pattern of its own, so the inner subject is a position the join has to agree on.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :nests ?o .
         ?t :says ?any
         FILTER(sameTerm(?o, TRIPLE(:a, :p, <<( ?t :q :c )>>)))
       }`, 1);
     });
 
-    it('returns nothing for a construction over components nothing binds', async({ expect }) => {
+    it('returns nothing for a construction over components nothing binds', async() => {
       // The trap the emptiness rule catches: `?a`, `?b` and `?c` occur in the condition alone, so the
       // original errors on every row - and a rewrite that wrote them into the pattern would *bind* them,
       // answering rows where there are none and putting three variables into scope besides. (FBndII)
       // empties the plan instead, off a member that can never bind.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :nests ?o
         FILTER(sameTerm(?o, TRIPLE(:a, :p, <<( ?a ?b ?c )>>)))
       }`, 0);
     });
 
-    it('keeps the rows an `=` over a chain selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows an `=` over a chain selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :nests ?o
         FILTER(subject(object(?o)) = :b)
       }`, 1);
     });
 
-    it('keeps the rows `sameTerm(a, a)` over an accessor selects', async({ expect }) => {
+    it('keeps the rows `sameTerm(a, a)` over an accessor selects', async() => {
       // Both rows hold a triple term, so both survive - the assertion is about `?o`, not about the
       // subject it reads.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :nests ?o
         FILTER(sameTerm(subject(?o), subject(?o)))
       }`, 2);
     });
 
-    it('keeps the rows two operands materialising the same shape join on', async({ expect }) => {
+    it('keeps the rows two operands materialising the same shape join on', async() => {
       // Both operands of the join are licensed for the shape, so both write it out - and after that they
       // join on the variables coined for its positions as well as on `?o`. That is only sound because
       // both sites coined the same names for the same positions, which is what the shared namer is for;
       // two independently named sites would join on nothing and multiply the rows out.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?t :holds ?o } UNION { ?t :mirrors ?o } }
         ?s :holds ?o
         FILTER(sameTerm(subject(?o), :a))
       }`, 2);
     });
 
-    it('keeps the rows a kind of term selects over a materialised position', async({ expect }) => {
+    it('keeps the rows a kind of term selects over a materialised position', async() => {
       // The shape reaches the pattern and the kind of term stays a condition over it, read through the
       // variable the re-binding gave back rather than through the one coined for the position.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         FILTER(sameTerm(subject(?o), :a) && isIRI(object(?o)))
       }`, 2);
     });
 
-    it('keeps the rows a shape over a VALUES of ground triple terms selects', async({ expect }) => {
+    it('keeps the rows a shape over a VALUES of ground triple terms selects', async() => {
       // A row holds the whole value, so it decides the shape by itself: the first row is the only one
       // whose triple term has the row's own `?s` as its subject, and the third holds no triple term at
       // all - where the accessor would have errored, and the pruning drops the row instead.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?o ?s) { (<<( :a :p :shared )>> :a) (<<( :a :q :other )>> :b) (:notATripleTerm :a) }
         FILTER(sameTerm(subject(?o), ?s))
       }`, 1);
     });
 
-    it('rebuilds the VALUES column a shape lets it drop', async({ expect }) => {
+    it('rebuilds the VALUES column a shape lets it drop', async() => {
       // The three columns holding the positions stay, `?o` goes, and the re-binding writes it again out
       // of them - so the answer still binds it, to the value the row it came from held.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         VALUES (?o ?s ?q ?v) { (<<( :a :p :shared )>> :a :p :shared) (<<( :a :p :shared )>> :a :p :other) }
         FILTER(sameTerm(?o, TRIPLE(?s, ?q, ?v)))
       }`, 1);
     });
 
-    it('keeps the rows a join operand selects off what reading one reading entails', async({ expect }) => {
+    it('keeps the rows a join operand selects off what reading one reading entails', async() => {
       // One operand binds `?s`, the other `?o`, so neither may take the edge - and the one binding `?o`
       // still takes `isTRIPLE(?o)` out of it (S6), which drops `:d` before the join rather than after.
       // The answer is what the edge selects either way, which is the half that has to hold.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { SELECT ?s ?y WHERE { ?s :p ?y } }
         { SELECT ?o WHERE { ?t :says ?o } }
         FILTER(sameTerm(subject(?o), ?s))
       }`, 2);
     });
 
-    it('keeps the rows the weak form selects once the left hand side has settled it', async({ expect }) => {
+    it('keeps the rows the weak form selects once the left hand side has settled it', async() => {
       // The right hand side of the OPTIONAL has no `?y` to bind, so the condition is discharged by the
       // left and the rewritten plan states it nowhere: both rows have to survive that - the one binding
       // `?y` to `:shared`, and the one leaving it unbound.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { { ?s :p ?y } UNION { ?s :r ?d } }
         OPTIONAL { ?s :q ?w }
         FILTER(!bound(?y) || sameTerm(?y, :shared))
       }`, 2);
     });
 
-    it('keeps the rows a shape transferred onto a construction selects', async({ expect }) => {
+    it('keeps the rows a shape transferred onto a construction selects', async() => {
       // The construction is what carries the value, so the assertion about its subject is an assertion
       // about `?s` below the BIND - and the answer has to be the one the condition selected up here.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :p ?y
         BIND(<<( ?s :p ?y )>> AS ?t)
         FILTER(sameTerm(subject(?t), :a))
       }`, 1);
     });
 
-    it('returns nothing for a triple term built into a position no triple term has one in', async({ expect }) => {
+    it('returns nothing for a triple term built into a position no triple term has one in', async() => {
       // The engine's half of the rule the transfer reads off the ranges: the construction raises, so
       // `?t` is never bound and the condition never holds. The rewritten plan says so structurally,
       // and both answers are empty.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :p ?y
         BIND(TRIPLE(TRIPLE(?s, :p, ?y), :p, ?y) AS ?t)
         FILTER(isTRIPLE(?t))
       }`, 0);
     });
 
-    it('keeps the rows a shape transferred onto an accessor selects', async({ expect }) => {
+    it('keeps the rows a shape transferred onto an accessor selects', async() => {
       // `:d` says something that is no triple term, so the BIND leaves `?x` unbound there and the row
       // drops - which the rewritten plan reproduces through the pattern the shape reached instead.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         BIND(subject(?o) AS ?x)
         FILTER(sameTerm(?x, ?s))
       }`, 2);
     });
 
-    it('keeps the rows `bound` over a renaming BIND selects', async({ expect }) => {
+    it('keeps the rows `bound` over a renaming BIND selects', async() => {
       // The wrong answer a dropped B⟨?x⟩ gives: the rows where the OPTIONAL missed leave `?z` and with it
       // `?x` unbound, and `bound(?x)` is exactly what rules them out. Only `:a` has a `:p` to find.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :says ?o
         OPTIONAL { ?s :p ?y }
         BIND(?y AS ?x)
@@ -4386,77 +4466,77 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       }`, 1);
     });
 
-    it('keeps the rows an OPTIONAL collapsed by a shape selects', async({ expect }) => {
-      await assertEquivalent(expect, `SELECT * WHERE {
+    it('keeps the rows an OPTIONAL collapsed by a shape selects', async() => {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :p ?y
         OPTIONAL { ?s :says ?o }
         FILTER(isTRIPLE(?o))
       }`, 1);
     });
 
-    it('drops the UNION rows that leave unbound what a BIND copies into a clique', async({ expect }) => {
+    it('drops the UNION rows that leave unbound what a BIND copies into a clique', async() => {
       // `:b :q :shared` comes from the branch binding no ?z, so ?t is unbound beside it and `sameTerm(?t, ?z)`
       // errors: that row is the one a rewrite dropping the condition would add to the answer.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { ?a :p ?z } UNION { ?b :q ?c }
         BIND(?z AS ?t)
         FILTER(sameTerm(?t, ?z))
       }`, 1);
     });
 
-    it('keeps only the rows a triple term construction yields a value for', async({ expect }) => {
+    it('keeps only the rows a triple term construction yields a value for', async() => {
       // `:lit` and `:triple` hold no term a subject can be, so the construction raises on them and leaves ?t
       // unbound: they are the rows a rewrite dropping `bound(?t)` - or `isTRIPLE(?t)` - would add. `:iri`
       // and `:blank` stay.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?a :value ?b
         BIND(<<( ?b :q ?a )>> AS ?t)
         FILTER(bound(?t))
       }`, 2, termTypeData);
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?a :value ?b
         BIND(<<( ?b :q ?a )>> AS ?t)
         FILTER(isTRIPLE(?t))
       }`, 2, termTypeData);
     });
 
-    it('keeps the rows a clique split over a join with a disjunctive type selects', async({ expect }) => {
+    it('keeps the rows a clique split over a join with a disjunctive type selects', async() => {
       // Both operands hold `:o`, so the edge alone would keep the row pairing them, and the type drops it;
       // `"other"` is a literal only `:copy` holds, which the types pushed into the operands alone would keep
       // and the edge left above drops. The rows of the blank node and of `"l"` stay.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { SELECT ?a ?b WHERE { ?a :value ?b } }
         { SELECT ?c ?d WHERE { ?c :copy ?d } }
         FILTER(sameTerm(?b, ?d) && (isLITERAL(?d) || isBLANK(?d)))
       }`, 2, termTypeData);
     });
 
-    it('keeps the rows the weak form of a disjunction leaves under an OPTIONAL', async({ expect }) => {
+    it('keeps the rows the weak form of a disjunction leaves under an OPTIONAL', async() => {
       // `:none` has no `:value`, so it survives with ?o unbound: the row the strong form would lose. `:lit` and
       // `:triple` have one of another type and go entirely: the rows that would come back with ?o unbound if
       // the condition were pushed into the OPTIONAL. `:iri` and `:blank` stay.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :kind ?k
         OPTIONAL { ?s :value ?o }
         FILTER(!bound(?o) || isIRI(?o) || isBLANK(?o))
       }`, 3, termTypeData);
     });
 
-    it('keeps the rows of the UNION branch a disjunction does not empty', async({ expect }) => {
+    it('keeps the rows of the UNION branch a disjunction does not empty', async() => {
       // The right branch binds ?o as a subject in each of its five rows, and the condition drops every one of
       // them - which the rewrite does by emptying the branch, where one sending the condition into the left
       // branch alone would keep all five. The left branch keeps the literal and the triple term.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         { ?s :value ?o } UNION { ?o :kind ?k }
         FILTER(isLITERAL(?o) || isTRIPLE(?o))
       }`, 2, termTypeData);
     });
 
-    it('keeps the rows a MINUS removes through a clique with a disjunctive type', async({ expect }) => {
+    it('keeps the rows a MINUS removes through a clique with a disjunctive type', async() => {
       // `:b1` blocks `"l"` and binds no ?b, so it removes the row holding `"l"`: a right hand side told the type
       // of ?b strongly - or told the edge - would drop `:b1` and bring that row back. `:b2` binds ?b to an IRI,
       // which no row the condition keeps has, so pruning it removes nothing: the row of the blank node stays.
-      await assertEquivalent(expect, `SELECT * WHERE {
+      await assertEquivalent(`SELECT * WHERE {
         ?s :value ?a . ?c :copy ?b
         MINUS { ?t :blocks ?a OPTIONAL { ?t :with ?b } }
         FILTER(sameTerm(?a, ?b) && (isLITERAL(?b) || isBLANK(?b)))

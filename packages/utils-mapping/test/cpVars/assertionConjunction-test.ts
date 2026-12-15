@@ -1,7 +1,31 @@
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { toAst } from '@traqula/algebra-sparql-1-2';
 import type { Algebra as AlgebraTypes } from '@traqula/algebra-transformations-1-2';
-import { describe, it } from 'vitest';
+import type {
+  Access,
+  Assertion,
+  AssertionConjunct,
+  AssertionConjunctionMeta,
+  Assertions,
+  CPMeta,
+} from '../../lib';
+import {
+  access,
+  accessId,
+  AssertionConjunction,
+  assertBound,
+  assertStrong,
+  assertTermType,
+  assertUnbound,
+  assertWeak,
+  asWeakenedConjunct,
+  collectAssertions,
+  createTransformationContext,
+  derivedVarNamer,
+  DF,
+  termTypesOfReadings,
+  VRanges,
+} from '../../lib';
 import {
   emptyRange,
   graphRange,
@@ -10,27 +34,10 @@ import {
   RangeSet,
   subjectRange,
   tripleTermRange,
-} from '../lib/RangeSet.js';
-import { createTransformationContext, parseQuery } from '../lib/transformContext.js';
-import type { AssertionConjunctionMeta } from '../lib/utils/assertionConjunction.js';
-import { AssertionConjunction, collectAssertions, termTypesOfReadings } from '../lib/utils/assertionConjunction.js';
-import type { Access, Assertion, AssertionConjunct, Assertions } from '../lib/utils/assertions.js';
-import {
-  access,
-  accessId,
-  assertBound,
-  assertStrong,
-  assertTermType,
-  assertUnbound,
-  assertWeak,
-  asWeakenedConjunct,
-} from '../lib/utils/assertions.js';
-import type { CPMeta } from '../lib/utils/certainlyBoundVars.js';
-import { VRanges } from '../lib/utils/certainlyBoundVars.js';
-import { DF } from '../lib/utils/rdfDatatypes.js';
-import { derivedVarNamer } from '../lib/utils.js';
+} from '../../lib/cpVars/RangeSet';
+import { generateQuery, parseQuery } from './sparql-util';
 
-const c = createTransformationContext();
+const c = createTransformationContext(new AlgebraFactory());
 const termC = DF.namedNode('ex://c');
 const termD = DF.namedNode('ex://d');
 
@@ -121,10 +128,10 @@ function reads(name: string, ...positions: string[]): AlgebraTypes.Expression {
 
 /** The conjunction, serialised through the generator - which is also how the pass writes it into a plan. */
 function conditionOf(assertions: AssertionConjunction): string {
-  const query = c.generator.generate(toAst(c.AF.createProject(
+  const query = generateQuery(c.AF.createProject(
     c.AF.createFilter(c.AF.createBgp([]), assertions.toExpression(c)),
     [],
-  ))).trim();
+  ));
   return query.split('\n').map(line => line.trim()).filter(line => line.startsWith('FILTER')).join(' ');
 }
 
@@ -238,7 +245,7 @@ function typedClique(range: RangeSet): AssertionConjunction {
  * @returns the conjunction and the residual, or `undefined` when the condition is contradictory
  */
 function collectedFrom(condition: string, known?: AssertionConjunction): AssertionConjunctionMeta | undefined {
-  const query = <AlgebraTypes.Project> parseQuery(c, `SELECT * WHERE { FILTER(${condition}) }`);
+  const query = <AlgebraTypes.Project> parseQuery(`SELECT * WHERE { FILTER(${condition}) }`);
   return collectAssertions(c, (<AlgebraTypes.Filter> query.input).expression, known);
 }
 
@@ -249,39 +256,39 @@ function substitutionOf(substitution: Assertions): string[] {
 
 describe('assertionConjunction', () => {
   describe('assertions about a term', () => {
-    it('reads a strong assertion back', ({ expect }) => {
+    it('reads a strong assertion back', () => {
       expect(stateOf(conjunctionOf([ 'x', assertStrong(termC) ]), 'x')).toBe('strong(ex://c)');
     });
 
-    it('absorbs the weak form of what it knows strongly (`A ∧ W ≡ A`)', ({ expect }) => {
+    it('absorbs the weak form of what it knows strongly (`A ∧ W ≡ A`)', () => {
       expect(stateOf(conjunctionOf([ 'x', assertStrong(termC) ], [ 'x', assertWeak(termC) ]), 'x'))
         .toBe('strong(ex://c)');
     });
 
-    it('promotes what it knows weakly when it meets the strong form', ({ expect }) => {
+    it('promotes what it knows weakly when it meets the strong form', () => {
       expect(stateOf(conjunctionOf([ 'x', assertWeak(termC) ], [ 'x', assertStrong(termC) ]), 'x'))
         .toBe('strong(ex://c)');
     });
 
-    it('contradicts on two distinct terms, one of them strong', ({ expect }) => {
+    it('contradicts on two distinct terms, one of them strong', () => {
       expect(conjunctionOf([ 'x', assertStrong(termC) ], [ 'x', assertStrong(termD) ])).toBeUndefined();
       expect(conjunctionOf([ 'x', assertStrong(termC) ], [ 'x', assertWeak(termD) ])).toBeUndefined();
       expect(conjunctionOf([ 'x', assertWeak(termC) ], [ 'x', assertStrong(termD) ])).toBeUndefined();
     });
 
-    it('comes to `!bound` on two distinct terms, both weak', ({ expect }) => {
+    it('comes to `!bound` on two distinct terms, both weak', () => {
       // `(¬b ∨ ?x ≡ c) ∧ (¬b ∨ ?x ≡ d)` distributes to `¬b ∨ (?x ≡ c ∧ ?x ≡ d)`, which for `c ≠ d` is `¬b`.
       expect(stateOf(conjunctionOf([ 'x', assertWeak(termC) ], [ 'x', assertWeak(termD) ]), 'x')).toBe('unbound');
     });
   });
 
   describe('the U interactions of a group', () => {
-    it('contradicts a strong member of a pinned group', ({ expect }) => {
+    it('contradicts a strong member of a pinned group', () => {
       expect(conjunctionOf([ 'x', assertStrong(termC) ], [ 'x', assertUnbound() ])).toBeUndefined();
       expect(conjunctionOf([ 'x', assertUnbound() ], [ 'x', assertStrong(termC) ])).toBeUndefined();
     });
 
-    it('absorbs a weak member and takes it out of the group', ({ expect }) => {
+    it('absorbs a weak member and takes it out of the group', () => {
       // `¬b ∧ (¬b ∨ φ) ≡ ¬b`, so nothing of the term survives on `?x` - and nothing of it reaches `?y`,
       // which keeps saying exactly what it said.
       const assertions = conjunctionOf(
@@ -295,25 +302,25 @@ describe('assertionConjunction', () => {
       expect([ ...(<AssertionConjunction> assertions).rebuildingSubstitution().keys() ]).toEqual([ 'y' ]);
     });
 
-    it('contradicts a member of a clique, which is always strong', ({ expect }) => {
+    it('contradicts a member of a clique, which is always strong', () => {
       expect(conjunctionOf([ 'x', assertStrong(DF.variable('y')) ], [ 'x', assertUnbound() ])).toBeUndefined();
       // The representative just as much: the clique implies it is bound too.
       expect(conjunctionOf([ 'y', assertStrong(DF.variable('x')) ], [ 'x', assertUnbound() ])).toBeUndefined();
     });
 
-    it('contradicts `bound`', ({ expect }) => {
+    it('contradicts `bound`', () => {
       expect(conjunctionOf([ 'x', assertBound() ], [ 'x', assertUnbound() ])).toBeUndefined();
       expect(conjunctionOf([ 'x', assertUnbound() ], [ 'x', assertBound() ])).toBeUndefined();
     });
   });
 
   describe('the B interactions of a group', () => {
-    it('is absorbed by a strong member', ({ expect }) => {
+    it('is absorbed by a strong member', () => {
       expect(stateOf(conjunctionOf([ 'x', assertStrong(termC) ], [ 'x', assertBound() ]), 'x'))
         .toBe('strong(ex://c)');
     });
 
-    it('promotes a weak member to a strong one', ({ expect }) => {
+    it('promotes a weak member to a strong one', () => {
       // `b ∧ (¬b ∨ ?x ≡ c) ≡ ?x ≡ c`, in both orders.
       expect(stateOf(conjunctionOf([ 'x', assertWeak(termC) ], [ 'x', assertBound() ]), 'x'))
         .toBe('strong(ex://c)');
@@ -321,7 +328,7 @@ describe('assertionConjunction', () => {
         .toBe('strong(ex://c)');
     });
 
-    it('is absorbed by clique membership, which implies it', ({ expect }) => {
+    it('is absorbed by clique membership, which implies it', () => {
       const assertions = conjunctionOf([ 'x', assertStrong(DF.variable('y')) ], [ 'x', assertBound() ]);
       // `?x` is the representative of the clique `{?x, ?y}`, and B⟨?x⟩ is all that is left to say of it.
       expect(stateOf(assertions, 'x')).toBe('bound');
@@ -329,13 +336,13 @@ describe('assertionConjunction', () => {
       expect(conditionOf(<AssertionConjunction> assertions)).toBe('FILTER ( SAMETERM( ?y , ?x ) )');
     });
 
-    it('is absorbed by itself', ({ expect }) => {
+    it('is absorbed by itself', () => {
       expect(stateOf(conjunctionOf([ 'x', assertBound() ], [ 'x', assertBound() ]), 'x')).toBe('bound');
     });
   });
 
   describe('unification', () => {
-    it('makes a clique whose representative is its lexicographically first member', ({ expect }) => {
+    it('makes a clique whose representative is its lexicographically first member', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 's', assertStrong(DF.variable('o')) ]);
       expect(equatedReadingsOf(assertions)).toEqual([[ 'o', 's' ]]);
       expect(stateOf(assertions, 's')).toBe('strong(o)');
@@ -345,7 +352,7 @@ describe('assertionConjunction', () => {
       expect(conditionOf(assertions)).toBe('FILTER ( SAMETERM( ?s , ?o ) )');
     });
 
-    it('re-picks the representative when a merge brings in an earlier variable', ({ expect }) => {
+    it('re-picks the representative when a merge brings in an earlier variable', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 's', assertStrong(DF.variable('o')) ],
         [ 'o', assertStrong(DF.variable('a')) ],
@@ -355,13 +362,13 @@ describe('assertionConjunction', () => {
         .toEqual([[ 's', DF.variable('a') ], [ 'o', DF.variable('a') ]]);
     });
 
-    it('is only `bound` between a variable and itself', ({ expect }) => {
+    it('is only `bound` between a variable and itself', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertStrong(DF.variable('x')) ]);
       expect(stateOf(assertions, 'x')).toBe('bound');
       expect(equatedReadingsOf(assertions)).toEqual([]);
     });
 
-    it('only reads a position it is asserted between and itself', ({ expect }) => {
+    it('only reads a position it is asserted between and itself', () => {
       // `sameTerm(SUBJECT(?o), SUBJECT(?o))` holds wherever there is a subject to read: it says `?o` is a triple
       // term, and nothing about the subject - not even what a subject always is.
       const subjectOfO = access('o', 'subject');
@@ -369,7 +376,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'o=type(Quad)' ]);
     });
 
-    it('drags a term met later onto every member of the clique', ({ expect }) => {
+    it('drags a term met later onto every member of the clique', () => {
       const assertions = conjunctionOf(
         [ 's', assertStrong(DF.variable('o')) ],
         [ 'o', assertStrong(termC) ],
@@ -379,7 +386,7 @@ describe('assertionConjunction', () => {
       expect(equatedReadingsOf(assertions)).toEqual([]);
     });
 
-    it('promotes a weak member it meets, membership implying bound', ({ expect }) => {
+    it('promotes a weak member it meets, membership implying bound', () => {
       const assertions = conjunctionOf(
         [ 's', assertWeak(termC) ],
         [ 's', assertStrong(DF.variable('o')) ],
@@ -388,7 +395,7 @@ describe('assertionConjunction', () => {
       expect(stateOf(assertions, 'o')).toBe('strong(ex://c)');
     });
 
-    it('contradicts when the two cliques carry different terms', ({ expect }) => {
+    it('contradicts when the two cliques carry different terms', () => {
       expect(conjunctionOf(
         [ 'x', assertStrong(termC) ],
         [ 'y', assertStrong(termD) ],
@@ -396,7 +403,7 @@ describe('assertionConjunction', () => {
       )).toBeUndefined();
     });
 
-    it('has no weak form to read back: `!bound(?x) || sameTerm(?x, ?y)` is left alone', ({ expect }) => {
+    it('has no weak form to read back: `!bound(?x) || sameTerm(?x, ?y)` is left alone', () => {
       const collected = collectAssertions(
         c,
         c.AF.createOperatorExpression('||', [
@@ -415,7 +422,7 @@ describe('assertionConjunction', () => {
   });
 
   describe('splitting', () => {
-    it('splits a clique into edges, never into variables', ({ expect }) => {
+    it('splits a clique into edges, never into variables', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'b', assertStrong(DF.variable('a')) ],
         [ 'c', assertStrong(DF.variable('b')) ],
@@ -426,7 +433,7 @@ describe('assertionConjunction', () => {
       expect(conditionOf(outside)).toBe('FILTER ( SAMETERM( ?c , ?a ) )');
     });
 
-    it('keeps the two halves equivalent to the whole', ({ expect }) => {
+    it('keeps the two halves equivalent to the whole', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'b', assertStrong(DF.variable('a')) ],
         [ 'c', assertStrong(DF.variable('b')) ],
@@ -437,24 +444,24 @@ describe('assertionConjunction', () => {
     describe('a typed clique', () => {
       const literal = termTypes('Literal');
 
-      it('gives the inside the term types of a reading it holds, the edge outside carrying them on', ({ expect }) => {
+      it('gives the inside the term types of a reading it holds, the edge outside carrying them on', () => {
         // `isLITERAL(?y)` inside and `?y ≡ ?x` outside say `isLITERAL(?x)` between them, so saying it outside as
         // well would only say it twice - where saying it inside is what lets an operand binding `?y` use it.
         expect(splitOf(typedClique(literal), name => name === 'y'))
           .toEqual({ inside: [ 'y=type(Literal)' ], outside: [ 'y=strong(x)' ]});
       });
 
-      it('keeps the term types outside, on the representative, where no reading goes inside', ({ expect }) => {
+      it('keeps the term types outside, on the representative, where no reading goes inside', () => {
         expect(splitOf(typedClique(literal), name => name === 'z'))
           .toEqual({ inside: [], outside: [ 'y=strong(x)', 'x=type(Literal)' ]});
       });
 
-      it('keeps the group whole where every reading goes inside', ({ expect }) => {
+      it('keeps the group whole where every reading goes inside', () => {
         expect(splitOf(typedClique(literal), () => true))
           .toEqual({ inside: [ 'y=strong(x)', 'x=type(Literal)' ], outside: []});
       });
 
-      it('keeps the two halves equivalent to the whole, wherever the group is cut', ({ expect }) => {
+      it('keeps the two halves equivalent to the whole, wherever the group is cut', () => {
         const assertions = <AssertionConjunction> conjunctionOf(
           [ 'x', assertTermType(termTypes('Literal')) ],
           [ 'y', assertStrong(DF.variable('x')) ],
@@ -474,7 +481,7 @@ describe('assertionConjunction', () => {
   });
 
   describe('weakening', () => {
-    it('drops a clique rather than inventing a weak form of it', ({ expect }) => {
+    it('drops a clique rather than inventing a weak form of it', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'x', assertStrong(DF.variable('y')) ],
         [ 'z', assertStrong(termC) ],
@@ -490,14 +497,14 @@ describe('assertionConjunction', () => {
       expect(stateOf(weakened, 'v')).toBe('unbound');
     });
 
-    it('weakens a range into its weak form, range and all', ({ expect }) => {
+    it('weakens a range into its weak form, range and all', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertTermType(iriOrLiteral) ]);
       expect(stateOf(weakenedForm(assertions), 'x')).toBe('weakType(Literal,NamedNode)');
     });
   });
 
   describe('what a clique entails', () => {
-    it('offers `bound` of every member, the representative included', ({ expect }) => {
+    it('offers `bound` of every member, the representative included', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'x', assertStrong(DF.variable('y')) ],
         [ 'z', assertWeak(termC) ],
@@ -508,12 +515,12 @@ describe('assertionConjunction', () => {
   });
 
   describe('normalising against an operation', () => {
-    it('empties the plan on a clique member that can never be bound', ({ expect }) => {
+    it('empties the plan on a clique member that can never be bound', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertStrong(DF.variable('y')) ]);
       expect(assertions.normalisedFor(metaOf([ 'x' ], [ 'x' ]))).toBeUndefined();
     });
 
-    it('drops a weak member that can never be bound, leaving its group alone', ({ expect }) => {
+    it('drops a weak member that can never be bound, leaving its group alone', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'x', assertWeak(termC) ],
         [ 'y', assertStrong(termC) ],
@@ -523,25 +530,25 @@ describe('assertionConjunction', () => {
       expect(stateOf(normalised, 'y')).toBe('strong(ex://c)');
     });
 
-    it('empties the plan on a term outside the range the variable can take', ({ expect }) => {
+    it('empties the plan on a term outside the range the variable can take', () => {
       // `GRAPH ?g` narrows `?g` to a graph name, and no solution binds one to a literal.
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertStrong(DF.literal('1')) ]);
       expect(assertions.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange))).toBeUndefined();
     });
 
-    it('keeps a term the range still admits', ({ expect }) => {
+    it('keeps a term the range still admits', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertStrong(termC) ]);
       const normalised = assertions.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange));
       expect(stateOf(normalised, 'g')).toBe('strong(ex://c)');
     });
 
-    it('keeps a BlankNode a graph may be named by, which is not the emptiness a literal is', ({ expect }) => {
+    it('keeps a BlankNode a graph may be named by, which is not the emptiness a literal is', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertStrong(DF.blankNode('b')) ]);
       const normalised = assertions.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange));
       expect(stateOf(normalised, 'g')).toBe('strong(b)');
     });
 
-    it('collapses a weak member out of range to `!bound`, its other disjunct being false', ({ expect }) => {
+    it('collapses a weak member out of range to `!bound`, its other disjunct being false', () => {
       // `¬bnd(?g) ∨ ?g ≡ "1"` where `?g` can only be a graph name: the right disjunct never holds, so
       // what is left is the unbound assertion - a real constraint, where the weak one said almost nothing.
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertWeak(DF.literal('1')) ]);
@@ -549,35 +556,35 @@ describe('assertionConjunction', () => {
       expect(stateOf(normalised, 'g')).toBe('unbound');
     });
 
-    it('leaves a weak member the range still admits weak', ({ expect }) => {
+    it('leaves a weak member the range still admits weak', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertWeak(termC) ]);
       const normalised = assertions.normalisedFor(rangedMeta([], 'g', graphRange));
       expect(stateOf(normalised, 'g')).toBe('weak(ex://c)');
     });
 
-    it('empties rather than collapses where the variable is certainly bound', ({ expect }) => {
+    it('empties rather than collapses where the variable is certainly bound', () => {
       // `?g ∈ cVars` promotes the weak member to strong first, and a strong one out of range is empty.
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertWeak(DF.literal('1')) ]);
       expect(assertions.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange))).toBeUndefined();
     });
 
-    it('empties the plan on a bound assertion the variable can never satisfy', ({ expect }) => {
+    it('empties the plan on a bound assertion the variable can never satisfy', () => {
       // In scope - an all-UNDEF VALUES column declares it - and yet never bound, so `bound(?x)` is false.
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertBound() ]);
       expect(assertions.normalisedFor(rangedMeta([], 'x', emptyRange))).toBeUndefined();
     });
 
-    it('prunes an unbound assertion the variable can never fail', ({ expect }) => {
+    it('prunes an unbound assertion the variable can never fail', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertUnbound() ]);
       expect(stateOf(assertions.normalisedFor(rangedMeta([], 'x', emptyRange)), 'x')).toBe('none');
     });
 
-    it('prunes a weak member the `!bound` disjunct already carries', ({ expect }) => {
+    it('prunes a weak member the `!bound` disjunct already carries', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertWeak(termC) ]);
       expect(stateOf(assertions.normalisedFor(rangedMeta([], 'x', emptyRange)), 'x')).toBe('none');
     });
 
-    it('promotes a weak member of a pinned group where it is certainly bound', ({ expect }) => {
+    it('promotes a weak member of a pinned group where it is certainly bound', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'x', assertWeak(termC) ],
         [ 'y', assertWeak(termC) ],
@@ -588,7 +595,7 @@ describe('assertionConjunction', () => {
     });
 
     describe('a range', () => {
-      it('comes to `bound` where the operation leaves the variable nothing outside the range', ({ expect }) => {
+      it('comes to `bound` where the operation leaves the variable nothing outside the range', () => {
         // `GRAPH ?g` leaves `?g` a graph name, so `isIRI(?g) || isBLANK(?g)` only asks that it is bound - which
         // nothing is left to ask where the operation binds it in every solution.
         const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertTermType(graphRange) ]);
@@ -598,7 +605,7 @@ describe('assertionConjunction', () => {
         expect(certain?.size).toBe(0);
       });
 
-      it('is kept, as asserted, where the operation leaves the variable a term outside it', ({ expect }) => {
+      it('is kept, as asserted, where the operation leaves the variable a term outside it', () => {
         // `?g` can still be a blank node, which the condition rejects. That it can be no literal is a fact of the
         // plan rather than of Θ, so the condition does not narrow to `isIRI(?g)` on its account.
         const assertions = <AssertionConjunction> conjunctionOf([
@@ -609,7 +616,7 @@ describe('assertionConjunction', () => {
           .toBe('type(Literal,NamedNode)');
       });
 
-      it('is dropped in its weak form where the operation leaves the variable nothing outside it', ({ expect }) => {
+      it('is dropped in its weak form where the operation leaves the variable nothing outside it', () => {
         // `!bound(?g) || isIRI(?g) || isBLANK(?g)` holds of every solution where `?g` can only be a graph name.
         const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertTermType(graphRange, false) ]);
         const normalised = assertions.normalisedFor(rangedMeta([], 'g', graphRange));
@@ -620,7 +627,7 @@ describe('assertionConjunction', () => {
         expect(stateOf(outOfRange.normalisedFor(rangedMeta([], 'g', graphRange)), 'g')).toBe('unbound');
       });
 
-      it('is forgotten of a clique a member of which the operation confines, the clique staying', ({ expect }) => {
+      it('is forgotten of a clique a member of which the operation confines, the clique staying', () => {
         // `?y ≡ ?x` already says that `?x` is bound and holds the graph name `?y` holds, which is all the range
         // says - of the group, whichever member the operation happens to confine.
         const vRanges = new VRanges();
@@ -635,7 +642,7 @@ describe('assertionConjunction', () => {
         expect(equatedGroupsOf(normalised)).toEqual([{ readings: [ 'x', 'y' ], range: undefined }]);
       });
 
-      it('is forgotten of an accessor test admitting all its position holds, as of `isTRIPLE`', ({ expect }) => {
+      it('is forgotten of an accessor test admitting all its position holds, as of `isTRIPLE`', () => {
         // `isIRI(SUBJECT(?o)) || isBLANK(SUBJECT(?o))` asks only that `?o` is a triple term, so it is held as the
         // range `isTRIPLE(?o)` is, and an operation confining `?o` to triple terms decides both alike.
         const read = <AssertionConjunction> structuralConjunctionOf(
@@ -647,7 +654,7 @@ describe('assertionConjunction', () => {
         }
       });
 
-      it('is left alone on a pinned group, the pin saying more than the range does', ({ expect }) => {
+      it('is left alone on a pinned group, the pin saying more than the range does', () => {
         // Forgetting it would take `?g` out of what is a group of one and leave `bound(?g)`, losing the pin.
         const pinned = <AssertionConjunction> conjunctionOf(
           [ 'g', assertTermType(graphRange) ],
@@ -666,7 +673,7 @@ describe('assertionConjunction', () => {
   });
 
   describe('transferring a variable', () => {
-    it('moves a clique membership onto the variable that carries its value', ({ expect }) => {
+    it('moves a clique membership onto the variable that carries its value', () => {
       // `BIND(?z AS ?t)` under A⟨?t ≡ ?y⟩: below the EXTEND `?z` is what `?t` was.
       const assertions = <AssertionConjunction> conjunctionOf([ 'y', assertStrong(DF.variable('t')) ]);
       const transferred = <AssertionConjunction> assertions.transferred('t', DF.variable('z'));
@@ -674,7 +681,7 @@ describe('assertionConjunction', () => {
       expect(stateOf(transferred, 't')).toBe('none');
     });
 
-    it('moves a term onto the variable that carries its value', ({ expect }) => {
+    it('moves a term onto the variable that carries its value', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 't', assertStrong(termC) ]);
       expect(stateOf(assertions.transferred('t', DF.variable('z')), 'z')).toBe('strong(ex://c)');
       const conflicting = <AssertionConjunction> conjunctionOf(
@@ -684,7 +691,7 @@ describe('assertionConjunction', () => {
       expect(conflicting.transferred('t', DF.variable('z'))).toBeUndefined();
     });
 
-    it('pins a clique to the term that takes the place of one of its members', ({ expect }) => {
+    it('pins a clique to the term that takes the place of one of its members', () => {
       // `BIND(:c AS ?t)` under A⟨?t ≡ ?y⟩: `?t` is `:c` above, so `?y` has to be `:c` below.
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'y', assertStrong(DF.variable('t')) ],
@@ -697,7 +704,7 @@ describe('assertionConjunction', () => {
       expect(equatedReadingsOf(transferred)).toEqual([]);
     });
 
-    it('takes a shape apart onto the components of the construction that carries it', ({ expect }) => {
+    it('takes a shape apart onto the components of the construction that carries it', () => {
       // `BIND(<<( ?a ?b ?c )>> AS ?t)` under a shape on `?t`: what the shape said about a position is
       // what it says about the variable written there, so it can travel on to the pattern binding it.
       const assertions = <AssertionConjunction> structuralConjunctionOf(
@@ -714,7 +721,7 @@ describe('assertionConjunction', () => {
       expect(stateOf(transferred, 't')).toBe('none');
     });
 
-    it('moves what it holds onto the access a BIND reads', ({ expect }) => {
+    it('moves what it holds onto the access a BIND reads', () => {
       // `BIND(SUBJECT(?o) AS ?x)` under A⟨?x ≡ ?y⟩: below the EXTEND it is the subject of `?o` that has
       // to equal `?y`, which is a shape on `?o` where nothing was known about it before.
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertStrong(DF.variable('y')) ]);
@@ -723,7 +730,7 @@ describe('assertionConjunction', () => {
       expect(stateOf(transferred, 'x')).toBe('none');
     });
 
-    it('restates `bound` as reading the source yielding a value', ({ expect }) => {
+    it('restates `bound` as reading the source yielding a value', () => {
       // B⟨?x⟩ says the expression produced a value rather than erroring, which for a variable it copies
       // is that the variable is bound, and for a position that what it is read through is a triple term.
       expect(stateOf(conjunctionOf([ 'x', assertBound() ])?.transferred('x', DF.variable('z')), 'z'))
@@ -740,7 +747,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(built)).toEqual([ 'a=type(BlankNode,NamedNode)', 'b=type(NamedNode)', 'c=bound' ]);
     });
 
-    it('decides a term against the term the group was already pinned to', ({ expect }) => {
+    it('decides a term against the term the group was already pinned to', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 't', assertStrong(termC) ],
         [ 'y', assertStrong(DF.variable('t')) ],
@@ -751,14 +758,14 @@ describe('assertionConjunction', () => {
       expect(assertions.transferred('t', termD)).toBeUndefined();
     });
 
-    it('keeps `bound` on the member a clique of two is transferred onto', ({ expect }) => {
+    it('keeps `bound` on the member a clique of two is transferred onto', () => {
       // `BIND(?z AS ?t)` under A⟨?t ≡ ?z⟩: `?t` is `?z` wherever `?z` is bound, so all the condition still asks
       // below is that it is. Taking `?t` out drops the group, and must not drop that with it.
       const assertions = <AssertionConjunction> conjunctionOf([ 't', assertStrong(DF.variable('z')) ]);
       expect(conjunctsOf(assertions.transferred('t', access('z')))).toEqual([ 'z=bound' ]);
     });
 
-    it('keeps the term types of a clique on the member left of it', ({ expect }) => {
+    it('keeps the term types of a clique on the member left of it', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 't', assertTermType(iriOrLiteral) ],
         [ 'z', assertStrong(DF.variable('t')) ],
@@ -766,7 +773,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions.transferred('t', access('z')))).toEqual([ 'z=type(Literal,NamedNode)' ]);
     });
 
-    it('restates the term types of a target built by a construction as what its positions admit', ({ expect }) => {
+    it('restates the term types of a target built by a construction as what its positions admit', () => {
       // `BIND(TRIPLE(?a, ?b, ?c) AS ?t)` under `isTRIPLE(?t)`: the construction raises - leaving `?t` unbound -
       // unless `?a` can be a subject and `?b` a predicate, which is what the condition comes to below.
       const construction = { subject: access('a'), predicate: access('b'), object: access('c') };
@@ -778,7 +785,7 @@ describe('assertionConjunction', () => {
       expect(iri.transferred('t', construction)).toBeUndefined();
     });
 
-    it('empties the plan on a construction nested in the subject of one', ({ expect }) => {
+    it('empties the plan on a construction nested in the subject of one', () => {
       // `TRIPLE(TRIPLE(?a, ?b, ?c), ?p, ?q)` raises, a triple term being no subject, so the target is never bound
       // - whether it was asserted bound or of a kind of term. In the object, the one place a triple term may be,
       // it is a construction like the outer one.
@@ -804,13 +811,13 @@ describe('assertionConjunction', () => {
     const subjectOfO = access('o', 'subject');
     const objectOfO = access('o', 'object');
 
-    it('reads a shape back as the degenerate one it is', ({ expect }) => {
+    it('reads a shape back as the degenerate one it is', () => {
       expect(stateOf(conjunctionOf([ 'o', assertTermType(tripleTermRange) ]), 'o')).toBe('type(Quad)');
       expect(conditionOf(<AssertionConjunction> conjunctionOf([ 'o', assertTermType(tripleTermRange) ])))
         .toBe('FILTER ( ISTRIPLE( ?o ) )');
     });
 
-    it('implies bound, which is what collapses an OPTIONAL over it', ({ expect }) => {
+    it('implies bound, which is what collapses an OPTIONAL over it', () => {
       const assertions = <AssertionConjunction> conjunctionOf([ 'o', assertTermType(tripleTermRange) ]);
       expect([ ...assertions.boundImpliedBy() ]).toEqual([ 'o' ]);
       // The weak form does not, being satisfied by every solution leaving `?o` unbound.
@@ -818,7 +825,7 @@ describe('assertionConjunction', () => {
       expect([ ...weak.boundImpliedBy() ]).toEqual([]);
     });
 
-    it('is absorbed by anything that says more about the same positions', ({ expect }) => {
+    it('is absorbed by anything that says more about the same positions', () => {
       // `isTRIPLE(?o)` adds nothing to a shape a position of which is already decided, so it is not
       // restated - which is what keeps a second run of the pass from stacking a copy of it.
       const assertions = structuralConjunctionOf(
@@ -828,7 +835,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions)).toEqual([ 'o.subject=strong(ex://c)' ]);
     });
 
-    it('decomposes a shape asserted twice', ({ expect }) => {
+    it('decomposes a shape asserted twice', () => {
       // `?o ≡ <<( ?a … )>>` and `?o ≡ <<( ?b … )>>` say `?a ≡ ?b` - one group, read three ways.
       const assertions = structuralConjunctionOf(
         [ access('a'), assertStrong(subjectOfO) ],
@@ -837,7 +844,7 @@ describe('assertionConjunction', () => {
       expect(equatedReadingsOf(assertions)).toEqual([[ 'a', 'b', 'o.subject' ]]);
     });
 
-    it('carries what it knows about a position onto everything unified with it', ({ expect }) => {
+    it('carries what it knows about a position onto everything unified with it', () => {
       // Congruence: the shape sits on the *group*, so unifying `?o` with `?x` makes what is known about
       // `SUBJECT(?o)` known about `SUBJECT(?x)`.
       const assertions = structuralConjunctionOf(
@@ -849,7 +856,7 @@ describe('assertionConjunction', () => {
         .toBe('FILTER ( ( SAMETERM( ?x , ?o ) && SAMETERM( SUBJECT( ?o ) , <ex://c> ) ) )');
     });
 
-    it('meets a ground triple term with a shape, position by position', ({ expect }) => {
+    it('meets a ground triple term with a shape, position by position', () => {
       const assertions = structuralConjunctionOf(
         [ access('s'), assertStrong(subjectOfO) ],
         [ access('o'), assertStrong(DF.quad(termC, DF.namedNode('ex://p'), termD)) ],
@@ -865,7 +872,7 @@ describe('assertionConjunction', () => {
       ]);
     });
 
-    it('contradicts a shape against a term that is no triple term', ({ expect }) => {
+    it('contradicts a shape against a term that is no triple term', () => {
       expect(structuralConjunctionOf(
         [ access('o'), assertTermType(tripleTermRange) ],
         [ access('o'), assertStrong(termC) ],
@@ -874,7 +881,7 @@ describe('assertionConjunction', () => {
         .toBeUndefined();
     });
 
-    it('contradicts the unbound form, a triple term being a term', ({ expect }) => {
+    it('contradicts the unbound form, a triple term being a term', () => {
       expect(structuralConjunctionOf(
         [ access('o'), assertTermType(tripleTermRange) ],
         [ access('o'), assertUnbound() ],
@@ -883,7 +890,7 @@ describe('assertionConjunction', () => {
         .toBeUndefined();
     });
 
-    it('refuses a variable that would be a position of itself (the occurs check)', ({ expect }) => {
+    it('refuses a variable that would be a position of itself (the occurs check)', () => {
       // `?o ≡ SUBJECT(?o)` has no solution: a triple term is strictly larger than each of its positions.
       expect(structuralConjunctionOf([ access('o'), assertStrong(subjectOfO) ])).toBeUndefined();
       // And one step deeper, where the cycle is closed by a merge rather than by the pin itself.
@@ -893,14 +900,14 @@ describe('assertionConjunction', () => {
       )).toBeUndefined();
     });
 
-    it('never writes an open shape as a triple term construction (S2)', ({ expect }) => {
+    it('never writes an open shape as a triple term construction (S2)', () => {
       // The positions nobody named have no variable to write, so a construction would mention terms that
       // are unbound wherever the filter sits - and error, dropping every row.
       const assertions = <AssertionConjunction> structuralConjunctionOf([ objectOfO, assertStrong(termC) ]);
       expect(conditionOf(assertions)).toBe('FILTER ( SAMETERM( OBJECT( ?o ) , <ex://c> ) )');
     });
 
-    it('round-trips the weak form of a conjunct about a position', ({ expect }) => {
+    it('round-trips the weak form of a conjunct about a position', () => {
       const assertions = <AssertionConjunction> structuralConjunctionOf([ subjectOfO, assertWeak(termC) ]);
       expect(conditionOf(assertions))
         .toBe('FILTER ( ( ! BOUND( ?o ) || SAMETERM( SUBJECT( ?o ) , <ex://c> ) ) )');
@@ -908,7 +915,7 @@ describe('assertionConjunction', () => {
         .toBe('FILTER ( ( ! BOUND( ?o ) || ISTRIPLE( ?o ) ) )');
     });
 
-    it('comes to `!bound` on two weak conjuncts that cannot both hold', ({ expect }) => {
+    it('comes to `!bound` on two weak conjuncts that cannot both hold', () => {
       // `(¬b ∨ SUBJECT(?o) ≡ c) ∧ (¬b ∨ SUBJECT(?o) ≡ d)` is `¬b`, exactly as for two terms.
       expect(stateOf(structuralConjunctionOf(
         [ subjectOfO, assertWeak(termC) ],
@@ -916,7 +923,7 @@ describe('assertionConjunction', () => {
       ), 'o')).toBe('unbound');
     });
 
-    it('empties the plan where a position can never hold what it is pinned to', ({ expect }) => {
+    it('empties the plan where a position can never hold what it is pinned to', () => {
       // The subject of a triple term is no literal, which is the same rule a `GRAPH ?g` reads for a term
       // outside `graphRange` - and it is what confines the nesting of shapes to the `object` chain.
       expect(structuralConjunctionOf([ subjectOfO, assertStrong(DF.literal('1')) ])).toBeUndefined();
@@ -931,13 +938,13 @@ describe('assertionConjunction', () => {
       expect(structuralConjunctionOf([ subjectOfO, assertStrong(DF.blankNode('b')) ])).toBeDefined();
     });
 
-    it('empties the plan where the operation leaves the shape no term to take', ({ expect }) => {
+    it('empties the plan where the operation leaves the shape no term to take', () => {
       // A shape is a `Quad`, so a variable a graph position restricts to a graph name cannot carry one.
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertTermType(tripleTermRange) ]);
       expect(assertions.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange))).toBeUndefined();
     });
 
-    it('weakens a conjunct about a position, and never one about two variables', ({ expect }) => {
+    it('weakens a conjunct about a position, and never one about two variables', () => {
       const assertions = <AssertionConjunction> structuralConjunctionOf(
         [ subjectOfO, assertStrong(termC) ],
         [ access('x'), assertStrong(access('y', 'object')) ],
@@ -945,7 +952,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(weakenedForm(assertions))).toEqual([ 'o.subject=weak(ex://c)' ]);
     });
 
-    it('reads the four term-type predicates as one form', ({ expect }) => {
+    it('reads the four term-type predicates as one form', () => {
       expect(stateOf(conjunctionOf([ 'x', assertTermType(termTypes('NamedNode')) ]), 'x')).toBe('type(NamedNode)');
       expect(stateOf(conjunctionOf([ 'x', assertTermType(termTypes('BlankNode')) ]), 'x')).toBe('type(BlankNode)');
       expect(stateOf(conjunctionOf([ 'x', assertTermType(termTypes('Literal')) ]), 'x')).toBe('type(Literal)');
@@ -957,7 +964,7 @@ describe('assertionConjunction', () => {
         .toBe('FILTER ( ( ! BOUND( ?x ) || ISIRI( ?x ) ) )');
     });
 
-    it('contradicts on two kinds of term at once, a term having one', ({ expect }) => {
+    it('contradicts on two kinds of term at once, a term having one', () => {
       expect(conjunctionOf(
         [ 'x', assertTermType(termTypes('NamedNode')) ],
         [ 'x', assertTermType(termTypes('Literal')) ],
@@ -969,13 +976,13 @@ describe('assertionConjunction', () => {
         .toBeUndefined();
     });
 
-    it('is absorbed by the term that decides which kind it is', ({ expect }) => {
+    it('is absorbed by the term that decides which kind it is', () => {
       // `?x ≡ :c` already says `isIRI(?x)`, so restating it would say the same thing twice.
       const assertions = conjunctionOf([ 'x', assertTermType(termTypes('NamedNode')) ], [ 'x', assertStrong(termC) ]);
       expect(conjunctsOf(assertions)).toEqual([ 'x=strong(ex://c)' ]);
     });
 
-    it('travels onto every member of a clique, being about the group', ({ expect }) => {
+    it('travels onto every member of a clique, being about the group', () => {
       const assertions = conjunctionOf(
         [ 'x', assertTermType(termTypes('Literal')) ],
         [ 'y', assertStrong(DF.variable('x')) ],
@@ -985,7 +992,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions)).toEqual([ 'y=strong(x)', 'x=type(Literal)' ]);
     });
 
-    it('empties the plan where the kind of term is one the operation cannot bind', ({ expect }) => {
+    it('empties the plan where the kind of term is one the operation cannot bind', () => {
       // A graph name is never a literal, which is the same rule that empties it for a shape.
       const assertions = <AssertionConjunction> conjunctionOf([ 'g', assertTermType(termTypes('Literal')) ]);
       expect(assertions.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange))).toBeUndefined();
@@ -994,7 +1001,7 @@ describe('assertionConjunction', () => {
       expect(stateOf(named.normalisedFor(rangedMeta([ 'g' ], 'g', graphRange)), 'g')).toBe('type(NamedNode)');
     });
 
-    it('states the kind of a position of a shape, which is a group like any other', ({ expect }) => {
+    it('states the kind of a position of a shape, which is a group like any other', () => {
       const assertions = <AssertionConjunction> structuralConjunctionOf(
         [ objectOfO, assertTermType(termTypes('Literal')) ],
       );
@@ -1003,7 +1010,7 @@ describe('assertionConjunction', () => {
       expect(conditionOf(assertions)).toBe('FILTER ( ISLITERAL( OBJECT( ?o ) ) )');
     });
 
-    it('keeps what a condition asserted across a clone', ({ expect }) => {
+    it('keeps what a condition asserted across a clone', () => {
       // The cluster set a conjunction is built on carries state of its own, and cloning is how every
       // `split`, `weakened` and `normalisedFor` gets a Θ to work on - so a clone that quietly built the
       // base class would lose it on the first one of those.
@@ -1012,7 +1019,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions.split(() => true).inside)).toEqual([ 'x=type(Literal)' ]);
     });
 
-    it('never writes back a kind of term it worked out for itself', ({ expect }) => {
+    it('never writes back a kind of term it worked out for itself', () => {
       // `?x ≡ ?p` puts the two in one group, and a predicate is an IRI - so the group holds one. That is
       // a fact of where `?p` sits, true wherever the group is written, and restating it would grow the
       // condition on every pass without saying anything.
@@ -1024,7 +1031,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(normalised)).toEqual([ 'x=strong(p)' ]);
     });
 
-    it('reads a condition about a position as an assertion, not as a residual', ({ expect }) => {
+    it('reads a condition about a position as an assertion, not as a residual', () => {
       // Worth pinning on its own, because a *failure* to recognise one is close to invisible further out:
       // what the pass writes back for an assertion it cannot move is the condition it started from, so a
       // broken recogniser shows up as a residual that happens to read the same. Only the cases where the
@@ -1037,7 +1044,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(collected?.assertions)).toEqual([ 'o.subject=strong(s)' ]);
     });
 
-    it('reads a chain of accessors in the order they are applied', ({ expect }) => {
+    it('reads a chain of accessors in the order they are applied', () => {
       // `SUBJECT(OBJECT(?o))` is `?o` read at its object and *then* at that object's subject - the
       // expression nests the other way round, so the two orders are easy to swap by accident. Read
       // backwards it would be `OBJECT(SUBJECT(?o))`, which is not even satisfiable: no subject is a
@@ -1058,7 +1065,7 @@ describe('assertionConjunction', () => {
       ]))).toBeUndefined();
     });
 
-    it('says nothing about a kind of term it only worked out from the plan', ({ expect }) => {
+    it('says nothing about a kind of term it only worked out from the plan', () => {
       // `?x ≡ PREDICATE(?o)` puts `?x` in a group the predicate position narrows to `{IRI}`. True, and
       // true wherever the group is written - but Θ never asserted it, so Θ must not report it as one of
       // its own. `get` and `conjuncts` are two views of one conjunction and cannot disagree about that.
@@ -1069,7 +1076,7 @@ describe('assertionConjunction', () => {
       expect(stateOf(assertions, 'x')).toBe('bound');
     });
 
-    it('does report a shape it holds as the triple term it is', ({ expect }) => {
+    it('does report a shape it holds as the triple term it is', () => {
       // The other side of the same line: a shape is Θ's own, so what it entails is Θ's to report. The
       // conjuncts leave `isTRIPLE(?o)` unwritten because the position already entails it - minimal
       // rather than silent, which is not the same as saying nothing.
@@ -1078,7 +1085,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions)).toEqual([ 'o.subject=strong(ex://c)' ]);
     });
 
-    it('reads an edge through an accessor as a group of two ways of reading one value', ({ expect }) => {
+    it('reads an edge through an accessor as a group of two ways of reading one value', () => {
       // A clique of variables and an edge into a position are one thing: each is a group Θ can read
       // more than one way, and it is that which a rule splits rather than places conjunct by conjunct.
       const assertions = <AssertionConjunction> structuralConjunctionOf(
@@ -1092,7 +1099,7 @@ describe('assertionConjunction', () => {
   });
 
   describe('term type ranges', () => {
-    it('writes a range back as one test per term type, always in the same order', ({ expect }) => {
+    it('writes a range back as one test per term type, always in the same order', () => {
       // `isIRI`, `isBLANK`, `isLITERAL`, `isTRIPLE` in that order, whatever order the range was built in: one
       // range written one way is what has a second run of the pass read back exactly what the first one wrote.
       expect(conditionOf(<AssertionConjunction> conjunctionOf([ 'x', assertTermType(iriOrLiteral) ])))
@@ -1105,7 +1112,7 @@ describe('assertionConjunction', () => {
         .toBe('FILTER ( ( ! BOUND( ?x ) || ( ISIRI( ?x ) || ISLITERAL( ?x ) ) ) )');
     });
 
-    it('reports the range it holds of a variable, and how strongly', ({ expect }) => {
+    it('reports the range it holds of a variable, and how strongly', () => {
       const strong = <AssertionConjunction> conjunctionOf([ 'x', assertTermType(iriOrLiteral) ]);
       const weak = <AssertionConjunction> conjunctionOf([ 'x', assertTermType(iriOrLiteral, false) ]);
       expect(stateOf(strong, 'x')).toBe('type(Literal,NamedNode)');
@@ -1116,7 +1123,7 @@ describe('assertionConjunction', () => {
       expect([ ...weak.boundImpliedBy() ]).toEqual([]);
     });
 
-    it('meets two ranges asserted of one variable', ({ expect }) => {
+    it('meets two ranges asserted of one variable', () => {
       const assertions = <AssertionConjunction> conjunctionOf(
         [ 'x', assertTermType(iriOrBlank) ],
         [ 'x', assertTermType(iriOrLiteral) ],
@@ -1125,7 +1132,7 @@ describe('assertionConjunction', () => {
       expect(conditionOf(assertions)).toBe('FILTER ( ISIRI( ?x ) )');
     });
 
-    it('contradicts on two ranges with no term type in common', ({ expect }) => {
+    it('contradicts on two ranges with no term type in common', () => {
       expect(conjunctionOf([ 'x', assertTermType(iriOrBlank) ], [ 'x', assertTermType(termTypes('Literal', 'Quad')) ]))
         .toBeUndefined();
       // A weak range is no way out of it once the other one is strong, which says that `?x` is bound.
@@ -1133,7 +1140,7 @@ describe('assertionConjunction', () => {
         .toBeUndefined();
     });
 
-    it('comes to `!bound` on two weak ranges with no term type in common', ({ expect }) => {
+    it('comes to `!bound` on two weak ranges with no term type in common', () => {
       // `(¬b ∨ ?x ∈ R) ∧ (¬b ∨ ?x ∈ S)` is `¬b ∨ ?x ∈ R ∩ S`: `¬b` where the two are disjoint, and the weak
       // form of the meet where they are not.
       expect(stateOf(conjunctionOf(
@@ -1146,7 +1153,7 @@ describe('assertionConjunction', () => {
       ), 'x')).toBe('weakType(NamedNode)');
     });
 
-    it('is absorbed by a term inside it, and contradicts one outside it', ({ expect }) => {
+    it('is absorbed by a term inside it, and contradicts one outside it', () => {
       // `?x ≡ :c` says which kind of term `?x` is by saying which term it is, whichever comes first.
       expect(conjunctsOf(conjunctionOf([ 'x', assertTermType(iriOrLiteral) ], [ 'x', assertStrong(termC) ])))
         .toEqual([ 'x=strong(ex://c)' ]);
@@ -1157,7 +1164,7 @@ describe('assertionConjunction', () => {
       expect(conjunctionOf([ 'x', assertStrong(termC) ], [ 'x', assertTermType(blankOrLiteral) ])).toBeUndefined();
     });
 
-    it('meets `bound` and `!bound` the way a weak term does', ({ expect }) => {
+    it('meets `bound` and `!bound` the way a weak term does', () => {
       // `b ∧ (¬b ∨ ?x ∈ R)` is `?x ∈ R`, in both orders, and `¬b ∧ (¬b ∨ ?x ∈ R)` is `¬b`.
       expect(stateOf(conjunctionOf([ 'x', assertTermType(iriOrLiteral, false) ], [ 'x', assertBound() ]), 'x'))
         .toBe('type(Literal,NamedNode)');
@@ -1169,7 +1176,7 @@ describe('assertionConjunction', () => {
       expect(conjunctionOf([ 'x', assertTermType(iriOrLiteral) ], [ 'x', assertUnbound() ])).toBeUndefined();
     });
 
-    it('says only that a variable is bound where it admits every term type', ({ expect }) => {
+    it('says only that a variable is bound where it admits every term type', () => {
       // Every RDF term is an IRI, a blank node, a literal or a triple term, so the four tests together fail
       // exactly where `?x` is unbound.
       const assertions = conjunctionOf([ 'x', assertTermType(objectRange) ]);
@@ -1177,14 +1184,14 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions)).toEqual([ 'x=bound' ]);
     });
 
-    it('says nothing at all in its weak form where it admits every term type', ({ expect }) => {
+    it('says nothing at all in its weak form where it admits every term type', () => {
       // `!bound(?x) || bound(?x)` holds of every solution, so not even the variable is left to mention.
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertTermType(objectRange, false) ]);
       expect(assertions.size).toBe(0);
       expect(conjunctsOf(assertions)).toEqual([]);
     });
 
-    it('says only that a triple term is read where it admits all a position can hold', ({ expect }) => {
+    it('says only that a triple term is read where it admits all a position can hold', () => {
       // `SUBJECT(?o)` is an IRI or a blank node wherever there is a subject to read, so the test holds exactly
       // where `?o` is a triple term - and a range wider than the position says no more than that.
       expect(conjunctsOf(structuralConjunctionOf([ access('o', 'subject'), assertTermType(subjectRange) ])))
@@ -1195,7 +1202,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'o=weakType(Quad)' ]);
     });
 
-    it('writes the range of a group read at a position only where the position does not decide it', ({ expect }) => {
+    it('writes the range of a group read at a position only where the position does not decide it', () => {
       // Equal to `SUBJECT(?o)`, `?s` is an IRI or a blank node whatever else is said of it: `isIRI(?s) || isBLANK(?s)`
       // adds nothing to the edge, and `isIRI(?s) || isLITERAL(?s)` comes to `isIRI(?s)` beside it.
       const edge: [ Access, Assertion ] = [ access('o', 'subject'), assertStrong(access('s')) ];
@@ -1208,7 +1215,7 @@ describe('assertionConjunction', () => {
         .toEqual([{ readings: [ 's', 'o.subject' ], range: 'Literal,NamedNode' }]);
     });
 
-    it('reads a disjunction of term type tests about one access as one range, however it nests', ({ expect }) => {
+    it('reads a disjunction of term type tests about one access as one range, however it nests', () => {
       // The parser nests `a || b || c` to the left, so the parenthesised form is the one nesting to the right.
       for (const condition of [
         'ISIRI(?x) || ISBLANK(?x) || ISLITERAL(?x)',
@@ -1225,7 +1232,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'o.object=type(Literal,NamedNode)' ]);
     });
 
-    it('leaves a disjunction of tests about two accesses standing as a residual', ({ expect }) => {
+    it('leaves a disjunction of tests about two accesses standing as a residual', () => {
       // Neither access on its own has to be an IRI, so there is no range to hold of either one.
       for (const condition of [ 'ISIRI(?x) || ISIRI(?y)', 'ISIRI(?o) || ISIRI(OBJECT(?o))' ]) {
         const collected = collectedFrom(condition);
@@ -1234,7 +1241,7 @@ describe('assertionConjunction', () => {
       }
     });
 
-    it('reads `!bound` beside a range about its variable as the weak form, however it nests', ({ expect }) => {
+    it('reads `!bound` beside a range about its variable as the weak form, however it nests', () => {
       for (const condition of [
         '!BOUND(?x) || ISIRI(?x) || ISBLANK(?x)',
         '!BOUND(?x) || (ISIRI(?x) || ISBLANK(?x))',
@@ -1246,14 +1253,14 @@ describe('assertionConjunction', () => {
       }
     });
 
-    it('leaves `!bound` beside a range about another variable standing as a residual', ({ expect }) => {
+    it('leaves `!bound` beside a range about another variable standing as a residual', () => {
       // `!bound(?x) || isIRI(?y)` asks something of `?y` only where `?x` is bound, which no state of either says.
       const collected = collectedFrom('!BOUND(?x) || ISIRI(?y)');
       expect(collected?.assertions.size).toBe(0);
       expect(collected?.residual).toBeDefined();
     });
 
-    it('round-trips the weak form of a range about a position', ({ expect }) => {
+    it('round-trips the weak form of a range about a position', () => {
       // The `!bound` is about the root, which is what a conjunct about `OBJECT(?o)` is weak in.
       const collected = collectedFrom('!BOUND(?o) || ISIRI(OBJECT(?o))');
       expect(collected?.residual).toBeUndefined();
@@ -1265,7 +1272,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(again?.assertions)).toEqual([ 'o.object=weakType(NamedNode)' ]);
     });
 
-    it('absorbs a range it already holds rather than stacking a copy of it', ({ expect }) => {
+    it('absorbs a range it already holds rather than stacking a copy of it', () => {
       // Re-reading the condition it wrote, with what it already knows, is what a second run of the pass does.
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertTermType(iriOrLiteral) ]);
       const again = collectAssertions(c, assertions.toExpression(c), assertions);
@@ -1277,14 +1284,14 @@ describe('assertionConjunction', () => {
   });
 
   describe('the term types of a clique', () => {
-    it('reports the range of a clique beside its readings', ({ expect }) => {
+    it('reports the range of a clique beside its readings', () => {
       expect(equatedGroupsOf(typedClique(iriOrLiteral)))
         .toEqual([{ readings: [ 'x', 'y' ], range: 'Literal,NamedNode' }]);
       expect(equatedGroupsOf(conjunctionOf([ 'y', assertStrong(DF.variable('x')) ])))
         .toEqual([{ readings: [ 'x', 'y' ], range: undefined }]);
     });
 
-    it('reports a shaped group as holding a triple term, which it is by being one', ({ expect }) => {
+    it('reports a shaped group as holding a triple term, which it is by being one', () => {
       const assertions = structuralConjunctionOf(
         [ access('x'), assertStrong(access('o')) ],
         [ access('o', 'subject'), assertStrong(termC) ],
@@ -1292,7 +1299,7 @@ describe('assertionConjunction', () => {
       expect(equatedGroupsOf(assertions)).toEqual([{ readings: [ 'o', 'x' ], range: 'Quad' }]);
     });
 
-    it('meets the ranges asserted of two variables it unifies, being about their one value', ({ expect }) => {
+    it('meets the ranges asserted of two variables it unifies, being about their one value', () => {
       const assertions = conjunctionOf(
         [ 'x', assertTermType(iriOrBlank) ],
         [ 'y', assertTermType(iriOrLiteral) ],
@@ -1306,7 +1313,7 @@ describe('assertionConjunction', () => {
       )).toBeUndefined();
     });
 
-    it('leaves the range of a clique out of its unary conjuncts', ({ expect }) => {
+    it('leaves the range of a clique out of its unary conjuncts', () => {
       // It holds of every reading, which a rule placing a conjunct by the one access it is about would place
       // by the representative alone - so the group hands it to each of its readings instead.
       const assertions = <AssertionConjunction> conjunctionOf(
@@ -1319,7 +1326,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'z=type(NamedNode)' ]);
     });
 
-    it('states the range of a group of every reading of it, representative first', ({ expect }) => {
+    it('states the range of a group of every reading of it, representative first', () => {
       const [ clique ] = typedClique(iriOrLiteral).equatedGroups();
       expect(conjunctStrings(termTypesOfReadings(clique)))
         .toEqual([ 'x=type(Literal,NamedNode)', 'y=type(Literal,NamedNode)' ]);
@@ -1341,7 +1348,7 @@ describe('assertionConjunction', () => {
     const subjectOfO = access('o', 'subject');
     const objectOfO = access('o', 'object');
 
-    it('writes a shape out as the triple term it is, coining what nothing names', ({ expect }) => {
+    it('writes a shape out as the triple term it is, coining what nothing names', () => {
       // The target of the whole feature, at the level Θ decides it: `?s` goes into the position it is
       // asserted equal to, and the two positions nothing says anything about get a variable named after
       // the value they are read from.
@@ -1352,7 +1359,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions.intoPattern(derivedVarNamer(new Set())).residual)).toEqual([]);
     });
 
-    it('writes a named position as its name rather than as a coined one', ({ expect }) => {
+    it('writes a named position as its name rather than as a coined one', () => {
       // A group reachable both as `?x` and as `OBJECT(?o)` has to render the same way wherever it is
       // written, or the two readings stop being the one value (D4).
       const assertions = <AssertionConjunction> structuralConjunctionOf(
@@ -1363,7 +1370,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'o=<<( ex://c ?o_p ?x )>>' ]);
     });
 
-    it('leaves a shape no position of which says anything alone', ({ expect }) => {
+    it('leaves a shape no position of which says anything alone', () => {
       // Three coined variables that state only that the value is a triple term, which is what the
       // condition states without coining any - so the condition is what it stays.
       const assertions = <AssertionConjunction> structuralConjunctionOf(
@@ -1374,7 +1381,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions.intoPattern(derivedVarNamer(new Set())).residual)).toEqual([ 'o=type(Quad)' ]);
     });
 
-    it('keeps what a pattern cannot state about a position it wrote', ({ expect }) => {
+    it('keeps what a pattern cannot state about a position it wrote', () => {
       // Which kind of term a position holds is not something a triple pattern says, so it survives the
       // materialisation - and is written about `?o`, never about the variable coined for the position.
       const assertions = <AssertionConjunction> structuralConjunctionOf(
@@ -1387,7 +1394,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'o.object=type(NamedNode)' ]);
     });
 
-    it('writes a nested shape out with the one holding it', ({ expect }) => {
+    it('writes a nested shape out with the one holding it', () => {
       const assertions = <AssertionConjunction> structuralConjunctionOf(
         [ access('o', 'object', 'subject'), assertStrong(termC) ],
       );
@@ -1395,7 +1402,7 @@ describe('assertionConjunction', () => {
         .toEqual([ 'o=<<( ?o_s ?o_p <<( ex://c ?o_o_p ?o_o_o )>> )>>' ]);
     });
 
-    it('never writes a weak member, which the pattern would claim is bound', ({ expect }) => {
+    it('never writes a weak member, which the pattern would claim is bound', () => {
       const assertions = <AssertionConjunction> structuralConjunctionOf(
         [ subjectOfO, assertWeak(termC) ],
       );
@@ -1403,7 +1410,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(assertions.intoPattern(derivedVarNamer(new Set())).residual)).toEqual([ 'o.subject=weak(ex://c)' ]);
     });
 
-    it('rebuilds a shape out of what reads its positions, and coins nothing', ({ expect }) => {
+    it('rebuilds a shape out of what reads its positions, and coins nothing', () => {
       // What a re-binding may write, as against what a pattern may: every position is read by a variable
       // of its own, so the value can be put together again without naming anything new.
       const assertions = <AssertionConjunction> structuralConjunctionOf(
@@ -1414,14 +1421,14 @@ describe('assertionConjunction', () => {
       expect(substitutionOf(assertions.rebuildingSubstitution())).toEqual([ 'o=<<( ?s ?p ?v )>>' ]);
     });
 
-    it('leaves a shape a position of which nothing reads alone', ({ expect }) => {
+    it('leaves a shape a position of which nothing reads alone', () => {
       // The line between the two substitutions: coining `?o_p` and `?o_o` is what a *pattern* may do,
       // since it binds them where it writes them, and a re-binding reading them would find them unbound.
       const assertions = <AssertionConjunction> structuralConjunctionOf([ access('s'), assertStrong(subjectOfO) ]);
       expect(substitutionOf(assertions.rebuildingSubstitution())).toEqual([]);
     });
 
-    it('names a position once, and around the names the query already uses', ({ expect }) => {
+    it('names a position once, and around the names the query already uses', () => {
       // The memo is what makes two materialisation sites agree, and the suffix is what keeps a coined
       // name off a variable of the query - including on the second reading, which has to hand back the
       // name the first one settled on rather than coin the next free one.
@@ -1432,7 +1439,141 @@ describe('assertionConjunction', () => {
     });
   });
 
-  it('leaves the conjunction it was cloned from untouched', ({ expect }) => {
+  describe('states Θ cannot hold', () => {
+    it('raises on conjuncts that contradict each other', () => {
+      expect(() => AssertionConjunction.of(c, [
+        { access: access('x'), assertion: assertStrong(termC) },
+        { access: access('x'), assertion: assertStrong(termD) },
+      ])).toThrow('Conjuncts entailed by one Θ contradict, at strong of x');
+    });
+
+    it('raises on a weak edge', () => {
+      expect(() => new AssertionConjunction(c).assert(access('x'), assertWeak(access('y'))))
+        .toThrow('Unreachable: weak is only ever asserted of a term, not of y');
+    });
+
+    it.each<[string, Assertion]>([
+      [ 'bound', assertBound() ],
+      [ 'unbound', assertUnbound() ],
+    ])('raises on %s of a position', (form, assertion) => {
+      expect(() => new AssertionConjunction(c).assert(access('o', 'subject'), assertion))
+        .toThrow(`Unreachable: ${form} is only ever asserted of a variable, not of o.subject`);
+    });
+
+    it('raises on a weak member that shares its group', () => {
+      const opened = <{ assertWeakMemberIsAlone: (root: string) => void }> <unknown>
+        conjunctionOf([ 'x', assertStrong(DF.variable('y')) ]);
+      expect(() => opened.assertWeakMemberIsAlone('z')).not.toThrow();
+      expect(() => opened.assertWeakMemberIsAlone('x')).toThrow('Unreachable: the weak ?x shares a group with');
+    });
+
+    it('names no group for a position of a variable it says nothing about', () => {
+      const opened = <{ resolveAccess: (read: Access) => number | undefined }> <unknown>
+        new AssertionConjunction(c);
+      expect(opened.resolveAccess(access('o', 'subject'))).toBeUndefined();
+    });
+  });
+
+  describe('shapes nothing else names', () => {
+    it('states the shape of a variable none of whose positions says anything', () => {
+      // `BIND(SUBJECT(?o) AS ?s)` under `sameTerm(?s, SUBJECT(?o))`: what is left is that ?o is a triple term.
+      const assertions = <AssertionConjunction> structuralConjunctionOf(
+        [ access('s'), assertStrong(access('o', 'subject')) ],
+      );
+      expect(conjunctsOf(assertions.transferred('s', access('o', 'subject')))).toEqual([ 'o=type(Quad)' ]);
+    });
+
+    it('reads a position two shapes share through the first of their accesses', () => {
+      const assertions = structuralConjunctionOf([ access('p', 'subject'), assertStrong(access('o', 'subject')) ]);
+      expect(equatedReadingsOf(assertions)).toEqual([[ 'o.subject', 'p.subject' ]]);
+    });
+
+    it('holds no pattern value for a position of a variable it says nothing about', () => {
+      const { asWritten } = new AssertionConjunction(c).intoPattern(derivedVarNamer(new Set()));
+      expect(asWritten.resolve(access('o', 'subject'))).toBeUndefined();
+    });
+  });
+
+  describe('assertions about a variable asserted unbound', () => {
+    it.each([ 'x', 'y' ])('contradict an equality of ?%s', (name) => {
+      expect(conjunctionOf([ name, assertUnbound() ], [ 'x', assertStrong(DF.variable('y')) ])).toBeUndefined();
+    });
+
+    it('absorb a weak assertion', () => {
+      expect(conjunctsOf(conjunctionOf([ 'x', assertUnbound() ], [ 'x', assertWeak(termC) ]))).toEqual([ 'x=unbound' ]);
+    });
+
+    it('arise from a weak assertion no value of a fresh variable satisfies', () => {
+      const assertions = structuralConjunctionOf([ access('o', 'subject'), assertWeak(DF.literal('l')) ]);
+      expect(conjunctsOf(assertions)).toEqual([ 'o=unbound' ]);
+    });
+  });
+
+  describe('collecting assertions until the substitution settles', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    /**
+     * Makes the substitutions the collection compares the given ones, in order.
+     * @param rounds - The substitution per call, as variable name to term
+     */
+    function substituting(...rounds: Record<string, RDF.Term>[]): void {
+      const spy = jest.spyOn(AssertionConjunction.prototype, 'rebuildingSubstitution');
+      for (const round of rounds) {
+        spy.mockReturnValueOnce(new Map(Object.entries(round)));
+      }
+    }
+
+    it('pins a clique on a residual the substitution turns into an assertion', () => {
+      const collected = collectedFrom(
+        'sameTerm(?q, <ex://c>) && sameTerm(?x, ?y) && (sameTerm(?q, <ex://b>) || sameTerm(?y, <ex://a>))',
+      );
+      expect(collected?.residual).toBeUndefined();
+      expect(stateOf(collected?.assertions, 'y')).toBe('strong(ex://a)');
+    });
+
+    it('moves the representative of a clique earlier on such a residual', () => {
+      const collected = collectedFrom(
+        'sameTerm(?q, <ex://c>) && sameTerm(?y, ?z) && (sameTerm(?q, <ex://b>) || sameTerm(?x, ?z))',
+      );
+      expect(equatedReadingsOf(collected?.assertions)).toEqual([[ 'x', 'y', 'z' ]]);
+    });
+
+    it('decides a position of a shape on such a residual', () => {
+      const collected = collectedFrom(`sameTerm(SUBJECT(?o), ?s) && sameTerm(PREDICATE(?o), ?p) &&
+        sameTerm(OBJECT(?o), ?w) && sameTerm(?q, <ex://c>) && (sameTerm(?q, <ex://b>) || sameTerm(?s, <ex://a>))`);
+      expect(substitutionOf(collected!.assertions.rebuildingSubstitution()))
+        .toContain('o=<<( ex://a ?p ?w )>>');
+    });
+
+    it('lets a variable leave the substitution by becoming unbound', () => {
+      substituting({ x: termC }, {});
+      expect(conjunctsOf(collectedFrom('!BOUND(?x)')?.assertions)).toEqual([ 'x=unbound' ]);
+    });
+
+    it('raises when a variable leaves the substitution otherwise', () => {
+      substituting({ x: termC }, {});
+      expect(() => collectedFrom('sameTerm(?x, <ex://c>)'))
+        .toThrow('Unreachable: ?x left the substitution without becoming unbound');
+    });
+
+    it('raises when what it substitutes for a variable changes rather than grows', () => {
+      substituting({ x: termC }, { x: termD });
+      expect(() => collectedFrom('sameTerm(?x, <ex://c>)'))
+        .toThrow('Unreachable: what Θ substitutes for ?x changed rather than grew, from NamedNode to NamedNode');
+    });
+
+    it('raises when the substitution keeps growing', () => {
+      let calls = 0;
+      jest.spyOn(AssertionConjunction.prototype, 'rebuildingSubstitution').mockImplementation(() =>
+        new Map(Array.from({ length: calls++ }, (_, index) => [ `v${index}`, termC ])));
+      expect(() => collectedFrom('sameTerm(?x, <ex://c>)'))
+        .toThrow('Unreachable: the assertions of a condition over 1 variables kept growing for 4 rounds');
+    });
+  });
+
+  it('leaves the conjunction it was cloned from untouched', () => {
     const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertStrong(DF.variable('y')) ]);
     const copy = assertions.clone();
     expect(copy.assert(access('z'), assertStrong(DF.variable('y')))).toBe(true);

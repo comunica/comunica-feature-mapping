@@ -1,11 +1,13 @@
 import type * as RDF from '@rdfjs/types';
-import { objectRange } from '../RangeSet.js';
-import type { RangeSet } from '../RangeSet.js';
-import type { Pin, PinMeet, TriplePin, TriplePosition } from './TermClusterSet.js';
-import { meetShapes, TermClusterSet, triplePositions } from './TermClusterSet.js';
+import { objectRange } from './RangeSet';
+import type { RangeSet } from './RangeSet';
+import type { TriplePosition } from './rdfDatatypes';
+import { triplePositions } from './rdfDatatypes';
+import type { Pin, PinMeet, TriplePin } from './TermClusterSet';
+import { meetShapes, TermClusterSet } from './TermClusterSet';
 
 /**
- * The {@link TermClusterSet} an {@link utils/assertionConjunction!AssertionConjunction} is built on:
+ * The {@link TermClusterSet} an {@link AssertionConjunction} is built on:
  * groups of RDF terms, meeting pins the way a conjunction of `sameTerm` conditions needs them met, and
  * remembering which part of a group's range it was *told* rather than worked out.
  *
@@ -20,7 +22,7 @@ import { meetShapes, TermClusterSet, triplePositions } from './TermClusterSet.js
  */
 export class AssertionClusterSet extends TermClusterSet<string, RDF.Term> {
   /** Maps group ID to the part of its range a condition asserted, rather than worked out; absent when nothing was */
-  protected groupToAssertedRange: Record<number, RangeSet>;
+  protected groupToAssertedRange!: Record<number, RangeSet>;
 
   /**
    * @param positionRange - The term types a position of a triple term admits
@@ -36,13 +38,10 @@ export class AssertionClusterSet extends TermClusterSet<string, RDF.Term> {
   }
 
   /**
-   * A copy that shares no state with this one.
-   *
-   * Overridden rather than inherited: {@link TermClusterSet.clone} builds a set of *its* class, which would
-   * leave the asserted ranges behind on every clone the conjunction takes.
+   * A copy that shares no state with this one, so that either may be mutated on its own.
    * @returns the copy
    */
-  public override clone(): AssertionClusterSet {
+  public clone(): AssertionClusterSet {
     const copy = new AssertionClusterSet(this.positionRange);
     this.copyInto(copy);
     return copy;

@@ -1,22 +1,8 @@
 import type * as RDF from '@rdfjs/types';
-import { objectRange, RangeSet, tripleTermRange } from '../RangeSet.js';
-import { ClusterSet } from './ClusterSet.js';
-
-/** The position a triple term holds one of its three components in. */
-export type TriplePosition = 'subject' | 'predicate' | 'object';
-
-/** The three positions, in the order a triple term writes them. */
-export const triplePositions: readonly TriplePosition[] = [ 'subject', 'predicate', 'object' ];
-
-/**
- * Whether a name is one of the three positions - which is also whether an operator is the accessor that
- * reads it, the two being spelt the same.
- * @param name - The name to check
- * @returns whether it is a {@link TriplePosition}
- */
-export function isTriplePosition(name: string): name is TriplePosition {
-  return (<readonly string[]> triplePositions).includes(name);
-}
+import { ClusterSet } from './ClusterSet';
+import { objectRange, RangeSet, tripleTermRange } from './RangeSet';
+import type { TriplePosition } from './rdfDatatypes';
+import { triplePositions } from './rdfDatatypes';
 
 /** The groups a triple pin holds its three components in, one per position. */
 export type PinChildren = Readonly<Record<TriplePosition, number>>;
@@ -74,15 +60,12 @@ export function meetShapes<Term>(left: TriplePin, right: TriplePin): PinMeet<Ter
  * A {@link ClusterSet} whose groups may be *pinned*: every value in the group equals what the pin says - a
  * term, or the shape of a triple term whose positions are groups in their own right.
  *
- * Its two users differ in what a pin conflict means, which is why {@link setPin} reports one rather than
- * raising it: for the unfolding ({@link ClusterSolver}) a group asked to be two terms at once is a broken
- * mapping, for an assertion conjunction it is an ordinary contradiction. They also differ in the terms a
- * pin may hold, hence the second type parameter, and in what meeting two pins comes to, hence
- * {@link meetPins}.
+ * {@link setPin} reports a pin conflict rather than raising it, as for an assertion conjunction it is an ordinary
+ * contradiction. What a pin may hold and what meeting two pins comes to are left to a subclass, hence the second type
+ * parameter and {@link meetPins}.
  *
- * **Ranges** live here rather than only in the solver, since the same question is asked on both sides: in
- * RDF, a group in a subject position of a triple term holds no Literal and no triple term, which is what
- * confines the nesting of shapes to the `object` chain.
+ * **Ranges** live here too: in RDF, a group in a subject position of a triple term holds no Literal and no triple
+ * term, which is what confines the nesting of shapes to the `object` chain.
  *
  * A pin makes the child DAG a real graph, and two invariants keep it well founded:
  *
@@ -95,14 +78,14 @@ export function meetShapes<Term>(left: TriplePin, right: TriplePin): PinMeet<Ter
  */
 export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> extends ClusterSet<T> {
   /** Maps group ID to what the group is pinned to (if anything) - read through {@link pinOf}. */
-  protected groupToPin: Record<number, Pin<Term> | undefined>;
+  protected groupToPin!: Record<number, Pin<Term> | undefined>;
   /** Maps group ID to the term types its value may have - read through {@link storedRangeOf}. */
-  protected groupToRange: Record<number, RangeSet>;
+  protected groupToRange!: Record<number, RangeSet>;
   /**
    * A history of oldGroups (keys) that got merged into newGroups (values).
    * Needed to dereference removed groups still used in a pin.
    */
-  protected groupMergeHistory: Record<number, number>;
+  protected groupMergeHistory!: Record<number, number>;
   /**
    * The reverse of {@link childrenOf}, keyed by *resolved* group: the groups whose shape holds this one in
    * one of its positions. It is what {@link isPinChild} reads instead of walking every pin there is, that
@@ -113,7 +96,7 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
    * ({@link migrateGroupData}) and are dropped with it ({@link dropGroup}), while an owner whose pin has
    * moved on is pruned the next time it is read.
    */
-  private pinChildToOwners: Record<number, Set<number>>;
+  private pinChildToOwners!: Record<number, Set<number>>;
   /**
    * Whether the last work list to settle left the pins acyclic, which is what lets {@link hasCycle} start
    * from the groups a run touched rather than from every group there is. Cleared by a run that gives up
@@ -123,7 +106,7 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
    * where {@link hasCycle} starts from, so being wrong about it the safe way costs a walk of every group
    * and nothing else.
    */
-  private acyclic: boolean;
+  private acyclic!: boolean;
 
   /**
    * @param toId - How to transform a value into its string key
@@ -147,12 +130,6 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
     this.groupMergeHistory = {};
     this.pinChildToOwners = {};
     this.acyclic = true;
-  }
-
-  public override clone(): TermClusterSet<T, Term> {
-    const copy = new TermClusterSet<T, Term>(this.toId, this.meetPins, this.positionRange);
-    this.copyInto(copy);
-    return copy;
   }
 
   protected override copyInto(target: ClusterSet<T>): void {
@@ -333,7 +310,7 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
    * state no caller may read - what to do about that is up to the two subclasses; `undefined` when both
    * values were already in one group
    */
-  public override mergeGroups(from: T, to: T): { oldGroup: number; newGroup: number; conflict: boolean } | undefined {
+  public mergeGroups(from: T, to: T): { oldGroup: number; newGroup: number; conflict: boolean } | undefined {
     const fromGroup = this.getGroup(from);
     const toGroup = this.getGroup(to);
     if (fromGroup === toGroup) {
@@ -396,7 +373,8 @@ export class TermClusterSet<T, Term extends { termType: RDF.Term['termType'] }> 
     const { oldGroup, newGroup } = merged;
     this.groupMergeHistory[oldGroup] = newGroup;
     this.migrateGroupData(oldGroup, newGroup);
-    const oldRange = this.groupToRange[oldGroup] ?? objectRange;
+    // Every group is created with a range, see createEmptyGroup.
+    const oldRange = this.groupToRange[oldGroup];
     const oldPin = this.groupToPin[oldGroup];
     delete this.groupToRange[oldGroup];
     delete this.groupToPin[oldGroup];
