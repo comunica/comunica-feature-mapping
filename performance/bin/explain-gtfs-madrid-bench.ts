@@ -9,8 +9,9 @@ import { explainOptimizedPlan, explainPhysicalPlan } from '../lib/queryPlans';
 // the generated directory, with the engine of this checkout: per query, the query, its optimized plan, and its physical
 // plan.
 const [ generatedDirectory, plansDirectory ] = process.argv.slice(2).map(path => resolve(path));
-// Only caps a query that does not finish, as its operations start well before
-const timeoutMs = 10_000;
+// Only caps a query that does not finish, as its operations start well before. It is the timeout of the benchmark, so
+// that a query that finishes there finishes here too, on any runner.
+const timeoutMs = 60_000;
 
 async function explain(): Promise<void> {
   const engine = new QueryEngine();
