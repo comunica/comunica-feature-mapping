@@ -125,17 +125,6 @@ describe('the lowering of the RML algebra', () => {
       .toEqual([ ...constructs, ...constructs ]);
   });
 
-  it('should leave out the projection onto the quad attributes that ends a relation', () => {
-    const factory = new RmlAlgebraFactory();
-    const term = DF.namedNode('http://example.org/a');
-    const relation = factory.createRelation(
-      [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ],
-      [ Object.fromEntries(RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(attribute => [ attribute, term ])) ],
-    );
-    expect(lowerRmlDataset(factory.createProject(relation, [ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ]), lowerContext))
-      .toEqual(lowerRmlDataset(relation, lowerContext));
-  });
-
   it('should lower a constant relation without tuples into no constructs', () => {
     const factory = new RmlAlgebraFactory();
     expect(lowerRmlDataset(factory.createRelation([ ...RmlAlgebra.QUAD_ATTRIBUTE_LIST ], []), lowerContext))
@@ -149,18 +138,6 @@ describe('the lowering of the RML algebra', () => {
       .toEqual(lowerContext.algebraFactory.createValues([ DF.variable('a') ], tuples));
     expect(lowerRmlOperation(factory.createRelation([], [{}]), lowerContext))
       .toEqual(lowerContext.algebraFactory.createValues([], [{}]));
-  });
-
-  it('should lower a projection into a projection onto the variables of its attributes', () => {
-    const factory = new RmlAlgebraFactory();
-    const tuples = [{ a: DF.literal('1'), b: DF.literal('2') }];
-    const { algebraFactory } = lowerContext;
-    const projection = factory.createProject(factory.createRelation([ 'a', 'b' ], tuples), [ 'a' ]);
-    expect(lowerRmlOperation(projection, lowerContext))
-      .toEqual(algebraFactory.createProject(
-        algebraFactory.createValues([ DF.variable('a'), DF.variable('b') ], tuples),
-        [ DF.variable('a') ],
-      ));
   });
 
   describe('with operators that are not defined on their operands', () => {

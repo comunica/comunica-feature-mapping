@@ -118,7 +118,6 @@ The plan of a mapping is a list of constructs, whose quads together are the data
 2. **The template.** The constructs of a relation instantiate the template `?subject ?predicate ?object ?graph` for each of its solutions.
    They leave out a quad with an unbound variable, which is a tuple with ϵ in that position.
    A quad that is not valid RDF, such as one with a literal subject, is to be pruned where the quads are used.
-   The template only reads the quad attributes, so the projection onto them that ends a relation is left out.
 3. **The default graph.** No SPARQL expression yields the default graph, so each relation gives two constructs:
    one with `FILTER(sameTerm(?graph, rml:defaultGraph))`, which puts its triples in the default graph,
    and one with the negated filter, which puts them in the graph `?graph`.
