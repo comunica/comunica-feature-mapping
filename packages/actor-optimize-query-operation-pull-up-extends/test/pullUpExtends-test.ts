@@ -502,8 +502,8 @@ WHERE {
 
     it('writes a renamed variable into a CONSTRUCT template, in every position', () => {
       expectTransform(
-        'CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE { ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) ' +
-        'BIND(?q AS ?p) BIND(?b AS ?o) }',
+        `CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE {
+          ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) BIND(?q AS ?p) BIND(?b AS ?o) }`,
         `CONSTRUCT {
   ?s ?q ?b .
   ?s <ex://r> <<( ?s ?q ?b )>> .
