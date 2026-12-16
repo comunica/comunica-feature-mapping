@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797424407680,
+  "lastUpdate": 1797432251696,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1742,6 +1742,138 @@ window.BENCHMARK_DATA = {
             "value": 0.35567387864497907,
             "unit": "ratio to reference",
             "extra": "Current: 8940.36 ms, 98460e8: 25136.4 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e07a331bd331c4ff080488f7ee2fc6a259930415",
+          "message": "Skip the view definitions whose body binds another constant than the pattern (#52)\n\n* Copy the assertion pushdown of sparql-view-unfold verbatim\n\nTaken from jitsedesmet/sparql-view-unfold@a3c7d60, so that the adaptation to\nComunica in the next commits can be diffed against it.\n\n* Know that a mapping function gives a term wherever its arguments do\n\nEach mapping function gives a term, raises an expression error only on a\nmissing argument, or fails the query. A BIND of one over certainly bound\narguments thus certainly binds its variable.\n\n* Push down assertions after unfolding views\n\nAdds the push-down-assertions optimize actor, the assertion pushdown of\nsparql-view-unfold, after unfold-view-sources in the query engine. It drops the\nterm type test the unfolding puts on a head variable whose mapping function\nalready gives such a term.\n\nAdapted to Comunica:\n- It traverses with Comunica's transformer, and keeps the conjunction of an\n  assertion filter in a WeakMap for the pass instead of in its metadata.\n- A pattern or path it writes a term into keeps its metadata, such as its source.\n- A part that to-iri encodes stays a variable, as a term would be inserted as is.\n- The conjunction, cluster sets and partial evaluation join cpVars of\n  utils-mapping, without the parts only the ClusterSolver of the unfolding used.\n- The tests are ported to Jest; the evaluation tests compare against a Comunica\n  engine without the optimizations of this repository.\n\n* Update the GTFS-Madrid-Bench query plans\n\nEvery ISIRI, ISBLANK and BOUND filter is gone. q3, q4, q10, q12, q13, q14 and\nq18 give the same results as before; q1 still times out.\n\n* Reuse the shared helpers in the assertion pushdown\n\n- Fold TRIPLE() of ground terms through constructedTermOf.\n- Read an access off a term with one componentAlong, also in substitution.ts.\n- Build a written-out shape with tripleTerm.\n- Create the empty operation with createFilterFalse directly.\n- Test the cluster set with the meet of the assertion conjunction, and check\n  idempotence with expectIdempotent.\n\n* Simplify the ported assertion pushdown\n\n- Stop the fixpoint of collectAssertions when the substitution no longer\n  changes, keeping the round cap as the only guard.\n- Drop what no caller of this port reaches: TermClusterSet.mergeGroups and\n  rangeOf (now abstract), ClusterSet.hasGroup, the fallbacks for groups that\n  do not exist, and the private invariant checks only casts reached.\n- Rebuild the solution-preserving operations by copying them, keeping their\n  metadata, and bind a selected graph name through bindAssertedTerms.\n- Coin variable names lazily, as only a pattern leaf takes a shape.\n- Keep TransformationContext where the filter cache is not used, and trim\n  docs that carried the history of sparql-view-unfold.\n- Merge the quad-mode test helpers, and test cluster sets with an\n  AssertionClusterSet.\n\n* Skip the view definitions whose body binds another constant\n\nA lowered mapping binds the constant of a term map with a BIND, so every head\nis variables, and a pattern such as ?trip a gtfs:Trip unfolded into every view\ndefinition of its graph. Only the optimizations after the unfolding found that\nall but one match nothing, and building and pruning that union was most of the\ntime of a short query.\n\nThe RML query source now leaves out a view definition whose body binds a head\nvariable to another constant than the pattern has at its position, before\nnaming any of its variables. getBodyConstants finds those constants with a\nnaive walk over filters, projections, joins and BINDs, without depending on an\noptimize actor. What it misses is still unfolded, and left to the pushdown of\nassertions and the other optimizations, as before.\n\n* Update the GTFS-Madrid-Bench query plans\n\nThe plans are the same up to the names of the fresh variables, except q3: with\nfewer branches to float over, the BIND of ?location now goes above the DISTINCT\nand the OPTIONALs. q3, q4, q10, q12, q13, q14 and q18 give the same results as\nbefore; q1 still times out.\n\n* Get the constant bindings of an operation from utils-mapping\n\ngetBodyConstants moves to utils-mapping as getConstantBindings, next to\nmapOperationVariables, as it knows nothing of the unfolding. It replaces\ndirectExtensions, which only read the chain of BINDs at the top of an operation\nand which nothing used. A term is ground by termIsStaticTerm of utils-mapping\nrather than by a copy of it.\n\nBreaking: utils-mapping no longer exports directExtensions.\n\n* Skip the view definitions whose IRI template can not give the pattern's IRI\n\nutils-mapping gains word equations: a Word is a string with variables, such as\nthe IRIs that a template gives, and wordsMayBeEqual solves the equation of two\nwords, with each variable standing for any string. getIriWords gives the words\nof an IRI or a call of to-iri, which gives its value, or its base IRI followed\nby its value. getIriWordBindings finds the words of the IRIs that an operation\nbinds variables to, with the walk of getConstantBindings, which is now shared.\n\nThe unfolding now also leaves out a view definition whose body binds a head\nvariable to IRIs of words that the term of the pattern is not, such as\nhttp://example.org/stops/{stop_id} for http://example.org/routes/1, or to\nIRIs where the pattern has a literal. Only the unfolding uses them for now.\n\nOn GTFS-Madrid-Bench at scale 1, SELECT * WHERE { <a stop> ?p ?o } now reads\nSTOPS.csv only, rather than every CSV file, and gives the same 11 solutions.\nThe plans of the queries in CI do not change, as none of them has an IRI where\na template gives one.\n\n* Say that a repeated variable is taken as two in the word equations\n\nA Word has no names for its variables, so getIriWords makes a reference that\na template uses twice two variables, and wordsMayBeEqual solves the equation\nwithout the repetition. That only adds solutions: false still holds for the\nequation with the repeated variable, while true may not. The documentation\nclaimed that no variable occurs twice; it now says what is solved instead, and\na test shows a template that references a value twice.\n\n* Mark the assumptions of the word equations in the code\n\nComments marked ASSUMPTION say where getIriWords drops the names of the variables and the encoding, where wordsMayBeEqual takes every variable as free and occurring once, and why the unfolding only acts on an answer that the words are never equal.\n\n* Test that a floating term reads no bind below it that leaves\n\nOn main, only an engine test reached the check of pull-up-extends that the term\nof a bind leaving past a reader reads no bind below it that leaves too, through\nthe union that the naive unfolding builds. The unfolding no longer builds that\nunion, so the check is tested in the pull-up itself: the term is written in past\nsuch a bind, and kept below the reader if it reads one. A second pass then\nwrites it in, as the first wrote the bind below into it.\n\n* Find what never matches in the unification, also for a repeated variable\n\nThe check that a body binds a head variable to no term that the pattern has\nthere ran before the unification, and only compared a term of the pattern with\nthe head term at its position. It missed a pattern variable that occurs twice:\n?x ?p ?x never matches a head whose subject is ex:a and whose object is a\ntemplate that never gives ex:a, but each position by itself may match.\n\nThe unification now knows what the body binds the head variables to, as a\nKnownBinding per view definition: a constant, or the IRIs of words. requireSame\nfinds two values that are never the same term, and each value of a pattern\nvariable is compared with every other value of it, not only with the first. A\ntriple term of the pattern never matches a variable bound to an IRI or to\nanother constant. The separate check before the unification is gone, so the\nhead of a view definition that does not match is named before it is left out,\nwhich only takes fresh variable names.\n\n* Update the GTFS-Madrid-Bench query plans\n\nOnly the names of the fresh variables change, as the head of a view definition that does not match is now named before the unification leaves it out. The queries give the same results.\n\n* Simplify the unification of known bindings, and solve words faster\n\n- HeadUnification keeps one group of values per pattern variable, the first\n  being its value, rather than a map of values next to a map of groups.\n- A value is the same as itself without solving a word equation. Every body\n  variable that a pattern variable is named after was compared with itself,\n  which took most of the time of building a plan: q7 now takes 30 ms to plan\n  rather than 207 ms.\n- wordsMayBeEqual compares the characters before the first variable and after\n  the last one before it fills its table, which decides templates with another\n  path at their first differing character, and marks a variable with null so\n  that undefined no longer also means the end of a word.\n- A constant IRI is its one word (getIriWordsOfTerm), so a KnownBinding of a\n  term is only a constant that is no IRI, and the copy of the words of an IRI\n  in HeadUnification is gone.\n- VariableRenaming keys the bindings by their new names, which also covers the\n  variables of a triple term of the head.\n- The tests of utils-mapping share their helpers, and test constants that are\n  literals or triple terms, and constants within a triple term of the head.",
+          "timestamp": "2026-12-16T15:31:17+01:00",
+          "tree_id": "90ea0436a81fa911ed12dcdcc7313cbf427f50ec",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/e07a331bd331c4ff080488f7ee2fc6a259930415"
+        },
+        "date": 1797432251364,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.4238517324738114,
+            "unit": "ratio to reference",
+            "extra": "Current: 263 ms, 61959ba: 620.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.37903603182030887,
+            "unit": "ratio to reference",
+            "extra": "Current: 405 ms, 61959ba: 1068.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.4010938924339107,
+            "unit": "ratio to reference",
+            "extra": "Current: 220 ms, 61959ba: 548.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4506292352371733,
+            "unit": "ratio to reference",
+            "extra": "Current: 465.5 ms, 61959ba: 1033 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.16149732620320856,
+            "unit": "ratio to reference",
+            "extra": "Current: 75.5 ms, 61959ba: 467.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.589573669096532,
+            "unit": "ratio to reference",
+            "extra": "Current: 2669 ms, 61959ba: 4527 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.21141837644959857,
+            "unit": "ratio to reference",
+            "extra": "Current: 118.5 ms, 61959ba: 560.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.8269127155172413,
+            "unit": "ratio to reference",
+            "extra": "Current: 3069.5 ms, 6a7b2e5: 3712 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3567668864864817,
+            "unit": "ratio to reference",
+            "extra": "Current: 3511.3 ms, 98460e8: 9842.01 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2686774669795984,
+            "unit": "ratio to reference",
+            "extra": "Current: 1040.2 ms, 98460e8: 3871.57 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.39372593134111367,
+            "unit": "ratio to reference",
+            "extra": "Current: 10580.82 ms, 98460e8: 26873.56 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.44407853624117244,
+            "unit": "ratio to reference",
+            "extra": "Current: 3978.21 ms, 98460e8: 8958.34 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.44107006045892805,
+            "unit": "ratio to reference",
+            "extra": "Current: 4572.09 ms, 98460e8: 10365.91 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.39335478400984336,
+            "unit": "ratio to reference",
+            "extra": "Current: 5455.71 ms, 98460e8: 13869.7 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3780109878209594,
+            "unit": "ratio to reference",
+            "extra": "Current: 7771.05 ms, 98460e8: 20557.73 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs 98460e8",
