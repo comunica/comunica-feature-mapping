@@ -21,13 +21,11 @@ describe('queryPlans', () => {
     it('explains the plan as SPARQL, naming the sources relative to the mapping directory', async() => {
       await expect(explainOptimizedPlan(engine, query, mappingFile)).resolves.toBe(`\
 SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
-  SELECT DISTINCT ?s ?o WHERE {
-    SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
+  SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
 "http://example.org/person/"^^xsd:string , ?view2 ) AS ?s ) ( ?view1 AS ?o ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?view2 "id" .
-        ?view1 "name" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?view2 "id" .
+      ?view1 "name" .
     }
   }
 }`);

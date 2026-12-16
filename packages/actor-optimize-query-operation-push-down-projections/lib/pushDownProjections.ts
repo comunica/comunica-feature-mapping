@@ -17,6 +17,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * A DISTINCT or REDUCED tells solutions apart by all their variables, so below it every variable is read
  * up to the next projection.
  * Nothing changes inside an EXISTS, whose pattern reads the solution it is evaluated for, or inside a SERVICE.
+ * A projection that keeps every variable of the projection right above it, possibly through unions, is dropped, as
+ * projecting twice is projecting once and a projection distributes over a union.
  */
 
 /** The variables of the solutions of an operation that the operations above read: a set of names, or all. */
@@ -101,7 +103,7 @@ function pushDownIntoInput<T extends Algebra.Single>(
  * @param c The context, with the binding analysis.
  * @param project The projection.
  * @param readAbove The variables of its solutions that the operations above read.
- * @return The narrowed projection.
+ * @return The narrowed projection, without the projections below it that it makes redundant.
  */
 function pushDownIntoProject(
   c: TransformationContext,
@@ -112,11 +114,31 @@ function pushDownIntoProject(
     project.variables :
     project.variables.filter(variable => readAbove.has(variable.value));
   const variables = read.length > 0 ? read : project.variables.slice(0, 1);
+  const projected = new Set(variables.map(variable => variable.value));
   return {
     ...project,
     variables,
-    input: pushDownProjections(c, project.input, new Set(variables.map(variable => variable.value))),
+    input: withoutProjectionsKeeping(pushDownProjections(c, project.input, projected), projected),
   };
+}
+
+/**
+ * Drop the projections right below a projection, possibly through unions, that keep all its variables.
+ * @param input The input of the projection.
+ * @param projected The variables the projection keeps.
+ * @return The input without those projections.
+ */
+function withoutProjectionsKeeping(input: Algebra.Operation, projected: Set<string>): Algebra.Operation {
+  switch (input.type) {
+    case Algebra.Types.PROJECT:
+      return isSubsetOf(projected, new Set(input.variables.map(variable => variable.value))) ?
+        withoutProjectionsKeeping(input.input, projected) :
+        input;
+    case Algebra.Types.UNION:
+      return { ...input, input: input.input.map(operand => withoutProjectionsKeeping(operand, projected)) };
+    default:
+      return input;
+  }
 }
 
 /**

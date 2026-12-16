@@ -14,7 +14,8 @@ import { pushDownProjections } from './pushDownProjections';
 
 /**
  * A comunica Push Down Projections Optimize Query Operation Actor.
- * It drops every BIND whose variable nothing above reads, and narrows every projection to the variables read above it.
+ * It drops every BIND whose variable nothing above reads, narrows every projection to the variables read above it,
+ * and drops a projection that the projection right above it makes redundant.
  */
 export class ActorOptimizeQueryOperationPushDownProjections extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {
