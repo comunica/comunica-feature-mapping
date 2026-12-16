@@ -17,6 +17,9 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `Word`, `wordsMayBeEqual`, `getIriWords`: Words are strings with variables, such as the IRIs that a template gives.
   `wordsMayBeEqual` solves the word equation of two words, taking a variable that occurs twice as two,
   so that false is exact and true may not be, and `getIriWords` gives the words of an IRI or a call of `to-iri`.
+* `KnownBinding`, `getKnownBindings`, `getKnownBinding`, `getKnownBindingOfTerm`, `knownBindingsMayBeEqual`:
+  What the variables of an operation, an expression or a term are known to be, IRIs of some words or a constant,
+  and whether two may be the same term.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:

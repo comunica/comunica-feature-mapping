@@ -26,7 +26,11 @@ import {
   getConstantBindings,
   getIriWordBindings,
   getIriWords,
+  getKnownBinding,
+  getKnownBindingOfTerm,
+  getKnownBindings,
   getOutermostConstructs,
+  knownBindingsMayBeEqual,
   mapMappingSources,
   isMappingSource,
   isQuerySourceView,
@@ -400,6 +404,40 @@ describe('utils-mapping', () => {
         .toBeUndefined();
       expect(getIriWords(AF.createOperatorExpression('iri', [ AF.createTermExpression(DF.literal('a')) ])))
         .toBeUndefined();
+    });
+  });
+
+  describe('known bindings', () => {
+    const AF = new AlgebraFactory(DF);
+    const stops = toIri('http://example.org/stops/', DF.variable('id'));
+    const routes = toIri('http://example.org/routes/', DF.variable('id'));
+    const route = AF.createTermExpression(DF.namedNode('http://example.org/routes/1'));
+    const literal = AF.createTermExpression(DF.literal('1'));
+
+    it('should know the words of an IRI or a to-iri call, a constant, and nothing of a variable', () => {
+      expect(getKnownBinding(route)).toEqual({ iriWords: [[ 'http://example.org/routes/1' ]]});
+      expect(getKnownBinding(stops)).toEqual({ iriWords: getIriWords(stops) });
+      expect(getKnownBinding(literal)).toEqual({ term: DF.literal('1') });
+      expect(getKnownBinding(AF.createTermExpression(DF.variable('id')))).toBeUndefined();
+      expect(getKnownBindingOfTerm(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o')))).toBeUndefined();
+    });
+
+    it('should know what an operation binds its variables to', () => {
+      const literalBind = AF.createExtend(dataOf('id'), DF.variable('l'), literal);
+      expect(getKnownBindings(AF.createExtend(literalBind, DF.variable('stop'), stops))).toEqual(new Map([
+        [ 'stop', { iriWords: getIriWords(stops) }],
+        [ 'l', { term: DF.literal('1') }],
+      ]));
+    });
+
+    it('should only tell bindings apart that are never the same term', () => {
+      const routeBinding = getKnownBinding(route);
+      expect(knownBindingsMayBeEqual(getKnownBinding(routes), routeBinding)).toBe(true);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops), routeBinding)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops), getKnownBinding(routes))).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal), routeBinding)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal), { term: DF.literal('1') })).toBe(true);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops), undefined)).toBe(true);
     });
   });
 

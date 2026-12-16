@@ -1,9 +1,10 @@
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
-import { termIsStaticTerm, wordsMayBeEqual } from '@comunica/utils-mapping';
+import type { KnownBinding } from '@comunica/utils-mapping';
+import { getKnownBindingOfTerm, knownBindingsMayBeEqual } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { TRIPLE_TERM_NAMES } from 'rdf-terms';
-import type { BodyValue, KnownBinding } from './BodyValue';
-import { createCall, hasVariables, isTerm, toExpression, toKnownBinding } from './BodyValue';
+import type { BodyValue } from './BodyValue';
+import { createCall, hasVariables, isTerm, toExpression } from './BodyValue';
 
 /**
  * Unifies the terms of a quad pattern with the values that a renamed view definition generates at their positions.
@@ -148,19 +149,7 @@ export class HeadUnification {
     if (isTerm(left) && isTerm(right) && left.equals(right)) {
       return true;
     }
-    const leftBinding = this.knownBindingOf(left);
-    const rightBinding = this.knownBindingOf(right);
-    if (!leftBinding || !rightBinding) {
-      return true;
-    }
-    if ('term' in leftBinding || 'term' in rightBinding) {
-      // A constant that is no IRI is only the same as itself
-      return 'term' in leftBinding && 'term' in rightBinding && leftBinding.term.equals(rightBinding.term);
-    }
-    // ASSUMPTION: the words over-approximate the IRIs that a template gives, and every variable of a word is one of its
-    // own (see getIriWords and wordsMayBeEqual), so only their answer that two words are never equal is acted on.
-    return leftBinding.iriWords.some(leftWord =>
-      rightBinding.iriWords.some(rightWord => wordsMayBeEqual(leftWord, rightWord)));
+    return knownBindingsMayBeEqual(this.knownBindingOf(left), this.knownBindingOf(right));
   }
 
   /**
@@ -173,9 +162,6 @@ export class HeadUnification {
     if (!isTerm(value)) {
       return undefined;
     }
-    if (value.termType === 'Variable') {
-      return this.knownBindings.get(value.value);
-    }
-    return termIsStaticTerm(value) ? toKnownBinding(value) : undefined;
+    return value.termType === 'Variable' ? this.knownBindings.get(value.value) : getKnownBindingOfTerm(value);
   }
 }

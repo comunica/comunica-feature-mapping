@@ -1,9 +1,9 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { createConjunctiveFilter, getConstantBindings, getIriWordBindings } from '@comunica/utils-mapping';
+import type { KnownBinding } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getKnownBindings } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
-import type { KnownBinding } from './BodyValue';
 import { createValidityConditions } from './quadValidity';
 
 /**
@@ -68,25 +68,6 @@ export function createViewDefinitions(
     }
   }
   return viewDefinitions;
-}
-
-/**
- * Get what a body binds its variables to, as far as the walks of utils-mapping find:
- * the words of IRIs, which includes the one word of a constant IRI, or else a constant that is no IRI.
- * @param body The body of a view definition.
- * @return What it binds each of those variables to.
- */
-function getKnownBindings(body: Algebra.Operation): Map<string, KnownBinding> {
-  const bindings = new Map<string, KnownBinding>();
-  for (const [ name, iriWords ] of getIriWordBindings(body)) {
-    bindings.set(name, { iriWords });
-  }
-  for (const [ name, term ] of getConstantBindings(body)) {
-    if (term.termType !== 'NamedNode') {
-      bindings.set(name, { term });
-    }
-  }
-  return bindings;
 }
 
 /**
