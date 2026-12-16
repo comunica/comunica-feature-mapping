@@ -5,6 +5,7 @@ import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
 import { unfoldPattern } from '../lib/unfold/unfoldPattern';
+import type { IViewDefinition } from '../lib/unfold/ViewDefinition';
 import { createViewDefinitionConstructs, createViewDefinitions } from '../lib/unfold/ViewDefinition';
 
 const DF = new DataFactory();
@@ -261,6 +262,15 @@ describe('unfoldPattern', () => {
 
     it('should match a triple term of the pattern with a constant triple term of the head part by part', () => {
       expect(unfold(quad('?s', 'about', tripleTerm('?a', 'q', '?b')), [ about ])).not.toEqual(EMPTY);
+    });
+
+    it('should only take apart a variable that the body binds to a constant if it is a triple term', () => {
+      // A caller can know the constants of a body, which the optimizers would write into the head
+      const knowing = (constant: RDF.Term): IViewDefinition =>
+        ({ head: quad('?x', 'p', '?c'), body: BODY, bindings: new Map([[ 'c', { term: constant }]]) });
+      const pattern = quad('?s', 'p', tripleTerm('?a', 'q', '?b'));
+      expect(unfoldPattern(pattern, [ knowing(one) ], DF)).toEqual(EMPTY);
+      expect(unfoldPattern(pattern, [ knowing(tripleTerm('a', 'q', 'b')) ], DF)).not.toEqual(EMPTY);
     });
   });
 

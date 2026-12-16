@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
-import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { getKnownBinding, knownBindingsMayBeEqual } from '../KnownBindings';
 import type { Access } from './accesses';
 import { componentAlong } from './accesses';
 import { AssertionClusterSet } from './AssertionClusterSet';
@@ -1534,6 +1535,9 @@ export function collectAssertions(
       // Each form has its own top level shape, so at most one of these recognizes a conjunct.
       const met = asAssertionConjuncts(conjunct);
       if (met === undefined) {
+        if (isUnsatisfiableSameTerm(conjunct)) {
+          return undefined;
+        }
         // Not an assertion we recognize, so goes into the residuals
         residual.push(conjunct);
         continue;
@@ -1567,6 +1571,17 @@ export function collectAssertions(
     residual: residual.length === 0 ? undefined : conjunctionOf(c, residual),
     contradictory: false,
   };
+}
+
+/**
+ * Check if a conjunct is a `sameTerm` whose operands are never the same term, so that it is false or an error, which a
+ * condition reads as false.
+ * @param conjunct A conjunct of a condition.
+ * @return If it is such a `sameTerm`.
+ */
+function isUnsatisfiableSameTerm(conjunct: Algebra.Expression): boolean {
+  return conjunct.subType === Algebra.ExpressionTypes.OPERATOR && conjunct.operator === 'sameterm' &&
+    !knownBindingsMayBeEqual(getKnownBinding(conjunct.args[0]), getKnownBinding(conjunct.args[1]));
 }
 
 /**

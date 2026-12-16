@@ -1,8 +1,8 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { Word } from '@comunica/utils-mapping';
-import { createConjunctiveFilter, getIriWordBindings, unstableFunctionCalledBy } from '@comunica/utils-mapping';
+import type { KnownBinding } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getKnownBindings, unstableFunctionCalledBy } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -19,10 +19,10 @@ export interface IViewDefinition {
    */
   body: Algebra.Operation;
   /**
-   * The words of the IRIs that the body binds some of its variables to, if it binds them, so that the unification of a
-   * pattern with the head finds the terms that never match, such as an IRI that a template does not give.
+   * What the body binds some of its variables to, if it binds them, so that the unification of a pattern with the head
+   * finds the terms that never match, such as an IRI that a template does not give.
    */
-  iriWordBindings: ReadonlyMap<string, Word[]>;
+  bindings: ReadonlyMap<string, KnownBinding>;
 }
 
 /**
@@ -70,8 +70,7 @@ export function createViewDefinitionConstructs(
  */
 export function createViewDefinitions(constructs: Algebra.Construct[]): IViewDefinition[] {
   return constructs.flatMap(({ input, template }) => {
-    // The optimizers write the constants of a body into its head, which the unification reads itself
-    const iriWordBindings = getIriWordBindings(input);
-    return template.map(head => ({ head, body: input, iriWordBindings }));
+    const bindings = getKnownBindings(input);
+    return template.map(head => ({ head, body: input, bindings }));
   });
 }

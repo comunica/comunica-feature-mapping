@@ -89,13 +89,13 @@ export function unfoldPattern(
  * @param viewDefinition The view definition.
  * @param viewDefinition.head The quad pattern that the view definition generates per solution of its body.
  * @param viewDefinition.body The operation of the view definition.
- * @param viewDefinition.iriWordBindings The words of the IRIs that the body binds some of its variables to.
+ * @param viewDefinition.bindings What the body binds some of its variables to.
  * @param options What the pattern is unfolded with over each of the view definitions.
  * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
  */
 function unfoldViewDefinition(
   pattern: Algebra.Pattern,
-  { head, body, iriWordBindings }: IViewDefinition,
+  { head, body, bindings }: IViewDefinition,
   options: IUnfoldViewDefinitionOptions,
 ): Algebra.Operation | undefined {
   const { unionGraphVariable, createVariable, algebraFactory } = options;
@@ -116,11 +116,7 @@ function unfoldViewDefinition(
 
   // 2. Require the generated quad to match the pattern, knowing what the body binds the head variables to,
   //    so that a pattern only unfolds into the view definitions that may generate a matching quad
-  const unification = new HeadUnification(
-    renaming.patternVariables,
-    algebraFactory,
-    renaming.renameKeys(iriWordBindings),
-  );
+  const unification = new HeadUnification(renaming.patternVariables, algebraFactory, renaming.renameKeys(bindings));
   if (!matchedPositions.every(position => unification.unify(pattern[position], renamedHead[position]))) {
     // If any of them raise a contradiction, we contradict
     return;
