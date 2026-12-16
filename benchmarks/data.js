@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797362204596,
+  "lastUpdate": 1797422879372,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1496,6 +1496,126 @@ window.BENCHMARK_DATA = {
             "value": 0.3281335689790089,
             "unit": "ratio to reference",
             "extra": "Current: 9823.94 ms, 98460e8: 29938.85 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6a7b2e550c25db5bc09d0a24b710c59639fd10e9",
+          "message": "Drop redundant projections, and push down assertions when materializing (#53)\n\n* Drop a projection that the projection right above it makes redundant\n\nThe unfolding wraps each view definition, a projection, in a projection onto\nthe pattern variables, and the projection pushdown narrows the inner one to the\nvariables of the outer one once it drops the binds between them. Projecting\ntwice is projecting once, and a projection distributes over a union, so the\npushdown now drops a projection right below another, possibly through unions,\nthat keeps all its variables.\n\n* Update the GTFS-Madrid-Bench query plans\n\nThe projections of view definitions right below the projection of their\nunfolding are gone.\n\n* Simplify the drop of redundant projections\n\n- Return the input of a dropped projection, which already dropped the\n  projections below it, rather than walking it again.\n- Rename withoutProjectionsKeeping to withoutRedundantProjections, and\n  document it on pushDownProjections too.\n- Merge the tests of binds between projections and of unions, and keep a\n  projection that the single variable kept when none is read does not cover.\n\n* Drop the projections that a CONSTRUCT or ASK makes redundant\n\nA CONSTRUCT only keeps the variables of its template, and an ASK none, so the\nprojection pushdown also drops a projection right below them, possibly through\nunions, that keeps all of these. The materialization engine now runs the\npushdown after prune-empty-operations, so the projection of each lowered\nmapping goes from its construct.\n\nA dropped projection walks its input again, as under an ASK it keeps one\nvariable where nothing is read.\n\n* Update the KROWN query plans\n\nEvery construct loses the projection of its lowered mapping.\n\n* Push down assertions in the materialization engine\n\nA lowered mapping tests that the join keys of a referencing object map are\nbound, which a SOURCE and the mapping functions over it already guarantee.\nThe materialization engine now runs the assertion pushdown before\npull-up-extends, as the query engine does, which drops these tests.\n\n* Update the KROWN query plans\n\nEvery BOUND filter on the join keys of a lowered mapping is gone.",
+          "timestamp": "2026-12-16T12:56:56+01:00",
+          "tree_id": "57c4a4d60490b4402a04cc8d4d82d81399acd8e7",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/6a7b2e550c25db5bc09d0a24b710c59639fd10e9"
+        },
+        "date": 1797422878546,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.6493374108053007,
+            "unit": "ratio to reference",
+            "extra": "Current: 318.5 ms, 61959ba: 490.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.7055449330783938,
+            "unit": "ratio to reference",
+            "extra": "Current: 553.5 ms, 61959ba: 784.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.7270560190703218,
+            "unit": "ratio to reference",
+            "extra": "Current: 305 ms, 61959ba: 419.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.7421875,
+            "unit": "ratio to reference",
+            "extra": "Current: 570 ms, 61959ba: 768 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.6671309192200557,
+            "unit": "ratio to reference",
+            "extra": "Current: 239.5 ms, 61959ba: 359 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.5967385295743505,
+            "unit": "ratio to reference",
+            "extra": "Current: 2159 ms, 61959ba: 3618 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.7057416267942583,
+            "unit": "ratio to reference",
+            "extra": "Current: 295 ms, 61959ba: 418 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.36783115742886446,
+            "unit": "ratio to reference",
+            "extra": "Current: 2550.59 ms, 98460e8: 6934.14 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.25451081326695296,
+            "unit": "ratio to reference",
+            "extra": "Current: 749.44 ms, 98460e8: 2944.63 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.356371238472543,
+            "unit": "ratio to reference",
+            "extra": "Current: 7483.46 ms, 98460e8: 20999.07 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4378976015080926,
+            "unit": "ratio to reference",
+            "extra": "Current: 3017.04 ms, 98460e8: 6889.82 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4222689658057566,
+            "unit": "ratio to reference",
+            "extra": "Current: 3465.13 ms, 98460e8: 8205.99 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4091529676594676,
+            "unit": "ratio to reference",
+            "extra": "Current: 4183.41 ms, 98460e8: 10224.56 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3544584652404109,
+            "unit": "ratio to reference",
+            "extra": "Current: 5739.52 ms, 98460e8: 16192.36 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
