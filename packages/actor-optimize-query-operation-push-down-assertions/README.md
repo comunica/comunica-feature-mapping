@@ -1,0 +1,43 @@
+# Comunica Push Down Assertions Optimize Query Operation Actor
+
+[![npm version](https://badge.fury.io/js/%40comunica%2Factor-optimize-query-operation-push-down-assertions.svg)](https://www.npmjs.com/package/@comunica/actor-optimize-query-operation-push-down-assertions)
+
+An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
+that pushes every filter asserting something of variables as deep as the plan allows:
+`sameTerm(?x, c)` fixes a variable to a term, `sameTerm(?x, ?y)` equates two, and `isIRI(?x) || isBLANK(?x)` confines one to some term types.
+Pushed down, an assertion substitutes into patterns, prunes VALUES rows, empties UNION operands, and turns an OPTIONAL into a join.
+An assertion that the operation below already guarantees, which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) computes, is dropped.
+
+After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
+it drops the term type test that the unfolding puts on a head variable whose mapping function already gives a term of that type.
+In a materialization, it drops the `BOUND` tests on the join keys of a lowered mapping.
+
+This module is part of the [Comunica framework](https://github.com/comunica/comunica),
+and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
+
+[Click here if you just want to query with Comunica](https://comunica.dev/docs/query/).
+
+## Install
+
+```bash
+$ yarn add @comunica/actor-optimize-query-operation-push-down-assertions
+```
+
+## Configure
+
+After installing, this package can be added to your engine's configuration as follows:
+```text
+{
+  "@context": [
+    ...
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-push-down-assertions/^0.0.0/components/context.jsonld"
+  ],
+  "actors": [
+    ...
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions",
+      "@type": "ActorOptimizeQueryOperationPushDownAssertions"
+    }
+  ]
+}
+```

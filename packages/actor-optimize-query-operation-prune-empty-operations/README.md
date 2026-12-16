@@ -18,8 +18,12 @@ A function declares the shape of the terms that its calls give, as an `IShapedEx
 A join of that IRI with one of the template `http://example.org/route/{id}`, or a `sameTerm` of it with `<http://example.org/route/1>`,
 is a word equation without solutions, so the join or filter is pruned
 (“Query-Specific Pruning of RML Mappings” by Min Oo and Hartig does the same for the triples maps of a mapping).
+A filter is pruned too if a conjunct of its condition is a `sameTerm` of two expressions that never give the same term,
+such as `sameTerm(<internal://mapping/to-iri>(…, "http://example.org/stop/", ?id), <http://example.org/route/1>)`.
 The actor hard-codes no function: it asks the functions that the operation calls.
-This works bottom-up, so a join or condition above a union does not prune the operands of that union yet.
+This works bottom-up, so a join or condition above a union does not prune the operands of that union by itself.
+A condition that [`@comunica/actor-optimize-query-operation-push-down-assertions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-push-down-assertions)
+pushes into the operands does; a join does not yet.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

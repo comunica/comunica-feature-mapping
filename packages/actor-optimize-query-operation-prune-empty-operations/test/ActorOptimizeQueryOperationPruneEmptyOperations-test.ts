@@ -277,6 +277,19 @@ LIMIT 5`);
 }`);
     });
 
+    it('should prune a condition that a call is the same term as a constant that does not fit its shape', async() => {
+      // The form that a pushed-down assertion leaves, once nothing reads the bind of the call
+      const condition = (iri: string): string => `{
+        ?x :stop ?stop
+        FILTER(SAMETERM(<internal://mapping/to-iri>("http://base.org/", "iri", "http://ex.org/stop/", ?stop), <${iri}>))
+      }`;
+      await expectPruned(`SELECT * WHERE ${condition('http://ex.org/route/1')}`, `SELECT ?stop ?x WHERE {
+  FILTER ( FALSE )
+}`);
+      const pruned = await prune(parseQuery(`${prefixes}SELECT * WHERE ${condition('http://ex.org/stop/1')}`));
+      expect(generateValidQuery(pruned)).toContain('http://ex.org/stop/');
+    });
+
     it('should keep a join on a call of a function that declares no shape, or that no actor creates', async() => {
       const opaque = (kind: string): string => `{
         ?x :${kind} ?${kind}

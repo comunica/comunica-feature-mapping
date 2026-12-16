@@ -22,6 +22,7 @@ import {
   querySolutionModifiersOf,
   resolveCalledFunctions,
   rewriteExistenceExpressionsOf,
+  splitConjunction,
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { forEveryNodeType } from '@traqula/core';
@@ -39,6 +40,8 @@ import { forEveryNodeType } from '@traqula/core';
  * A variable is bound to no term where it must be two terms at once: an IRI and a literal, or terms of two shapes of
  * which the equation has no solution, such as IRIs of the templates `http://ex.org/stop/{id}` and
  * `http://ex.org/route/{id}`. The functions that construct terms declare those shapes.
+ * A FILTER is empty too if it asks two expressions to be the same term while they never are, such as a `sameTerm` of
+ * a constant with a call whose shape it does not fit.
  */
 export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimizeQueryOperation {
   public readonly mediatorFunctionFactory: MediatorFunctionFactory;
@@ -140,7 +143,7 @@ function pruneEmptyOperations(
         return branches.length === 1 ? branches[0] : { ...union, input: branches };
       }),
       [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
-        isEmpty(filter) ? empty() : absorb(filter, original)),
+        isEmpty(filter) || equatesDisjointTerms(rangeContext, filter) ? empty() : absorb(filter, original)),
       // A SERVICE sends its pattern to its endpoint as SPARQL, which has no empty union, so the pattern is kept.
       // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
       [Algebra.Types.SERVICE]: {
@@ -177,6 +180,26 @@ function pruneEmptyOperations(
 function certainlyBindsUnbindableVariable(rangeContext: RangeContext, operation: Algebra.Operation): boolean {
   const { cVars, vRanges } = cpMetaOf(rangeContext, operation);
   return [ ...cVars ].some(name => vRanges.neverBinds(name));
+}
+
+/**
+ * Check if the condition of a filter asks two expressions to be the same term, while the terms they give never are:
+ * `sameTerm(to-iri(base, "iri", "http://ex.org/person/", ?id), <http://ex.org/city/Ghent>)` never holds, as that IRI
+ * does not fit the shape that to-iri declares. A pushed-down assertion leaves such a condition on a call.
+ * @param rangeContext The context of the binding analysis, which gives the terms an expression can give.
+ * @param filter The filter, whose input is pruned.
+ * @return If a conjunct of its condition never holds.
+ */
+function equatesDisjointTerms(rangeContext: RangeContext, filter: Algebra.Filter): boolean {
+  const input = cpMetaOf(rangeContext, filter.input);
+  return splitConjunction(filter.expression).some((conjunct) => {
+    if (conjunct.subType !== Algebra.ExpressionTypes.OPERATOR || conjunct.operator !== 'sameterm') {
+      return false;
+    }
+    const [ leftRange, rightRange ] = conjunct.args
+      .map(argument => rangeContext.expressionRange(rangeContext, argument, input));
+    return leftRange.meet(rightRange).size === 0;
+  });
 }
 
 /**

@@ -30,12 +30,13 @@ const shortLiteralRule: typeof literalRule = {
 const generator = GeneratorBuilder.create(sparql12GeneratorBuilder).patchRule(shortLiteralRule).build();
 
 /**
- * Parse a query into SPARQL algebra, with a GRAPH as an operation of its own.
+ * Parse a query into SPARQL algebra.
  * @param query The query.
+ * @param quads Whether a GRAPH is the graph of each pattern in it rather than an operation of its own.
  * @return Its algebra.
  */
-export function parseQuery(query: string): Algebra.Operation {
-  return toAlgebra(parser.parse(query), { quads: false, blankToVariable: true });
+export function parseQuery(query: string, quads = false): Algebra.Operation {
+  return toAlgebra(parser.parse(query), { quads, blankToVariable: true });
 }
 
 /**

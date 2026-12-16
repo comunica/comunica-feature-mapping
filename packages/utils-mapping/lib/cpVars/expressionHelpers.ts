@@ -1,6 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { MAPPING_FUNCTION_RANGES } from '../MappingFunctionNames';
+import { MAPPING_FUNCTION_SIGNATURES } from '../MappingFunctionNames';
 import { termFalse, termTrue } from './operationhelpers';
 import { objectRange, predicateRange, subjectRange } from './RangeSet';
 import { DF, tripleTerm } from './rdfDatatypes';
@@ -137,6 +137,36 @@ export function withoutBooleanCast(expression: Algebra.Expression): Algebra.Expr
 }
 
 /**
+ * Folds an `&&` or `||` by its constant operands, which it reads by their effective boolean value: an absorbing one
+ * decides it, and a neutral one is dropped where that keeps the boolean it gives.
+ * @param c - The context with the factory to create expressions with
+ * @param operator - `&&` or `||`
+ * @param args - Its operands
+ * @returns the folded expression
+ */
+export function foldLogicalOperator(
+  c: Pick<TransformationContext, 'AF'>,
+  operator: '&&' | '||',
+  args: Algebra.Expression[],
+): Algebra.Expression {
+  const operands = args.map(withoutBooleanCast);
+  // False and anything is false, and true or anything is true, also where the other operand raises an error.
+  const absorbingValue = operator === '||';
+  if (operands.some(operand => booleanConstantOf(operand) === absorbingValue)) {
+    return createBooleanExpression(c, absorbingValue);
+  }
+  const remaining = operands.filter(operand => booleanConstantOf(operand) !== !absorbingValue);
+  if (remaining.length === 0) {
+    return createBooleanExpression(c, !absorbingValue);
+  }
+  // `true && b` and `false || b` are `b` where `b` is boolean-valued, and cast `b` to a boolean otherwise.
+  if (remaining.length === 1 && isBooleanValued(remaining[0])) {
+    return remaining[0];
+  }
+  return c.AF.createOperatorExpression(operator, remaining.length > 1 ? remaining : operands);
+}
+
+/**
  * Creates the constant `true` or `false` expression, as an `xsd:boolean` term.
  * @param c - The transformation context
  * @param value - The boolean to write
@@ -185,7 +215,7 @@ export function isStableExpression(c: TransformationContext, expression: Algebra
     }
     if (held.subType === Algebra.ExpressionTypes.NAMED) {
       // Of the extension functions, only those of mappings are known, any other is opaque.
-      return !MAPPING_FUNCTION_RANGES.has(held.name.value);
+      return !MAPPING_FUNCTION_SIGNATURES.has(held.name.value);
     }
     // An EXISTS is stable per solution, but it reads `vars(P)` of a nested pattern rather than anything
     // visible in the expression tree, and it is evaluated against the active graph. Nothing holding one
@@ -234,7 +264,7 @@ export function foldsToConstantTerm(expression: Algebra.Expression): boolean {
       return expression.operator !== 'now' && !unstableOperators.has(expression.operator) &&
         argumentsAreConstant(expression.args);
     case Algebra.ExpressionTypes.NAMED:
-      return MAPPING_FUNCTION_RANGES.has(expression.name.value) && argumentsAreConstant(expression.args);
+      return MAPPING_FUNCTION_SIGNATURES.has(expression.name.value) && argumentsAreConstant(expression.args);
     default:
       // A term already is a constant; an EXISTS, aggregate, or wildcard never folds to one.
       return false;
@@ -311,9 +341,7 @@ export function containsExistenceExpression(expression: Algebra.Expression): boo
 export function asksBoundOfVariable(expression: Algebra.Expression, name: string): boolean {
   return holdsExpression(expression, held => held.subType === Algebra.ExpressionTypes.OPERATOR &&
     held.operator === 'bound' && held.args.some(argument =>
-    argument.subType === Algebra.ExpressionTypes.TERM &&
-    argument.term.termType === 'Variable' &&
-    argument.term.value === name));
+    isVariableExpression(argument) && argument.term.value === name));
 }
 
 /** The term types each position of a triple term admits, in the order `TRIPLE()` takes its arguments. */

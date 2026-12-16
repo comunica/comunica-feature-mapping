@@ -18,7 +18,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:
   The names of the functions that the expressions of a mapping call.
   They start with `FUNCTION_MAPPING_PREFIX`, which is `internal://mapping/`, except for the blank node function, `internal://blank`.
-  `MAPPING_FUNCTION_RANGES` gives the term types each of them gives.
+  `MAPPING_FUNCTION_SIGNATURES` gives the term types each of them takes and gives.
 * `ISimplifiableExpressionFunction`, `isSimplifiableExpressionFunction`: A function that declares simpler expressions for calls of itself,
   so that whoever rewrites its calls hard-codes nothing about it.
 * `ITermShape`, `createTermShape`, `getTermShapeOfTerm`: The shape of a term: its term type, its datatype or language, and its text as fixed text and holes.

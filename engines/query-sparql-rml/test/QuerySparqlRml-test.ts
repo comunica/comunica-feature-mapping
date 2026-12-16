@@ -13,6 +13,7 @@ import { RmlEngine } from '../../materialize-rml/lib/RmlEngine';
 import { QueryEngine } from '../lib/QueryEngine';
 
 const DF = new DataFactory();
+const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
 // The mapping of the materialization engine, over two CSV files
 const assets = path.join(__dirname, '../../materialize-rml/test/assets');
 const mappingPath = path.join(assets, 'mapping.ttl');
@@ -180,7 +181,6 @@ describe('System test: QuerySparqlRml', () => {
   });
 
   it('should join the quads of a mapping with those of other sources', async() => {
-    const ex = (localName: string): RDF.NamedNode => DF.namedNode(`http://example.org/${localName}`);
     const population = new Store([ DF.quad(ex('city/Ghent'), ex('population'), DF.literal('1')) ]);
     const query = `SELECT ?name ?population WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:population ?population }`;
     const expected = await querySolutions(query, [ materialized, population ]);
@@ -217,6 +217,18 @@ describe('System test: QuerySparqlRml', () => {
     // The class, foaf:name and foaf:account each read people.csv in a SOURCE operation of their own.
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person foaf:name ?name }', mapping);
     expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
+  });
+
+  it('should push an assertion into the patterns of several sources', async() => {
+    const iri = new Store([ DF.quad(ex('a'), ex('p'), ex('b')) ]);
+    const literal = new Store([ DF.quad(ex('c'), ex('p'), DF.literal('d')) ]);
+    await expect(querySolutions('SELECT * WHERE { ?x ex:p ?y FILTER(isIRI(?y)) }', [ iri, literal ])).resolves
+      .toEqual([ 'x=http://example.org/a y=http://example.org/b' ]);
+  });
+
+  it('should not test the term type of a subject that its template generates', async() => {
+    const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person foaf:name ?name }', mapping);
+    expect(operationTypes).not.toContain('filter');
   });
 
   it('should read the logical source once for a class next to a property of its triples map', async() => {

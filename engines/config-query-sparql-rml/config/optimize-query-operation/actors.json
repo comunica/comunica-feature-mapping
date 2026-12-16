@@ -7,6 +7,8 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-fold-static-expressions/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-operations/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-push-down-assertions/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-push-down-projections/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-unfold-view-sources/^0.0.0/components/context.jsonld"
   ],
   "@graph": [
@@ -17,6 +19,13 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#unfold-view-sources",
           "@type": "ActorOptimizeQueryOperationUnfoldViewSources",
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions",
+          "@type": "ActorOptimizeQueryOperationPushDownAssertions",
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends" }
           ]
@@ -40,6 +49,13 @@
           "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations",
           "@type": "ActorOptimizeQueryOperationPruneEmptyOperations",
           "mediatorFunctionFactory": { "@id": "urn:comunica:default:function-factory/mediators#main" },
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-projections" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-projections",
+          "@type": "ActorOptimizeQueryOperationPushDownProjections",
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#eliminate-redundant-self-joins" }
           ]

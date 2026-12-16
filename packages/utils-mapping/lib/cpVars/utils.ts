@@ -4,6 +4,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { TransformerSubTyped } from '@traqula/core';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF } from './rdfDatatypes';
+import { unionSets } from './setUtils';
 import type { TransformationContext, VariableNaming } from './transformContext';
 import { isRdfTerm, isRdfVar } from './typeGuards';
 
@@ -168,6 +169,22 @@ export function collectVariableNames(
     }
   });
   return names;
+}
+
+/**
+ * Collects the variables a GROUP reads of its input: its keys and the variables of its aggregates.
+ * @param c - The transformation context
+ * @param group - The grouping to read
+ * @returns the names of those variables
+ */
+export function variablesReadByGroup(
+  c: Pick<TransformationContext, 'astTransformer'>,
+  group: Algebra.Group,
+): Set<string> {
+  return unionSets([
+    new Set(group.variables.map(variable => variable.value)),
+    collectVariableNames(c.astTransformer, group.aggregates),
+  ]);
 }
 
 /**

@@ -3,6 +3,7 @@ import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import {
   admitsTermSubstitution,
+  asTransferSource,
   booleanConstantOf,
   boundExpression,
   conjunctionOf,
@@ -36,6 +37,7 @@ import {
   substituteTermInPattern,
   unboundExpression,
   unstableFunctionCalledBy,
+  variablesReadByGroup,
   withoutBooleanCast,
 } from '../../lib';
 import { asAccess, componentOf } from '../../lib/cpVars/accesses';
@@ -263,6 +265,11 @@ describe('operation helpers', () => {
     expect(groupProjectedBy(<Algebra.Project> parseQuery('SELECT ?s WHERE { ?s ?p ?x }'))).toBeUndefined();
   });
 
+  it('collects the keys of a group and the variables of its aggregates', () => {
+    const project = <Algebra.Project> parseQuery('SELECT (SUM(?x) AS ?sum) WHERE { ?s ?p ?x ; ?q ?y } GROUP BY ?s');
+    expect([ ...variablesReadByGroup(c, groupProjectedBy(project)!) ].sort()).toEqual([ 's', 'var0', 'x' ]);
+  });
+
   it('peels an EXTEND chain down to the first EXTEND that is not peelable', () => {
     const inner = AF.createExtend(pattern(), DF.variable('y'), term(a));
     const outer = AF.createExtend(inner, DF.variable('z'), term(x));
@@ -430,5 +437,11 @@ describe('existence scopes', () => {
     expect(scopes).toContain('o,p,q,r,s');
     // Each top-level pass sees no scope, and the EXISTS in the SERVICE is left alone.
     expect(scopes.filter(scope => scope === undefined)).toHaveLength(4);
+  });
+});
+
+describe('asTransferSource', () => {
+  it('names nothing for a quad with a graph, which is no triple term', () => {
+    expect(asTransferSource(term(DF.quad(s, DF.namedNode('ex:p'), x, DF.namedNode('ex:g'))))).toBeUndefined();
   });
 });

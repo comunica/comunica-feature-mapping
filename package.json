@@ -34,7 +34,9 @@
     "version": "manual-git-changelog onversion"
   },
   "devDependencies": {
+    "@comunica/actor-init-query": "^5.6.0",
     "@comunica/actor-query-process-explain-physical": "^5.6.0",
+    "@comunica/config-query-sparql": "^5.6.0",
     "@comunica/context-entries": "^5.6.0",
     "@comunica/utils-jest": "^5.6.0",
     "@comunica/utils-monorepo": "^5.6.0",
@@ -60,6 +62,8 @@
     "nodemon": "^3.0.0",
     "rdf-data-factory": "^2.1.0",
     "rdf-isomorphic": "^2.0.1",
+    "rdf-stores": "^2.11.0",
+    "rdf-string": "^2.0.1",
     "rdf-test-suite": "^2.10.0",
     "rdfjs-c14n": "^3.1.4",
     "ts-jest": "^29.4.14",

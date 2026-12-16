@@ -2,10 +2,10 @@ CONSTRUCT {
   ?subject <http://example.com/p1> ?object .
 }
 WHERE {
-  SELECT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject ) ( ?a1 AS ?object ) WHERE {
-    SOURCE rml:CSV "data.csv" {
-      ?a0 "id" .
-      ?a1 "p1" .
-    }
+  SOURCE rml:CSV "data.csv" {
+    ?a0 "id" .
+    ?a1 "p1" .
   }
+  BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject )
+  BIND( ?a1 AS ?object )
 }
