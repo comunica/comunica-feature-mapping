@@ -1,5 +1,6 @@
 import type { MediatorDereference } from '@comunica/bus-dereference';
 import { getMediaTypeFromExtension } from '@comunica/bus-dereference';
+import type { MediatorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { MediatorQueryParse } from '@comunica/bus-query-parse';
 import type {
@@ -8,15 +9,24 @@ import type {
   IActorQuerySourceIdentifyOutput,
 } from '@comunica/bus-query-source-identify';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysDereference, KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
-import { getOutermostConstructs, KeysQueryParseMapping, mapMappingSources } from '@comunica/utils-mapping';
+import type { ComunicaDataFactory, IActionContext } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import {
+  createDistinctQuads,
+  getOutermostConstructs,
+  KeysQueryParseMapping,
+  mapMappingSources,
+} from '@comunica/utils-mapping';
 import { stringify as stringifyStream } from '@jeswr/stream-to-string';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
 import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
+import type { IViewDefinition } from './unfold/ViewDefinition';
+import { createViewDefinitionConstructs, createViewDefinitions } from './unfold/ViewDefinition';
 
 /**
  * The query format of an RML mapping.
@@ -28,10 +38,12 @@ const RML_QUERY_FORMAT = { language: 'rml', version: '1.0' };
  * It identifies an RML mapping as a view with the quads that the mapping generates.
  * It fetches the mapping, and has it parsed as a query in the language rml, so the RML query parse actor decides how
  * a mapping is read and translated.
+ * It optimizes each quad of the mapping once, so that the patterns unfolded over it start from the optimized quads.
  */
 export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuerySourceUnidentifiedRml> {
   public readonly mediatorDereference: MediatorDereference;
   public readonly mediatorQueryParse: MediatorQueryParse;
+  public readonly mediatorOptimizeQueryOperation: MediatorOptimizeQueryOperation;
   public readonly mediatorQueryOperation: MediatorQueryOperation;
   public readonly mediaMappings: Record<string, string>;
 
@@ -56,6 +68,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     super(args);
     this.mediatorDereference = args.mediatorDereference;
     this.mediatorQueryParse = args.mediatorQueryParse;
+    this.mediatorOptimizeQueryOperation = args.mediatorOptimizeQueryOperation;
     this.mediatorQueryOperation = args.mediatorQueryOperation;
     this.mediaMappings = args.mediaMappings;
   }
@@ -104,18 +117,41 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
             .getLogicalSourceContext(mappingSource.sourceUrl, url, sourceContext),
         },
       })));
+    const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
 
     return {
       querySource: {
         source: new QuerySourceRml(
           value,
-          constructs,
-          action.context.getSafe(KeysInitQuery.dataFactory),
+          await this.optimizeViewDefinitions(constructs, dataFactory, context),
+          dataFactory,
           this.mediatorQueryOperation,
         ),
         context: sourceContext,
       },
     };
+  }
+
+  /**
+   * Optimize the view definitions of constructs once, as one query, so that every unfolding starts from them.
+   * @param constructs The constructs of a mapping.
+   * @param dataFactory The factory to create terms with.
+   * @param context The context to optimize in, whose query sources are left out, as identifying them calls this.
+   * @return The optimized view definitions, without those that generate nothing.
+   */
+  private async optimizeViewDefinitions(
+    constructs: Algebra.Construct[],
+    dataFactory: ComunicaDataFactory,
+    context: IActionContext,
+  ): Promise<IViewDefinition[]> {
+    const { operation } = await this.mediatorOptimizeQueryOperation.mediate({
+      operation: createDistinctQuads(
+        createViewDefinitionConstructs(constructs, dataFactory),
+        new AlgebraFactory(dataFactory),
+      ),
+      context: context.delete(KeysInitQuery.querySourcesUnidentified).delete(KeysQueryOperation.querySources),
+    });
+    return createViewDefinitions(getOutermostConstructs(operation));
   }
 
   /**
@@ -154,6 +190,10 @@ export interface IActorQuerySourceIdentifyRmlArgs extends IActorQuerySourceIdent
    * The mediator to parse the mapping with, as a query in the language rml.
    */
   mediatorQueryParse: MediatorQueryParse;
+  /**
+   * The mediator to optimize the quads of the mapping with, once per mapping.
+   */
+  mediatorOptimizeQueryOperation: MediatorOptimizeQueryOperation;
   /**
    * The media type per extension, for a mapping that is fetched without a media type, such as a file.
    */

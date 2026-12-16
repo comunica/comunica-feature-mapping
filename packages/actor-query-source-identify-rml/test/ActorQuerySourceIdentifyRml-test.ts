@@ -1,12 +1,22 @@
 import type { IActionDereference, IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
+import type {
+  IActionOptimizeQueryOperation,
+  IActorOptimizeQueryOperationOutput,
+  MediatorOptimizeQueryOperation,
+} from '@comunica/bus-optimize-query-operation';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { IActionQueryParse, IActorQueryParseOutput, MediatorQueryParse } from '@comunica/bus-query-parse';
 import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysDereference, KeysHttp, KeysInitQuery } from '@comunica/context-entries';
+import { KeysDereference, KeysHttp, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { KeysQueryParseMapping, MappingAlgebraFactory, mapMappingSources } from '@comunica/utils-mapping';
+import {
+  getOutermostConstructs,
+  KeysQueryParseMapping,
+  MappingAlgebraFactory,
+  mapMappingSources,
+} from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
@@ -25,6 +35,10 @@ describe('ActorQuerySourceIdentifyRml', () => {
   let context: IActionContext;
   let mediateDereference: jest.Mock<Promise<IActorDereferenceOutput>, [IActionDereference]>;
   let mediateQueryParse: jest.Mock<Promise<IActorQueryParseOutput>, [IActionQueryParse]>;
+  let mediateOptimizeQueryOperation: jest.Mock<
+    Promise<IActorOptimizeQueryOperationOutput>,
+    [IActionOptimizeQueryOperation]
+  >;
   let mediatorQueryOperation: Pick<MediatorQueryOperation, 'mediate'>;
 
   /**
@@ -102,6 +116,10 @@ describe('ActorQuerySourceIdentifyRml', () => {
     }));
     const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
     const mediatorQueryParse: Pick<MediatorQueryParse, 'mediate'> = { mediate: mediateQueryParse };
+    // An optimizer that changes nothing
+    mediateOptimizeQueryOperation = jest.fn(async action => action);
+    const mediatorOptimizeQueryOperation: Pick<MediatorOptimizeQueryOperation, 'mediate'> =
+      { mediate: mediateOptimizeQueryOperation };
     mediatorQueryOperation = { mediate: jest.fn() };
 
     actor = new ActorQuerySourceIdentifyRml({
@@ -109,6 +127,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
       bus: new Bus({ name: 'bus' }),
       mediatorDereference: <MediatorDereference> mediatorDereference,
       mediatorQueryParse: <MediatorQueryParse> mediatorQueryParse,
+      mediatorOptimizeQueryOperation: <MediatorOptimizeQueryOperation> mediatorOptimizeQueryOperation,
       mediatorQueryOperation: <MediatorQueryOperation> mediatorQueryOperation,
       mediaMappings: { ttl: 'text/turtle', trig: 'application/trig' },
     });
@@ -151,6 +170,30 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(parseContext.get(KeysQueryParseMapping.mappingDirectory)).toBe('http://example.org/mappings/');
     expect(logicalSources.map(({ value }) => value))
       .toEqual([ 'http://example.org/mappings/people.csv', 'http://example.org/mappings/cities.csv' ]);
+  });
+
+  it('should optimize each quad of the mapping once, without the query sources of the context', async() => {
+    // Identifying the query sources of the context is what identifies the mapping
+    context = context
+      .set(KeysInitQuery.querySourcesUnidentified, [{ type: 'rml', value: 'mapping.ttl' }])
+      .set(KeysQueryOperation.querySources, []);
+    const [ name, age ] = [ 'ex:name', 'ex:age' ].map(predicate =>
+      AF.createPattern(DF.namedNode('ex:s'), DF.namedNode(predicate), DF.variable('s')));
+    mediateQueryParse.mockImplementation(async action => ({
+      operation: AF.createConstruct(createConstruct(action, 'people.csv').input, [ name, age ]),
+    }));
+    // An optimizer that finds that the first quad is never generated
+    mediateOptimizeQueryOperation.mockImplementation(async action =>
+      ({ ...action, operation: getOutermostConstructs(action.operation)[1] }));
+
+    const { view, parseContext } = await identifyView();
+    expect(mediateOptimizeQueryOperation).toHaveBeenCalledTimes(1);
+    const [{ operation, context: optimizeContext }] = mediateOptimizeQueryOperation.mock.calls[0];
+    expect(getOutermostConstructs(operation).map(({ template }) => template)).toEqual([[ name ], [ age ]]);
+    expect(optimizeContext).toEqual(parseContext
+      .delete(KeysInitQuery.querySourcesUnidentified)
+      .delete(KeysQueryOperation.querySources));
+    expect(view.viewDefinitions.map(({ head }) => head)).toEqual([ age ]);
   });
 
   it('should have the mapping parsed in the media type it was fetched with, or else that of its extension', async() => {

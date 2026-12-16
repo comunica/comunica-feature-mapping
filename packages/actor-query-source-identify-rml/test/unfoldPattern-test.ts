@@ -5,7 +5,8 @@ import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
 import { unfoldPattern } from '../lib/unfold/unfoldPattern';
-import { createViewDefinitions } from '../lib/unfold/ViewDefinition';
+import type { IViewDefinition } from '../lib/unfold/ViewDefinition';
+import { createViewDefinitionConstructs, createViewDefinitions } from '../lib/unfold/ViewDefinition';
 
 const DF = new DataFactory();
 // Creates triple terms whose parts can be any term, also those that make them invalid
@@ -118,7 +119,7 @@ describe('unfoldPattern', () => {
     constructs: Algebra.Construct[],
     options?: IUnfoldPatternOptions,
   ): Algebra.Operation {
-    return unfoldPattern(pattern, createViewDefinitions(constructs, DF), DF, options);
+    return unfoldPattern(pattern, createViewDefinitions(createViewDefinitionConstructs(constructs, DF)), DF, options);
   }
 
   /**
@@ -246,10 +247,11 @@ describe('unfoldPattern', () => {
     });
   });
 
-  describe('matching constants of the body that are no IRIs', () => {
+  describe('matching constants of the head that are no IRIs', () => {
+    // The optimizers write the constants that a body binds into its head
     const one = DF.literal('1');
-    const counted = AF.createConstruct(bind(BODY, '?c', one), [ quad('?x', 'count', '?c') ]);
-    const about = AF.createConstruct(bind(BODY, '?c', tripleTerm('a', 'q', 'b')), [ quad('?x', 'about', '?c') ]);
+    const counted = constructOf(quad('?x', 'count', one));
+    const about = constructOf(quad('?x', 'about', tripleTerm('a', 'q', 'b')));
 
     it('should only match a literal with the same literal', () => {
       expect(unfold(quad('?s', 'count', one), [ counted ])).not.toEqual(EMPTY);
@@ -258,8 +260,17 @@ describe('unfoldPattern', () => {
       expect(unfold(quad('?s', 'count', tripleTerm('?a', 'q', '?b')), [ counted ])).toEqual(EMPTY);
     });
 
-    it('should leave a triple term of the pattern to the unification with a constant triple term of the body', () => {
+    it('should match a triple term of the pattern with a constant triple term of the head part by part', () => {
       expect(unfold(quad('?s', 'about', tripleTerm('?a', 'q', '?b')), [ about ])).not.toEqual(EMPTY);
+    });
+
+    it('should only take apart a variable that the body binds to a constant if it is a triple term', () => {
+      // A caller can know the constants of a body, which the optimizers would write into the head
+      const knowing = (constant: RDF.Term): IViewDefinition =>
+        ({ head: quad('?x', 'p', '?c'), body: BODY, bindings: new Map([[ 'c', { term: constant }]]) });
+      const pattern = quad('?s', 'p', tripleTerm('?a', 'q', '?b'));
+      expect(unfoldPattern(pattern, [ knowing(one) ], DF)).toEqual(EMPTY);
+      expect(unfoldPattern(pattern, [ knowing(tripleTerm('a', 'q', 'b')) ], DF)).not.toEqual(EMPTY);
     });
   });
 

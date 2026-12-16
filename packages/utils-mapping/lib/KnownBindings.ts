@@ -2,7 +2,7 @@ import type { Algebra as AlgebraTypes } from '@comunica/utils-algebra';
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { termIsStaticTerm } from './cpVars/typeGuards';
-import { getConstantBindings, getIriWordBindings } from './Variables';
+import { getIriWordBindings } from './Variables';
 import type { Word } from './WordEquations';
 import { getIriWords, getIriWordsOfTerm, wordsMayBeEqual } from './WordEquations';
 
@@ -39,22 +39,14 @@ export function getKnownBinding(expression: AlgebraTypes.Expression): KnownBindi
 }
 
 /**
- * Get what an operation binds its variables to, as far as the walks of {@link getIriWordBindings} and
- * {@link getConstantBindings} find: the words of IRIs, including the one word of a constant IRI, or else a constant.
+ * Get what an operation binds its variables to, as far as the walk of {@link getIriWordBindings} finds: the words of
+ * IRIs, including the one word of a constant IRI.
+ * The optimizers write the other constants of a view definition into its head, so no walk looks for them.
  * @param operation An operation.
  * @return What it binds each of those variables to.
  */
 export function getKnownBindings(operation: AlgebraTypes.Operation): Map<string, KnownBinding> {
-  const bindings = new Map<string, KnownBinding>();
-  for (const [ name, iriWords ] of getIriWordBindings(operation)) {
-    bindings.set(name, { iriWords });
-  }
-  for (const [ name, term ] of getConstantBindings(operation)) {
-    if (term.termType !== 'NamedNode') {
-      bindings.set(name, { term });
-    }
-  }
-  return bindings;
+  return new Map([ ...getIriWordBindings(operation) ].map(([ name, iriWords ]) => [ name, { iriWords }]));
 }
 
 /**
