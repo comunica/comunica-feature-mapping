@@ -99,18 +99,9 @@ describe('ActorOptimizeQueryOperationPushDownProjections', () => {
     );
   });
 
-  it('should drop a sub-SELECT that is right below a projection once the binds between them are dropped', async() => {
+  it('should drop the sub-SELECTs of a union below a projection once the binds between them are dropped', async() => {
     await expectPushedDown(
-      'SELECT ?s WHERE { { SELECT ?s WHERE { ?s :p ?o } } BIND(:a AS ?x) }',
-      `SELECT ?s WHERE {
-  ?s <ex://p> ?o .
-}`,
-    );
-  });
-
-  it('should drop the sub-SELECTs of a union that keep every variable of the projection above it', async() => {
-    await expectPushedDown(
-      'SELECT ?s WHERE { { SELECT ?s WHERE { ?s :p ?o } } UNION { SELECT ?s ?w WHERE { ?s :q ?w } } }',
+      'SELECT ?s WHERE { { { SELECT ?s WHERE { ?s :p ?o } } UNION { SELECT ?s ?w WHERE { ?s :q ?w } } } BIND(1 AS ?x)}',
       `SELECT ?s WHERE {
   {
     ?s <ex://p> ?o .
@@ -124,9 +115,9 @@ describe('ActorOptimizeQueryOperationPushDownProjections', () => {
 
   it('should keep a sub-SELECT that hides a variable of the projection right above it', async() => {
     await expectPushedDown(
-      'SELECT ?s ?o WHERE { SELECT ?s WHERE { ?s :p ?o } }',
-      `SELECT ?s ?o WHERE {
-  SELECT ?s WHERE {
+      'SELECT ?s WHERE { SELECT ?o WHERE { ?s :p ?o } }',
+      `SELECT ?s WHERE {
+  SELECT ?o WHERE {
     ?s <ex://p> ?o .
   }
 }`,

@@ -25,7 +25,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 type ReadVariables = Set<string> | 'all';
 
 /**
- * Drop every BIND whose variable nothing above reads, and narrow every projection to the variables read above it.
+ * Drop every BIND whose variable nothing above reads, narrow every projection to the variables read above it,
+ * and drop a projection that the projection right above it makes redundant.
  * @param c The context, with the binding analysis.
  * @param operation The operation.
  * @param readAbove The variables of its solutions that the operations above read.
@@ -118,24 +119,23 @@ function pushDownIntoProject(
   return {
     ...project,
     variables,
-    input: withoutProjectionsKeeping(pushDownProjections(c, project.input, projected), projected),
+    input: withoutRedundantProjections(pushDownProjections(c, project.input, projected), projected),
   };
 }
 
 /**
  * Drop the projections right below a projection, possibly through unions, that keep all its variables.
- * @param input The input of the projection.
+ * A dropped projection already dropped those below it, as it pushed down the same variables.
+ * @param input The input of the projection, pushed down into.
  * @param projected The variables the projection keeps.
  * @return The input without those projections.
  */
-function withoutProjectionsKeeping(input: Algebra.Operation, projected: Set<string>): Algebra.Operation {
+function withoutRedundantProjections(input: Algebra.Operation, projected: Set<string>): Algebra.Operation {
   switch (input.type) {
     case Algebra.Types.PROJECT:
-      return isSubsetOf(projected, new Set(input.variables.map(variable => variable.value))) ?
-        withoutProjectionsKeeping(input.input, projected) :
-        input;
+      return isSubsetOf(projected, new Set(input.variables.map(variable => variable.value))) ? input.input : input;
     case Algebra.Types.UNION:
-      return { ...input, input: input.input.map(operand => withoutProjectionsKeeping(operand, projected)) };
+      return { ...input, input: input.input.map(operand => withoutRedundantProjections(operand, projected)) };
     default:
       return input;
   }
