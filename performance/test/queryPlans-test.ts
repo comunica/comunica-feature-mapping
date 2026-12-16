@@ -36,7 +36,7 @@ SELECT ?o ( <http://example.org/name> AS ?p ) ?s WHERE {
     it('explains the constructs as SPARQL, naming the sources relative to the mapping directory', async() => {
       await expect(explainOptimizedConstructs(new RmlEngine(), mappingFile)).resolves.toBe(`\
 CONSTRUCT {
-  ?subject <http://example.org/name> ?object .
+  ?subject <http://example.org/name> ?a1 .
 }
 WHERE {
   SOURCE rml:CSV "people.csv" {
@@ -45,7 +45,6 @@ WHERE {
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , \
 "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
-  BIND( ?a1 AS ?object )
 }`);
     });
   });
