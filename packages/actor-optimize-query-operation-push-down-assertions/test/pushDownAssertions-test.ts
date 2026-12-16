@@ -3780,13 +3780,39 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
 
     it('writes no term into a part to-iri encodes', () => {
       expectStableTransform(
-        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, :c) && sameTerm(?v, "a b")) }`,
-        `SELECT ?s ?v ( <ex://c> AS ?x ) WHERE {
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "a b")) }`,
+        `SELECT ?s ?v ( <ex://s/c> AS ?x ) WHERE {
   {
     ?s <ex://p> "a b" .
     BIND( "a b" AS ?v )
   }
-  FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://c> ) )
+  FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://s/c> ) )
+}`,
+      );
+    });
+
+    it('empties a branch whose template never gives the asserted IRI', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { ?s :p ?v BIND(${toIri} AS ?x) }
+          UNION { ?s :q ?v BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://t/", ?v) AS ?x) }
+          FILTER(sameTerm(?x, <ex://s/c>))
+        }`,
+        `SELECT ?s ?v ?x WHERE {
+  {
+    {
+      ?s <ex://p> ?v .
+      FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://s/c> ) )
+    }
+    BIND( <ex://s/c> AS ?x )
+  }
+  UNION {
+    {
+      ?s <ex://q> ?v .
+      FILTER ( FALSE )
+    }
+    BIND( <ex://s/c> AS ?x )
+  }
 }`,
       );
     });

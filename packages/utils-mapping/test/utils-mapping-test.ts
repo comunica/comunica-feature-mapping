@@ -26,7 +26,10 @@ import {
   getConstantBindings,
   getIriWordBindings,
   getIriWords,
+  getKnownBinding,
   getOutermostConstructs,
+  isUnsatisfiableSameTerm,
+  knownBindingsMayBeEqual,
   mapMappingSources,
   isMappingSource,
   isQuerySourceView,
@@ -400,6 +403,40 @@ describe('utils-mapping', () => {
         .toBeUndefined();
       expect(getIriWords(AF.createOperatorExpression('iri', [ AF.createTermExpression(DF.literal('a')) ])))
         .toBeUndefined();
+    });
+  });
+
+  describe('known bindings', () => {
+    const AF = new AlgebraFactory(DF);
+    const stops = toIri('http://example.org/stops/', DF.variable('id'));
+    const routes = toIri('http://example.org/routes/', DF.variable('id'));
+    const route = AF.createTermExpression(DF.namedNode('http://example.org/routes/1'));
+    const literal = AF.createTermExpression(DF.literal('1'));
+    const sameTerm = (left: Algebra.Expression, right: Algebra.Expression): Algebra.Expression =>
+      AF.createOperatorExpression('sameterm', [ left, right ]);
+
+    it('should know the words of an IRI or a to-iri call, a constant, and nothing of a variable', () => {
+      expect(getKnownBinding(route)).toEqual({ iriWords: [[ 'http://example.org/routes/1' ]]});
+      expect(getKnownBinding(stops)).toEqual({ iriWords: getIriWords(stops) });
+      expect(getKnownBinding(literal)).toEqual({ term: DF.literal('1') });
+      expect(getKnownBinding(AF.createTermExpression(DF.variable('id')))).toBeUndefined();
+    });
+
+    it('should only tell bindings apart that are never the same term', () => {
+      const routeBinding = getKnownBinding(route)!;
+      expect(knownBindingsMayBeEqual(getKnownBinding(routes)!, routeBinding)).toBe(true);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops)!, routeBinding)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops)!, getKnownBinding(routes)!)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal)!, routeBinding)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal)!, { term: DF.literal('1') })).toBe(true);
+    });
+
+    it('should find a sameTerm unsatisfiable only if its operands are never the same term', () => {
+      expect(isUnsatisfiableSameTerm(sameTerm(stops, route))).toBe(true);
+      expect(isUnsatisfiableSameTerm(sameTerm(stops, routes))).toBe(true);
+      expect(isUnsatisfiableSameTerm(sameTerm(routes, route))).toBe(false);
+      expect(isUnsatisfiableSameTerm(sameTerm(stops, AF.createTermExpression(DF.variable('x'))))).toBe(false);
+      expect(isUnsatisfiableSameTerm(AF.createOperatorExpression('=', [ stops, route ]))).toBe(false);
     });
   });
 

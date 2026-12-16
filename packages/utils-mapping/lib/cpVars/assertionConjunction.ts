@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { isUnsatisfiableSameTerm } from '../KnownBindings';
 import type { Access } from './accesses';
 import { componentAlong } from './accesses';
 import { AssertionClusterSet } from './AssertionClusterSet';
@@ -1523,8 +1524,8 @@ export function collectAssertions(
 
     for (const conjunct of conjuncts) {
       const constant = booleanConstantOf(conjunct);
-      if (constant === false) {
-        // Filter is filter false
+      if (constant === false || isUnsatisfiableSameTerm(conjunct)) {
+        // Filter is filter false, as a conjunct that is never true is false or an error
         return undefined;
       }
       if (constant === true) {

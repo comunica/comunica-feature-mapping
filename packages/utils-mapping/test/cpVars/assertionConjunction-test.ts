@@ -1523,6 +1523,12 @@ describe('assertionConjunction', () => {
         .toContain('o=<<( ex://a ?p ?w )>>');
     });
 
+    it('is contradictory on a sameTerm whose operands never give the same IRI', () => {
+      const stops = '<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v)';
+      expect(collectedFrom(`sameTerm(${stops}, <ex://routes/1>) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
+      expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
+    });
+
     it('raises when the substitution keeps growing', () => {
       let calls = 0;
       jest.spyOn(AssertionConjunction.prototype, 'rebuildingSubstitution').mockImplementation(() =>
