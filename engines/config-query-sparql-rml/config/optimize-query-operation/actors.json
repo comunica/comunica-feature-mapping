@@ -6,6 +6,7 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-fold-static-expressions/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-operations/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-unjoinable-branches/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-push-down-assertions/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-push-down-projections/^0.0.0/components/context.jsonld",
@@ -26,6 +27,13 @@
         {
           "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions",
           "@type": "ActorOptimizeQueryOperationPushDownAssertions",
+          "beforeActors": [
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#prune-unjoinable-branches" }
+          ]
+        },
+        {
+          "@id": "urn:comunica:default:optimize-query-operation/actors#prune-unjoinable-branches",
+          "@type": "ActorOptimizeQueryOperationPruneUnjoinableBranches",
           "beforeActors": [
             { "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends" }
           ]
