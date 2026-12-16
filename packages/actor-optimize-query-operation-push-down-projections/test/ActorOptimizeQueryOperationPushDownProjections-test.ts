@@ -90,6 +90,40 @@ describe('ActorOptimizeQueryOperationPushDownProjections', () => {
     );
   });
 
+  it('should drop a sub-SELECT that keeps every variable of the projection right above it', async() => {
+    await expectPushedDown(
+      'SELECT DISTINCT ?s WHERE { SELECT (STR(?o) AS ?s) WHERE { ?x :p ?o } }',
+      `SELECT DISTINCT ( STR( ?o ) AS ?s ) WHERE {
+  ?x <ex://p> ?o .
+}`,
+    );
+  });
+
+  it('should drop the sub-SELECTs of a union below a projection once the binds between them are dropped', async() => {
+    await expectPushedDown(
+      'SELECT ?s WHERE { { { SELECT ?s WHERE { ?s :p ?o } } UNION { SELECT ?s ?w WHERE { ?s :q ?w } } } BIND(1 AS ?x)}',
+      `SELECT ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+  }
+  UNION {
+    ?s <ex://q> ?w .
+  }
+}`,
+    );
+  });
+
+  it('should keep a sub-SELECT that hides a variable of the projection right above it', async() => {
+    await expectPushedDown(
+      'SELECT ?s WHERE { SELECT ?o WHERE { ?s :p ?o } }',
+      `SELECT ?s WHERE {
+  SELECT ?o WHERE {
+    ?s <ex://p> ?o .
+  }
+}`,
+    );
+  });
+
   it('should keep a bind that a filter, an ordering or another join operand reads', async() => {
     await expectPushedDown(
       `SELECT ?s WHERE {
@@ -193,10 +227,13 @@ GROUP BY ?s`,
 
   it('should keep one variable of a projection of which none is read', async() => {
     await expectPushedDown(
-      'ASK { { SELECT ?s ?o WHERE { ?s :p ?o } } }',
-      `ASK WHERE {
-  SELECT ?s WHERE {
-    ?s <ex://p> ?o .
+      'SELECT ?s WHERE { ?s :p ?o { SELECT ?x ?y WHERE { ?x :q ?y } } }',
+      `SELECT ?s WHERE {
+  ?s <ex://p> ?o .
+  {
+    SELECT ?x WHERE {
+      ?x <ex://q> ?y .
+    }
   }
 }`,
     );
@@ -219,6 +256,26 @@ GROUP BY ?s`,
   ?s <ex://p> ?o .
 }
 WHERE {
+  ?s <ex://p> ?o .
+}`,
+    );
+  });
+
+  it('should drop the sub-SELECT of a CONSTRUCT that keeps its template variables, and of an ASK', async() => {
+    await expectPushedDown(
+      'CONSTRUCT { ?s :p ?o } WHERE { SELECT (STR(?a) AS ?s) (?b AS ?o) WHERE { ?a :p ?b } }',
+      `CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  ?a <ex://p> ?b .
+  BIND( STR( ?a ) AS ?s )
+  BIND( ?b AS ?o )
+}`,
+    );
+    await expectPushedDown(
+      'ASK { SELECT ?s WHERE { SELECT ?o WHERE { ?s :p ?o } } }',
+      `ASK WHERE {
   ?s <ex://p> ?o .
 }`,
     );

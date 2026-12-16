@@ -10,6 +10,7 @@ An assertion that the operation below already guarantees, which [`@comunica/util
 
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 it drops the term type test that the unfolding puts on a head variable whose mapping function already gives a term of that type.
+In a materialization, it drops the `BOUND` tests on the join keys of a lowered mapping.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
