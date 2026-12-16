@@ -227,10 +227,13 @@ GROUP BY ?s`,
 
   it('should keep one variable of a projection of which none is read', async() => {
     await expectPushedDown(
-      'ASK { { SELECT ?s ?o WHERE { ?s :p ?o } } }',
-      `ASK WHERE {
-  SELECT ?s WHERE {
-    ?s <ex://p> ?o .
+      'SELECT ?s WHERE { ?s :p ?o { SELECT ?x ?y WHERE { ?x :q ?y } } }',
+      `SELECT ?s WHERE {
+  ?s <ex://p> ?o .
+  {
+    SELECT ?x WHERE {
+      ?x <ex://q> ?y .
+    }
   }
 }`,
     );
@@ -253,6 +256,26 @@ GROUP BY ?s`,
   ?s <ex://p> ?o .
 }
 WHERE {
+  ?s <ex://p> ?o .
+}`,
+    );
+  });
+
+  it('should drop the sub-SELECT of a CONSTRUCT that keeps its template variables, and of an ASK', async() => {
+    await expectPushedDown(
+      'CONSTRUCT { ?s :p ?o } WHERE { SELECT (STR(?a) AS ?s) (?b AS ?o) WHERE { ?a :p ?b } }',
+      `CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  ?a <ex://p> ?b .
+  BIND( STR( ?a ) AS ?s )
+  BIND( ?b AS ?o )
+}`,
+    );
+    await expectPushedDown(
+      'ASK { SELECT ?s WHERE { SELECT ?o WHERE { ?s :p ?o } } }',
+      `ASK WHERE {
   ?s <ex://p> ?o .
 }`,
     );

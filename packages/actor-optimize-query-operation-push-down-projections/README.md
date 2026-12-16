@@ -4,7 +4,7 @@
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
 that drops every BIND (extend) whose variable nothing above reads, narrows every projection to the variables read above it,
-and drops a projection that keeps every variable of the projection right above it, possibly through unions.
+and drops a projection that keeps every variable of the projection, CONSTRUCT template or ASK right above it, possibly through unions.
 Below a `DISTINCT` or `REDUCED`, every variable is read up to the next projection, and an EXISTS or SERVICE is left as it is.
 After [`@comunica/actor-optimize-query-operation-prune-empty-operations`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-prune-empty-operations),
 it drops the constants of a view that [`@comunica/actor-optimize-query-operation-pull-up-extends`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-pull-up-extends)

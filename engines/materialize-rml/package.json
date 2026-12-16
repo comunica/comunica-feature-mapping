@@ -147,6 +147,7 @@
     "@comunica/actor-optimize-query-operation-fold-static-expressions": "^0.0.0",
     "@comunica/actor-optimize-query-operation-prune-empty-operations": "^0.0.0",
     "@comunica/actor-optimize-query-operation-pull-up-extends": "^0.0.0",
+    "@comunica/actor-optimize-query-operation-push-down-projections": "^0.0.0",
     "@comunica/actor-query-operation-construct": "^5.6.0",
     "@comunica/actor-query-operation-distinct-identity": "^5.6.0",
     "@comunica/actor-query-operation-extend-chain": "^0.0.0",
