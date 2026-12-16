@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797422879372,
+  "lastUpdate": 1797424407680,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1628,6 +1628,138 @@ window.BENCHMARK_DATA = {
             "value": 1,
             "unit": "instances",
             "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7c3e4605226a7b8cd3c378f5521c15f86a844b8a",
+          "message": "Measure GTFS-Madrid-Bench q7 in CI (#54)\n\n* Measure GTFS-Madrid-Bench q7 in CI\n\nq7 selects a route by its IRI in a FILTER. Trips and stops share properties\nwith routes, so the unfolded plan keeps branches over TRIPS.csv and STOPS.csv\nwhose IRI templates can never give that IRI.\n\nAs q7 has a parameter, the queries are now taken as the benchmark instantiates\nthem for its original data, which its data at scale 1 is. The plans of the\nother queries do not change.\n\n* Tighten the docs of the GTFS-Madrid-Bench query selection\n\n* Take only the queries with parameters from the original instances\n\nThe other queries keep their files, so their plans keep their comments and\nspacing. q7 takes the head of main as its reference.",
+          "timestamp": "2026-12-16T13:18:49+01:00",
+          "tree_id": "8c943c9dd571a3ac79e3e4b7bed593dff872e4a1",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/7c3e4605226a7b8cd3c378f5521c15f86a844b8a"
+        },
+        "date": 1797424407297,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.6798029556650246,
+            "unit": "ratio to reference",
+            "extra": "Current: 483 ms, 61959ba: 710.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.6725,
+            "unit": "ratio to reference",
+            "extra": "Current: 807 ms, 61959ba: 1200 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.8069187449718423,
+            "unit": "ratio to reference",
+            "extra": "Current: 501.5 ms, 61959ba: 621.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.6778846153846154,
+            "unit": "ratio to reference",
+            "extra": "Current: 775.5 ms, 61959ba: 1144 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.6660482374768089,
+            "unit": "ratio to reference",
+            "extra": "Current: 359 ms, 61959ba: 539 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.619235963727571,
+            "unit": "ratio to reference",
+            "extra": "Current: 3209.5 ms, 61959ba: 5183 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.6556603773584906,
+            "unit": "ratio to reference",
+            "extra": "Current: 417 ms, 61959ba: 636 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.9820848863772995,
+            "unit": "ratio to reference",
+            "extra": "Current: 4084 ms, 6a7b2e5: 4158.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3451347633642066,
+            "unit": "ratio to reference",
+            "extra": "Current: 4091.73 ms, 98460e8: 11855.45 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.25739511040269814,
+            "unit": "ratio to reference",
+            "extra": "Current: 1184.09 ms, 98460e8: 4600.28 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.36693141494343456,
+            "unit": "ratio to reference",
+            "extra": "Current: 11817.37 ms, 98460e8: 32205.95 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.43743539974886314,
+            "unit": "ratio to reference",
+            "extra": "Current: 4447.34 ms, 98460e8: 10166.86 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.44047395997212463,
+            "unit": "ratio to reference",
+            "extra": "Current: 5058.14 ms, 98460e8: 11483.41 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.3856128560732315,
+            "unit": "ratio to reference",
+            "extra": "Current: 6159.36 ms, 98460e8: 15972.9 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.35567387864497907,
+            "unit": "ratio to reference",
+            "extra": "Current: 8940.36 ms, 98460e8: 25136.4 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
           }
         ]
       }
