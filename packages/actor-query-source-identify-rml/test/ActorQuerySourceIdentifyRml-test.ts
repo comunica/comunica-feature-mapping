@@ -64,7 +64,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const references = [{ variable: DF.variable('s'), reference: 'id' }];
     return AF.createConstruct(
       AF.createMappingSource({ sourceUrl, referenceFormulation: 'ex:CSV' }, references),
-      [ AF.createPattern(DF.namedNode('ex:s'), DF.namedNode('ex:p'), DF.variable('s'), graph) ],
+      [ AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'), graph) ],
     );
   }
 
@@ -111,14 +111,13 @@ describe('ActorQuerySourceIdentifyRml', () => {
     mediateQueryParse = jest.fn<Promise<IActorQueryParseOutput>, [IActionQueryParse]>(async action => ({
       operation: AF.createDistinct(AF.createUnion([
         createConstruct(action, 'people.csv'),
-        createConstruct(action, 'cities.csv', DF.namedNode('ex:g')),
+        createConstruct(action, 'cities.csv', DF.variable('g')),
       ])),
     }));
     const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
     const mediatorQueryParse: Pick<MediatorQueryParse, 'mediate'> = { mediate: mediateQueryParse };
     // An optimizer that changes nothing
-    mediateOptimizeQueryOperation = jest.fn(async({ operation, context: optimizeContext }) =>
-      ({ operation, context: optimizeContext }));
+    mediateOptimizeQueryOperation = jest.fn(async action => action);
     const mediatorOptimizeQueryOperation: Pick<MediatorOptimizeQueryOperation, 'mediate'> =
       { mediate: mediateOptimizeQueryOperation };
     mediatorQueryOperation = { mediate: jest.fn() };
@@ -166,7 +165,7 @@ describe('ActorQuerySourceIdentifyRml', () => {
     });
 
     // A view definition per quad of a template
-    expect(view.viewDefinitions.map(({ head }) => head.graph.termType)).toEqual([ 'DefaultGraph', 'NamedNode' ]);
+    expect(view.viewDefinitions.map(({ head }) => head.graph.termType)).toEqual([ 'DefaultGraph', 'Variable' ]);
     // The paths of sources are resolved against the directory of the mapping
     expect(parseContext.get(KeysQueryParseMapping.mappingDirectory)).toBe('http://example.org/mappings/');
     expect(logicalSources.map(({ value }) => value))
@@ -184,13 +183,12 @@ describe('ActorQuerySourceIdentifyRml', () => {
       operation: AF.createConstruct(createConstruct(action, 'people.csv').input, [ name, age ]),
     }));
     // An optimizer that finds that the first quad is never generated
-    mediateOptimizeQueryOperation.mockImplementation(async({ operation, context: optimizeContext }) =>
-      ({ operation: getOutermostConstructs(operation)[1], context: optimizeContext }));
+    mediateOptimizeQueryOperation.mockImplementation(async action =>
+      ({ ...action, operation: getOutermostConstructs(action.operation)[1] }));
 
     const { view, parseContext } = await identifyView();
     expect(mediateOptimizeQueryOperation).toHaveBeenCalledTimes(1);
     const [{ operation, context: optimizeContext }] = mediateOptimizeQueryOperation.mock.calls[0];
-    expect(operation.type).toBe('distinct');
     expect(getOutermostConstructs(operation).map(({ template }) => template)).toEqual([[ name ], [ age ]]);
     expect(optimizeContext).toEqual(parseContext
       .delete(KeysInitQuery.querySourcesUnidentified)

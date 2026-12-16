@@ -24,9 +24,9 @@ The mapping is parsed in the media type it is fetched with, or else that of the 
 The directory of its URL is its mapping directory.
 
 **Optimizing.** Each view definition is optimized once, as a construct of its own, over the Optimize Query Operation bus,
-so that the patterns unfolded over it start from what the optimizers derive, such as a constant head, and the view definitions that generate nothing are dropped.
+so that the patterns unfolded over it start from what the optimizers derive:
+a constant head, no tests of the term types its body guarantees, and no view definitions that generate nothing.
 The query sources of the context are left out, as identifying them is what identifies the mapping.
-A view definition only tests the term types of its head where its body does not guarantee them.
 Identified sources are cached, so this happens once per mapping, not once per query.
 
 **Unfolding.** The patterns of a query are unfolded while it is optimized, by

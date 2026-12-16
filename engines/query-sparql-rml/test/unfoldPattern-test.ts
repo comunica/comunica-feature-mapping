@@ -1,6 +1,10 @@
 import { ActorQueryParseSparql } from '@comunica/actor-query-parse-sparql';
 import type { IUnfoldPatternOptions } from '@comunica/actor-query-source-identify-rml';
-import { createViewDefinitions, unfoldPattern } from '@comunica/actor-query-source-identify-rml';
+import {
+  createViewDefinitionConstructs,
+  createViewDefinitions,
+  unfoldPattern,
+} from '@comunica/actor-query-source-identify-rml';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
@@ -172,7 +176,8 @@ describe('unfoldPattern over the quads of a construct operation', () => {
       return solution ? [ serialize(Object.entries(solution)) ] : [];
     }).sort();
 
-    const unfolded = unfoldPattern(pattern, createViewDefinitions([ construct ], DF), DF, options);
+    const viewDefinitions = createViewDefinitions(createViewDefinitionConstructs([ construct ], DF));
+    const unfolded = unfoldPattern(pattern, viewDefinitions, DF, options);
     const actual = (await (await engine.queryBindings(unfolded, { sources: [ store ]})).toArray())
       .map(bindings => serialize([ ...bindings ].map(([ variable, term ]) => [ variable.value, term ])))
       .sort();
@@ -323,6 +328,6 @@ describe('unfoldPattern over the quads of a construct operation', () => {
 
   it('should reject a body that generates fresh blank nodes, which differ for every unfolded pattern', async() => {
     await expect(evaluate({ construct: 'CONSTRUCT { ?x :p ?b } WHERE { ?x :data ?y BIND(BNODE() AS ?b) }' }))
-      .rejects.toThrow('A view definition can not call BNODE in its body, as every call gives another term.');
+      .rejects.toThrow('A view definition can not call BNODE, RAND, UUID or STRUUID in its body');
   });
 });

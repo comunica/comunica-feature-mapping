@@ -25,7 +25,7 @@ import { stringify as stringifyStream } from '@jeswr/stream-to-string';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
 import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
-import { splitConstructsPerQuad } from './unfold/ViewDefinition';
+import { createViewDefinitionConstructs } from './unfold/ViewDefinition';
 
 /**
  * The query format of an RML mapping.
@@ -106,8 +106,6 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     const { operation } = await this.mediatorQueryParse
       .mediate({ query: mapping, queryFormat: RML_QUERY_FORMAT, baseIRI: url, context });
 
-    const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const algebraFactory = new AlgebraFactory(dataFactory);
     // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
     const constructs = getOutermostConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
@@ -118,34 +116,37 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
             .getLogicalSourceContext(mappingSource.sourceUrl, url, sourceContext),
         },
       })));
-    const optimizedConstructs = await this.optimizeConstructs(
-      splitConstructsPerQuad(constructs, algebraFactory),
-      algebraFactory,
-      context,
-    );
+    const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
 
     return {
       querySource: {
-        source: new QuerySourceRml(value, optimizedConstructs, dataFactory, this.mediatorQueryOperation),
+        source: new QuerySourceRml(
+          value,
+          await this.optimizeViewDefinitions(constructs, context),
+          dataFactory,
+          this.mediatorQueryOperation,
+        ),
         context: sourceContext,
       },
     };
   }
 
   /**
-   * Optimize constructs as one query, without the query sources of the context, whose identification calls this.
-   * @param constructs The constructs.
-   * @param algebraFactory The factory to combine the constructs with.
-   * @param context The context to optimize in.
-   * @return The optimized constructs, which generate the same quads.
+   * Optimize the view definitions of constructs once, as one query, so that every unfolding starts from them.
+   * @param constructs The constructs of a mapping.
+   * @param context The context to optimize in, whose query sources are left out, as identifying them calls this.
+   * @return A construct per view definition, without those that generate nothing.
    */
-  public async optimizeConstructs(
+  private async optimizeViewDefinitions(
     constructs: Algebra.Construct[],
-    algebraFactory: AlgebraFactory,
     context: IActionContext,
   ): Promise<Algebra.Construct[]> {
+    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const { operation } = await this.mediatorOptimizeQueryOperation.mediate({
-      operation: createDistinctQuads(constructs, algebraFactory),
+      operation: createDistinctQuads(
+        createViewDefinitionConstructs(constructs, dataFactory),
+        new AlgebraFactory(dataFactory),
+      ),
       context: context.delete(KeysInitQuery.querySourcesUnidentified).delete(KeysQueryOperation.querySources),
     });
     return getOutermostConstructs(operation);

@@ -4,7 +4,7 @@ import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
 import { unfoldPattern } from '../lib/unfold/unfoldPattern';
-import { createViewDefinitions } from '../lib/unfold/ViewDefinition';
+import { createViewDefinitionConstructs, createViewDefinitions } from '../lib/unfold/ViewDefinition';
 
 const DF = new DataFactory();
 // Creates triple terms whose parts can be any term, also those that make them invalid
@@ -75,10 +75,20 @@ function body(subject: string, object: string, other: string): Algebra.Operation
   return AF.createJoin([ quad(subject, 'data', object), quad(subject, 'other', other) ]);
 }
 
-// The body of the view definitions, of which the heads only use x and y.
-// It certainly binds x to a subject and y to an object, so a head with them there needs no test of its term types.
+// The body of the view definitions, of which the heads only use x and y
 const BODY = body('?x', '?y', '?z');
 const constructOf = (...heads: Algebra.Pattern[]): Algebra.Construct => AF.createConstruct(BODY, heads);
+
+/**
+ * Create the renamed body of the view definition with head `?x ex:name ?y`, which only keeps valid quads.
+ * @param subject The new name of x.
+ * @param object The new name of y.
+ * @param other The new name of z.
+ * @return The body, filtered on subjects and objects that give a valid quad.
+ */
+function nameBody(subject: string, object: string, other: string): Algebra.Operation {
+  return filter(body(subject, object, other), resource(subject), bound(object));
+}
 
 describe('unfoldPattern', () => {
   /**
@@ -93,7 +103,7 @@ describe('unfoldPattern', () => {
     constructs: Algebra.Construct[],
     options?: IUnfoldPatternOptions,
   ): Algebra.Operation {
-    return unfoldPattern(pattern, createViewDefinitions(constructs, DF), DF, options);
+    return unfoldPattern(pattern, createViewDefinitions(createViewDefinitionConstructs(constructs, DF)), DF, options);
   }
 
   /**
@@ -112,7 +122,7 @@ describe('unfoldPattern', () => {
   describe('naming variables', () => {
     it('should name the variables of the head after those of the pattern, and all others apart', () => {
       expect(unfold(quad('?s', 'name', '?n'), [ constructOf(quad('?x', 'name', '?y')) ]))
-        .toEqual(unfolded([ '?s', '?n' ], body('?s', '?n', '?view0')));
+        .toEqual(unfolded([ '?s', '?n' ], nameBody('?s', '?n', '?view0')));
     });
 
     it('should not let a fresh variable capture a variable of the pattern or the body', () => {
@@ -121,30 +131,31 @@ describe('unfoldPattern', () => {
         AF.createJoin([ BODY, quad('?x', 'more', '?view0') ]),
         [ quad('?x', 'name', '?y') ],
       );
-      expect(unfold(quad('?view1', 'name', '?n'), [ construct ])).toEqual(unfolded(
-        [ '?view1', '?n' ],
+      expect(unfold(quad('?view1', 'name', '?n'), [ construct ])).toEqual(unfolded([ '?view1', '?n' ], filter(
         AF.createJoin([ body('?view1', '?n', '?view0'), quad('?view1', 'more', '?view2') ]),
-      ));
+        resource('?view1'),
+        bound('?n'),
+      )));
     });
 
     it('should name a head variable after a pattern variable in any of its positions', () => {
       expect(unfold(quad('?s', 'p', '?o'), [ constructOf(quad('?x', '?y', '?y')) ]))
         .toEqual(unfolded(
           [ '?s', '?o' ],
-          filter(filter(body('?s', '?o', '?view0'), iri('?o')), sameTerm('p', '?o')),
+          filter(filter(body('?s', '?o', '?view0'), resource('?s'), iri('?o')), sameTerm('p', '?o')),
         ));
     });
 
     it('should bind a pattern variable to another one if the head generates the same term for both', () => {
       expect(unfold(quad('?s', 'same', '?o'), [ constructOf(quad('?x', 'same', '?x')) ]))
-        .toEqual(unfolded([ '?s', '?o' ], bind(body('?s', '?view0', '?view1'), '?o', '?s')));
+        .toEqual(unfolded([ '?s', '?o' ], bind(filter(body('?s', '?view0', '?view1'), resource('?s')), '?o', '?s')));
     });
 
     it('should select the generated quads with the same term for a repeated pattern variable', () => {
       const pattern = quad('?s', '?s', '?s');
       expect(unfold(pattern, [ constructOf(quad('?x', 'p', '?y')) ])).toEqual(unfolded(
         [ '?s' ],
-        filter(body('?s', '?view0', '?view1'), sameTerm('?s', 'p'), sameTerm('?s', '?view0')),
+        filter(nameBody('?s', '?view0', '?view1'), sameTerm('?s', 'p'), sameTerm('?s', '?view0')),
       ));
       expect(unfold(pattern, [ constructOf(quad('p', 'p', 'p')) ]))
         .toEqual(unfolded([ '?s' ], bind(body('?view1', '?view0', '?view2'), '?s', 'p')));
@@ -157,7 +168,7 @@ describe('unfoldPattern', () => {
       const alice = DF.literal('Alice');
       expect(unfold(quad('alice', '?p', alice), [ constructOf(quad('?x', 'name', '?y')) ]))
         .toEqual(unfolded([ '?p' ], bind(
-          filter(body('?view0', '?view1', '?view2'), sameTerm('alice', '?view0'), sameTerm(alice, '?view1')),
+          filter(nameBody('?view0', '?view1', '?view2'), sameTerm('alice', '?view0'), sameTerm(alice, '?view1')),
           '?p',
           'name',
         )));
@@ -176,12 +187,13 @@ describe('unfoldPattern', () => {
       expect(unfold(quad('?s', 'name', '?n'), [ inGraph('graph') ])).toEqual(EMPTY);
       expect(unfold(quad('?s', 'name', '?n', '?g'), [ inGraph(DF.defaultGraph()) ])).toEqual(EMPTY);
       expect(unfold(quad('?s', 'name', '?n', '?g'), [ inGraph('graph') ]))
-        .toEqual(unfolded([ '?s', '?n', '?g' ], bind(body('?s', '?n', '?view0'), '?g', 'graph')));
+        .toEqual(unfolded([ '?s', '?n', '?g' ], bind(nameBody('?s', '?n', '?view0'), '?g', 'graph')));
     });
 
     it('should match the quads of all graphs with the default graph if that is their union, once per graph', () => {
       const inGraph = (graph: TermLike): Algebra.Construct => constructOf(quad('?x', 'name', '?z', graph));
-      const match = (fresh: string): Algebra.Operation => body('?s', fresh, '?n');
+      const match = (fresh: string): Algebra.Operation =>
+        filter(body('?s', fresh, '?n'), resource('?s'), bound('?n'));
       expect(unfold(
         quad('?s', 'name', '?n'),
         [ inGraph('?y'), inGraph('graph'), inGraph(DF.defaultGraph()) ],
@@ -189,7 +201,11 @@ describe('unfoldPattern', () => {
       )).toEqual(AF.createProject(AF.createDistinct(AF.createProject(
         AF.createUnion([
           // A quad is only generated if its graph is valid
-          bind(filter(body('?s', '?view1', '?n'), resource('?view1')), '?view0', '?view1'),
+          bind(
+            filter(body('?s', '?view1', '?n'), resource('?s'), bound('?n'), resource('?view1')),
+            '?view0',
+            '?view1',
+          ),
           bind(match('?view2'), '?view0', 'graph'),
           match('?view3'),
         ]),
@@ -206,7 +222,7 @@ describe('unfoldPattern', () => {
       expect(unfold(quad('?s', 'name', tripleTerm('?a', 'q', '?a')), [ constructOf(quad('?x', 'name', '?y')) ]))
         .toEqual(unfolded([ '?s', '?a' ], bind(
           filter(
-            body('?s', '?view0', '?view1'),
+            nameBody('?s', '?view0', '?view1'),
             call('istriple', '?view0'),
             sameTerm('q', call('predicate', '?view0')),
             sameTerm(call('subject', '?view0'), call('object', '?view0')),
@@ -219,7 +235,7 @@ describe('unfoldPattern', () => {
     it('should build a head triple term with variables, and match it part by part', () => {
       const one = DF.literal('1');
       const construct = constructOf(quad('?x', 'name', tripleTerm('?x', 'q', '?y')));
-      const validBody = body('?s', '?view0', '?view1');
+      const validBody = filter(body('?s', '?view0', '?view1'), resource('?s'), bound('?view0'));
       expect(unfold(quad('?s', 'name', '?o'), [ construct ]))
         .toEqual(unfolded([ '?s', '?o' ], bind(validBody, '?o', call('triple', '?s', 'q', '?view0'))));
       expect(unfold(quad('?s', 'name', tripleTerm('?a', 'q', one)), [ construct ]))
@@ -240,15 +256,16 @@ describe('unfoldPattern', () => {
 
   describe('over view definitions', () => {
     it('should unite the matches of all heads of all view definitions', () => {
+      const match = (subject: string, object: string, other: string): Algebra.Operation =>
+        filter(body(subject, object, other), resource('?s'), bound('?o'));
       expect(unfold(quad('?s', '?p', '?o'), [
         constructOf(quad('?x', 'name', '?y'), quad('?y', 'nameOf', '?x')),
         constructOf(quad('?x', 'age', '?y')),
       ])).toEqual(unfolded(
         [ '?s', '?p', '?o' ],
-        bind(body('?s', '?o', '?view0'), '?p', 'name'),
-        // The body binds y to any term, of which only resources are subjects
-        bind(filter(body('?o', '?s', '?view1'), resource('?s')), '?p', 'nameOf'),
-        bind(body('?s', '?o', '?view2'), '?p', 'age'),
+        bind(match('?s', '?o', '?view0'), '?p', 'name'),
+        bind(match('?o', '?s', '?view1'), '?p', 'nameOf'),
+        bind(match('?s', '?o', '?view2'), '?p', 'age'),
       ));
     });
 
@@ -257,28 +274,8 @@ describe('unfoldPattern', () => {
       [ 'a triple term as subject', quad(tripleTerm('a', 'b', 'c'), 'name', '?y') ],
       // RDF 1.2 has no triple terms as subjects, also not within a triple term
       [ 'an invalid triple term', quad('?x', 'name', tripleTerm(tripleTerm('a', 'b', 'c'), 'b', 'c')) ],
-      // The body only binds l to a literal
-      [ 'a variable that is never a subject', quad('?l', 'name', '?y') ],
     ])('should not generate the invalid quads of a head with %s', (_, head) => {
-      const construct = AF.createConstruct(bind(BODY, '?l', DF.literal('l')), [ head ]);
-      expect(unfold(quad('?s', '?p', '?o'), [ construct ])).toEqual(EMPTY);
-    });
-
-    it('should test the term types of a head where its body does not guarantee them', () => {
-      // An OPTIONAL may leave z unbound, and an unknown function gives any term
-      const construct = AF.createConstruct(
-        bind(AF.createLeftJoin(quad('?x', 'data', '?y'), quad('?x', 'other', '?z')), '?w', call('ex:f', '?y')),
-        [ quad('?w', 'name', '?z') ],
-      );
-      expect(unfold(quad('?s', 'name', '?o'), [ construct ])).toEqual(unfolded([ '?s', '?o' ], filter(
-        bind(
-          AF.createLeftJoin(quad('?view1', 'data', '?view0'), quad('?view1', 'other', '?o')),
-          '?s',
-          call('ex:f', '?view0'),
-        ),
-        resource('?s'),
-        bound('?o'),
-      )));
+      expect(unfold(quad('?s', '?p', '?o'), [ constructOf(head) ])).toEqual(EMPTY);
     });
 
     it('should reject a head with a blank node', () => {
@@ -293,7 +290,7 @@ describe('unfoldPattern', () => {
         quad('?x', 'name', '?w'),
       ]);
       expect(() => unfold(quad('?s', 'name', '?o'), [ construct ]))
-        .toThrow(`A view definition can not call ${operator.toUpperCase()} in its body, as every call gives another term.`);
+        .toThrow('A view definition can not call BNODE, RAND, UUID or STRUUID in its body');
     });
   });
 });

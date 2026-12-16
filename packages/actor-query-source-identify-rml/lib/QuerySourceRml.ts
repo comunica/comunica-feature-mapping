@@ -27,7 +27,7 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
 
   /**
    * @param referenceValue The URL or path of the mapping.
-   * @param constructs The construct operations that generate the quads of the mapping.
+   * @param constructs The constructs of its view definitions, as `createViewDefinitionConstructs` gives them.
    * @param dataFactory The factory to create terms with.
    * @param mediatorQueryOperation The mediator to evaluate the quad patterns that are not unfolded while optimizing.
    */
@@ -38,7 +38,7 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
     private readonly mediatorQueryOperation: MediatorQueryOperation,
   ) {
     super();
-    this.viewDefinitions = createViewDefinitions(constructs, dataFactory);
+    this.viewDefinitions = createViewDefinitions(constructs);
 
     const [ subject, predicate, object, graph ] = [ 's', 'p', 'o', 'g' ].map(name => dataFactory.variable(name));
     this.selectorShape = {
