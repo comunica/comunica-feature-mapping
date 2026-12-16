@@ -2,7 +2,7 @@ import { getVariables } from '@comunica/bus-query-source-identify';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { createConjunctiveFilter, termIsStaticTerm } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, termIsStaticTerm, wordsMayBeEqual } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
 import { toExpression } from './BodyValue';
@@ -87,17 +87,15 @@ export function unfoldPattern(
  *   `?view0`, under `FILTER(sameTerm(?s, ?view0))`.
  * @param pattern The quad pattern to match.
  * @param viewDefinition The view definition.
- * @param viewDefinition.head The quad pattern that the view definition generates per solution of its body.
- * @param viewDefinition.body The operation of the view definition.
- * @param viewDefinition.constants The constants that the body binds some of its variables to.
  * @param options What the pattern is unfolded with over each of the view definitions.
  * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
  */
 function unfoldViewDefinition(
   pattern: Algebra.Pattern,
-  { head, body, constants }: IViewDefinition,
+  viewDefinition: IViewDefinition,
   options: IUnfoldViewDefinitionOptions,
 ): Algebra.Operation | undefined {
+  const { head, body } = viewDefinition;
   const { unionGraphVariable, createVariable, algebraFactory } = options;
   const isUnionOfGraphs = unionGraphVariable !== undefined;
   // The default graph only matches itself
@@ -106,9 +104,9 @@ function unfoldViewDefinition(
   }
   const matchedPositions = isUnionOfGraphs ? TRIPLE_TERM_NAMES : QUAD_TERM_NAMES;
 
-  // 1. Skip the view definition if its body binds a head variable to another constant than the pattern has there,
+  // 1. Skip the view definition if its body binds a head variable to no term that the pattern has there,
   //    before naming any of its variables, so that a pattern only unfolds into the view definitions that may match
-  if (matchedPositions.some(position => bindsOtherConstant(constants, head[position], pattern[position]))) {
+  if (matchedPositions.some(position => bindsOtherTerm(viewDefinition, head[position], pattern[position]))) {
     return;
   }
 
@@ -140,23 +138,25 @@ function unfoldViewDefinition(
 }
 
 /**
- * Check if the body of a view definition binds a head variable to another constant than the term of the pattern at
- * the same position. Then no quad that it generates matches, as their terms are never the same.
+ * Check if the body of a view definition binds a head variable to no term that the pattern has at the same position:
+ * to another constant, or to IRIs of words that the term of the pattern is not.
+ * Then no quad that it generates matches, as their terms are never the same.
  * Only a term of the pattern that is the same in every solution is compared,
  * so a variable or a triple term with variables is left to the unification.
- * @param constants The constants that the body binds some of its variables to.
+ * @param viewDefinition The view definition, with what its body binds variables to.
  * @param headTerm A term of the head.
  * @param patternTerm The term of the pattern at the same position.
- * @return If the body binds the head term to another constant than the pattern term.
+ * @return If the body binds the head term to no term that the pattern term is.
  */
-function bindsOtherConstant(
-  constants: ReadonlyMap<string, RDF.Term>,
-  headTerm: RDF.Term,
-  patternTerm: RDF.Term,
-): boolean {
+function bindsOtherTerm(viewDefinition: IViewDefinition, headTerm: RDF.Term, patternTerm: RDF.Term): boolean {
   if (headTerm.termType !== 'Variable' || !termIsStaticTerm(patternTerm)) {
     return false;
   }
-  const constant = constants.get(headTerm.value);
-  return constant !== undefined && !constant.equals(patternTerm);
+  const constant = viewDefinition.constants.get(headTerm.value);
+  if (constant !== undefined) {
+    return !constant.equals(patternTerm);
+  }
+  const iriWords = viewDefinition.iriWords.get(headTerm.value);
+  return iriWords !== undefined &&
+    (patternTerm.termType !== 'NamedNode' || !iriWords.some(word => wordsMayBeEqual(word, [ patternTerm.value ])));
 }

@@ -22,7 +22,10 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LITERAL,
   getConstantBindings,
+  getIriWordBindings,
+  getIriWords,
   getOutermostConstructs,
   mapMappingSources,
   isMappingSource,
@@ -33,6 +36,7 @@ import {
   QuerySourceBindingsOnly,
   readsSameRecords,
   TypesMapping,
+  wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
 import type { IQuerySourceView, MappingSource } from '../lib';
@@ -304,6 +308,99 @@ describe('utils-mapping', () => {
       expect(getConstantBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
       expect(getConstantBindings(AF.createDistinct(child))).toEqual(new Map());
       expect(getConstantBindings(AF.createLeftJoin(child, source('b')))).toEqual(new Map());
+    });
+  });
+
+  describe('wordsMayBeEqual', () => {
+    const stops = 'http://example.org/stops/';
+
+    it('should compare words without variables as strings', () => {
+      expect(wordsMayBeEqual([ stops, '1' ], [ `${stops}1` ])).toBe(true);
+      expect(wordsMayBeEqual([ `${stops}1` ], [ `${stops}2` ])).toBe(false);
+      expect(wordsMayBeEqual([], [ '' ])).toBe(true);
+      expect(wordsMayBeEqual([], [ 'a' ])).toBe(false);
+    });
+
+    it('should let a variable stand for any string, also none', () => {
+      expect(wordsMayBeEqual([ stops, undefined ], [ `${stops}par_4_1` ])).toBe(true);
+      expect(wordsMayBeEqual([ stops, undefined ], [ stops ])).toBe(true);
+      expect(wordsMayBeEqual([ stops, undefined ], [ 'http://example.org/routes/1' ])).toBe(false);
+      expect(wordsMayBeEqual([], [ undefined ])).toBe(true);
+    });
+
+    it('should match the strings between variables in order', () => {
+      const word = [ 'a', undefined, '-', undefined, '.csv' ];
+      expect(wordsMayBeEqual(word, [ 'ab-c.csv' ])).toBe(true);
+      expect(wordsMayBeEqual(word, [ 'a-.csv' ])).toBe(true);
+      expect(wordsMayBeEqual(word, [ 'abc.csv' ])).toBe(false);
+      expect(wordsMayBeEqual(word, [ 'ab-c.json' ])).toBe(false);
+    });
+
+    it('should solve an equation with variables on both sides', () => {
+      expect(wordsMayBeEqual([ stops, undefined ], [ 'http://example.org/', undefined ])).toBe(true);
+      expect(wordsMayBeEqual([ stops, undefined ], [ 'http://example.org/routes/', undefined ])).toBe(false);
+      expect(wordsMayBeEqual([ undefined, '.csv' ], [ 'a', undefined ])).toBe(true);
+      expect(wordsMayBeEqual([ undefined, '.csv' ], [ undefined, '.json' ])).toBe(false);
+      expect(wordsMayBeEqual([ 'a', undefined, 'c' ], [ undefined, 'b', undefined ])).toBe(true);
+    });
+  });
+
+  describe('getIriWords', () => {
+    const AF = new AlgebraFactory(DF);
+    const base = 'http://example.org/';
+    const toIri = (...parts: (string | RDF.Variable | Algebra.Expression)[]): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, 'iri', ...parts ]
+        .map(part => typeof part === 'string' ?
+          AF.createTermExpression(DF.literal(part)) :
+          'termType' in part ? AF.createTermExpression(part) : part));
+
+    it('should give the word of an IRI', () => {
+      expect(getIriWords(AF.createTermExpression(DF.namedNode(`${base}a`)))).toEqual([[ `${base}a` ]]);
+      expect(getIriWords(AF.createTermExpression(DF.literal('a')))).toBeUndefined();
+      expect(getIriWords(AF.createTermExpression(DF.variable('a')))).toBeUndefined();
+    });
+
+    it('should give the words of to-iri, with and without its base IRI', () => {
+      expect(getIriWords(toIri('http://example.org/stops/', DF.variable('id'))))
+        .toEqual([[ 'http://example.org/stops/', undefined ], [ base, 'http://example.org/stops/', undefined ]]);
+      // A part that is no string is some string all the same
+      const call = AF.createOperatorExpression('str', [ AF.createTermExpression(DF.variable('id')) ]);
+      expect(getIriWords(toIri('stops/', call, '.html')))
+        .toEqual([[ 'stops/', undefined, '.html' ], [ base, 'stops/', undefined, '.html' ]]);
+    });
+
+    it('should give no words of other expressions', () => {
+      expect(getIriWords(AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), [])))
+        .toBeUndefined();
+      expect(getIriWords(AF.createOperatorExpression('iri', [ AF.createTermExpression(DF.literal('a')) ])))
+        .toBeUndefined();
+    });
+  });
+
+  describe('getIriWordBindings', () => {
+    const AF = new AlgebraFactory(DF);
+    const stops = AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [
+      ...[ 'http://example.org/', 'iri', 'stops/' ].map(part => AF.createTermExpression(DF.literal(part))),
+      AF.createTermExpression(DF.variable('id')),
+    ]);
+    const stopsWords = getIriWords(stops);
+    const source = (...variables: string[]): Algebra.Operation => AF.createJoin(variables
+      .map(variable => AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable(variable))));
+    const bindStop = (input: Algebra.Operation, variable: string): Algebra.Operation =>
+      AF.createExtend(input, DF.variable(variable), stops);
+
+    it('should find the words of the IRIs that a BIND binds a variable to, as the constants are found', () => {
+      expect(getIriWordBindings(AF.createProject(bindStop(source('id'), 'stop'), [ DF.variable('stop') ])))
+        .toEqual(new Map([[ 'stop', stopsWords ]]));
+      const literal = AF.createExtend(source('id'), DF.variable('l'), AF.createTermExpression(DF.literal('l')));
+      expect(getIriWordBindings(literal)).toEqual(new Map());
+    });
+
+    it('should unite the words of the operands of a join that bind a variable', () => {
+      const iri = AF.createExtend(source('b'), DF.variable('stop'), AF.createTermExpression(DF.namedNode('ex:a')));
+      expect(getIriWordBindings(AF.createJoin([ bindStop(source('id'), 'stop'), iri ])))
+        .toEqual(new Map([[ 'stop', [ ...stopsWords!, [ 'ex:a' ]]]]));
+      expect(getIriWordBindings(AF.createJoin([ bindStop(source('id'), 'stop'), source('stop') ]))).toEqual(new Map());
     });
   });
 

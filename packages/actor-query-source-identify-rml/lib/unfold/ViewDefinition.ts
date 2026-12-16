@@ -1,7 +1,8 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { createConjunctiveFilter, getConstantBindings } from '@comunica/utils-mapping';
+import type { Word } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getConstantBindings, getIriWordBindings } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
@@ -23,6 +24,11 @@ export interface IViewDefinition {
    * so that a pattern with another term at the position of such a head variable is not unfolded.
    */
   constants: ReadonlyMap<string, RDF.Term>;
+  /**
+   * The words of the IRIs that the body binds some of its variables to, if it binds them, such as those of a template,
+   * so that a pattern with an IRI of none of them at the position of such a head variable is not unfolded.
+   */
+  iriWords: ReadonlyMap<string, Word[]>;
 }
 
 /**
@@ -52,6 +58,7 @@ export function createViewDefinitions(
         'as every call gives another term.');
     }
     const constants = getConstantBindings(input);
+    const iriWords = getIriWordBindings(input);
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
@@ -63,6 +70,7 @@ export function createViewDefinitions(
           head,
           body: createConjunctiveFilter(algebraFactory, input, validityConditions),
           constants,
+          iriWords,
         });
       }
     }

@@ -13,7 +13,9 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renames the variables of an operation.
-* `getConstantBindings`: Gets the constants that an operation binds variables to, with a naive walk over its filters, projections, joins and BINDs.
+* `getConstantBindings`, `getIriWordBindings`: Get the constants, and the words of the IRIs, that an operation binds variables to, with a naive walk over its filters, projections, joins and BINDs.
+* `Word`, `wordsMayBeEqual`, `getIriWords`: Words are strings with variables, such as the IRIs that a template gives.
+  `wordsMayBeEqual` solves the word equation of two words, and `getIriWords` gives the words of an IRI or a call of `to-iri`.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:

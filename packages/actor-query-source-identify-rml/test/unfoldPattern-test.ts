@@ -1,5 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
+import { FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
@@ -216,6 +217,34 @@ describe('unfoldPattern', () => {
           call('subject', '?view0'),
         ), '?b', call('object', '?view0')),
       ));
+    });
+  });
+
+  describe('matching IRI templates of the body', () => {
+    // A lowered mapping binds the IRI of a template with to-iri, such as the subject of a triples map
+    const toIri = (prefix: string, part: string): Algebra.Expression => AF.createNamedExpression(
+      DF.namedNode(FUNCTION_MAPPING_TO_IRI),
+      [ DF.literal('http://example.org/'), DF.literal('iri'), DF.literal(prefix), toVariable(part) ]
+        .map(term => AF.createTermExpression(term)),
+    );
+    const named = (prefix: string, head = quad('?i', 'name', '?y')): Algebra.Construct =>
+      AF.createConstruct(bind(BODY, '?i', toIri(prefix, '?x')), [ head ]);
+
+    it('should match an IRI that the template may give', () => {
+      expect(unfold(quad('person/1', 'name', '?n'), [ named('http://example.org/person/') ])).not.toEqual(EMPTY);
+      // A relative template gives the IRI after the base IRI
+      expect(unfold(quad('person/1', 'name', '?n'), [ named('person/') ])).not.toEqual(EMPTY);
+    });
+
+    it('should not unfold a view definition whose template gives none of the term of the pattern', () => {
+      expect(unfold(quad('city/1', 'name', '?n'), [ named('http://example.org/person/') ])).toEqual(EMPTY);
+      // A template only gives IRIs
+      expect(unfold(quad('?s', 'of', DF.literal('person/1')), [ named('http://example.org/person/', quad('?y', 'of', '?i')) ]))
+        .toEqual(EMPTY);
+      // It is skipped before its variables are named, so the next one is named as if it were not there
+      const pattern = quad('person/1', 'name', '?n');
+      expect(unfold(pattern, [ named('http://example.org/city/'), named('http://example.org/person/') ]))
+        .toEqual(unfold(pattern, [ named('http://example.org/person/') ]));
     });
   });
 
