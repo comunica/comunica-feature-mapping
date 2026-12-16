@@ -139,6 +139,10 @@ describe('patternsAdmitTermSubstitution', () => {
     expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, s, x) ], 'x', literal)).toBe(false);
   });
 
+  it('admits a variable in any position', () => {
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, x, DF.quad(x, p, s), x) ], 'x', s)).toBe(true);
+  });
+
   it('rejects a term with a variable or a blank node', () => {
     expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', DF.quad(a, p, s))).toBe(false);
     expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', DF.quad(a, p, DF.blankNode())))
