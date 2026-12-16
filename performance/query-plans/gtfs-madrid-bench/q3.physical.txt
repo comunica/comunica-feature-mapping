@@ -16,49 +16,41 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
               distinct
                 project (stop,stopDescription)
                   union
-                    project (stop,stopDescription)
-                      extend
-                        mappingsource
-                          mappingsource src:1
-                    project (stop,stopDescription)
-                      extend
-                        mappingsource
-                          mappingsource src:0
+                    extend
+                      mappingsource
+                        mappingsource src:1
+                    extend
+                      mappingsource
+                        mappingsource src:0
           join
             join-inner(hash-undef)
               distinct
                 project (stop,stopLat)
                   union
-                    project (stop,stopLat)
-                      extend
-                        mappingsource
-                          mappingsource src:2
-                    project (stop,stopLat)
-                      extend
-                        mappingsource
-                          mappingsource src:0
+                    extend
+                      mappingsource
+                        mappingsource src:2
+                    extend
+                      mappingsource
+                        mappingsource src:0
               distinct
                 project (stop,stopLong)
                   union
-                    project (stop,stopLong)
-                      extend
-                        mappingsource
-                          mappingsource src:2
-                    project (stop,stopLong)
-                      extend
-                        mappingsource
-                          mappingsource src:0
+                    extend
+                      mappingsource
+                        mappingsource src:2
+                    extend
+                      mappingsource
+                        mappingsource src:0
       distinct
         project (stop,wheelchairAccessible)
           union
-            project (stop,wheelchairAccessible)
-              extend
-                mappingsource
-                  mappingsource src:0
-            project (stop,wheelchairAccessible)
-              extend
-                mappingsource
-                  mappingsource src:3
+            extend
+              mappingsource
+                mappingsource src:0
+            extend
+              mappingsource
+                mappingsource src:3
 
 sources:
   0: QuerySourceLogicalSource(STOPS.csv)
