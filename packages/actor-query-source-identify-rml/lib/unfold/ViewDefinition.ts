@@ -1,10 +1,9 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { Word } from '@comunica/utils-mapping';
 import { createConjunctiveFilter, getConstantBindings, getIriWordBindings } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import { someTermsNested } from 'rdf-terms';
+import type { KnownBinding } from './BodyValue';
 import { createValidityConditions } from './quadValidity';
 
 /**
@@ -20,15 +19,10 @@ export interface IViewDefinition {
    */
   body: Algebra.Operation;
   /**
-   * The constants that the body binds some of its variables to, if it binds them,
-   * so that a pattern with another term at the position of such a head variable is not unfolded.
+   * What the body binds some of its variables to, if it binds them, so that the unification of a pattern with the head
+   * finds the terms that never match, such as another constant or an IRI that a template does not give.
    */
-  constants: ReadonlyMap<string, RDF.Term>;
-  /**
-   * The words of the IRIs that the body binds some of its variables to, if it binds them, such as those of a template,
-   * so that a pattern with an IRI of none of them at the position of such a head variable is not unfolded.
-   */
-  iriWords: ReadonlyMap<string, Word[]>;
+  bindings: ReadonlyMap<string, KnownBinding>;
 }
 
 /**
@@ -57,8 +51,7 @@ export function createViewDefinitions(
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');
     }
-    const constants = getConstantBindings(input);
-    const iriWords = getIriWordBindings(input);
+    const bindings = getKnownBindings(input);
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
@@ -69,13 +62,30 @@ export function createViewDefinitions(
         viewDefinitions.push({
           head,
           body: createConjunctiveFilter(algebraFactory, input, validityConditions),
-          constants,
-          iriWords,
+          bindings,
         });
       }
     }
   }
   return viewDefinitions;
+}
+
+/**
+ * Get what a body binds its variables to, as far as the walks of utils-mapping find: a constant,
+ * or else the words of IRIs.
+ * @param body The body of a view definition.
+ * @return What it binds each of those variables to.
+ */
+function getKnownBindings(body: Algebra.Operation): Map<string, KnownBinding> {
+  const bindings = new Map<string, KnownBinding>();
+  for (const [ name, iriWords ] of getIriWordBindings(body)) {
+    bindings.set(name, { iriWords });
+  }
+  // A constant says more than its word
+  for (const [ name, term ] of getConstantBindings(body)) {
+    bindings.set(name, { term });
+  }
+  return bindings;
 }
 
 /**

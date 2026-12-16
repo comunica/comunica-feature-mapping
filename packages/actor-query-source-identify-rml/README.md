@@ -27,9 +27,10 @@ The directory of its URL is its mapping directory.
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
 Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
 A pattern only unfolds into the view definitions that may generate a matching quad.
-A view definition whose body binds a head variable to no term that the pattern has at its position is left out:
-to another constant, such as another predicate or class, or to the IRIs of a template that can not give the IRI of the pattern,
-such as `http://example.org/stops/{stop_id}` for `http://example.org/routes/1`.
+The unification of a pattern with a head knows what the body binds the head variables to:
+a constant, such as a predicate or class, or the IRIs of a template, such as `http://example.org/stops/{stop_id}`.
+A view definition is left out if a term of the pattern is never what the body binds the head variable at its position to,
+and if the values that a repeated pattern variable meets are never the same term, as for `?x ?p ?x` over a head whose subject is `ex:a` and whose object is a template that never gives it.
 The body of a mapping binds such constants and templates with a BIND, which a naive walk over the body finds:
 a view definition whose BIND it misses is still unfolded, and left out by the optimizations after the unfolding.
 Non-recursive paths become patterns before the unfolding, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.

@@ -2,9 +2,10 @@ import { getVariables } from '@comunica/bus-query-source-identify';
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { createConjunctiveFilter, termIsStaticTerm, wordsMayBeEqual } from '@comunica/utils-mapping';
+import { createConjunctiveFilter } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
+import type { KnownBinding } from './BodyValue';
 import { toExpression } from './BodyValue';
 import { HeadUnification } from './HeadUnification';
 import { createVariableSupply, VariableRenaming } from './VariableRenaming';
@@ -104,13 +105,7 @@ function unfoldViewDefinition(
   }
   const matchedPositions = isUnionOfGraphs ? TRIPLE_TERM_NAMES : QUAD_TERM_NAMES;
 
-  // 1. Skip the view definition if its body binds a head variable to no term that the pattern has there,
-  //    before naming any of its variables, so that a pattern only unfolds into the view definitions that may match
-  if (matchedPositions.some(position => bindsOtherTerm(viewDefinition, head[position], pattern[position]))) {
-    return;
-  }
-
-  // 2. Bring the view definition in the scope of the pattern: name its head variables after pattern variables
+  // 1. Bring the view definition in the scope of the pattern: name its head variables after pattern variables
   //    where they are at the same position, and all its other variables apart from those of the pattern
   const renaming = new VariableRenaming(createVariable);
   for (const position of matchedPositions) {
@@ -118,14 +113,23 @@ function unfoldViewDefinition(
   }
   const renamedHead = renaming.renameHead(head);
 
-  // 3. Require the generated quad to match the pattern
-  const unification = new HeadUnification(renaming.patternVariables, algebraFactory);
+  // 2. Require the generated quad to match the pattern, knowing what the body binds the head variables to,
+  //    so that a pattern only unfolds into the view definitions that may generate a matching quad
+  const knownBindings = new Map<string, KnownBinding>();
+  for (const position of matchedPositions) {
+    const headTerm = head[position];
+    const binding = headTerm.termType === 'Variable' ? viewDefinition.bindings.get(headTerm.value) : undefined;
+    if (binding) {
+      knownBindings.set(renaming.rename(<RDF.Variable> headTerm).value, binding);
+    }
+  }
+  const unification = new HeadUnification(renaming.patternVariables, algebraFactory, knownBindings);
   if (!matchedPositions.every(position => unification.unify(pattern[position], renamedHead[position]))) {
     // If any of them raise a contradiction, we contradict
     return;
   }
 
-  // 4. Keep the solutions that generate a matching quad, and bind the pattern variables that the body does not
+  // 3. Keep the solutions that generate a matching quad, and bind the pattern variables that the body does not
   let operation = createConjunctiveFilter(algebraFactory, renaming.renameBody(body), unification.conditions);
   for (const [ variable, value ] of unification.binds) {
     operation = algebraFactory.createExtend(operation, variable, value);
@@ -135,31 +139,4 @@ function unfoldViewDefinition(
       .createExtend(operation, unionGraphVariable, toExpression(algebraFactory, renamedHead.graph));
   }
   return operation;
-}
-
-/**
- * Check if the body of a view definition binds a head variable to no term that the pattern has at the same position:
- * to another constant, or to IRIs of words that the term of the pattern is not.
- * Then no quad that it generates matches, as their terms are never the same.
- * Only a term of the pattern that is the same in every solution is compared,
- * so a variable or a triple term with variables is left to the unification.
- * @param viewDefinition The view definition, with what its body binds variables to.
- * @param headTerm A term of the head.
- * @param patternTerm The term of the pattern at the same position.
- * @return If the body binds the head term to no term that the pattern term is.
- */
-function bindsOtherTerm(viewDefinition: IViewDefinition, headTerm: RDF.Term, patternTerm: RDF.Term): boolean {
-  if (headTerm.termType !== 'Variable' || !termIsStaticTerm(patternTerm)) {
-    return false;
-  }
-  const constant = viewDefinition.constants.get(headTerm.value);
-  if (constant !== undefined) {
-    return !constant.equals(patternTerm);
-  }
-  const iriWords = viewDefinition.iriWords.get(headTerm.value);
-  // ASSUMPTION: the words over-approximate the IRIs of the template (see getIriWords and wordsMayBeEqual), so only
-  // their answer that the pattern term is none of them is acted on. The pattern term is ground, so no variable is
-  // shared between both sides of the equation.
-  return iriWords !== undefined &&
-    (patternTerm.termType !== 'NamedNode' || !iriWords.some(word => wordsMayBeEqual(word, [ patternTerm.value ])));
 }

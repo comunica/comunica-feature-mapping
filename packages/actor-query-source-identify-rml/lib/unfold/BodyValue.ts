@@ -1,4 +1,5 @@
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import type { Word } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { someTermsNested, TRIPLE_TERM_NAMES } from 'rdf-terms';
 
@@ -7,6 +8,12 @@ import { someTermsNested, TRIPLE_TERM_NAMES } from 'rdf-terms';
  * a term of the body, or an expression over its terms, such as the subject of a triple term.
  */
 export type BodyValue = RDF.Term | Algebra.Expression;
+
+/**
+ * What the body of a view definition binds a variable to, if it binds it: one constant term,
+ * or IRIs of some words, such as those of a template.
+ */
+export type KnownBinding = { term: RDF.Term } | { iriWords: Word[] };
 
 /**
  * Check if a value is an RDF term, rather than an expression.
