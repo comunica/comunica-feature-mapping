@@ -12,9 +12,8 @@ import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import {
   booleanConstantOf,
-  createBooleanExpression,
+  foldLogicalOperator,
   foldsToConstantTerm,
-  isBooleanValued,
   operationTransformer,
   withoutBooleanCast,
 } from '@comunica/utils-mapping';
@@ -55,28 +54,14 @@ export class ActorOptimizeQueryOperationFoldStaticExpressions extends ActorOptim
     };
 
     const foldExpression = (expression: Algebra.Expression): Algebra.Expression | Promise<Algebra.Expression> => {
-      if (expression.subType === Algebra.ExpressionTypes.OPERATOR &&
-            (expression.operator === '&&' || expression.operator === '||')) {
-        // Each operand is read by its effective boolean value, so a cast of it to a boolean is dropped.
-        expression.args = expression.args.map(withoutBooleanCast);
-        // False and anything is false, and true or anything is true, also where the other operand raises an error.
-        const absorbingValue = expression.operator === '||';
-        if (expression.args.some(argument => booleanConstantOf(argument) === absorbingValue)) {
-          return createBooleanExpression({ AF: algebraFactory }, absorbingValue);
-        }
-        if (expression.args.every(argument => booleanConstantOf(argument) === !absorbingValue)) {
-          return createBooleanExpression({ AF: algebraFactory }, !absorbingValue);
-        }
-        // `true && b` and `false || b` are `b` where `b` is boolean-valued, and cast `b` to a boolean otherwise.
-        const castOperand = withoutBooleanCast(expression);
-        if (castOperand !== expression && isBooleanValued(castOperand)) {
-          return castOperand;
-        }
-      }
-      // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
-      return foldsToConstantTerm(expression) ?
-        evaluate(expression).then(term => algebraFactory.createTermExpression(term), () => expression) :
+      const folded = expression.subType === Algebra.ExpressionTypes.OPERATOR &&
+        (expression.operator === '&&' || expression.operator === '||') ?
+        foldLogicalOperator({ AF: algebraFactory }, expression.operator, expression.args) :
         expression;
+      // An error is not false in every context, such as COALESCE, so an expression that raises is kept.
+      return foldsToConstantTerm(folded) ?
+        evaluate(folded).then(term => algebraFactory.createTermExpression(term), () => folded) :
+        folded;
     };
 
     // A condition is read by its effective boolean value, so a cast of it to a boolean is dropped.

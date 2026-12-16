@@ -80,4 +80,18 @@ describe('substituteInExpression', () => {
     expect(substitute(operator('&&', term(x), createBooleanExpression(c, false))))
       .toEqual(createBooleanExpression(c, false));
   });
+
+  it('drops a true operand of a conjunction only where that keeps the boolean it gives', () => {
+    const truth = createBooleanExpression(c, true);
+    const isIri = operator('isiri', term(x));
+    expect(substitute(operator('&&', truth, isIri))).toEqual(isIri);
+    expect(substitute(operator('&&', truth, term(x)))).toEqual(operator('&&', truth, term(x)));
+    expect(substitute(operator('&&', truth, term(x), isIri))).toEqual(operator('&&', term(x), isIri));
+  });
+
+  it('negates a boolean constant of one argument only', () => {
+    expect(substitute(operator('!', createBooleanExpression(c, true)))).toEqual(createBooleanExpression(c, false));
+    const twoArguments = operator('!', createBooleanExpression(c, true), term(x));
+    expect(substitute(twoArguments)).toEqual(twoArguments);
+  });
 });

@@ -3,7 +3,12 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { FUNCTION_MAPPING_TO_IRI } from '../MappingFunctionNames';
 import { asAccess, componentAlong } from './accesses';
 import { termVars } from './certainlyBoundVars';
-import { asksBoundOfVariable, createBooleanExpression, holdsExpression } from './expressionHelpers';
+import {
+  asksBoundOfVariable,
+  createBooleanExpression,
+  holdsExpression,
+  isVariableExpression,
+} from './expressionHelpers';
 import { graphRange, rangeOfPosition } from './RangeSet';
 import { tripleTerm, triplePositions } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
@@ -32,16 +37,14 @@ export function admitsTermSubstitution(
 }
 
 /**
- * Check if an argument of a call is a part that `to-iri` encodes as a referenced value, which it does not for a term
- * written in its place.
+ * Check if an argument of a call is a part of a `to-iri` call, which encodes a part that is a variable as a referenced
+ * value and inserts any other part as is.
  * @param call The call.
  * @param argumentIndex The index of the argument.
- * @return If the argument is a variable after the base IRI and the encoding of a `to-iri` call.
+ * @return If the argument follows the base IRI and the encoding of a `to-iri` call.
  */
-export function isEncodedPartOf(call: Algebra.NamedExpression, argumentIndex: number): boolean {
-  const part = call.args[argumentIndex];
-  return call.name.value === FUNCTION_MAPPING_TO_IRI && argumentIndex >= 2 &&
-    part.subType === Algebra.ExpressionTypes.TERM && part.term.termType === 'Variable';
+export function isToIriPart(call: Algebra.NamedExpression, argumentIndex: number): boolean {
+  return call.name.value === FUNCTION_MAPPING_TO_IRI && argumentIndex >= 2;
 }
 
 /**
@@ -52,7 +55,7 @@ export function isEncodedPartOf(call: Algebra.NamedExpression, argumentIndex: nu
  */
 function encodesAsReferencedValue(expression: Algebra.Expression, variableName: string): boolean {
   return expression.subType === Algebra.ExpressionTypes.NAMED && expression.args.some((part, index) =>
-    isEncodedPartOf(expression, index) && (<Algebra.TermExpression> part).term.value === variableName);
+    isToIriPart(expression, index) && isVariableExpression(part) && part.term.value === variableName);
 }
 
 /**

@@ -1,5 +1,4 @@
-import type { RangeSet } from './cpVars/RangeSet';
-import { blankNodeRange, iriRange, literalRange } from './cpVars/RangeSet';
+import { blankNodeRange, iriRange, literalRange, objectRange, RangeSet } from './cpVars/RangeSet';
 
 /**
  * The prefix of the names of the dedicated functions of mappings.
@@ -30,13 +29,26 @@ export const FUNCTION_MAPPING_TO_LANGSTR = `${FUNCTION_MAPPING_PREFIX}to-langstr
 export const FUNCTION_MAPPING_IRI_SAFE = `${FUNCTION_MAPPING_PREFIX}iri-safe`;
 
 /**
- * The term types each mapping function gives. A mapping function gives the same term for the same arguments, and a
- * term wherever its arguments evaluate: it fails the query rather than give no term.
+ * The term types a mapping function takes and gives. It gives the same term for the same arguments, and a term for
+ * arguments in its domain: it fails the query rather than give no term.
  */
-export const MAPPING_FUNCTION_RANGES: ReadonlyMap<string, RangeSet> = new Map([
-  [ FUNCTION_INTERNAL_BLANK_NODE, blankNodeRange ],
-  [ FUNCTION_MAPPING_TO_IRI, iriRange ],
-  [ FUNCTION_MAPPING_TO_LITERAL, literalRange ],
-  [ FUNCTION_MAPPING_TO_LANGSTR, literalRange ],
-  [ FUNCTION_MAPPING_IRI_SAFE, literalRange ],
+export interface MappingFunctionSignature {
+  /** The term types of the arguments it gives a term for; it takes the string value of an IRI or literal. */
+  domain: RangeSet;
+  /** The term types it gives. */
+  range: RangeSet;
+}
+
+/** The term types an argument has its string value read of. */
+const stringValuedRange = RangeSet.join([ iriRange, literalRange ]);
+
+/**
+ * The signature of each mapping function.
+ */
+export const MAPPING_FUNCTION_SIGNATURES: ReadonlyMap<string, MappingFunctionSignature> = new Map([
+  [ FUNCTION_INTERNAL_BLANK_NODE, { domain: objectRange, range: blankNodeRange }],
+  [ FUNCTION_MAPPING_TO_IRI, { domain: stringValuedRange, range: iriRange }],
+  [ FUNCTION_MAPPING_TO_LITERAL, { domain: stringValuedRange, range: literalRange }],
+  [ FUNCTION_MAPPING_TO_LANGSTR, { domain: stringValuedRange, range: literalRange }],
+  [ FUNCTION_MAPPING_IRI_SAFE, { domain: stringValuedRange, range: literalRange }],
 ]);
