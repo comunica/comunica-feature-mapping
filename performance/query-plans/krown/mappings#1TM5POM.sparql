@@ -1,5 +1,5 @@
 CONSTRUCT {
-  ?subject <http://example.com/p5> ?object .
+  ?subject <http://example.com/p5> ?a1 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
@@ -7,11 +7,10 @@ WHERE {
     ?a1 "p5" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject )
-  BIND( ?a1 AS ?object )
 }
 
 CONSTRUCT {
-  ?subject <http://example.com/p4> ?object .
+  ?subject <http://example.com/p4> ?a3 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
@@ -19,11 +18,10 @@ WHERE {
     ?a3 "p4" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a2 ) AS ?subject )
-  BIND( ?a3 AS ?object )
 }
 
 CONSTRUCT {
-  ?subject <http://example.com/p3> ?object .
+  ?subject <http://example.com/p3> ?a5 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
@@ -31,11 +29,10 @@ WHERE {
     ?a5 "p3" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a4 ) AS ?subject )
-  BIND( ?a5 AS ?object )
 }
 
 CONSTRUCT {
-  ?subject <http://example.com/p1> ?object .
+  ?subject <http://example.com/p1> ?a7 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
@@ -43,11 +40,10 @@ WHERE {
     ?a7 "p1" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a6 ) AS ?subject )
-  BIND( ?a7 AS ?object )
 }
 
 CONSTRUCT {
-  ?subject <http://example.com/p2> ?object .
+  ?subject <http://example.com/p2> ?a9 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
@@ -55,5 +51,4 @@ WHERE {
     ?a9 "p2" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a8 ) AS ?subject )
-  BIND( ?a9 AS ?object )
 }
