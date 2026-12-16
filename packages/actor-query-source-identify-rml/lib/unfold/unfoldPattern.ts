@@ -157,6 +157,9 @@ function bindsOtherTerm(viewDefinition: IViewDefinition, headTerm: RDF.Term, pat
     return !constant.equals(patternTerm);
   }
   const iriWords = viewDefinition.iriWords.get(headTerm.value);
+  // ASSUMPTION: the words over-approximate the IRIs of the template (see getIriWords and wordsMayBeEqual), so only
+  // their answer that the pattern term is none of them is acted on. The pattern term is ground, so no variable is
+  // shared between both sides of the equation.
   return iriWords !== undefined &&
     (patternTerm.termType !== 'NamedNode' || !iriWords.some(word => wordsMayBeEqual(word, [ patternTerm.value ])));
 }

@@ -32,6 +32,9 @@ export function wordsMayBeEqual(left: Word, right: Word): boolean {
       if (i === leftSymbols.length && j === rightSymbols.length) {
         mayBeEqual[i][j] = true;
       } else if (leftSymbol === undefined && i < leftSymbols.length) {
+        // ASSUMPTION: every variable is free and occurs once, so it may stand for any string, independently of the
+        // others. A variable that occurs twice, or the encoding of a referenced value, is not taken into account.
+        // This only adds solutions, so false is exact and true may not be: callers may only drop on false.
         // A variable stands for no more characters, or for one more of the other word
         mayBeEqual[i][j] = mayBeEqual[i + 1][j] || (j < rightSymbols.length && mayBeEqual[i][j + 1]);
       } else if (rightSymbol === undefined && j < rightSymbols.length) {
@@ -69,6 +72,9 @@ export function getIriWords(expression: Algebra.Expression): Word[] | undefined 
   if (!isKnownSubType(expression, Algebra.ExpressionTypes.NAMED) || expression.name.value !== FUNCTION_MAPPING_TO_IRI) {
     return undefined;
   }
+  // ASSUMPTION: the names of the variables are dropped, so a value that the template references twice becomes two
+  // independent variables, and the encoding of a referenced value is ignored. Both only add words that the template
+  // may give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
   const [ base, , ...parts ] = expression.args.map(argument =>
     isKnownSubType(argument, Algebra.ExpressionTypes.TERM) && argument.term.termType === 'Literal' ?
       argument.term.value :
