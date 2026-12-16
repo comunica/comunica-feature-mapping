@@ -1,78 +1,77 @@
 SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescription ?stopLat ?stopLong WHERE {
   {
-    SELECT DISTINCT ( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route ) WHERE {
-      SELECT * WHERE {
+    {
+      SELECT DISTINCT * WHERE {
         SOURCE rml:CSV "ROUTES.csv" {
-          ?view176 "route_id" .
+          ?view69 "route_id" .
         }
-        FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view176 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
+        FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view69 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
       }
     }
+    BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
   }
   OPTIONAL {
     {
-      SELECT DISTINCT ?route ?routeShortName WHERE {
-        {
+      {
+        SELECT DISTINCT ?routeShortName WHERE {
           {
-            SELECT ( ?view145 AS ?routeShortName ) WHERE {
+            {
               SOURCE rml:CSV "ROUTES.csv" {
-                ?view146 "route_id" .
-                ?view145 "route_short_name" .
+                ?view37 "route_id" .
+                ?view36 "route_short_name" .
               }
-              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view146 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
+              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view37 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
             }
+            BIND( ?view36 AS ?routeShortName )
           }
-          BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
-        }
-        UNION {
-          {
-            SELECT ( ?view369 AS ?routeShortName ) WHERE {
+          UNION {
+            {
               SOURCE rml:CSV "TRIPS.csv" {
-                ?view370 "trip_id" .
-                ?view369 "trip_short_name" .
+                ?view84 "trip_id" .
+                ?view83 "trip_short_name" .
               }
-              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view370 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
+              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view84 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
             }
+            BIND( ?view83 AS ?routeShortName )
           }
-          BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
         }
       }
+      BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
     }
   }
   OPTIONAL {
     {
-      SELECT DISTINCT ?route ?routeDescription WHERE {
-        {
+      {
+        SELECT DISTINCT ?routeDescription WHERE {
           {
-            SELECT ( ?view153 AS ?routeDescription ) WHERE {
+            {
               SOURCE rml:CSV "ROUTES.csv" {
-                ?view154 "route_id" .
-                ?view153 "route_desc" .
+                ?view39 "route_id" .
+                ?view38 "route_desc" .
               }
-              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view154 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
+              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view39 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
             }
+            BIND( ?view38 AS ?routeDescription )
           }
-          BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
-        }
-        UNION {
-          {
-            SELECT ( ?view255 AS ?routeDescription ) WHERE {
+          UNION {
+            {
               SOURCE rml:CSV "STOPS.csv" {
-                ?view256 "stop_id" .
-                ?view255 "stop_desc" .
+                ?view63 "stop_id" .
+                ?view62 "stop_desc" .
               }
-              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view256 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
+              FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view63 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
             }
+            BIND( ?view62 AS ?routeDescription )
           }
-          BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
         }
       }
+      BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view439 ) AS ?trip ) WHERE {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view155 ) AS ?trip ) WHERE {
       SOURCE rml:CSV "TRIPS.csv" {
-        ?view439 "trip_id" .
+        ?view155 "trip_id" .
       }
     }
   }
@@ -81,19 +80,19 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
       SELECT DISTINCT ?trip ?tripShortName WHERE {
         {
           SOURCE rml:CSV "ROUTES.csv" {
-            ?view146 "route_id" .
-            ?view145 "route_short_name" .
+            ?view37 "route_id" .
+            ?view36 "route_short_name" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view146 ) AS ?trip )
-          BIND( ?view145 AS ?tripShortName )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view37 ) AS ?trip )
+          BIND( ?view36 AS ?tripShortName )
         }
         UNION {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view370 "trip_id" .
-            ?view369 "trip_short_name" .
+            ?view84 "trip_id" .
+            ?view83 "trip_short_name" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view370 ) AS ?trip )
-          BIND( ?view369 AS ?tripShortName )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view84 ) AS ?trip )
+          BIND( ?view83 AS ?tripShortName )
         }
       }
     }
@@ -103,146 +102,147 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
       {
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view388 "trip_id" .
-            ?view387 "service_id" .
+            ?view87 "trip_id" .
+            ?view86 "service_id" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view388 ) AS ?trip )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view387 ) AS ?view386 )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view87 ) AS ?trip )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view86 ) AS ?view85 )
         }
         {
           SOURCE rml:CSV "CALENDAR.csv" {
-            ?view385 "service_id" .
-            ?view390 "service_id" .
+            ?view84 "service_id" .
+            ?view89 "service_id" .
           }
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view390 ) AS ?view389 )
-          BIND( ?view389 AS ?view386 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view89 ) AS ?view88 )
+          BIND( ?view88 AS ?view85 )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view385 ) AS ?service )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view84 ) AS ?service )
       }
       UNION {
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view396 "trip_id" .
-            ?view395 "service_id" .
+            ?view95 "trip_id" .
+            ?view94 "service_id" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view396 ) AS ?trip )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view395 ) AS ?view394 )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view95 ) AS ?trip )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view94 ) AS ?view93 )
         }
         {
           SOURCE rml:CSV "CALENDAR_DATES.csv" {
-            ?view393 "service_id" .
-            ?view398 "service_id" .
+            ?view92 "service_id" .
+            ?view97 "service_id" .
           }
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view398 ) AS ?view397 )
-          BIND( ?view397 AS ?view394 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view97 ) AS ?view96 )
+          BIND( ?view96 AS ?view93 )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view393 ) AS ?service )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view92 ) AS ?service )
       }
     }
   }
   {
-    SELECT DISTINCT ?trip ( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route ) WHERE {
-      SELECT ?trip WHERE {
+    {
+      SELECT DISTINCT ?trip WHERE {
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view404 "trip_id" .
-            ?view403 "route_id" .
+            ?view89 "trip_id" .
+            ?view88 "route_id" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view404 ) AS ?trip )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view403 ) AS ?view402 )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view89 ) AS ?trip )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view88 ) AS ?view87 )
         }
         {
           SOURCE rml:CSV "ROUTES.csv" {
-            ?view401 "route_id" .
-            ?view406 "route_id" .
+            ?view86 "route_id" .
+            ?view91 "route_id" .
           }
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view406 ) AS ?view405 )
-          BIND( ?view405 AS ?view402 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view91 ) AS ?view90 )
+          BIND( ?view90 AS ?view87 )
         }
-        FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view401 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
+        FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view86 ) , <http://transport.linkeddata.es/madrid/metro/routes/4__1___> ) )
       }
     }
+    BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
   }
   {
     SELECT DISTINCT ?stopTime ?trip WHERE {
       {
         {
           SOURCE rml:CSV "FREQUENCIES.csv" {
-            ?view136 "trip_id" .
-            ?view137 "start_time" .
-            ?view135 "trip_id" .
+            ?view37 "trip_id" .
+            ?view38 "start_time" .
+            ?view36 "trip_id" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/frequency/"^^xsd:string , ?view136 , "-"^^xsd:string , ?view137 ) AS ?stopTime )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view135 ) AS ?view134 )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/frequency/"^^xsd:string , ?view37 , "-"^^xsd:string , ?view38 ) AS ?stopTime )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view36 ) AS ?view35 )
         }
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view133 "trip_id" .
-            ?view139 "trip_id" .
+            ?view34 "trip_id" .
+            ?view40 "trip_id" .
           }
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view139 ) AS ?view138 )
-          BIND( ?view138 AS ?view134 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view40 ) AS ?view39 )
+          BIND( ?view39 AS ?view35 )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view133 ) AS ?trip )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view34 ) AS ?trip )
       }
       UNION {
         {
           SOURCE rml:CSV "STOP_TIMES.csv" {
-            ?view328 "trip_id" .
-            ?view329 "stop_id" .
-            ?view330 "arrival_time" .
-            ?view327 "trip_id" .
+            ?view84 "trip_id" .
+            ?view85 "stop_id" .
+            ?view86 "arrival_time" .
+            ?view83 "trip_id" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view328 , "-"^^xsd:string , ?view329 , "-"^^xsd:string , ?view330 ) AS ?stopTime )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view327 ) AS ?view326 )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view84 , "-"^^xsd:string , ?view85 , "-"^^xsd:string , ?view86 ) AS ?stopTime )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view83 ) AS ?view82 )
         }
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view325 "trip_id" .
-            ?view332 "trip_id" .
+            ?view81 "trip_id" .
+            ?view88 "trip_id" .
           }
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?view332 ) AS ?view331 )
-          BIND( ?view331 AS ?view326 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view88 ) AS ?view87 )
+          BIND( ?view87 AS ?view82 )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view325 ) AS ?trip )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view81 ) AS ?trip )
       }
     }
   }
   {
-    SELECT DISTINCT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view340 ) AS ?stop ) WHERE {
+    SELECT DISTINCT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view75 ) AS ?stop ) WHERE {
       {
         SOURCE rml:CSV "STOP_TIMES.csv" {
-          ?view343 "trip_id" .
-          ?view344 "stop_id" .
-          ?view345 "arrival_time" .
-          ?view342 "stop_id" .
+          ?view78 "trip_id" .
+          ?view79 "stop_id" .
+          ?view80 "arrival_time" .
+          ?view77 "stop_id" .
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view343 , "-"^^xsd:string , ?view344 , "-"^^xsd:string , ?view345 ) AS ?stopTime )
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view342 ) AS ?view341 )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view78 , "-"^^xsd:string , ?view79 , "-"^^xsd:string , ?view80 ) AS ?stopTime )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view77 ) AS ?view76 )
       }
       {
         SOURCE rml:CSV "STOPS.csv" {
-          ?view340 "stop_id" .
-          ?view347 "stop_id" .
+          ?view75 "stop_id" .
+          ?view82 "stop_id" .
         }
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view347 ) AS ?view346 )
-        BIND( ?view346 AS ?view341 )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view82 ) AS ?view81 )
+        BIND( ?view81 AS ?view76 )
       }
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view294 ) AS ?stop ) WHERE {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view109 ) AS ?stop ) WHERE {
       SOURCE rml:CSV "STOPS.csv" {
-        ?view294 "stop_id" .
+        ?view109 "stop_id" .
       }
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view408 , "-"^^xsd:string , ?view409 , "-"^^xsd:string , ?view410 ) AS ?stopTime ) WHERE {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view147 , "-"^^xsd:string , ?view148 , "-"^^xsd:string , ?view149 ) AS ?stopTime ) WHERE {
       SOURCE rml:CSV "STOP_TIMES.csv" {
-        ?view408 "trip_id" .
-        ?view409 "stop_id" .
-        ?view410 "arrival_time" .
+        ?view147 "trip_id" .
+        ?view148 "stop_id" .
+        ?view149 "arrival_time" .
       }
     }
   }
@@ -251,19 +251,19 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
       SELECT DISTINCT ?stop ?stopDescription WHERE {
         {
           SOURCE rml:CSV "ROUTES.csv" {
-            ?view154 "route_id" .
-            ?view153 "route_desc" .
+            ?view39 "route_id" .
+            ?view38 "route_desc" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view154 ) AS ?stop )
-          BIND( ?view153 AS ?stopDescription )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view39 ) AS ?stop )
+          BIND( ?view38 AS ?stopDescription )
         }
         UNION {
           SOURCE rml:CSV "STOPS.csv" {
-            ?view256 "stop_id" .
-            ?view255 "stop_desc" .
+            ?view63 "stop_id" .
+            ?view62 "stop_desc" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view256 ) AS ?stop )
-          BIND( ?view255 AS ?stopDescription )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view63 ) AS ?stop )
+          BIND( ?view62 AS ?stopDescription )
         }
       }
     }
@@ -273,20 +273,20 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
       SELECT DISTINCT ?stop ?stopLat WHERE {
         {
           SOURCE rml:CSV "SHAPES.csv" {
-            ?view209 "shape_id" .
-            ?view210 "shape_pt_sequence" .
-            ?view208 "shape_pt_lat" .
+            ?view50 "shape_id" .
+            ?view51 "shape_pt_sequence" .
+            ?view49 "shape_pt_lat" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view209 , "-"^^xsd:string , ?view210 ) AS ?stop )
-          BIND( <internal://mapping/to-literal> ( xsd:double , ?view208 ) AS ?stopLat )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view50 , "-"^^xsd:string , ?view51 ) AS ?stop )
+          BIND( <internal://mapping/to-literal> ( xsd:double , ?view49 ) AS ?stopLat )
         }
         UNION {
           SOURCE rml:CSV "STOPS.csv" {
-            ?view260 "stop_id" .
-            ?view259 "stop_lat" .
+            ?view65 "stop_id" .
+            ?view64 "stop_lat" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view260 ) AS ?stop )
-          BIND( <internal://mapping/to-literal> ( xsd:double , ?view259 ) AS ?stopLat )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view65 ) AS ?stop )
+          BIND( <internal://mapping/to-literal> ( xsd:double , ?view64 ) AS ?stopLat )
         }
       }
     }
@@ -294,20 +294,20 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
       SELECT DISTINCT ?stop ?stopLong WHERE {
         {
           SOURCE rml:CSV "SHAPES.csv" {
-            ?view214 "shape_id" .
-            ?view215 "shape_pt_sequence" .
-            ?view213 "shape_pt_lon" .
+            ?view51 "shape_id" .
+            ?view52 "shape_pt_sequence" .
+            ?view50 "shape_pt_lon" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view214 , "-"^^xsd:string , ?view215 ) AS ?stop )
-          BIND( <internal://mapping/to-literal> ( xsd:double , ?view213 ) AS ?stopLong )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view51 , "-"^^xsd:string , ?view52 ) AS ?stop )
+          BIND( <internal://mapping/to-literal> ( xsd:double , ?view50 ) AS ?stopLong )
         }
         UNION {
           SOURCE rml:CSV "STOPS.csv" {
-            ?view264 "stop_id" .
-            ?view263 "stop_lon" .
+            ?view66 "stop_id" .
+            ?view65 "stop_lon" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view264 ) AS ?stop )
-          BIND( <internal://mapping/to-literal> ( xsd:double , ?view263 ) AS ?stopLong )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view66 ) AS ?stop )
+          BIND( <internal://mapping/to-literal> ( xsd:double , ?view65 ) AS ?stopLong )
         }
       }
     }
@@ -317,22 +317,22 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
       {
         {
           SOURCE rml:CSV "STOPS.csv" {
-            ?view349 "stop_id" .
-            ?view348 "wheelchair_boarding" .
+            ?view132 "stop_id" .
+            ?view131 "wheelchair_boarding" .
           }
-          FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/"^^xsd:string , ?view348 ) , <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> ) )
+          FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/"^^xsd:string , ?view131 ) , <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> ) )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view349 ) AS ?stop )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view132 ) AS ?stop )
       }
       UNION {
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view464 "trip_id" .
-            ?view463 "wheelchair_accessible" .
+            ?view169 "trip_id" .
+            ?view168 "wheelchair_accessible" .
           }
-          FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/"^^xsd:string , ?view463 ) , <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> ) )
+          FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/"^^xsd:string , ?view168 ) , <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> ) )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view464 ) AS ?stop )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view169 ) AS ?stop )
       }
     }
   }

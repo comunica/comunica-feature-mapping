@@ -1,6 +1,6 @@
 import { transformer } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { Algebra } from '@traqula/algebra-transformations-1-2';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { TransformerSubTyped } from '@traqula/core';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF } from './rdfDatatypes';
@@ -185,27 +185,4 @@ export function variablesReadByGroup(
     new Set(group.variables.map(variable => variable.value)),
     collectVariableNames(c.astTransformer, group.aggregates),
   ]);
-}
-
-/**
- * Extracts direct variable assignments from the EXTEND chain at the top of an operation, keeping only the
- * ones whose expression is a Literal or a NamedNode.
- * @param op - The operation to search
- * @returns the term assigned to each variable
- */
-export function directExtensions(op: Algebra.Operation): Map<string, RDF.Term> {
-  const assignments = new Map<string, RDF.Term>();
-
-  const findAssignments = (op: Algebra.Operation): void => {
-    if (op.type === 'extend') {
-      if (op.expression.subType === Algebra.ExpressionTypes.TERM && (
-        op.expression.term.termType === 'Literal' || op.expression.term.termType === 'NamedNode')) {
-        assignments.set(op.variable.value, op.expression.term);
-      }
-      findAssignments(op.input);
-    }
-  };
-
-  findAssignments(op);
-  return assignments;
 }

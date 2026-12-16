@@ -102,6 +102,23 @@ export class VariableRenaming {
   }
 
   /**
+   * Key values by the new names of the variables that they are keyed by, for the variables that are named already,
+   * such as all those of the head once it is renamed.
+   * @param values Values keyed by the names of variables of the view definition.
+   * @return The values of the variables that are named, keyed by their new names.
+   */
+  public renameKeys<T>(values: ReadonlyMap<string, T>): Map<string, T> {
+    const renamed = new Map<string, T>();
+    for (const [ name, value ] of values) {
+      const newName = this.names.get(name);
+      if (newName) {
+        renamed.set(newName.value, value);
+      }
+    }
+    return renamed;
+  }
+
+  /**
    * Copy the body of the view definition with its variables renamed.
    * @param body The body.
    * @return The operation whose solutions are in the scope of the pattern.

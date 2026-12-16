@@ -8,4 +8,5 @@ export * from './QuerySourceUnidentifiedLogicalSource';
 export * from './QuerySourceView';
 export * from './ValueEncoding';
 export * from './Variables';
+export * from './WordEquations';
 export * from './cpVars';
