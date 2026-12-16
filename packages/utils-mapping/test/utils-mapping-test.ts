@@ -43,6 +43,30 @@ import type { IQuerySourceView, MappingSource } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
+const BASE_IRI = 'http://example.org/';
+
+/**
+ * Create the data that a body is over: a join of a pattern per variable, which binds that variable.
+ * @param variables The names of the variables.
+ * @return The join.
+ */
+function dataOf(...variables: string[]): Algebra.Operation {
+  const AF = new AlgebraFactory(DF);
+  return AF.createJoin(variables.map(variable => AF.createPattern(DF.variable('s'), DF.namedNode(`${BASE_IRI}p`), DF.variable(variable))));
+}
+
+/**
+ * Create a call of to-iri, with the base IRI http://example.org/ and the iri encoding.
+ * @param parts The parts of the template: a string is fixed text, a variable a referenced value.
+ * @return The call.
+ */
+function toIri(...parts: (string | RDF.Variable | Algebra.Expression)[]): Algebra.Expression {
+  const AF = new AlgebraFactory(DF);
+  return AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ BASE_IRI, 'iri', ...parts ]
+    .map(part => typeof part === 'string' ?
+      AF.createTermExpression(DF.literal(part)) :
+      'termType' in part ? AF.createTermExpression(part) : part));
+}
 
 /**
  * Create a query source that is only described by its URL.
@@ -250,9 +274,7 @@ describe('utils-mapping', () => {
 
   describe('getConstantBindings', () => {
     const AF = new AlgebraFactory(DF);
-    const ex = (name: string): RDF.NamedNode => DF.namedNode(`http://example.org/${name}`);
-    const source = (...variables: string[]): Algebra.Operation =>
-      AF.createJoin(variables.map(variable => AF.createPattern(DF.variable('s'), ex('p'), DF.variable(variable))));
+    const ex = (name: string): RDF.NamedNode => DF.namedNode(`${BASE_IRI}${name}`);
     const bind = (input: Algebra.Operation, variable: string, value: RDF.Term | Algebra.Expression):
     Algebra.Operation => AF.createExtend(
       input,
@@ -263,23 +285,23 @@ describe('utils-mapping', () => {
       AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable(variable)) ]);
 
     it('should find the constant that a BIND binds a variable to', () => {
-      expect(getConstantBindings(bind(source('a'), 'p', ex('name')))).toEqual(new Map([[ 'p', ex('name') ]]));
-      expect(getConstantBindings(bind(source('a'), 'p', DF.literal('1'))))
+      expect(getConstantBindings(bind(dataOf('a'), 'p', ex('name')))).toEqual(new Map([[ 'p', ex('name') ]]));
+      expect(getConstantBindings(bind(dataOf('a'), 'p', DF.literal('1'))))
         .toEqual(new Map([[ 'p', DF.literal('1') ]]));
     });
 
     it('should only take a term without variables as a constant', () => {
       const groundTripleTerm = DF.quad(ex('a'), ex('b'), ex('c'));
-      expect(getConstantBindings(bind(source('a'), 't', groundTripleTerm)))
+      expect(getConstantBindings(bind(dataOf('a'), 't', groundTripleTerm)))
         .toEqual(new Map([[ 't', groundTripleTerm ]]));
-      expect(getConstantBindings(bind(source('a'), 't', DF.quad(ex('a'), ex('b'), DF.variable('a')))))
+      expect(getConstantBindings(bind(dataOf('a'), 't', DF.quad(ex('a'), ex('b'), DF.variable('a')))))
         .toEqual(new Map());
-      expect(getConstantBindings(bind(source('a'), 'p', DF.variable('a')))).toEqual(new Map());
-      expect(getConstantBindings(bind(source('a'), 'p', bound('a')))).toEqual(new Map());
+      expect(getConstantBindings(bind(dataOf('a'), 'p', DF.variable('a')))).toEqual(new Map());
+      expect(getConstantBindings(bind(dataOf('a'), 'p', bound('a')))).toEqual(new Map());
     });
 
     it('should look through filters, and only keep the projected variables', () => {
-      const operation = bind(bind(source('a'), 'p', ex('name')), 'g', ex('graph'));
+      const operation = bind(bind(dataOf('a'), 'p', ex('name')), 'g', ex('graph'));
       expect(getConstantBindings(AF.createFilter(operation, bound('a'))))
         .toEqual(new Map([[ 'p', ex('name') ], [ 'g', ex('graph') ]]));
       expect(getConstantBindings(AF.createProject(operation, [ DF.variable('a'), DF.variable('p') ])))
@@ -287,27 +309,27 @@ describe('utils-mapping', () => {
     });
 
     it('should keep the constants of a join operand that no other operand mentions', () => {
-      const child = bind(source('a'), 'p', ex('name'));
-      expect(getConstantBindings(AF.createJoin([ child, source('b') ]))).toEqual(new Map([[ 'p', ex('name') ]]));
+      const child = bind(dataOf('a'), 'p', ex('name'));
+      expect(getConstantBindings(AF.createJoin([ child, dataOf('b') ]))).toEqual(new Map([[ 'p', ex('name') ]]));
     });
 
     it('should keep the constants of a join only if every operand that mentions them binds them to the same', () => {
-      const child = bind(source('a'), 'p', ex('name'));
-      expect(getConstantBindings(AF.createJoin([ child, bind(source('b'), 'p', ex('name')) ])))
+      const child = bind(dataOf('a'), 'p', ex('name'));
+      expect(getConstantBindings(AF.createJoin([ child, bind(dataOf('b'), 'p', ex('name')) ])))
         .toEqual(new Map([[ 'p', ex('name') ]]));
-      expect(getConstantBindings(AF.createJoin([ child, bind(source('b'), 'p', ex('other')) ]))).toEqual(new Map());
+      expect(getConstantBindings(AF.createJoin([ child, bind(dataOf('b'), 'p', ex('other')) ]))).toEqual(new Map());
       // Another operand may bind it to any term
-      expect(getConstantBindings(AF.createJoin([ child, source('p') ]))).toEqual(new Map());
+      expect(getConstantBindings(AF.createJoin([ child, dataOf('p') ]))).toEqual(new Map());
       // An operand that only reads it is left out too, as the walk does not tell reading from binding
-      expect(getConstantBindings(AF.createJoin([ child, AF.createFilter(source('b'), bound('p')) ])))
+      expect(getConstantBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('p')) ])))
         .toEqual(new Map());
     });
 
     it('should stop at any other operation', () => {
-      const child = bind(source('a'), 'p', ex('name'));
+      const child = bind(dataOf('a'), 'p', ex('name'));
       expect(getConstantBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
       expect(getConstantBindings(AF.createDistinct(child))).toEqual(new Map());
-      expect(getConstantBindings(AF.createLeftJoin(child, source('b')))).toEqual(new Map());
+      expect(getConstantBindings(AF.createLeftJoin(child, dataOf('b')))).toEqual(new Map());
     });
   });
 
@@ -347,12 +369,7 @@ describe('utils-mapping', () => {
 
   describe('getIriWords', () => {
     const AF = new AlgebraFactory(DF);
-    const base = 'http://example.org/';
-    const toIri = (...parts: (string | RDF.Variable | Algebra.Expression)[]): Algebra.Expression =>
-      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, 'iri', ...parts ]
-        .map(part => typeof part === 'string' ?
-          AF.createTermExpression(DF.literal(part)) :
-          'termType' in part ? AF.createTermExpression(part) : part));
+    const base = BASE_IRI;
 
     it('should give the word of an IRI', () => {
       expect(getIriWords(AF.createTermExpression(DF.namedNode(`${base}a`)))).toEqual([[ `${base}a` ]]);
@@ -388,28 +405,23 @@ describe('utils-mapping', () => {
 
   describe('getIriWordBindings', () => {
     const AF = new AlgebraFactory(DF);
-    const stops = AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [
-      ...[ 'http://example.org/', 'iri', 'stops/' ].map(part => AF.createTermExpression(DF.literal(part))),
-      AF.createTermExpression(DF.variable('id')),
-    ]);
+    const stops = toIri('stops/', DF.variable('id'));
     const stopsWords = getIriWords(stops);
-    const source = (...variables: string[]): Algebra.Operation => AF.createJoin(variables
-      .map(variable => AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable(variable))));
     const bindStop = (input: Algebra.Operation, variable: string): Algebra.Operation =>
       AF.createExtend(input, DF.variable(variable), stops);
 
     it('should find the words of the IRIs that a BIND binds a variable to, as the constants are found', () => {
-      expect(getIriWordBindings(AF.createProject(bindStop(source('id'), 'stop'), [ DF.variable('stop') ])))
+      expect(getIriWordBindings(AF.createProject(bindStop(dataOf('id'), 'stop'), [ DF.variable('stop') ])))
         .toEqual(new Map([[ 'stop', stopsWords ]]));
-      const literal = AF.createExtend(source('id'), DF.variable('l'), AF.createTermExpression(DF.literal('l')));
+      const literal = AF.createExtend(dataOf('id'), DF.variable('l'), AF.createTermExpression(DF.literal('l')));
       expect(getIriWordBindings(literal)).toEqual(new Map());
     });
 
     it('should unite the words of the operands of a join that bind a variable', () => {
-      const iri = AF.createExtend(source('b'), DF.variable('stop'), AF.createTermExpression(DF.namedNode('ex:a')));
-      expect(getIriWordBindings(AF.createJoin([ bindStop(source('id'), 'stop'), iri ])))
+      const iri = AF.createExtend(dataOf('b'), DF.variable('stop'), AF.createTermExpression(DF.namedNode('ex:a')));
+      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), iri ])))
         .toEqual(new Map([[ 'stop', [ ...stopsWords!, [ 'ex:a' ]]]]));
-      expect(getIriWordBindings(AF.createJoin([ bindStop(source('id'), 'stop'), source('stop') ]))).toEqual(new Map());
+      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), dataOf('stop') ]))).toEqual(new Map());
     });
   });
 

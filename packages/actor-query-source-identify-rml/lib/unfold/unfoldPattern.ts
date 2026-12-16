@@ -5,7 +5,6 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import { createConjunctiveFilter } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { QUAD_TERM_NAMES, TRIPLE_TERM_NAMES } from 'rdf-terms';
-import type { KnownBinding } from './BodyValue';
 import { toExpression } from './BodyValue';
 import { HeadUnification } from './HeadUnification';
 import { createVariableSupply, VariableRenaming } from './VariableRenaming';
@@ -88,15 +87,17 @@ export function unfoldPattern(
  *   `?view0`, under `FILTER(sameTerm(?s, ?view0))`.
  * @param pattern The quad pattern to match.
  * @param viewDefinition The view definition.
+ * @param viewDefinition.head The quad pattern that the view definition generates per solution of its body.
+ * @param viewDefinition.body The operation of the view definition.
+ * @param viewDefinition.bindings What the body binds some of its variables to.
  * @param options What the pattern is unfolded with over each of the view definitions.
  * @return An operation that binds the variables of the pattern, or undefined if no generated quad can match.
  */
 function unfoldViewDefinition(
   pattern: Algebra.Pattern,
-  viewDefinition: IViewDefinition,
+  { head, body, bindings }: IViewDefinition,
   options: IUnfoldViewDefinitionOptions,
 ): Algebra.Operation | undefined {
-  const { head, body } = viewDefinition;
   const { unionGraphVariable, createVariable, algebraFactory } = options;
   const isUnionOfGraphs = unionGraphVariable !== undefined;
   // The default graph only matches itself
@@ -115,15 +116,7 @@ function unfoldViewDefinition(
 
   // 2. Require the generated quad to match the pattern, knowing what the body binds the head variables to,
   //    so that a pattern only unfolds into the view definitions that may generate a matching quad
-  const knownBindings = new Map<string, KnownBinding>();
-  for (const position of matchedPositions) {
-    const headTerm = head[position];
-    const binding = headTerm.termType === 'Variable' ? viewDefinition.bindings.get(headTerm.value) : undefined;
-    if (binding) {
-      knownBindings.set(renaming.rename(<RDF.Variable> headTerm).value, binding);
-    }
-  }
-  const unification = new HeadUnification(renaming.patternVariables, algebraFactory, knownBindings);
+  const unification = new HeadUnification(renaming.patternVariables, algebraFactory, renaming.renameKeys(bindings));
   if (!matchedPositions.every(position => unification.unify(pattern[position], renamedHead[position]))) {
     // If any of them raise a contradiction, we contradict
     return;

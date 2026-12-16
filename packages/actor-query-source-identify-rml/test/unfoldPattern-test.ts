@@ -233,8 +233,33 @@ describe('unfoldPattern', () => {
         .toEqual(unfolded([ '?s', '?o' ], classBody('?s', '?view0', '?view1', '?o')));
     });
 
+    it('should know the constants of the variables of a triple term of the head', () => {
+      const construct = AF.createConstruct(bind(BODY, '?c', 'Person'), [
+        quad('?x', 'name', tripleTerm('?c', 'q', '?y')),
+      ]);
+      expect(unfold(quad('?s', 'name', tripleTerm('Animal', 'q', '?o')), [ construct ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'name', tripleTerm('Person', 'q', '?o')), [ construct ])).not.toEqual(EMPTY);
+    });
+
     it('should not match a triple term with a variable that the body binds to another constant', () => {
       expect(unfold(quad('?s', 'type', tripleTerm('?a', 'q', '?b')), [ ofClass('Person') ])).toEqual(EMPTY);
+    });
+  });
+
+  describe('matching constants of the body that are no IRIs', () => {
+    const one = DF.literal('1');
+    const counted = AF.createConstruct(bind(BODY, '?c', one), [ quad('?x', 'count', '?c') ]);
+    const about = AF.createConstruct(bind(BODY, '?c', tripleTerm('a', 'q', 'b')), [ quad('?x', 'about', '?c') ]);
+
+    it('should only match a literal with the same literal', () => {
+      expect(unfold(quad('?s', 'count', one), [ counted ])).not.toEqual(EMPTY);
+      expect(unfold(quad('?s', 'count', DF.literal('2')), [ counted ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'count', 'one'), [ counted ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'count', tripleTerm('?a', 'q', '?b')), [ counted ])).toEqual(EMPTY);
+    });
+
+    it('should leave a triple term of the pattern to the unification with a constant triple term of the body', () => {
+      expect(unfold(quad('?s', 'about', tripleTerm('?a', 'q', '?b')), [ about ])).not.toEqual(EMPTY);
     });
   });
 

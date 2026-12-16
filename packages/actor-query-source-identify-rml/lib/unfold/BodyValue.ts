@@ -1,5 +1,6 @@
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import type { Word } from '@comunica/utils-mapping';
+import { getIriWordsOfTerm } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { someTermsNested, TRIPLE_TERM_NAMES } from 'rdf-terms';
 
@@ -10,10 +11,20 @@ import { someTermsNested, TRIPLE_TERM_NAMES } from 'rdf-terms';
 export type BodyValue = RDF.Term | Algebra.Expression;
 
 /**
- * What the body of a view definition binds a variable to, if it binds it: one constant term,
- * or IRIs of some words, such as those of a template.
+ * What the body of a view definition binds a variable to, if it binds it: IRIs of some words, such as those of a
+ * template or the one word of an IRI, or one constant term that is no IRI.
  */
-export type KnownBinding = { term: RDF.Term } | { iriWords: Word[] };
+export type KnownBinding = { iriWords: Word[] } | { term: RDF.Term };
+
+/**
+ * Get what a constant is known to be.
+ * @param term A term without variables.
+ * @return The word of an IRI, or else the term itself.
+ */
+export function toKnownBinding(term: RDF.Term): KnownBinding {
+  const iriWords = getIriWordsOfTerm(term);
+  return iriWords ? { iriWords } : { term };
+}
 
 /**
  * Check if a value is an RDF term, rather than an expression.

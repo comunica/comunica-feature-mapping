@@ -1,4 +1,5 @@
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
+import type * as RDF from '@rdfjs/types';
 import { FUNCTION_MAPPING_TO_IRI } from './MappingFunctionNames';
 
 /**
@@ -20,28 +21,43 @@ export type Word = readonly (string | undefined)[];
  * @return If some strings for their variables make them equal.
  */
 export function wordsMayBeEqual(left: Word, right: Word): boolean {
-  const leftSymbols = toSymbols(left);
-  const rightSymbols = toSymbols(right);
+  const allLeftSymbols = toSymbols(left);
+  const allRightSymbols = toSymbols(right);
+  // The characters before the first variable of either word, and after its last one, are the same in any solution:
+  // comparing them first decides most equations, such as templates with another path, without the table below
+  let start = 0;
+  let leftEnd = allLeftSymbols.length;
+  let rightEnd = allRightSymbols.length;
+  while (start < leftEnd && start < rightEnd && allLeftSymbols[start] !== null && allRightSymbols[start] !== null) {
+    if (allLeftSymbols[start] !== allRightSymbols[start]) {
+      return false;
+    }
+    start++;
+  }
+  while (leftEnd > start && rightEnd > start && allLeftSymbols[leftEnd - 1] !== null &&
+    allRightSymbols[rightEnd - 1] !== null) {
+    if (allLeftSymbols[--leftEnd] !== allRightSymbols[--rightEnd]) {
+      return false;
+    }
+  }
+  const leftSymbols = allLeftSymbols.slice(start, leftEnd);
+  const rightSymbols = allRightSymbols.slice(start, rightEnd);
   // Whether the symbols of left from i and those of right from j may be the same string, at mayBeEqual[i][j]
   const mayBeEqual = Array.from({ length: leftSymbols.length + 1 }, () =>
     Array.from<boolean>({ length: rightSymbols.length + 1 }).fill(false));
+  mayBeEqual[leftSymbols.length][rightSymbols.length] = true;
   for (let i = leftSymbols.length; i >= 0; i--) {
     for (let j = rightSymbols.length; j >= 0; j--) {
-      const leftSymbol = leftSymbols[i];
-      const rightSymbol = rightSymbols[j];
-      if (i === leftSymbols.length && j === rightSymbols.length) {
-        mayBeEqual[i][j] = true;
-      } else if (leftSymbol === undefined && i < leftSymbols.length) {
+      if (leftSymbols[i] === null) {
         // ASSUMPTION: every variable is free and occurs once, so it may stand for any string, independently of the
         // others. A variable that occurs twice, or the encoding of a referenced value, is not taken into account.
         // This only adds solutions, so false is exact and true may not be: callers may only drop on false.
         // A variable stands for no more characters, or for one more of the other word
         mayBeEqual[i][j] = mayBeEqual[i + 1][j] || (j < rightSymbols.length && mayBeEqual[i][j + 1]);
-      } else if (rightSymbol === undefined && j < rightSymbols.length) {
+      } else if (rightSymbols[j] === null) {
         mayBeEqual[i][j] = mayBeEqual[i][j + 1] || (i < leftSymbols.length && mayBeEqual[i + 1][j]);
-      } else {
-        // Two characters, or the end of one word and a character of the other
-        mayBeEqual[i][j] = leftSymbol !== undefined && leftSymbol === rightSymbol && mayBeEqual[i + 1][j + 1];
+      } else if (i < leftSymbols.length && j < rightSymbols.length) {
+        mayBeEqual[i][j] = leftSymbols[i] === rightSymbols[j] && mayBeEqual[i + 1][j + 1];
       }
     }
   }
@@ -51,10 +67,19 @@ export function wordsMayBeEqual(left: Word, right: Word): boolean {
 /**
  * Split a word into its characters, each variable being one symbol.
  * @param word A word.
- * @return Its characters, and undefined for each variable.
+ * @return Its characters, and null for each variable.
  */
-function toSymbols(word: Word): (string | undefined)[] {
-  return word.flatMap(part => part === undefined ? [ undefined ] : [ ...part ]);
+function toSymbols(word: Word): (string | null)[] {
+  return word.flatMap(part => part === undefined ? [ null ] : [ ...part ]);
+}
+
+/**
+ * Get the words of a term, which is one word if it is an IRI.
+ * @param term A term.
+ * @return The word of an IRI, or undefined for any other term.
+ */
+export function getIriWordsOfTerm(term: RDF.Term): Word[] | undefined {
+  return term.termType === 'NamedNode' ? [[ term.value ]] : undefined;
 }
 
 /**
@@ -67,7 +92,7 @@ function toSymbols(word: Word): (string | undefined)[] {
  */
 export function getIriWords(expression: Algebra.Expression): Word[] | undefined {
   if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
-    return expression.term.termType === 'NamedNode' ? [[ expression.term.value ]] : undefined;
+    return getIriWordsOfTerm(expression.term);
   }
   if (!isKnownSubType(expression, Algebra.ExpressionTypes.NAMED) || expression.name.value !== FUNCTION_MAPPING_TO_IRI) {
     return undefined;

@@ -71,8 +71,8 @@ export function createViewDefinitions(
 }
 
 /**
- * Get what a body binds its variables to, as far as the walks of utils-mapping find: a constant,
- * or else the words of IRIs.
+ * Get what a body binds its variables to, as far as the walks of utils-mapping find:
+ * the words of IRIs, which includes the one word of a constant IRI, or else a constant that is no IRI.
  * @param body The body of a view definition.
  * @return What it binds each of those variables to.
  */
@@ -81,9 +81,10 @@ function getKnownBindings(body: Algebra.Operation): Map<string, KnownBinding> {
   for (const [ name, iriWords ] of getIriWordBindings(body)) {
     bindings.set(name, { iriWords });
   }
-  // A constant says more than its word
   for (const [ name, term ] of getConstantBindings(body)) {
-    bindings.set(name, { term });
+    if (term.termType !== 'NamedNode') {
+      bindings.set(name, { term });
+    }
   }
   return bindings;
 }
