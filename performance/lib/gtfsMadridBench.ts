@@ -33,8 +33,7 @@ export const GTFS_MADRID_BENCH_GENERATED_FILES = {
 };
 
 /**
- * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature among those
- * without parameters, which the benchmark only instantiates for its generated data.
+ * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature.
  */
 export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   // Two triples maps, with many solutions
@@ -43,6 +42,8 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   'q3',
   // A join of two triples maps
   'q4',
+  // FILTER on an IRI of a template, whose properties triples maps of other templates share
+  'q7',
   // COUNT(DISTINCT), over a class next to properties of its triples map
   'q10',
   // Aggregation over four triples maps
@@ -54,6 +55,20 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
   'q18',
 ];
+
+/**
+ * The measured queries with parameters, which the benchmark instantiates for its original data, the data at scale 1.
+ */
+const GTFS_MADRID_BENCH_QUERY_NAMES_WITH_PARAMETERS = new Set([ 'q7' ]);
+
+/**
+ * Get the path of a measured query in the harness of GTFS-Madrid-Bench.
+ * @param name The name of the query, as its file without extension.
+ * @return The path of its instance for the original data if it has parameters, or else of the query itself.
+ */
+export function getHarnessQueryPath(name: string): string {
+  return GTFS_MADRID_BENCH_QUERY_NAMES_WITH_PARAMETERS.has(name) ? `queries/original/${name}.rq` : `queries/${name}.rq`;
+}
 
 /**
  * The namespaces of the RML and R2RML versions that the mapping uses, which RML-Core merges into one.
