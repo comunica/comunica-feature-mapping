@@ -1,6 +1,8 @@
+import type { Algebra as AlgebraTypes } from '@comunica/utils-algebra';
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import { termIsStaticTerm } from './cpVars/typeGuards';
+import { getConstantBindings, getIriWordBindings } from './Variables';
 import type { Word } from './WordEquations';
 import { getIriWords, getIriWordsOfTerm, wordsMayBeEqual } from './WordEquations';
 
@@ -11,11 +13,14 @@ import { getIriWords, getIriWordsOfTerm, wordsMayBeEqual } from './WordEquations
 export type KnownBinding = { iriWords: Word[] } | { term: RDF.Term };
 
 /**
- * Get what a constant is known to be.
- * @param term A term without variables.
- * @return The word of an IRI, or else the term itself.
+ * Get what a term is known to be.
+ * @param term A term.
+ * @return The word of an IRI, the term itself if it is another term without variables, or else undefined.
  */
-export function toKnownBinding(term: RDF.Term): KnownBinding {
+export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined {
+  if (!termIsStaticTerm(term)) {
+    return undefined;
+  }
   const iriWords = getIriWordsOfTerm(term);
   return iriWords ? { iriWords } : { term };
 }
@@ -25,21 +30,43 @@ export function toKnownBinding(term: RDF.Term): KnownBinding {
  * @param expression An expression.
  * @return What it gives, or undefined if nothing is known.
  */
-export function getKnownBinding(expression: Algebra.Expression): KnownBinding | undefined {
+export function getKnownBinding(expression: AlgebraTypes.Expression): KnownBinding | undefined {
   if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
-    return termIsStaticTerm(expression.term) ? toKnownBinding(expression.term) : undefined;
+    return getKnownBindingOfTerm(expression.term);
   }
   const iriWords = getIriWords(expression);
   return iriWords && { iriWords };
 }
 
 /**
- * Check if two known bindings may be the same term.
- * @param left What one value is known to be bound to.
- * @param right What another value is known to be bound to.
- * @return False if they are never the same term; true otherwise.
+ * Get what an operation binds its variables to, as far as the walks of {@link getIriWordBindings} and
+ * {@link getConstantBindings} find: the words of IRIs, including the one word of a constant IRI, or else a constant.
+ * @param operation An operation.
+ * @return What it binds each of those variables to.
  */
-export function knownBindingsMayBeEqual(left: KnownBinding, right: KnownBinding): boolean {
+export function getKnownBindings(operation: AlgebraTypes.Operation): Map<string, KnownBinding> {
+  const bindings = new Map<string, KnownBinding>();
+  for (const [ name, iriWords ] of getIriWordBindings(operation)) {
+    bindings.set(name, { iriWords });
+  }
+  for (const [ name, term ] of getConstantBindings(operation)) {
+    if (term.termType !== 'NamedNode') {
+      bindings.set(name, { term });
+    }
+  }
+  return bindings;
+}
+
+/**
+ * Check if two values may be the same term, by what they are known to be bound to.
+ * @param left What one value is known to be bound to, if anything.
+ * @param right What another value is known to be bound to, if anything.
+ * @return False if both are known, and never the same term; true otherwise.
+ */
+export function knownBindingsMayBeEqual(left: KnownBinding | undefined, right: KnownBinding | undefined): boolean {
+  if (!left || !right) {
+    return true;
+  }
   if ('term' in left || 'term' in right) {
     // A constant that is no IRI is only the same as itself
     return 'term' in left && 'term' in right && left.term.equals(right.term);
@@ -47,19 +74,4 @@ export function knownBindingsMayBeEqual(left: KnownBinding, right: KnownBinding)
   // ASSUMPTION: the words over-approximate the IRIs that a template gives, and every variable of a word is one of its
   // own (see getIriWords and wordsMayBeEqual), so only their answer that two words are never equal is acted on.
   return left.iriWords.some(leftWord => right.iriWords.some(rightWord => wordsMayBeEqual(leftWord, rightWord)));
-}
-
-/**
- * Check if an expression is a `sameTerm` that never holds, as its operands never give the same term.
- * It is then false or an error, which a condition reads as false.
- * @param expression An expression.
- * @return If it is such a `sameTerm`.
- */
-export function isUnsatisfiableSameTerm(expression: Algebra.Expression): boolean {
-  if (!isKnownSubType(expression, Algebra.ExpressionTypes.OPERATOR) || expression.operator !== 'sameterm' ||
-    expression.args.length !== 2) {
-    return false;
-  }
-  const [ left, right ] = expression.args.map(getKnownBinding);
-  return left !== undefined && right !== undefined && !knownBindingsMayBeEqual(left, right);
 }

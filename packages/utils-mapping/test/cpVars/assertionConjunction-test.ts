@@ -1527,6 +1527,7 @@ describe('assertionConjunction', () => {
       const stops = '<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v)';
       expect(collectedFrom(`sameTerm(${stops}, <ex://routes/1>) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
       expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
+      expect(collectedFrom(`sameTerm(${stops}, STR(?x)) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
     });
 
     it('raises when the substitution keeps growing', () => {
