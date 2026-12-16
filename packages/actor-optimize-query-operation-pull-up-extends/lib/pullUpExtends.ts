@@ -204,7 +204,7 @@ function peelInputs(c: TransformationContext, inputs: readonly Algebra.Operation
  * This terminates, as a bind only ever moves from leaving to staying.
  * @param c The context to transform in.
  * @param peeled The binds, with their first disposition.
- * @param readers The expressions the operation evaluates.
+ * @param readers What the operation reads, see {@link readersOf}.
  */
 function settleDispositions(c: TransformationContext, peeled: PeeledInputs, readers: readonly Reader[]): void {
   let changed = true;
@@ -222,16 +222,6 @@ function settleDispositions(c: TransformationContext, peeled: PeeledInputs, read
       }
     }
   }
-}
-
-/**
- * Get the binds below a bind in its chain that leave.
- * @param chain The binds of the chain.
- * @param floatingBind The bind.
- * @return The binds below it that do not stay.
- */
-function departedBelow(chain: readonly FloatingBind[], floatingBind: FloatingBind): FloatingBind[] {
-  return chain.slice(0, floatingBind.chainPosition).filter(below => below.disposition !== 'stay');
 }
 
 /**
@@ -272,18 +262,18 @@ function readerAdmitsSubstitution(
   if (term === undefined) {
     return false;
   }
-  // Never into an EXISTS, whose pattern reads an unbound `?x` as a variable that matches anything.
-  const admitted = 'template' in reader ?
-    patternsAdmitTermSubstitution(reader.template, variableName, term) :
-      (!containsExistenceExpression(reader.expression) &&
-        admitsTermSubstitution(c, reader.expression, variableName, term, floatingBind.bindsCertainly));
-  if (!admitted) {
-    return false;
-  }
   // The term may not read another bind of its chain that leaves: one below is unbound where the reader stays, and one
   // above is bound where a template reads it.
-  return !peeled.bindsPerInput[floatingBind.inputIndex].some(other => other !== floatingBind &&
-    other.disposition !== 'stay' && floatingBind.bind.reads.has(other.bind.variable.value));
+  if (peeled.bindsPerInput[floatingBind.inputIndex].some(other => other !== floatingBind &&
+    other.disposition !== 'stay' && floatingBind.bind.reads.has(other.bind.variable.value))) {
+    return false;
+  }
+  if ('template' in reader) {
+    return patternsAdmitTermSubstitution(reader.template, variableName, term);
+  }
+  // Never into an EXISTS, whose pattern reads an unbound `?x` as a variable that matches anything.
+  return !containsExistenceExpression(reader.expression) &&
+    admitsTermSubstitution(c, reader.expression, variableName, term, floatingBind.bindsCertainly);
 }
 
 /**
@@ -328,7 +318,7 @@ function assembleRewrittenNode(
         expression: substituteDepartedBinds(
           c,
           stayer.bind.expression,
-          departedBelow(chain, stayer),
+          chain.slice(0, stayer.chainPosition).filter(below => below.disposition !== 'stay'),
           substituteTermInExpression,
         ),
       })));
@@ -354,9 +344,9 @@ function letStableBindsRise(peeled: PeeledInputs): void {
 /**
  * Drop every stable bind the operation discards, before the readers and the order of the chains are checked.
  * @param peeled The inputs.
- * @param discards Checks if the operation discards the variable of a bind, by default every one.
+ * @param discards Checks if the operation discards the variable of a bind, or takes its term in its place.
  */
-function dropStableBinds(peeled: PeeledInputs, discards: (floatingBind: FloatingBind) => boolean = () => true): void {
+function dropStableBinds(peeled: PeeledInputs, discards: (floatingBind: FloatingBind) => boolean): void {
   for (const floatingBind of peeled.allBinds) {
     if (floatingBind.bindIsStable && discards(floatingBind)) {
       floatingBind.disposition = 'drop';
@@ -605,7 +595,8 @@ function floatThroughUnion(c: TransformationContext, union: Algebra.Union): Alge
  */
 function floatIntoConstruct(c: TransformationContext, construct: Algebra.Construct): Algebra.Operation {
   // The template is a reader, so settling keeps the binds whose term it does not admit.
-  return floatThrough(c, construct, [ construct.input ], dropStableBinds, ([ input ], departed) => ({
+  const dropEveryStableBind = (peeled: PeeledInputs): void => dropStableBinds(peeled, () => true);
+  return floatThrough(c, construct, [ construct.input ], dropEveryStableBind, ([ input ], departed) => ({
     ...construct,
     input,
     template: construct.template
