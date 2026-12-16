@@ -515,18 +515,31 @@ WHERE {
       );
     });
 
-    it('keeps a renaming into a CONSTRUCT template of a variable a bind below it writes in', () => {
-      const query = 'CONSTRUCT { ?s :p ?o } WHERE { ?s :q ?x BIND(:a AS ?a) BIND(?a AS ?o) }';
-      expect(transform(query)).toBe(`CONSTRUCT {
-  ?s <ex://p> ?o .
+    it('writes a chain of renamings into a CONSTRUCT template', () => {
+      expectTransform(
+        'CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE { ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) ' +
+        'BIND(?q AS ?p) BIND(?p AS ?o) }',
+        `CONSTRUCT {
+  ?s ?q ?q .
+  ?s <ex://r> <<( ?s ?q ?q )>> .
+}
+WHERE {
+  ?a ?q ?b .
+  BIND( IRI( STR( ?a ) ) AS ?s )
+}`,
+      );
+    });
+
+    it('writes the term of a renamed constant into a CONSTRUCT template', () => {
+      expectTransform(
+        'CONSTRUCT { ?s :p ?o } WHERE { ?s :q ?x BIND(:a AS ?a) BIND(?a AS ?o) }',
+        `CONSTRUCT {
+  ?s <ex://p> <ex://a> .
 }
 WHERE {
   ?s <ex://q> ?x .
-  BIND( <ex://a> AS ?o )
-}`);
-      // Only a second pass writes the term in, as ?a is written into ?o in the first
-      expect(generateValidQuery(pullUp(pullUp(parseQuery(prefixes + query)))))
-        .toContain('?s <ex://p> <ex://a> .');
+}`,
+      );
     });
 
     it('keeps a renaming into a CONSTRUCT template of a variable a bind above it binds', () => {
