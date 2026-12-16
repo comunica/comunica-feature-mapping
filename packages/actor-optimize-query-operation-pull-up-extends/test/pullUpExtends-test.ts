@@ -517,8 +517,8 @@ WHERE {
 
     it('writes a chain of renamings into a CONSTRUCT template', () => {
       expectTransform(
-        'CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE { ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) ' +
-        'BIND(?q AS ?p) BIND(?p AS ?o) }',
+        `CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE {
+          ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) BIND(?q AS ?p) BIND(?p AS ?o) }`,
         `CONSTRUCT {
   ?s ?q ?q .
   ?s <ex://r> <<( ?s ?q ?q )>> .
