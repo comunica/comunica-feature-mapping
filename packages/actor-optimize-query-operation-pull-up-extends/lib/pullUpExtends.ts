@@ -33,7 +33,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * - (C2) same inputs: every `?y ∈ V` is certainly bound in `A` or bound by no `B`, which holds for a ground `e`;
  * - (C3) readers: what the operation reads does not read `?x`, or gets `e` written in its place.
  * A bind is deleted at a PROJECT or GROUP that discards its variable, which keeps the solutions as an EXTEND is total,
- * at a CONSTRUCT whose template does not read it or gets its ground term written in its place,
+ * at a CONSTRUCT whose template does not read it or gets its term written in its place,
  * and at a JOIN or UNION where an identical bind of another operand stands for it.
  * Nothing rises into the solution modifiers of the query, nor out of an EXISTS, and nothing moves within a SERVICE,
  * whose endpoint gets its pattern as SPARQL, which has no empty projection.
@@ -77,8 +77,8 @@ interface PeeledInputs {
   allBinds: FloatingBind[];
 }
 
-/** An expression that an operation or a bind evaluates, with the variables it reads. */
-type Reader = Pick<ChainBind, 'expression' | 'reads'>;
+/** What an operation or a bind reads: an expression it evaluates, or the template a CONSTRUCT instantiates. */
+type Reader = Pick<ChainBind, 'reads'> & (Pick<ChainBind, 'expression'> | Pick<Algebra.Construct, 'template'>);
 
 /**
  * Float every BIND of an operation as high as the plan allows, and delete the ones nothing above reads.
@@ -151,12 +151,25 @@ function floatThrough(
     return operation;
   }
   decide(peeled);
-  const readers = expressionsEvaluatedBy(operation)
-    .map(expression => ({ expression, reads: collectVariableNames(c.astTransformer, expression) }));
-  settleDispositions(c, peeled, readers);
+  settleDispositions(c, peeled, readersOf(c, operation));
   return peeled.allBinds.every(floatingBind => floatingBind.disposition === 'stay') ?
     operation :
     assembleRewrittenNode(c, peeled, rebuild);
+}
+
+/**
+ * Get what an operation reads of the binds below it.
+ * @param c The context to transform in.
+ * @param operation The operation.
+ * @return The template of a CONSTRUCT, or else the expressions the operation evaluates.
+ */
+function readersOf(c: TransformationContext, operation: Algebra.Operation): Reader[] {
+  if (operation.type === Algebra.Types.CONSTRUCT) {
+    const { template } = operation;
+    return [{ template, reads: collectVariableNames(c.astTransformer, template) }];
+  }
+  return expressionsEvaluatedBy(operation)
+    .map(expression => ({ expression, reads: collectVariableNames(c.astTransformer, expression) }));
 }
 
 /**
@@ -240,7 +253,7 @@ function chainOrderAllows(c: TransformationContext, peeled: PeeledInputs, floati
  * Where `e` errors, `?x` is unbound and the reader raises the same type error, which SPARQL does not tell apart.
  * @param c The context to transform in.
  * @param peeled The binds of the operation.
- * @param reader The expression that may read `?x`.
+ * @param reader What may read `?x`.
  * @param floatingBind The bind that passes it.
  * @return If the reader does not read `?x`, or admits the term the bind constructs in its place.
  */
@@ -254,23 +267,23 @@ function readerAdmitsSubstitution(
   if (!reader.reads.has(variableName)) {
     return true;
   }
-  // Only a constructed term is written in, as anything else would be evaluated again, and never into an EXISTS,
-  // whose pattern reads an unbound `?x` as a variable that matches anything.
-  if (floatingBind.constructedTerm === undefined || containsExistenceExpression(reader.expression)) {
+  // Only a constructed term is written in, as anything else would be evaluated again.
+  const term = floatingBind.constructedTerm;
+  if (term === undefined) {
     return false;
   }
-  if (!admitsTermSubstitution(
-    c,
-    reader.expression,
-    variableName,
-    floatingBind.constructedTerm,
-    floatingBind.bindsCertainly,
-  )) {
+  // Never into an EXISTS, whose pattern reads an unbound `?x` as a variable that matches anything.
+  const admitted = 'template' in reader ?
+    patternsAdmitTermSubstitution(reader.template, variableName, term) :
+      (!containsExistenceExpression(reader.expression) &&
+        admitsTermSubstitution(c, reader.expression, variableName, term, floatingBind.bindsCertainly));
+  if (!admitted) {
     return false;
   }
-  // The term may not read a bind below it that leaves too, as that is unbound where the reader stays.
-  return !departedBelow(peeled.bindsPerInput[floatingBind.inputIndex], floatingBind)
-    .some(below => floatingBind.bind.reads.has(below.bind.variable.value));
+  // The term may not read another bind of its chain that leaves: one below is unbound where the reader stays, and one
+  // above is bound where a template reads it.
+  return !peeled.bindsPerInput[floatingBind.inputIndex].some(other => other !== floatingBind &&
+    other.disposition !== 'stay' && floatingBind.bind.reads.has(other.bind.variable.value));
 }
 
 /**
@@ -341,9 +354,9 @@ function letStableBindsRise(peeled: PeeledInputs): void {
 /**
  * Drop every stable bind the operation discards, before the readers and the order of the chains are checked.
  * @param peeled The inputs.
- * @param discards Checks if the operation discards the variable of a bind, or takes its term in its place.
+ * @param discards Checks if the operation discards the variable of a bind, by default every one.
  */
-function dropStableBinds(peeled: PeeledInputs, discards: (floatingBind: FloatingBind) => boolean): void {
+function dropStableBinds(peeled: PeeledInputs, discards: (floatingBind: FloatingBind) => boolean = () => true): void {
   for (const floatingBind of peeled.allBinds) {
     if (floatingBind.bindIsStable && discards(floatingBind)) {
       floatingBind.disposition = 'drop';
@@ -584,18 +597,15 @@ function floatThroughUnion(c: TransformationContext, union: Algebra.Union): Alge
 
 /**
  * Float binds into a CONSTRUCT, which drops a bind its template does not read, or whose term the template admits.
- * Such a term instantiates the template the same as the variable bound to it, so it is written in its place.
+ * Such a term, a renamed variable included, instantiates the template the same as the variable bound to it, so it is
+ * written in its place.
  * @param c The context to transform in.
  * @param construct The construct.
  * @return The rewritten operation.
  */
 function floatIntoConstruct(c: TransformationContext, construct: Algebra.Construct): Algebra.Operation {
-  return floatThrough(c, construct, [ construct.input ], (peeled) => {
-    const readByTemplate = collectVariableNames(c.astTransformer, construct.template);
-    dropStableBinds(peeled, ({ bind, constructedTerm }) => !readByTemplate.has(bind.variable.value) ||
-      (constructedTerm !== undefined &&
-        patternsAdmitTermSubstitution(construct.template, bind.variable.value, constructedTerm)));
-  }, ([ input ], departed) => ({
+  // The template is a reader, so settling keeps the binds whose term it does not admit.
+  return floatThrough(c, construct, [ construct.input ], dropStableBinds, ([ input ], departed) => ({
     ...construct,
     input,
     template: construct.template

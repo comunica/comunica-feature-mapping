@@ -500,6 +500,48 @@ WHERE {
         .toContain('BIND( CONCAT( STR( <<( <ex://b> <ex://p> <ex://o> )>> ) , ?o ) AS ?y )');
     });
 
+    it('writes a renamed variable into a CONSTRUCT template, in every position', () => {
+      expectTransform(
+        'CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE { ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) ' +
+        'BIND(?q AS ?p) BIND(?b AS ?o) }',
+        `CONSTRUCT {
+  ?s ?q ?b .
+  ?s <ex://r> <<( ?s ?q ?b )>> .
+}
+WHERE {
+  ?a ?q ?b .
+  BIND( IRI( STR( ?a ) ) AS ?s )
+}`,
+      );
+    });
+
+    it('keeps a renaming into a CONSTRUCT template of a variable a bind below it writes in', () => {
+      const query = 'CONSTRUCT { ?s :p ?o } WHERE { ?s :q ?x BIND(:a AS ?a) BIND(?a AS ?o) }';
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  ?s <ex://q> ?x .
+  BIND( <ex://a> AS ?o )
+}`);
+      // Only a second pass writes the term in, as ?a is written into ?o in the first
+      expect(generateValidQuery(pullUp(pullUp(parseQuery(prefixes + query)))))
+        .toContain('?s <ex://p> <ex://a> .');
+    });
+
+    it('keeps a renaming into a CONSTRUCT template of a variable a bind above it binds', () => {
+      // ?s is unbound where ?o is bound, but bound where the template reads it
+      const query = 'CONSTRUCT { ?o :p :q . ?s :p :q } WHERE { ?x :q ?y BIND(?s AS ?o) BIND(:a AS ?s) }';
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?o <ex://p> <ex://q> .
+  <ex://a> <ex://p> <ex://q> .
+}
+WHERE {
+  ?x <ex://q> ?y .
+  BIND( ?s AS ?o )
+}`);
+    });
+
     it('writes a constant a sub-SELECT directly under a CONSTRUCT projects into the template', () => {
       expectTransform(
         'CONSTRUCT { ?s ?p ?o } WHERE { SELECT ?s ?o (:p AS ?p) WHERE { ?s :q ?o } }',

@@ -141,8 +141,9 @@ function withArguments<T extends Algebra.OperatorExpression | Algebra.NamedExpre
 
 /**
  * Check if a term can be written into the quad patterns of a template in place of a variable, see
- * {@link substituteTermInPattern}. The term must be ground without blank nodes, which a template makes anew per
- * solution, and fit every RDF position that holds the variable, which SPARQL can only write that way.
+ * {@link substituteTermInPattern}. A variable instantiates the template the same as the one it replaces. Any other term
+ * must be ground without blank nodes, which a template makes anew per solution, and fit every RDF position that holds
+ * the variable, which SPARQL can only write that way.
  * @param patterns The quad patterns.
  * @param variableName The variable.
  * @param term The term.
@@ -153,6 +154,9 @@ export function patternsAdmitTermSubstitution(
   variableName: string,
   term: RDF.Term,
 ): boolean {
+  if (term.termType === 'Variable') {
+    return true;
+  }
   return isGroundWithoutBlankNodes(term) && patterns.every((pattern) => {
     if (tripleTermAdmits({ generalizedRdf: false }, pattern, variableName, term)) {
       return !(pattern.graph.termType === 'Variable' && pattern.graph.value === variableName &&
