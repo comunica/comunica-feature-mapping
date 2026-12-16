@@ -3,31 +3,30 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
+    {
       {
-        {
-          SOURCE rml:CSV "people.csv" {
-            ?a0 "id" .
-            ?a1 "id" .
-          }
-          BIND( rml:defaultGraph AS ?graph )
-          BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
-          BIND( <http://example.org/knows> AS ?predicate )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a2 )
+        SOURCE rml:CSV "people.csv" {
+          ?a0 "id" .
+          ?a1 "id" .
         }
-        FILTER ( BOUND( ?a2 ) )
+        BIND( rml:defaultGraph AS ?graph )
+        BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
+        BIND( <http://example.org/knows> AS ?predicate )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a2 )
       }
-      {
-        {
-          VALUES( ){
-            ( )
-          }
-          BIND( "1"^^xsd:string AS ?a3 )
-          BIND( ?a3 AS ?a2 )
-        }
-        FILTER ( BOUND( ?a2 ) )
-      }
+      FILTER ( BOUND( ?a2 ) )
     }
+    {
+      {
+        VALUES( ){
+          ( )
+        }
+        BIND( "1"^^xsd:string AS ?a3 )
+        BIND( ?a3 AS ?a2 )
+      }
+      FILTER ( BOUND( ?a2 ) )
+    }
+    BIND( <http://example.org/Gaston> AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -39,31 +38,30 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ?subject ?predicate ( <http://example.org/Gaston> AS ?object ) ?graph WHERE {
+    {
       {
-        {
-          SOURCE rml:CSV "people.csv" {
-            ?a0 "id" .
-            ?a1 "id" .
-          }
-          BIND( rml:defaultGraph AS ?graph )
-          BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
-          BIND( <http://example.org/knows> AS ?predicate )
-          BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a2 )
+        SOURCE rml:CSV "people.csv" {
+          ?a0 "id" .
+          ?a1 "id" .
         }
-        FILTER ( BOUND( ?a2 ) )
+        BIND( rml:defaultGraph AS ?graph )
+        BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
+        BIND( <http://example.org/knows> AS ?predicate )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a2 )
       }
-      {
-        {
-          VALUES( ){
-            ( )
-          }
-          BIND( "1"^^xsd:string AS ?a3 )
-          BIND( ?a3 AS ?a2 )
-        }
-        FILTER ( BOUND( ?a2 ) )
-      }
+      FILTER ( BOUND( ?a2 ) )
     }
+    {
+      {
+        VALUES( ){
+          ( )
+        }
+        BIND( "1"^^xsd:string AS ?a3 )
+        BIND( ?a3 AS ?a2 )
+      }
+      FILTER ( BOUND( ?a2 ) )
+    }
+    BIND( <http://example.org/Gaston> AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -73,11 +71,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a4 , ?graph ) AS ?subject ) ( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?predicate ) ( <http://example.org/Person> AS ?object ) WHERE {
-      VALUES ?a4 {
-        "0"^^xsd:integer
-      }
+    VALUES ?a4 {
+      "0"^^xsd:integer
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a4 , ?graph ) AS ?subject )
+    BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?predicate )
+    BIND( <http://example.org/Person> AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -89,11 +89,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a4 , ?graph ) AS ?subject ) ( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?predicate ) ( <http://example.org/Person> AS ?object ) WHERE {
-      VALUES ?a4 {
-        "0"^^xsd:integer
-      }
+    VALUES ?a4 {
+      "0"^^xsd:integer
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a4 , ?graph ) AS ?subject )
+    BIND( <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> AS ?predicate )
+    BIND( <http://example.org/Person> AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -103,11 +105,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://mapping/to-langstr> ( "fr-BE"^^xsd:string , "Gaston Lagaffe"^^xsd:string ) AS ?object ) WHERE {
-      VALUES( ){
-        ( )
-      }
+    VALUES( ){
+      ( )
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/Gaston> AS ?subject )
+    BIND( <http://example.org/name> AS ?predicate )
+    BIND( <internal://mapping/to-langstr> ( "fr-BE"^^xsd:string , "Gaston Lagaffe"^^xsd:string ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -119,11 +123,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://mapping/to-langstr> ( "fr-BE"^^xsd:string , "Gaston Lagaffe"^^xsd:string ) AS ?object ) WHERE {
-      VALUES( ){
-        ( )
-      }
+    VALUES( ){
+      ( )
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/Gaston> AS ?subject )
+    BIND( <http://example.org/name> AS ?predicate )
+    BIND( <internal://mapping/to-langstr> ( "fr-BE"^^xsd:string , "Gaston Lagaffe"^^xsd:string ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -133,11 +139,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a5 , ?graph ) AS ?object ) WHERE {
-      VALUES ?a5 {
-        "0"^^xsd:integer
-      }
+    VALUES ?a5 {
+      "0"^^xsd:integer
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/Gaston> AS ?subject )
+    BIND( <http://example.org/name> AS ?predicate )
+    BIND( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a5 , ?graph ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -149,11 +157,13 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/Gaston> AS ?subject ) ( <http://example.org/name> AS ?predicate ) ( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a5 , ?graph ) AS ?object ) WHERE {
-      VALUES ?a5 {
-        "0"^^xsd:integer
-      }
+    VALUES ?a5 {
+      "0"^^xsd:integer
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/Gaston> AS ?subject )
+    BIND( <http://example.org/name> AS ?predicate )
+    BIND( <internal://blank> ( ""^^xsd:string , " http://example.org/BlankNodeMap _:df_3"^^xsd:string , ?a5 , ?graph ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }

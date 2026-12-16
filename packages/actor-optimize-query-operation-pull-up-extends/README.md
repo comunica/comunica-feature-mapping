@@ -11,8 +11,6 @@ which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-m
 A bind of a constant term passes a filter by writing the term into the condition, which [`@comunica/actor-optimize-query-operation-fold-static-expressions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-fold-static-expressions) then evaluates.
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 it moves the constants of a view next to the conditions that the unfolding puts on them.
-The materialization engine runs it again after [`@comunica/actor-optimize-query-operation-push-down-projections`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-push-down-projections),
-which drops the projection between the CONSTRUCT of a mapping and its binds.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

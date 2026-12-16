@@ -3,28 +3,30 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/p> AS ?predicate ) ( ?a2 AS ?object ) ( rml:defaultGraph AS ?graph ) WHERE {
-      {
-        SOURCE rml:CSV "people.csv" {
-          ?a0 "id" .
-          ?a1 "city" .
-        }
-        FILTER ( BOUND( ?a1 ) )
+    {
+      SOURCE rml:CSV "people.csv" {
+        ?a0 "id" .
+        ?a1 "city" .
       }
+      FILTER ( BOUND( ?a1 ) )
+    }
+    {
       {
         {
-          {
-            SOURCE rml:CSV "cities.csv" {
-              ?a2 "name" .
-              ?a3 "alias" .
-            }
-            BIND( ?a2 AS ?a1 )
+          SOURCE rml:CSV "cities.csv" {
+            ?a2 "name" .
+            ?a3 "alias" .
           }
-          FILTER ( SAMETERM( ?a1 , ?a3 ) )
+          BIND( ?a2 AS ?a1 )
         }
-        FILTER ( BOUND( ?a1 ) )
+        FILTER ( SAMETERM( ?a1 , ?a3 ) )
       }
+      FILTER ( BOUND( ?a1 ) )
     }
+    BIND( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject )
+    BIND( <http://example.org/p> AS ?predicate )
+    BIND( ?a2 AS ?object )
+    BIND( rml:defaultGraph AS ?graph )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -36,28 +38,30 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject ) ( <http://example.org/p> AS ?predicate ) ( ?a2 AS ?object ) ( rml:defaultGraph AS ?graph ) WHERE {
-      {
-        SOURCE rml:CSV "people.csv" {
-          ?a0 "id" .
-          ?a1 "city" .
-        }
-        FILTER ( BOUND( ?a1 ) )
+    {
+      SOURCE rml:CSV "people.csv" {
+        ?a0 "id" .
+        ?a1 "city" .
       }
+      FILTER ( BOUND( ?a1 ) )
+    }
+    {
       {
         {
-          {
-            SOURCE rml:CSV "cities.csv" {
-              ?a2 "name" .
-              ?a3 "alias" .
-            }
-            BIND( ?a2 AS ?a1 )
+          SOURCE rml:CSV "cities.csv" {
+            ?a2 "name" .
+            ?a3 "alias" .
           }
-          FILTER ( SAMETERM( ?a1 , ?a3 ) )
+          BIND( ?a2 AS ?a1 )
         }
-        FILTER ( BOUND( ?a1 ) )
+        FILTER ( SAMETERM( ?a1 , ?a3 ) )
       }
+      FILTER ( BOUND( ?a1 ) )
     }
+    BIND( <internal://rml-algebra/toIRI> ( <internal://rml-algebra/concat> ( "http://example.org/"^^xsd:string , <internal://rml-algebra/iriSafe> ( ?a0 ) ) , "http://base.org/"^^xsd:string ) AS ?subject )
+    BIND( <http://example.org/p> AS ?predicate )
+    BIND( ?a2 AS ?object )
+    BIND( rml:defaultGraph AS ?graph )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }

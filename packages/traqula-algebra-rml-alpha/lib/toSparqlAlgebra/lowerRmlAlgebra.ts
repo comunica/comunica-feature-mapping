@@ -65,7 +65,12 @@ function getUnionInputs(operation: RmlAlgebra.Operation): RmlAlgebra.Operation[]
  */
 function lowerValidRmlDataset(operation: RmlAlgebra.Operation, context: IRmlLoweringContext): Algebra.Construct[] {
   const { dataFactory, algebraFactory } = context;
-  const lowered = lowerValidRmlOperation(operation, context);
+  // The template only reads the quad attributes, so the projection onto them that ends a triples map is redundant,
+  // and would keep binds that rename an attribute below it
+  const lowered = lowerValidRmlOperation(
+    operation.type === RmlAlgebra.Types.PROJECT ? operation.input : operation,
+    context,
+  );
   const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST
     .map(attribute => dataFactory.variable(attribute));
   const createConstruct = (graphTerm: RDF.Term, conditions: Algebra.BaseExpression[]): Algebra.Construct =>

@@ -42,14 +42,7 @@
     },
     {
       "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-projections",
-      "@type": "ActorOptimizeQueryOperationPushDownProjections",
-      "beforeActors": [
-        { "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends-into-constructs" }
-      ]
-    },
-    {
-      "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends-into-constructs",
-      "@type": "ActorOptimizeQueryOperationPullUpExtends"
+      "@type": "ActorOptimizeQueryOperationPushDownProjections"
     }
   ]
 }

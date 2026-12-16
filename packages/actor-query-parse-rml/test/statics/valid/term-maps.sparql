@@ -3,12 +3,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a0 ) AS ?predicate ) ( <internal://mapping/to-literal> ( xsd:integer , ?a1 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a0 "property" .
-        ?a1 "age" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a0 "property" .
+      ?a1 "age" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a0 ) AS ?predicate )
+    BIND( <internal://mapping/to-literal> ( xsd:integer , ?a1 ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -20,12 +22,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a0 ) AS ?predicate ) ( <internal://mapping/to-literal> ( xsd:integer , ?a1 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a0 "property" .
-        ?a1 "age" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a0 "property" .
+      ?a1 "age" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a0 ) AS ?predicate )
+    BIND( <internal://mapping/to-literal> ( xsd:integer , ?a1 ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -35,12 +39,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a2 ) AS ?predicate ) ( <internal://mapping/to-langstr> ( "en"^^xsd:string , ?a3 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a2 "property" .
-        ?a3 "name" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a2 "property" .
+      ?a3 "name" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a2 ) AS ?predicate )
+    BIND( <internal://mapping/to-langstr> ( "en"^^xsd:string , ?a3 ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -52,12 +58,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a2 ) AS ?predicate ) ( <internal://mapping/to-langstr> ( "en"^^xsd:string , ?a3 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a2 "property" .
-        ?a3 "name" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a2 "property" .
+      ?a3 "name" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a2 ) AS ?predicate )
+    BIND( <internal://mapping/to-langstr> ( "en"^^xsd:string , ?a3 ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -67,12 +75,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a4 ) AS ?predicate ) ( <internal://blank> ( ""^^xsd:string , <internal://mapping/to-literal> ( xsd:string , "address "^^xsd:string , ?a5 ) , ?graph ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a4 "property" .
-        ?a5 "id" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a4 "property" .
+      ?a5 "id" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a4 ) AS ?predicate )
+    BIND( <internal://blank> ( ""^^xsd:string , <internal://mapping/to-literal> ( xsd:string , "address "^^xsd:string , ?a5 ) , ?graph ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -84,12 +94,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a4 ) AS ?predicate ) ( <internal://blank> ( ""^^xsd:string , <internal://mapping/to-literal> ( xsd:string , "address "^^xsd:string , ?a5 ) , ?graph ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a4 "property" .
-        ?a5 "id" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a4 "property" .
+      ?a5 "id" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a4 ) AS ?predicate )
+    BIND( <internal://blank> ( ""^^xsd:string , <internal://mapping/to-literal> ( xsd:string , "address "^^xsd:string , ?a5 ) , ?graph ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -99,12 +111,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a6 ) AS ?predicate ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "uri"^^xsd:string , "http://example.org/"^^xsd:string , ?a7 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a6 "property" .
-        ?a7 "id" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a6 "property" .
+      ?a7 "id" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a6 ) AS ?predicate )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "uri"^^xsd:string , "http://example.org/"^^xsd:string , ?a7 ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -116,12 +130,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a6 ) AS ?predicate ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "uri"^^xsd:string , "http://example.org/"^^xsd:string , ?a7 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a6 "property" .
-        ?a7 "id" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a6 "property" .
+      ?a7 "id" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a6 ) AS ?predicate )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "uri"^^xsd:string , "http://example.org/"^^xsd:string , ?a7 ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -131,12 +147,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a8 ) AS ?predicate ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unsafe"^^xsd:string , ?a9 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a8 "property" .
-        ?a9 "homepage" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a8 "property" .
+      ?a9 "homepage" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a8 ) AS ?predicate )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unsafe"^^xsd:string , ?a9 ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -148,12 +166,14 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a8 ) AS ?predicate ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unsafe"^^xsd:string , ?a9 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a8 "property" .
-        ?a9 "homepage" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a8 "property" .
+      ?a9 "homepage" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a8 ) AS ?predicate )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unsafe"^^xsd:string , ?a9 ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -163,13 +183,15 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a10 ) AS ?predicate ) ( <internal://mapping/to-literal> ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/"^^xsd:string , ?a12 ) , ?a11 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a10 "property" .
-        ?a11 "age" .
-        ?a12 "type" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a10 "property" .
+      ?a11 "age" .
+      ?a12 "type" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a10 ) AS ?predicate )
+    BIND( <internal://mapping/to-literal> ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/"^^xsd:string , ?a12 ) , ?a11 ) AS ?object )
   }
   FILTER ( SAMETERM( ?graph , rml:defaultGraph ) )
 }
@@ -181,13 +203,15 @@ CONSTRUCT {
 }
 WHERE {
   {
-    SELECT ( rml:defaultGraph AS ?graph ) ( <http://example.org/subject> AS ?subject ) ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a10 ) AS ?predicate ) ( <internal://mapping/to-literal> ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/"^^xsd:string , ?a12 ) , ?a11 ) AS ?object ) WHERE {
-      SOURCE rml:CSV "people.csv" {
-        ?a10 "property" .
-        ?a11 "age" .
-        ?a12 "type" .
-      }
+    SOURCE rml:CSV "people.csv" {
+      ?a10 "property" .
+      ?a11 "age" .
+      ?a12 "type" .
     }
+    BIND( rml:defaultGraph AS ?graph )
+    BIND( <http://example.org/subject> AS ?subject )
+    BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "unencoded-iri"^^xsd:string , ?a10 ) AS ?predicate )
+    BIND( <internal://mapping/to-literal> ( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/"^^xsd:string , ?a12 ) , ?a11 ) AS ?object )
   }
   FILTER ( ! SAMETERM( ?graph , rml:defaultGraph ) )
 }
