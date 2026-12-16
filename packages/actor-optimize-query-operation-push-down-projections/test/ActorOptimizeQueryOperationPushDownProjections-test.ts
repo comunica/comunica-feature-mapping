@@ -281,6 +281,41 @@ WHERE {
     );
   });
 
+  it('should drop a sub-SELECT below a filter if it keeps the variables the filter reads', async() => {
+    await expectPushedDown(
+      'CONSTRUCT { ?s :p ?o } WHERE { { SELECT ?s (?b AS ?o) ?g WHERE { ?s :p ?b ; :q ?g } } FILTER(?g != :d) }',
+      `CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  {
+    ?s <ex://p> ?b .
+    ?s <ex://q> ?g .
+    BIND( ?b AS ?o )
+  }
+  FILTER ( ( ?g != <ex://d> ) )
+}`,
+    );
+  });
+
+  it('should keep a sub-SELECT below a filter that reads a variable it hides', async() => {
+    await expectPushedDown(
+      'CONSTRUCT { ?s :p ?o } WHERE { { SELECT ?s ?o WHERE { ?s :p ?o ; :q ?g } } FILTER(BOUND(?g)) }',
+      `CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  {
+    SELECT ?s ?o WHERE {
+      ?s <ex://p> ?o .
+      ?s <ex://q> ?g .
+    }
+  }
+  FILTER ( BOUND( ?g ) )
+}`,
+    );
+  });
+
   it('should leave the patterns of an EXISTS and a SERVICE as they are', async() => {
     await expectPushedDown(
       `SELECT ?s WHERE {

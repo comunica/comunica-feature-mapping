@@ -18,7 +18,8 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * up to the next projection.
  * Nothing changes inside an EXISTS, whose pattern reads the solution it is evaluated for, or inside a SERVICE.
  * A projection that keeps every variable of the projection, CONSTRUCT template or ASK right above it, possibly
- * through unions, is dropped, as projecting twice is projecting once and a projection distributes over a union.
+ * through unions and filters, and every variable those filters read, is dropped, as projecting twice is projecting
+ * once, and a projection distributes over a union and commutes with a filter that only reads what it keeps.
  */
 
 /** The variables of the solutions of an operation that the operations above read: a set of names, or all. */
@@ -135,23 +136,32 @@ function pushDownIntoProjectingOperation<T extends Algebra.Project | Algebra.Con
   projected: Set<string>,
 ): T {
   const input = pushDownProjections(c, operation.input, projected);
-  return { ...operation, input: withoutRedundantProjections(input, projected) };
+  return { ...operation, input: withoutRedundantProjections(c, input, projected) };
 }
 
 /**
- * Drop the projections right below a projection, possibly through unions, that keep all its variables.
+ * Drop the projections right below a projection, possibly through unions and filters, that keep every variable read
+ * above them.
+ * @param c The context, with the binding analysis.
  * @param input The input of the projection.
- * @param projected The variables the projection keeps.
+ * @param readAbove The variables of its solutions that the operations up to the projection read.
  * @return The input without those projections.
  */
-function withoutRedundantProjections(input: Algebra.Operation, projected: Set<string>): Algebra.Operation {
+function withoutRedundantProjections(
+  c: TransformationContext,
+  input: Algebra.Operation,
+  readAbove: Set<string>,
+): Algebra.Operation {
   switch (input.type) {
     case Algebra.Types.PROJECT:
-      return isSubsetOf(projected, new Set(input.variables.map(variable => variable.value))) ?
-        withoutRedundantProjections(input.input, projected) :
+      return isSubsetOf(readAbove, new Set(input.variables.map(variable => variable.value))) ?
+        withoutRedundantProjections(c, input.input, readAbove) :
         input;
     case Algebra.Types.UNION:
-      return { ...input, input: input.input.map(operand => withoutRedundantProjections(operand, projected)) };
+      return { ...input, input: input.input.map(operand => withoutRedundantProjections(c, operand, readAbove)) };
+    case Algebra.Types.FILTER:
+      // A filter binds no variable, so a variable that a projection below it hides only matters if the filter reads it
+      return { ...input, input: withoutRedundantProjections(c, input.input, withEvaluatedReads(c, input, readAbove)) };
     default:
       return input;
   }
@@ -199,11 +209,11 @@ function readByGroup(c: TransformationContext, group: Algebra.Group): ReadVariab
  * @param readAbove The variables of its solutions that the operations above read.
  * @return The variables of its input that are read.
  */
-function withEvaluatedReads(
+function withEvaluatedReads<T extends ReadVariables>(
   c: TransformationContext,
   operation: Algebra.Operation,
-  readAbove: ReadVariables,
-): ReadVariables {
+  readAbove: T,
+): T | Set<string> {
   return withReads(readAbove, collectVariableNames(c.astTransformer, expressionsEvaluatedBy(operation)));
 }
 
@@ -213,6 +223,6 @@ function withEvaluatedReads(
  * @param reads The variables it reads.
  * @return The variables of its input that are read.
  */
-function withReads(readAbove: ReadVariables, reads: Set<string>): ReadVariables {
+function withReads<T extends ReadVariables>(readAbove: T, reads: Set<string>): T | Set<string> {
   return readAbove === 'all' || isSubsetOf(reads, readAbove) ? readAbove : unionSets([ readAbove, reads ]);
 }
