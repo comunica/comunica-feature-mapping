@@ -4,10 +4,11 @@
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
 that replaces each union branch and join operand that never joins by `FILTER(false)`.
-It never joins if it certainly binds a variable that another operand of a join, or the left operand of the `OPTIONAL` or `MINUS` whose right operand it is in, certainly binds to terms that are never the same:
-of other term types, or IRIs of templates whose fixed text differs, which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) decides with word equations.
+A branch never joins if it certainly binds a variable to other terms than every branch of another operand of a join does,
+or than the left operand of the `OPTIONAL` or `MINUS` whose right operand it is in.
+Terms differ by their term type, or as IRIs of templates whose fixed text differs, which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) decides with word equations.
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
-it drops the view definitions of a pattern whose terms never join with those of the other patterns,
+it drops the view definitions of a pattern that never join with the other patterns,
 which [`@comunica/actor-optimize-query-operation-prune-empty-operations`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-prune-empty-operations) then removes.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
