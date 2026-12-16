@@ -18,7 +18,7 @@ export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
 
 /**
  * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, the mapping of its CSV files,
- * and the directory of the queries as instantiated for the original data, which the data at scale 1 is.
+ * and the directory of its queries for the original data, which is the data at scale 1.
  */
 export const GTFS_MADRID_BENCH_FILES = {
   dump: 'generation/mysql_data/dump-gtfs-new.sql',
@@ -44,7 +44,7 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   'q3',
   // A join of two triples maps
   'q4',
-  // FILTER on the IRI of a route, which the templates of trips and stops, sharing properties with routes, can not give
+  // FILTER on an IRI of a template, whose properties triples maps of other templates share
   'q7',
   // COUNT(DISTINCT), over a class next to properties of its triples map
   'q10',
