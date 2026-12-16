@@ -246,10 +246,11 @@ describe('unfoldPattern', () => {
     });
   });
 
-  describe('matching constants of the body that are no IRIs', () => {
+  describe('matching constants of the head that are no IRIs', () => {
+    // The optimizers write the constants that a body binds into its head
     const one = DF.literal('1');
-    const counted = AF.createConstruct(bind(BODY, '?c', one), [ quad('?x', 'count', '?c') ]);
-    const about = AF.createConstruct(bind(BODY, '?c', tripleTerm('a', 'q', 'b')), [ quad('?x', 'about', '?c') ]);
+    const counted = constructOf(quad('?x', 'count', one));
+    const about = constructOf(quad('?x', 'about', tripleTerm('a', 'q', 'b')));
 
     it('should only match a literal with the same literal', () => {
       expect(unfold(quad('?s', 'count', one), [ counted ])).not.toEqual(EMPTY);
@@ -258,7 +259,7 @@ describe('unfoldPattern', () => {
       expect(unfold(quad('?s', 'count', tripleTerm('?a', 'q', '?b')), [ counted ])).toEqual(EMPTY);
     });
 
-    it('should leave a triple term of the pattern to the unification with a constant triple term of the body', () => {
+    it('should match a triple term of the pattern with a constant triple term of the head part by part', () => {
       expect(unfold(quad('?s', 'about', tripleTerm('?a', 'q', '?b')), [ about ])).not.toEqual(EMPTY);
     });
   });

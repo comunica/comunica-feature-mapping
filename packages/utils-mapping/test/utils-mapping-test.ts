@@ -23,7 +23,6 @@ import {
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LITERAL,
-  getConstantBindings,
   getIriWordBindings,
   getIriWords,
   getOutermostConstructs,
@@ -272,67 +271,6 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('getConstantBindings', () => {
-    const AF = new AlgebraFactory(DF);
-    const ex = (name: string): RDF.NamedNode => DF.namedNode(`${BASE_IRI}${name}`);
-    const bind = (input: Algebra.Operation, variable: string, value: RDF.Term | Algebra.Expression):
-    Algebra.Operation => AF.createExtend(
-      input,
-      DF.variable(variable),
-      'termType' in value ? AF.createTermExpression(value) : value,
-    );
-    const bound = (variable: string): Algebra.Expression =>
-      AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable(variable)) ]);
-
-    it('should find the constant that a BIND binds a variable to', () => {
-      expect(getConstantBindings(bind(dataOf('a'), 'p', ex('name')))).toEqual(new Map([[ 'p', ex('name') ]]));
-      expect(getConstantBindings(bind(dataOf('a'), 'p', DF.literal('1'))))
-        .toEqual(new Map([[ 'p', DF.literal('1') ]]));
-    });
-
-    it('should only take a term without variables as a constant', () => {
-      const groundTripleTerm = DF.quad(ex('a'), ex('b'), ex('c'));
-      expect(getConstantBindings(bind(dataOf('a'), 't', groundTripleTerm)))
-        .toEqual(new Map([[ 't', groundTripleTerm ]]));
-      expect(getConstantBindings(bind(dataOf('a'), 't', DF.quad(ex('a'), ex('b'), DF.variable('a')))))
-        .toEqual(new Map());
-      expect(getConstantBindings(bind(dataOf('a'), 'p', DF.variable('a')))).toEqual(new Map());
-      expect(getConstantBindings(bind(dataOf('a'), 'p', bound('a')))).toEqual(new Map());
-    });
-
-    it('should look through filters, and only keep the projected variables', () => {
-      const operation = bind(bind(dataOf('a'), 'p', ex('name')), 'g', ex('graph'));
-      expect(getConstantBindings(AF.createFilter(operation, bound('a'))))
-        .toEqual(new Map([[ 'p', ex('name') ], [ 'g', ex('graph') ]]));
-      expect(getConstantBindings(AF.createProject(operation, [ DF.variable('a'), DF.variable('p') ])))
-        .toEqual(new Map([[ 'p', ex('name') ]]));
-    });
-
-    it('should keep the constants of a join operand that no other operand mentions', () => {
-      const child = bind(dataOf('a'), 'p', ex('name'));
-      expect(getConstantBindings(AF.createJoin([ child, dataOf('b') ]))).toEqual(new Map([[ 'p', ex('name') ]]));
-    });
-
-    it('should keep the constants of a join only if every operand that mentions them binds them to the same', () => {
-      const child = bind(dataOf('a'), 'p', ex('name'));
-      expect(getConstantBindings(AF.createJoin([ child, bind(dataOf('b'), 'p', ex('name')) ])))
-        .toEqual(new Map([[ 'p', ex('name') ]]));
-      expect(getConstantBindings(AF.createJoin([ child, bind(dataOf('b'), 'p', ex('other')) ]))).toEqual(new Map());
-      // Another operand may bind it to any term
-      expect(getConstantBindings(AF.createJoin([ child, dataOf('p') ]))).toEqual(new Map());
-      // An operand that only reads it is left out too, as the walk does not tell reading from binding
-      expect(getConstantBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('p')) ])))
-        .toEqual(new Map());
-    });
-
-    it('should stop at any other operation', () => {
-      const child = bind(dataOf('a'), 'p', ex('name'));
-      expect(getConstantBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
-      expect(getConstantBindings(AF.createDistinct(child))).toEqual(new Map());
-      expect(getConstantBindings(AF.createLeftJoin(child, dataOf('b')))).toEqual(new Map());
-    });
-  });
-
   describe('wordsMayBeEqual', () => {
     const stops = 'http://example.org/stops/';
 
@@ -409,19 +347,46 @@ describe('utils-mapping', () => {
     const stopsWords = getIriWords(stops);
     const bindStop = (input: Algebra.Operation, variable: string): Algebra.Operation =>
       AF.createExtend(input, DF.variable(variable), stops);
+    const bound = (variable: string): Algebra.Expression =>
+      AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable(variable)) ]);
 
-    it('should find the words of the IRIs that a BIND binds a variable to, as the constants are found', () => {
+    it('should find the words of the IRIs that a BIND binds a variable to', () => {
       expect(getIriWordBindings(AF.createProject(bindStop(dataOf('id'), 'stop'), [ DF.variable('stop') ])))
         .toEqual(new Map([[ 'stop', stopsWords ]]));
       const literal = AF.createExtend(dataOf('id'), DF.variable('l'), AF.createTermExpression(DF.literal('l')));
       expect(getIriWordBindings(literal)).toEqual(new Map());
     });
 
+    it('should look through filters, and only keep the projected variables', () => {
+      const operation = bindStop(bindStop(dataOf('id'), 'stop'), 'other');
+      expect(getIriWordBindings(AF.createFilter(operation, bound('id'))))
+        .toEqual(new Map([[ 'stop', stopsWords ], [ 'other', stopsWords ]]));
+      expect(getIriWordBindings(AF.createProject(operation, [ DF.variable('id'), DF.variable('stop') ])))
+        .toEqual(new Map([[ 'stop', stopsWords ]]));
+    });
+
     it('should unite the words of the operands of a join that bind a variable', () => {
       const iri = AF.createExtend(dataOf('b'), DF.variable('stop'), AF.createTermExpression(DF.namedNode('ex:a')));
       expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), iri ])))
         .toEqual(new Map([[ 'stop', [ ...stopsWords!, [ 'ex:a' ]]]]));
-      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), dataOf('stop') ]))).toEqual(new Map());
+      // An operand that no other operand mentions keeps its words
+      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), dataOf('b') ])))
+        .toEqual(new Map([[ 'stop', stopsWords ]]));
+    });
+
+    it('should leave out a variable that another operand of a join binds otherwise, or reads', () => {
+      const child = bindStop(dataOf('id'), 'stop');
+      expect(getIriWordBindings(AF.createJoin([ child, dataOf('stop') ]))).toEqual(new Map());
+      // The walk does not tell reading from binding
+      expect(getIriWordBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('stop')) ])))
+        .toEqual(new Map());
+    });
+
+    it('should stop at any other operation', () => {
+      const child = bindStop(dataOf('id'), 'stop');
+      expect(getIriWordBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
+      expect(getIriWordBindings(AF.createDistinct(child))).toEqual(new Map());
+      expect(getIriWordBindings(AF.createLeftJoin(child, dataOf('b')))).toEqual(new Map());
     });
   });
 

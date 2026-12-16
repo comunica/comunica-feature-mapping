@@ -98,9 +98,8 @@ export class HeadUnification {
     if (isTerm(value) && value.termType !== 'Variable') {
       return false;
     }
-    // A variable that the body binds to an IRI or to another constant is never a triple term
-    const binding = this.knownBindingOf(value);
-    if (binding && ('iriWords' in binding || binding.term.termType !== 'Quad')) {
+    // A variable that the body binds to IRIs is never a triple term
+    if (this.knownBindingOf(value)) {
       return false;
     }
     // A value that may be a triple term is taken apart in the body
@@ -154,8 +153,8 @@ export class HeadUnification {
       return true;
     }
     if ('term' in leftBinding || 'term' in rightBinding) {
-      // A constant that is no IRI is only the same as itself
-      return 'term' in leftBinding && 'term' in rightBinding && leftBinding.term.equals(rightBinding.term);
+      // Only one of them is a constant, as two are compared before, and the body only binds IRIs that are known
+      return false;
     }
     // ASSUMPTION: the words over-approximate the IRIs that a template gives, and every variable of a word is one of its
     // own (see getIriWords and wordsMayBeEqual), so only their answer that two words are never equal is acted on.

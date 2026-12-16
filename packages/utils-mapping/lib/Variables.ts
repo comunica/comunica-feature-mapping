@@ -1,6 +1,5 @@
-import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
+import { Algebra, algebraUtils, isKnownOperation } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { termIsStaticTerm } from './cpVars/typeGuards';
 import type { Word } from './WordEquations';
 import { getIriWords } from './WordEquations';
 
@@ -49,29 +48,9 @@ export function mapOperationVariables<O extends Algebra.Operation>(
 }
 
 /**
- * Get the constants that an operation binds variables to: for each such variable, the one term that every solution
- * binds it to, if it binds it at all.
- * @param operation An operation.
- * @return The constant of each variable that the walk of {@link getBoundValues} finds the operation only binds to that
- *   constant.
- */
-export function getConstantBindings(operation: Algebra.Operation): Map<string, RDF.Term> {
-  const constants = new Map<string, RDF.Term>();
-  const boundConstants = getBoundValues(operation, expression =>
-    isKnownSubType(expression, Algebra.ExpressionTypes.TERM) && termIsStaticTerm(expression.term) ?
-      expression.term :
-      undefined);
-  for (const [ name, [ constant, ...others ]] of boundConstants) {
-    if (others.every(other => other.equals(constant))) {
-      constants.set(name, constant);
-    }
-  }
-  return constants;
-}
-
-/**
  * Get the words of the IRIs that an operation binds variables to: for each such variable,
  * words of which every term that a solution binds it to is one, if it binds it at all.
+ * A constant IRI has one word.
  * @param operation An operation.
  * @return The words of each variable that the walk of {@link getBoundValues} finds the operation only binds to IRIs
  *   of those words.

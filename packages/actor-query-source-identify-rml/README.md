@@ -33,11 +33,11 @@ Identified sources are cached, so this happens once per mapping, not once per qu
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
 Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
 A pattern only unfolds into the view definitions that may generate a matching quad.
-The unification of a pattern with a head knows what the body binds the head variables to:
-a constant, such as a predicate or class, or the IRIs of a template, such as `http://example.org/stops/{stop_id}`.
-A view definition is left out if a term of the pattern is never what the body binds the head variable at its position to,
+The optimized head holds the constants, such as a predicate or class,
+and the unification of a pattern with a head knows the IRIs of the templates that the body binds head variables to, such as `http://example.org/stops/{stop_id}`.
+A view definition is left out if a term of the pattern is never the head term at its position, or never an IRI of its template,
 and if the values that a repeated pattern variable meets are never the same term, as for `?x ?p ?x` over a head whose subject is `ex:a` and whose object is a template that never gives it.
-The optimized head holds most constants, and the body binds the others and templates with a BIND, which a naive walk over the body finds:
+The body binds a template with a BIND, which a naive walk over the body finds:
 a view definition whose BIND it misses is still unfolded, and left out by the optimizations after the unfolding.
 Non-recursive paths become patterns before the unfolding, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.

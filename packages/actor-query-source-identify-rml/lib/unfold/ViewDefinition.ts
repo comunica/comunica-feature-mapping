@@ -1,12 +1,7 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import {
-  createConjunctiveFilter,
-  getConstantBindings,
-  getIriWordBindings,
-  unstableOperators,
-} from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getIriWordBindings, unstableOperators } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
 import type { KnownBinding } from './BodyValue';
 import { createValidityConditions } from './quadValidity';
@@ -24,8 +19,8 @@ export interface IViewDefinition {
    */
   body: Algebra.Operation;
   /**
-   * What the body binds some of its variables to, if it binds them, so that the unification of a pattern with the head
-   * finds the terms that never match, such as another constant or an IRI that a template does not give.
+   * The words of the IRIs that the body binds some of its variables to, if it binds them, so that the unification of a
+   * pattern with the head finds the terms that never match, such as an IRI that a template does not give.
    */
   bindings: ReadonlyMap<string, KnownBinding>;
 }
@@ -80,22 +75,13 @@ export function createViewDefinitions(constructs: Algebra.Construct[]): IViewDef
 }
 
 /**
- * Get what a body binds its variables to, as far as the walks of utils-mapping find:
- * the words of IRIs, which includes the one word of a constant IRI, or else a constant that is no IRI.
+ * Get the words of the IRIs that a body binds its variables to, as far as the walk of utils-mapping finds.
+ * The optimizers write its constants into the head, which the unification reads itself.
  * @param body The body of a view definition.
- * @return What it binds each of those variables to.
+ * @return The words of the IRIs of each of those variables.
  */
 function getKnownBindings(body: Algebra.Operation): Map<string, KnownBinding> {
-  const bindings = new Map<string, KnownBinding>();
-  for (const [ name, iriWords ] of getIriWordBindings(body)) {
-    bindings.set(name, { iriWords });
-  }
-  for (const [ name, term ] of getConstantBindings(body)) {
-    if (term.termType !== 'NamedNode') {
-      bindings.set(name, { term });
-    }
-  }
-  return bindings;
+  return new Map([ ...getIriWordBindings(body) ].map(([ name, iriWords ]) => [ name, { iriWords }]));
 }
 
 /**
