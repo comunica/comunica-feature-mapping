@@ -17,13 +17,11 @@ export const GTFS_MADRID_BENCH_HARNESS = {
 export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
 
 /**
- * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, the mapping of its CSV files,
- * and the directory of its queries for the original data, which is the data at scale 1.
+ * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, and the mapping of its CSV files.
  */
 export const GTFS_MADRID_BENCH_FILES = {
   dump: 'generation/mysql_data/dump-gtfs-new.sql',
   mapping: 'mappings/gtfs-csv.rml.ttl',
-  queries: 'queries/original',
 };
 
 /**
@@ -57,6 +55,20 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
   'q18',
 ];
+
+/**
+ * The measured queries with parameters, which the benchmark instantiates for its original data, the data at scale 1.
+ */
+const GTFS_MADRID_BENCH_QUERY_NAMES_WITH_PARAMETERS = new Set([ 'q7' ]);
+
+/**
+ * Get the path of a measured query in the harness of GTFS-Madrid-Bench.
+ * @param name The name of the query, as its file without extension.
+ * @return The path of its instance for the original data if it has parameters, or else of the query itself.
+ */
+export function getHarnessQueryPath(name: string): string {
+  return GTFS_MADRID_BENCH_QUERY_NAMES_WITH_PARAMETERS.has(name) ? `queries/original/${name}.rq` : `queries/${name}.rq`;
+}
 
 /**
  * The namespaces of the RML and R2RML versions that the mapping uses, which RML-Core merges into one.

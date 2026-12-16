@@ -30,7 +30,7 @@ so their engines must have the same `RmlEngine.materialize`.
 
 [`generate-gtfs-madrid-bench`](./bin/generate-gtfs-madrid-bench.ts) writes the queries that [`gtfsMadridBench.ts`](./lib/gtfsMadridBench.ts) selects
 for the [JBR](https://github.com/rubensworks/jbr.js) experiment in [`benchmark-gtfs-madrid-bench`](./benchmark-gtfs-madrid-bench), as base Comunica measures its engines.
-Their data at scale 1, the original data that the benchmark instantiates its queries for, is converted from the dump of the benchmark into CSV files, as its generator needs MySQL and Java,
+Their data at scale 1 is converted from the dump of the benchmark into CSV files, as its generator needs MySQL and Java,
 and its mapping of CSV files is translated into RML-Core.
 The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/sparql-endpoint.ts) starts for every commit, with the engine of that commit.
 

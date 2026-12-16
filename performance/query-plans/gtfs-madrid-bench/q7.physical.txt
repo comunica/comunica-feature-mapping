@@ -60,21 +60,18 @@ distinct
                                                           mappingsource src:2
                                       distinct
                                         project (trip)
-                                          project (trip)
-                                            extend
-                                              mappingsource
-                                                mappingsource src:1
-                                  distinct
-                                    project (trip,tripShortName)
-                                      union
-                                        project (trip,tripShortName)
-                                          extend
-                                            mappingsource
-                                              mappingsource src:0
-                                        project (trip,tripShortName)
                                           extend
                                             mappingsource
                                               mappingsource src:1
+                                  distinct
+                                    project (trip,tripShortName)
+                                      union
+                                        extend
+                                          mappingsource
+                                            mappingsource src:0
+                                        extend
+                                          mappingsource
+                                            mappingsource src:1
                               join-inner(hash-undef)
                                 join-inner(hash-undef)
                                   join-inner(hash-undef)
@@ -83,26 +80,24 @@ distinct
                                         distinct
                                           project (trip,service)
                                             union
-                                              project (trip,service)
-                                                extend
-                                                  join
-                                                    join-inner(hash-undef)
-                                                      extend
-                                                        mappingsource
-                                                          mappingsource src:1
-                                                      extend
-                                                        mappingsource
-                                                          mappingsource src:3
-                                              project (trip,service)
-                                                extend
-                                                  join
-                                                    join-inner(hash-undef)
-                                                      extend
-                                                        mappingsource
-                                                          mappingsource src:1
-                                                      extend
-                                                        mappingsource
-                                                          mappingsource src:4
+                                              extend
+                                                join
+                                                  join-inner(hash-undef)
+                                                    extend
+                                                      mappingsource
+                                                        mappingsource src:1
+                                                    extend
+                                                      mappingsource
+                                                        mappingsource src:3
+                                              extend
+                                                join
+                                                  join-inner(hash-undef)
+                                                    extend
+                                                      mappingsource
+                                                        mappingsource src:1
+                                                    extend
+                                                      mappingsource
+                                                        mappingsource src:4
                                         distinct
                                           project (trip,route)
                                             extend
@@ -119,98 +114,85 @@ distinct
                                       distinct
                                         project (stopTime,trip)
                                           union
-                                            project (stopTime,trip)
-                                              extend
-                                                join
-                                                  join-inner(hash-undef)
-                                                    extend
-                                                      mappingsource
-                                                        mappingsource src:5
-                                                    extend
-                                                      mappingsource
-                                                        mappingsource src:1
-                                            project (stopTime,trip)
-                                              extend
-                                                join
-                                                  join-inner(hash-undef)
-                                                    extend
-                                                      mappingsource
-                                                        mappingsource src:6
-                                                    extend
-                                                      mappingsource
-                                                        mappingsource src:1
+                                            extend
+                                              join
+                                                join-inner(hash-undef)
+                                                  extend
+                                                    mappingsource
+                                                      mappingsource src:5
+                                                  extend
+                                                    mappingsource
+                                                      mappingsource src:1
+                                            extend
+                                              join
+                                                join-inner(hash-undef)
+                                                  extend
+                                                    mappingsource
+                                                      mappingsource src:6
+                                                  extend
+                                                    mappingsource
+                                                      mappingsource src:1
                                     distinct
                                       project (stopTime,stop)
-                                        project (stopTime,stop)
-                                          extend
-                                            join
-                                              join-inner(hash-undef)
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:6
-                                                extend
-                                                  mappingsource
-                                                    mappingsource src:2
+                                        extend
+                                          join
+                                            join-inner(hash-undef)
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:6
+                                              extend
+                                                mappingsource
+                                                  mappingsource src:2
                                   distinct
                                     project (stop)
-                                      project (stop)
-                                        extend
-                                          mappingsource
-                                            mappingsource src:2
-                                distinct
-                                  project (stopTime)
-                                    project (stopTime)
                                       extend
                                         mappingsource
-                                          mappingsource src:6
+                                          mappingsource src:2
+                                distinct
+                                  project (stopTime)
+                                    extend
+                                      mappingsource
+                                        mappingsource src:6
                 distinct
                   project (stop,stopDescription)
                     union
-                      project (stop,stopDescription)
-                        extend
-                          mappingsource
-                            mappingsource src:0
-                      project (stop,stopDescription)
-                        extend
-                          mappingsource
-                            mappingsource src:2
+                      extend
+                        mappingsource
+                          mappingsource src:0
+                      extend
+                        mappingsource
+                          mappingsource src:2
             join
               join-inner(hash-undef)
                 distinct
                   project (stop,stopLat)
                     union
-                      project (stop,stopLat)
-                        extend
-                          mappingsource
-                            mappingsource src:7
-                      project (stop,stopLat)
-                        extend
-                          mappingsource
-                            mappingsource src:2
+                      extend
+                        mappingsource
+                          mappingsource src:7
+                      extend
+                        mappingsource
+                          mappingsource src:2
                 distinct
                   project (stop,stopLong)
                     union
-                      project (stop,stopLong)
-                        extend
-                          mappingsource
-                            mappingsource src:7
-                      project (stop,stopLong)
-                        extend
-                          mappingsource
-                            mappingsource src:2
+                      extend
+                        mappingsource
+                          mappingsource src:7
+                      extend
+                        mappingsource
+                          mappingsource src:2
         distinct
           project (stop)
             union
-              project (stop)
-                extend
-                  filter
-                    mappingsource
-                      mappingsource src:2
-              project (stop)
-                extend
-                  filter
-                    mappingsource
-                      mappingsource src:1
+              extend
+                filter
+                  mappingsource
+                    mappingsource src:2
+              extend
+                filter
+                  mappingsource
+                    mappingsource src:1
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.csv)

@@ -1,4 +1,10 @@
-import { addTimedOutQueries, mysqlDumpToCsv, removeBlankLines, toRmlCore } from '../lib/gtfsMadridBench';
+import {
+  addTimedOutQueries,
+  getHarnessQueryPath,
+  mysqlDumpToCsv,
+  removeBlankLines,
+  toRmlCore,
+} from '../lib/gtfsMadridBench';
 
 describe('gtfsMadridBench', () => {
   describe('toRmlCore', () => {
@@ -24,6 +30,13 @@ describe('gtfsMadridBench', () => {
     it('moves the sources in the directory of the containers to the mapping directory', () => {
       expect(toRmlCore('rml:source "/data/STOPS.csv"; rml:source "/other/STOPS.csv"'))
         .toBe('rml:source [ rml:root rml:MappingDirectory ; rml:path "STOPS.csv" ]; rml:source "/other/STOPS.csv"');
+    });
+  });
+
+  describe('getHarnessQueryPath', () => {
+    it('gives the query itself, or its instance for the original data if it has parameters', () => {
+      expect(getHarnessQueryPath('q1')).toBe('queries/q1.rq');
+      expect(getHarnessQueryPath('q7')).toBe('queries/original/q7.rq');
     });
   });
 

@@ -5,6 +5,7 @@ import {
   GTFS_MADRID_BENCH_GENERATED_FILES,
   GTFS_MADRID_BENCH_HARNESS,
   GTFS_MADRID_BENCH_QUERY_NAMES,
+  getHarnessQueryPath,
   mysqlDumpToCsv,
   removeBlankLines,
   toRmlCore,
@@ -28,7 +29,7 @@ async function generate(): Promise<void> {
   const [ dump, mapping, ...queries ] = await Promise.all([
     GTFS_MADRID_BENCH_FILES.dump,
     GTFS_MADRID_BENCH_FILES.mapping,
-    ...GTFS_MADRID_BENCH_QUERY_NAMES.map(name => `${GTFS_MADRID_BENCH_FILES.queries}/${name}.rq`),
+    ...GTFS_MADRID_BENCH_QUERY_NAMES.map(getHarnessQueryPath),
   ].map(fetchHarnessFile));
   const { mapping: mappingFile, queries: queriesDirectory } = GTFS_MADRID_BENCH_GENERATED_FILES;
   mkdirSync(join(outputDirectory, queriesDirectory), { recursive: true });
