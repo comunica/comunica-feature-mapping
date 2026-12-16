@@ -3,7 +3,6 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { Word } from '@comunica/utils-mapping';
 import { createConjunctiveFilter, getIriWordBindings, unstableFunctionCalledBy } from '@comunica/utils-mapping';
-import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -45,7 +44,7 @@ export function createViewDefinitionConstructs(
 
   for (const { template, input } of constructs) {
     // The analyses of utils-mapping read the operations of the SPARQL algebra, which a lowered mapping holds
-    if (unstableFunctionCalledBy(<SparqlAlgebra.Operation> input)) {
+    if (unstableFunctionCalledBy(<Parameters<typeof unstableFunctionCalledBy>[0]> input)) {
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');
     }
