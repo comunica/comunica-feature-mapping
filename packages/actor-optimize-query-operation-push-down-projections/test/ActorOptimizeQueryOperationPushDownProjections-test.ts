@@ -281,24 +281,44 @@ WHERE {
     );
   });
 
-  it('should drop a sub-SELECT below a filter if it keeps the variables the filter reads', async() => {
+  it('should drop a sub-SELECT that keeps what a filter, ordering, GROUP or GRAPH above it reads', async() => {
     await expectPushedDown(
-      'CONSTRUCT { ?s :p ?o } WHERE { { SELECT ?s (?b AS ?o) ?g WHERE { ?s :p ?b ; :q ?g } } FILTER(?g != :d) }',
+      'CONSTRUCT { ?s :p ?o } WHERE { { SELECT ?s ?o ?g WHERE { ?s :p ?o ; :q ?g } } FILTER(?g != :d) }',
       `CONSTRUCT {
   ?s <ex://p> ?o .
 }
 WHERE {
-  {
-    ?s <ex://p> ?b .
-    ?s <ex://q> ?g .
-    BIND( ?b AS ?o )
-  }
+  ?s <ex://p> ?o .
+  ?s <ex://q> ?g .
   FILTER ( ( ?g != <ex://d> ) )
+}`,
+    );
+    await expectPushedDown(
+      'SELECT ?s WHERE { { SELECT ?s ?o WHERE { ?s :p ?o } } } ORDER BY ?o LIMIT 1',
+      `SELECT ?s WHERE {
+  ?s <ex://p> ?o .
+}
+ORDER BY ASC ( ?o )
+LIMIT 1`,
+    );
+    await expectPushedDown(
+      'SELECT ?s WHERE { SELECT ?s ?o WHERE { ?s :p ?o } } GROUP BY ?s',
+      `SELECT ?s WHERE {
+  ?s <ex://p> ?o .
+}
+GROUP BY ?s`,
+    );
+    await expectPushedDown(
+      'SELECT ?s WHERE { GRAPH ?g { SELECT ?s ?g WHERE { ?s :p ?g } } }',
+      `SELECT ?s WHERE {
+  GRAPH ?g {
+    ?s <ex://p> ?g .
+  }
 }`,
     );
   });
 
-  it('should keep a sub-SELECT below a filter that reads a variable it hides', async() => {
+  it('should keep a sub-SELECT that hides a variable a filter above it reads or a join joins on', async() => {
     await expectPushedDown(
       'CONSTRUCT { ?s :p ?o } WHERE { { SELECT ?s ?o WHERE { ?s :p ?o ; :q ?g } } FILTER(BOUND(?g)) }',
       `CONSTRUCT {
@@ -312,6 +332,17 @@ WHERE {
     }
   }
   FILTER ( BOUND( ?g ) )
+}`,
+    );
+    await expectPushedDown(
+      'SELECT ?s WHERE { { SELECT ?s WHERE { ?s :p ?h } } ?s :q ?h }',
+      `SELECT ?s WHERE {
+  {
+    SELECT ?s WHERE {
+      ?s <ex://p> ?h .
+    }
+  }
+  ?s <ex://q> ?h .
 }`,
     );
   });
