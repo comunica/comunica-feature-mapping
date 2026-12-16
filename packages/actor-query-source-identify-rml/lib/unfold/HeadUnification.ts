@@ -1,17 +1,18 @@
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
-import { termIsStaticTerm, wordsMayBeEqual } from '@comunica/utils-mapping';
+import type { Word } from '@comunica/utils-mapping';
+import { getIriWordsOfTerm, termIsStaticTerm, wordsMayBeEqual } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { TRIPLE_TERM_NAMES } from 'rdf-terms';
-import type { BodyValue, KnownBinding } from './BodyValue';
-import { createCall, hasVariables, isTerm, toExpression, toKnownBinding } from './BodyValue';
+import type { BodyValue } from './BodyValue';
+import { createCall, hasVariables, isTerm, toExpression } from './BodyValue';
 
 /**
  * Unifies the terms of a quad pattern with the values that a renamed view definition generates at their positions.
  * It collects what makes them the same: conditions on the solutions of the body,
  * and the values of the pattern variables that the body does not bind.
- * It knows what the body binds some variables to, so that it finds values that are never the same, also where a pattern
- * variable occurs twice: `?x ?p ?x` never matches a head whose subject is `ex:a` and whose object is a template that
- * never gives `ex:a`.
+ * It knows the IRIs that the body binds some variables to, so that it finds values that are never the same,
+ * also where a pattern variable occurs twice:
+ * `?x ?p ?x` never matches a head whose subject is `ex:a` and whose object is a template that never gives `ex:a`.
  * @example pattern `?s ?p ?s` over renamed head `?s ex:name ?view0`:
  *   the condition `sameTerm(?s, ?view0)`, and `ex:name` as the value of `?p`.
  */
@@ -33,12 +34,13 @@ export class HeadUnification {
   /**
    * @param bodyVariables The pattern variables that the renamed body binds, which are their own value.
    * @param algebraFactory The factory to create expressions with.
-   * @param knownBindings What the renamed body binds some of its variables to, by their new names.
+   * @param iriWordBindings The words of the IRIs that the renamed body binds some of its variables to, by their new
+   *   names.
    */
   public constructor(
     bodyVariables: RDF.Variable[],
     private readonly algebraFactory: AlgebraFactory,
-    private readonly knownBindings: ReadonlyMap<string, KnownBinding>,
+    private readonly iriWordBindings: ReadonlyMap<string, Word[]>,
   ) {
     for (const variable of bodyVariables) {
       // We register that value of our pattern vars that come straight from the body; they are themselves.
@@ -99,7 +101,7 @@ export class HeadUnification {
       return false;
     }
     // A variable that the body binds to IRIs is never a triple term
-    if (this.knownBindingOf(value)) {
+    if (this.iriWordsOf(value)) {
       return false;
     }
     // A value that may be a triple term is taken apart in the body
@@ -147,34 +149,29 @@ export class HeadUnification {
     if (isTerm(left) && isTerm(right) && left.equals(right)) {
       return true;
     }
-    const leftBinding = this.knownBindingOf(left);
-    const rightBinding = this.knownBindingOf(right);
-    if (!leftBinding || !rightBinding) {
+    const leftWords = this.iriWordsOf(left);
+    const rightWords = this.iriWordsOf(right);
+    if (!leftWords || !rightWords) {
       return true;
-    }
-    if ('term' in leftBinding || 'term' in rightBinding) {
-      // Only one of them is a constant, as two are compared before, and the body only binds IRIs that are known
-      return false;
     }
     // ASSUMPTION: the words over-approximate the IRIs that a template gives, and every variable of a word is one of its
     // own (see getIriWords and wordsMayBeEqual), so only their answer that two words are never equal is acted on.
-    return leftBinding.iriWords.some(leftWord =>
-      rightBinding.iriWords.some(rightWord => wordsMayBeEqual(leftWord, rightWord)));
+    return leftWords.some(leftWord => rightWords.some(rightWord => wordsMayBeEqual(leftWord, rightWord)));
   }
 
   /**
-   * Get what is known of the term that a value is: itself if it is a term without variables, or what the body binds it
-   * to if it is a variable of the body.
+   * Get the words of the IRIs that a value may be: the word of an IRI, none for another term without variables, or
+   * those of what the body binds a variable to.
    * @param value A value.
-   * @return What it is known to be bound to, or undefined if nothing is known.
+   * @return The words, or undefined if they are not known.
    */
-  private knownBindingOf(value: BodyValue): KnownBinding | undefined {
+  private iriWordsOf(value: BodyValue): Word[] | undefined {
     if (!isTerm(value)) {
       return undefined;
     }
     if (value.termType === 'Variable') {
-      return this.knownBindings.get(value.value);
+      return this.iriWordBindings.get(value.value);
     }
-    return termIsStaticTerm(value) ? toKnownBinding(value) : undefined;
+    return termIsStaticTerm(value) ? getIriWordsOfTerm(value) ?? [] : undefined;
   }
 }

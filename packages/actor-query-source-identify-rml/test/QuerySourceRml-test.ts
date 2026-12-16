@@ -21,11 +21,10 @@ describe('QuerySourceRml', () => {
   const [ name, graph, data ] = [ 'name', 'graph', 'data' ]
     .map(localName => DF.namedNode(`http://example.org/${localName}`));
   const [ varX, varY, varS ] = [ 'x', 'y', 's' ].map(variableName => DF.variable(variableName));
-  const constructs = createViewDefinitionConstructs([ AF.createConstruct(
+  const viewDefinitions = createViewDefinitions(createViewDefinitionConstructs([ AF.createConstruct(
     AF.createPattern(varX, data, varY),
     [ AF.createPattern(varX, name, varY, graph) ],
-  ) ], DF);
-  const viewDefinitions = createViewDefinitions(constructs);
+  ) ], DF));
   const pattern = AF.createPattern(varS, name, DF.literal('Alice'), graph);
   const defaultGraphPattern = AF.createPattern(varS, name, DF.literal('Alice'));
   const solution = BF.bindings([[ varS, DF.namedNode('ex:alice') ]]);
@@ -48,7 +47,7 @@ describe('QuerySourceRml', () => {
     }));
     const mediator: Pick<MediatorQueryOperation, 'mediate'> = { mediate: mediateQueryOperation };
     mediatorQueryOperation = <MediatorQueryOperation> mediator;
-    source = new QuerySourceRml('mapping.ttl', constructs, DF, mediatorQueryOperation);
+    source = new QuerySourceRml('mapping.ttl', viewDefinitions, DF, mediatorQueryOperation);
     context = new ActionContext();
   });
 

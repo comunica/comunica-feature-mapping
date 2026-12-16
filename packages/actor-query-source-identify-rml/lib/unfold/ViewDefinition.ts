@@ -1,9 +1,10 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { createConjunctiveFilter, getIriWordBindings, unstableOperators } from '@comunica/utils-mapping';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { Word } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getIriWordBindings, unstableFunctionCalledBy } from '@comunica/utils-mapping';
+import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
-import type { KnownBinding } from './BodyValue';
 import { createValidityConditions } from './quadValidity';
 
 /**
@@ -22,7 +23,7 @@ export interface IViewDefinition {
    * The words of the IRIs that the body binds some of its variables to, if it binds them, so that the unification of a
    * pattern with the head finds the terms that never match, such as an IRI that a template does not give.
    */
-  bindings: ReadonlyMap<string, KnownBinding>;
+  iriWordBindings: ReadonlyMap<string, Word[]>;
 }
 
 /**
@@ -43,7 +44,8 @@ export function createViewDefinitionConstructs(
   const viewDefinitionConstructs: Algebra.Construct[] = [];
 
   for (const { template, input } of constructs) {
-    if (callsFreshTermFunction(input)) {
+    // The analyses of utils-mapping read the operations of the SPARQL algebra, which a lowered mapping holds
+    if (unstableFunctionCalledBy(<SparqlAlgebra.Operation> input)) {
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');
     }
@@ -69,33 +71,8 @@ export function createViewDefinitionConstructs(
  */
 export function createViewDefinitions(constructs: Algebra.Construct[]): IViewDefinition[] {
   return constructs.flatMap(({ input, template }) => {
-    const bindings = getKnownBindings(input);
-    return template.map(head => ({ head, body: input, bindings }));
+    // The optimizers write the constants of a body into its head, which the unification reads itself
+    const iriWordBindings = getIriWordBindings(input);
+    return template.map(head => ({ head, body: input, iriWordBindings }));
   });
-}
-
-/**
- * Get the words of the IRIs that a body binds its variables to, as far as the walk of utils-mapping finds.
- * The optimizers write its constants into the head, which the unification reads itself.
- * @param body The body of a view definition.
- * @return The words of the IRIs of each of those variables.
- */
-function getKnownBindings(body: Algebra.Operation): Map<string, KnownBinding> {
-  return new Map([ ...getIriWordBindings(body) ].map(([ name, iriWords ]) => [ name, { iriWords }]));
-}
-
-/**
- * Check if an operation calls a function that gives another term on every call.
- * @param operation An operation.
- * @return If one of its expressions calls such a function.
- */
-function callsFreshTermFunction(operation: Algebra.Operation): boolean {
-  let isCalled = false;
-  algebraUtils.visitOperationSub(operation, {}, {
-    expression: { operator: { preVisitor: ({ operator }) => {
-      isCalled = unstableOperators.has(operator);
-      return { shortcut: isCalled };
-    } }},
-  });
-  return isCalled;
 }

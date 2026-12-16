@@ -51,71 +51,52 @@ export function mapOperationVariables<O extends Algebra.Operation>(
  * Get the words of the IRIs that an operation binds variables to: for each such variable,
  * words of which every term that a solution binds it to is one, if it binds it at all.
  * A constant IRI has one word.
- * @param operation An operation.
- * @return The words of each variable that the walk of {@link getBoundValues} finds the operation only binds to IRIs
- *   of those words.
- */
-export function getIriWordBindings(operation: Algebra.Operation): Map<string, Word[]> {
-  return new Map([ ...getBoundValues(operation, getIriWords) ].map(([ name, words ]) => [ name, words.flat() ]));
-}
-
-/**
- * Get what an operation binds variables to, as read from the expressions of the BINDs that give them their values.
  *
  * This is a naive walk over filters, projections, joins and BINDs, the operations with which a lowered mapping binds
  * the terms of its term maps. It stops at any other operation, so it need not find every variable.
  * @param operation An operation.
- * @param read Reads a value from the expression of a BIND, or undefined if it reads nothing.
- * @return For each variable that every solution leaves unbound or binds with a BIND that `read` reads,
- *   the values of those BINDs: one, or one per operand of a join that binds it.
+ * @return The words of each variable that every solution leaves unbound or binds with a BIND of words.
  */
-function getBoundValues<T>(
-  operation: Algebra.Operation,
-  read: (expression: Algebra.Expression) => T | undefined,
-): Map<string, T[]> {
+export function getIriWordBindings(operation: Algebra.Operation): Map<string, Word[]> {
   if (isKnownOperation(operation, Algebra.Types.FILTER)) {
     // A filter only drops solutions
-    return getBoundValues(operation.input, read);
+    return getIriWordBindings(operation.input);
   }
   if (isKnownOperation(operation, Algebra.Types.PROJECT)) {
     const projected = new Set(operation.variables.map(variable => variable.value));
-    return new Map([ ...getBoundValues(operation.input, read) ].filter(([ name ]) => projected.has(name)));
+    return new Map([ ...getIriWordBindings(operation.input) ].filter(([ name ]) => projected.has(name)));
   }
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
     // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise
-    const values = getBoundValues(operation.input, read);
-    const value = read(operation.expression);
-    if (value !== undefined) {
-      values.set(operation.variable.value, [ value ]);
+    const words = getIriWordBindings(operation.input);
+    const boundWords = getIriWords(operation.expression);
+    if (boundWords) {
+      words.set(operation.variable.value, boundWords);
     }
-    return values;
+    return words;
   }
   if (isKnownOperation(operation, Algebra.Types.JOIN)) {
-    return getJoinBoundValues(operation.input, read);
+    return getJoinIriWordBindings(operation.input);
   }
   return new Map();
 }
 
 /**
- * Get what a join binds variables to: a solution of the join takes the binding of each variable from an operand
- * that binds it, so a variable is only kept if every operand that mentions it binds it with a BIND that is read.
+ * Get the words of the IRIs that a join binds variables to: a solution of the join takes the binding of each variable
+ * from an operand that binds it, so a variable is only kept if every operand that mentions it binds it to such IRIs.
  * @param operands The operands of the join.
- * @param read Reads a value from the expression of a BIND.
- * @return For each variable that is kept, the values of all operands.
+ * @return For each variable that is kept, the words of all operands.
  */
-function getJoinBoundValues<T>(
-  operands: Algebra.Operation[],
-  read: (expression: Algebra.Expression) => T | undefined,
-): Map<string, T[]> {
-  const valuesPerOperand = operands.map(operand => getBoundValues(operand, read));
+function getJoinIriWordBindings(operands: Algebra.Operation[]): Map<string, Word[]> {
+  const wordsPerOperand = operands.map(operand => getIriWordBindings(operand));
   const variablesPerOperand = operands.map(operand => algebraUtils.getVariableNames(operand));
-  const values = new Map<string, T[]>();
-  for (const name of new Set(valuesPerOperand.flatMap(operandValues => [ ...operandValues.keys() ]))) {
-    const isReadInEveryOperand = valuesPerOperand.every((operandValues, index) =>
-      operandValues.has(name) || !variablesPerOperand[index].has(name));
-    if (isReadInEveryOperand) {
-      values.set(name, valuesPerOperand.flatMap(operandValues => operandValues.get(name) ?? []));
+  const words = new Map<string, Word[]>();
+  for (const name of new Set(wordsPerOperand.flatMap(operandWords => [ ...operandWords.keys() ]))) {
+    const isBoundInEveryOperand = wordsPerOperand.every((operandWords, index) =>
+      operandWords.has(name) || !variablesPerOperand[index].has(name));
+    if (isBoundInEveryOperand) {
+      words.set(name, wordsPerOperand.flatMap(operandWords => operandWords.get(name) ?? []));
     }
   }
-  return values;
+  return words;
 }

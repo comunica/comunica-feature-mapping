@@ -12,7 +12,7 @@ import { ActorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import { KeysDereference, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, failTest, passTestVoidWithSideData } from '@comunica/core';
-import type { IActionContext } from '@comunica/types';
+import type { ComunicaDataFactory, IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import {
@@ -25,7 +25,8 @@ import { stringify as stringifyStream } from '@jeswr/stream-to-string';
 import { QuerySourceRml } from './QuerySourceRml';
 import type { IQuerySourceUnidentifiedRml } from './QuerySourceUnidentifiedRml';
 import { isQuerySourceUnidentifiedRml, QUERY_SOURCE_TYPE_RML } from './QuerySourceUnidentifiedRml';
-import { createViewDefinitionConstructs } from './unfold/ViewDefinition';
+import type { IViewDefinition } from './unfold/ViewDefinition';
+import { createViewDefinitionConstructs, createViewDefinitions } from './unfold/ViewDefinition';
 
 /**
  * The query format of an RML mapping.
@@ -122,7 +123,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       querySource: {
         source: new QuerySourceRml(
           value,
-          await this.optimizeViewDefinitions(constructs, context),
+          await this.optimizeViewDefinitions(constructs, dataFactory, context),
           dataFactory,
           this.mediatorQueryOperation,
         ),
@@ -134,14 +135,15 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
   /**
    * Optimize the view definitions of constructs once, as one query, so that every unfolding starts from them.
    * @param constructs The constructs of a mapping.
+   * @param dataFactory The factory to create terms with.
    * @param context The context to optimize in, whose query sources are left out, as identifying them calls this.
-   * @return A construct per view definition, without those that generate nothing.
+   * @return The optimized view definitions, without those that generate nothing.
    */
   private async optimizeViewDefinitions(
     constructs: Algebra.Construct[],
+    dataFactory: ComunicaDataFactory,
     context: IActionContext,
-  ): Promise<Algebra.Construct[]> {
-    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
+  ): Promise<IViewDefinition[]> {
     const { operation } = await this.mediatorOptimizeQueryOperation.mediate({
       operation: createDistinctQuads(
         createViewDefinitionConstructs(constructs, dataFactory),
@@ -149,7 +151,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
       ),
       context: context.delete(KeysInitQuery.querySourcesUnidentified).delete(KeysQueryOperation.querySources),
     });
-    return getOutermostConstructs(operation);
+    return createViewDefinitions(getOutermostConstructs(operation));
   }
 
   /**
