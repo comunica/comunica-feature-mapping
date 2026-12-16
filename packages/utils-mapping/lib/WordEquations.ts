@@ -10,7 +10,10 @@ export type Word = readonly (string | undefined)[];
 
 /**
  * Check if two words may be the same string: if their variables can be given strings that make them equal.
- * This solves the word equation of both, which is decidable here as no variable occurs twice.
+ * Each variable part is a variable of its own, so a variable that occurs twice, such as a reference that a template
+ * uses twice, is taken as two. That only adds solutions: false also holds for the word equation with the repeated
+ * variable, while true may not, so that a caller only drops what is never equal. Without repeated variables, the answer
+ * is exact, and the equation is solved in time proportional to the product of the lengths of both words.
  * @example `http://example.org/stops/{x}` may equal `http://example.org/{y}`, but not `http://example.org/routes/{y}`.
  * @param left A word.
  * @param right Another word.
@@ -54,7 +57,8 @@ function toSymbols(word: Word): (string | undefined)[] {
 /**
  * Get the words of which an expression only gives IRIs: an IRI itself, or a call of `to-iri`.
  * `to-iri` gives its value, or its base IRI followed by its value if the value is no valid absolute IRI by itself.
- * Each part that is not a string is a variable, as an encoded referenced value is still some string.
+ * Each part that is not a string is a variable of its own, also if two parts reference the same value,
+ * as an encoded referenced value is still some string.
  * @param expression An expression.
  * @return The words of which every IRI that the expression gives is one, or undefined if it may give another term.
  */

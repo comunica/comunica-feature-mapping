@@ -369,6 +369,15 @@ describe('utils-mapping', () => {
         .toEqual([[ 'stops/', undefined, '.html' ], [ base, 'stops/', undefined, '.html' ]]);
     });
 
+    it('should take a value that a template references twice as two variables', () => {
+      const id = DF.variable('id');
+      const [ word ] = getIriWords(toIri('http://example.org/', id, id))!;
+      expect(word).toEqual([ 'http://example.org/', undefined, undefined ]);
+      // So the words may be equal, although no value of ?id repeated gives the IRI: the answer only drops what never is
+      expect(wordsMayBeEqual(word, [ 'http://example.org/ab' ])).toBe(true);
+      expect(wordsMayBeEqual(word, [ 'http://example.com/aa' ])).toBe(false);
+    });
+
     it('should give no words of other expressions', () => {
       expect(getIriWords(AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), [])))
         .toBeUndefined();
