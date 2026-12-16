@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797437898880,
+  "lastUpdate": 1797439063888,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -2138,6 +2138,138 @@ window.BENCHMARK_DATA = {
             "value": 0.3674578820099007,
             "unit": "ratio to reference",
             "extra": "Current: 6408.44 ms, 98460e8: 17439.93 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "270c400729083d6c36c53f715fc086ea68907435",
+          "message": "Write the variable a bind renames into a CONSTRUCT template (#57)\n\n* Write the variable a bind renames into a CONSTRUCT template\n\nA bind of a variable, `?o := ?a`, binds ?o to the term of ?a, or leaves it\nunbound with ?a, so a template instantiates the same with ?a in place of ?o.\nThe pull-up now drops such a bind at a CONSTRUCT and writes ?a into the\ntemplate, in any position.\n\nThe template is a reader of the binds below it, like the expressions of other\noperations, so settling the dispositions keeps the binds whose term it does not\nadmit. The term of a bind may no longer read another bind of its chain that\nleaves: one above it is bound where the template reads it, unbound where the\nbind is evaluated.\n\n* Pull up extends again after the projection pushdown when materializing\n\nA lowered mapping projects onto the variables of its template, which keeps the\nbinds that rename a variable below the projection, until the projection\npushdown drops it as the CONSTRUCT makes it redundant. The materialization\nengine now runs pull-up-extends after it too, which writes the renamed\nvariables into the template.\n\n* Simplify the readers of pull-up-extends\n\n- Check the departed binds a term reads before the kind of reader, with early\n  returns.\n- Inline departedBelow, which has one caller left.\n- Keep the predicate of dropStableBinds required.\n- Document that a CONSTRUCT template is a reader of settleDispositions.\n\n* Leave out the projection that ends a relation when lowering its dataset\n\nThe template of a construct only reads the quad attributes, so the projection\nonto them that ends a triples map is redundant. It kept the binds that rename\nan attribute below it, which the projection pushdown only drops when no\ngraph filter stands between it and the construct, so pull-up-extends ran a\nsecond time for them. The lowering now leaves the projection out, and one run\nwrites the renamed variables into the template, also for a graph map that is\nnot constant.\n\n* Update the KROWN query plans\n\nThe binds that rename the object of a construct are gone: the template reads\nthe source variable.\n\n* Test the lowering of a projection, and leaving out the one ending a relation\n\nA triples map no longer reaches the lowering of a projection, which kept the\ncoverage below its threshold.\n\n* cleaner\n\n* Keep the lowering one to one, and pull up extends again instead\n\nAll optimizations happen on the SPARQL algebra, so the lowering keeps the\nprojection that ends a triples map. The materialization engine runs\npull-up-extends again after the projection pushdown drops it.\n\n* Write a chain of renamings into a CONSTRUCT template in one pass\n\nA bind that renames the variable of a stable construction below it now reads\nthat construction, if it only reads variables bound below the chain, so its\nterm is the same wherever in the chain. `BIND(?q AS ?p) BIND(?p AS ?o)` then\nwrites ?q for both into the template in one pass.\n\n* Write the query of the chain of renamings as one template literal\n\n* Drop the one-pass resolution of chains of renamings\n\nNo query plan of the benchmarks has a chain of renamings, so the pull-up keeps\none rule for every bind. A chain leaves one link per pass, which the tests now\nshow.",
+          "timestamp": "2026-12-16T17:23:43+01:00",
+          "tree_id": "d61588cf1a7f3a5b4f0338aee1ea3220adc1c9d1",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/270c400729083d6c36c53f715fc086ea68907435"
+        },
+        "date": 1797439063528,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.4148740012292563,
+            "unit": "ratio to reference",
+            "extra": "Current: 337.5 ms, 61959ba: 813.5 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.35440263061746435,
+            "unit": "ratio to reference",
+            "extra": "Current: 485 ms, 61959ba: 1368.5 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.37579169598874035,
+            "unit": "ratio to reference",
+            "extra": "Current: 267 ms, 61959ba: 710.5 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4393645873692367,
+            "unit": "ratio to reference",
+            "extra": "Current: 567 ms, 61959ba: 1290.5 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.12439807383627609,
+            "unit": "ratio to reference",
+            "extra": "Current: 77.5 ms, 61959ba: 623 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.5879773433217613,
+            "unit": "ratio to reference",
+            "extra": "Current: 3218 ms, 61959ba: 5473 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.13765918738629473,
+            "unit": "ratio to reference",
+            "extra": "Current: 113.5 ms, 61959ba: 824.5 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.8460861917326298,
+            "unit": "ratio to reference",
+            "extra": "Current: 3848 ms, 6a7b2e5: 4548 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.31955448295096767,
+            "unit": "ratio to reference",
+            "extra": "Current: 4061.65 ms, 98460e8: 12710.36 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.23641330852791168,
+            "unit": "ratio to reference",
+            "extra": "Current: 1152.78 ms, 98460e8: 4876.13 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3546339232252097,
+            "unit": "ratio to reference",
+            "extra": "Current: 12029.85 ms, 98460e8: 33921.89 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.45690842527626907,
+            "unit": "ratio to reference",
+            "extra": "Current: 4827.89 ms, 98460e8: 10566.43 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.44652516031027867,
+            "unit": "ratio to reference",
+            "extra": "Current: 5403.92 ms, 98460e8: 12102.16 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.3928565387442894,
+            "unit": "ratio to reference",
+            "extra": "Current: 6479.6 ms, 98460e8: 16493.55 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.37445451983363864,
+            "unit": "ratio to reference",
+            "extra": "Current: 9317.48 ms, 98460e8: 24882.8 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
           },
           {
             "name": "Omitted instances vs 98460e8",
