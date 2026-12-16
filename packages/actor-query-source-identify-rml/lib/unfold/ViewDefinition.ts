@@ -1,7 +1,12 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { createConjunctiveFilter } from '@comunica/utils-mapping';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import {
+  createConjunctiveFilter,
+  createTransformationContext,
+  unstableFunctionCalledBy,
+} from '@comunica/utils-mapping';
+import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -20,17 +25,26 @@ export interface IViewDefinition {
 }
 
 /**
- * The functions that give another term on every call, such as a fresh blank node.
+ * Split constructs into a construct per quad of their templates, so that each is optimized as one view definition.
+ * @param constructs The constructs.
+ * @param algebraFactory The factory to create constructs with.
+ * @return A construct per quad, with the input of the construct it comes from.
  */
-const FRESH_TERM_FUNCTIONS = new Set([ 'bnode', 'rand', 'uuid', 'struuid' ]);
+export function splitConstructsPerQuad(
+  constructs: Algebra.Construct[],
+  algebraFactory: AlgebraFactory,
+): Algebra.Construct[] {
+  return constructs.flatMap(({ input, template }) =>
+    template.map(quad => algebraFactory.createConstruct(input, [ quad ])));
+}
 
 /**
- * Split construct operations into a view definition per quad of their templates, which only keeps valid quads.
+ * Split constructs into a view definition per quad of their templates, which only keeps valid quads.
  * A view definition must generate the same quads every time it is unfolded, so that the patterns over it join.
- * @param constructs The construct operations that define a view.
+ * @param constructs The constructs that define a view.
  * @param dataFactory The factory to create terms with.
- * @return The view definitions.
- * @throws Error if a template has a blank node, or a body calls a function that gives a fresh term,
+ * @return The view definitions, without those that generate no valid quad.
+ * @throws Error if a template has a blank node, or an input calls a function that gives a fresh term,
  *   as these are generated anew every time.
  */
 export function createViewDefinitions(
@@ -38,39 +52,26 @@ export function createViewDefinitions(
   dataFactory: ComunicaDataFactory,
 ): IViewDefinition[] {
   const algebraFactory = new AlgebraFactory(dataFactory);
+  const transformationContext = createTransformationContext(algebraFactory);
   const viewDefinitions: IViewDefinition[] = [];
 
-  for (const { template, input } of constructs) {
-    if (callsFreshTermFunction(input)) {
-      throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
+  for (const construct of constructs) {
+    // The analyses of utils-mapping read the operations of the SPARQL algebra, which a lowered mapping holds
+    const input = <SparqlAlgebra.Operation> construct.input;
+    const freshTermFunction = unstableFunctionCalledBy(input);
+    if (freshTermFunction) {
+      throw new Error(`A view definition can not call ${freshTermFunction.toUpperCase()} in its body, ` +
         'as every call gives another term.');
     }
-    for (const head of template) {
+    for (const head of construct.template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
       }
-      // A head with a constant that its position does not admit generates no quads, so it defines nothing
-      const validityConditions = createValidityConditions(head, algebraFactory, dataFactory);
+      const validityConditions = createValidityConditions(head, input, transformationContext);
       if (validityConditions) {
         viewDefinitions.push({ head, body: createConjunctiveFilter(algebraFactory, input, validityConditions) });
       }
     }
   }
   return viewDefinitions;
-}
-
-/**
- * Check if an operation calls a function that gives another term on every call.
- * @param operation An operation.
- * @return If one of its expressions calls such a function.
- */
-function callsFreshTermFunction(operation: Algebra.Operation): boolean {
-  let isCalled = false;
-  algebraUtils.visitOperationSub(operation, {}, {
-    expression: { operator: { preVisitor: ({ operator }) => {
-      isCalled = FRESH_TERM_FUNCTIONS.has(operator);
-      return { shortcut: isCalled };
-    } }},
-  });
-  return isCalled;
 }

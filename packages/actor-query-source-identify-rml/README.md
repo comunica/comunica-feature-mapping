@@ -19,9 +19,15 @@ which [`@comunica/query-sparql-rml`](https://github.com/comunica/comunica-featur
 **Identifying.** The mapping is fetched as a document, with the context of the source.
 It is then parsed as a query in the language `rml` over the Query Parse bus.
 The RML query parse actor of the engine, such as [`@comunica/actor-query-parse-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-parse-rml), thus decides how a mapping is read and translated.
-The constructs of the operation that this gives define the view.
+The constructs of the operation that this gives define the view, with a view definition per quad of their templates.
 The mapping is parsed in the media type it is fetched with, or else that of the extension of its URL.
 The directory of its URL is its mapping directory.
+
+**Optimizing.** Each view definition is optimized once, as a construct of its own, over the Optimize Query Operation bus,
+so that the patterns unfolded over it start from what the optimizers derive, such as a constant head, and the view definitions that generate nothing are dropped.
+The query sources of the context are left out, as identifying them is what identifies the mapping.
+A view definition only tests the term types of its head where its body does not guarantee them.
+Identified sources are cached, so this happens once per mapping, not once per query.
 
 **Unfolding.** The patterns of a query are unfolded while it is optimized, by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
@@ -68,6 +74,7 @@ After installing, this package can be added to your engine's configuration as fo
       "@type": "ActorQuerySourceIdentifyRml",
       "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
       "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
+      "mediatorOptimizeQueryOperation": { "@id": "urn:comunica:default:optimize-query-operation/mediators#main" },
       "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
       "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
@@ -79,6 +86,7 @@ After installing, this package can be added to your engine's configuration as fo
 
 * `mediatorDereference`: A mediator over the [Dereference bus](https://github.com/comunica/comunica/tree/master/packages/bus-dereference).
 * `mediatorQueryParse`: A mediator over the [Query Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-parse), with an actor that parses queries in the language `rml`.
+* `mediatorOptimizeQueryOperation`: A mediator over the [Optimize Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation).
 * `mediaMappings`: (optional) The media type per extension, for a mapping that is fetched without a media type, such as a file. By default, it has the extensions of the RDF serializations.
 * `mediatorQueryOperation`: A mediator over the [Query Operation bus](https://github.com/comunica/comunica/tree/master/packages/bus-query-operation).
 * `beforeActors`: The hypermedia actor accepts any URL, so this actor must come before it.

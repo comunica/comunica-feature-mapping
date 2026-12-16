@@ -7,6 +7,7 @@ export * from './expressionHelpers';
 export * from './extendChain';
 export * from './operationhelpers';
 export * from './partialExpressionEvaluation';
+export * from './RangeSet';
 export * from './rdfDatatypes';
 export * from './setUtils';
 export * from './solutionModifierChain';

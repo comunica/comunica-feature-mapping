@@ -469,6 +469,37 @@ WHERE {
       );
     });
 
+    it('writes the term into a bind that stays above it past a bind below it that leaves', () => {
+      expectTransform(
+        'CONSTRUCT { ?s :p ?y } WHERE { ?s :q ?o BIND(:b AS ?w) BIND(:a AS ?x) BIND(CONCAT(STR(?x), ?o) AS ?y) }',
+        `CONSTRUCT {
+  ?s <ex://p> ?y .
+}
+WHERE {
+  ?s <ex://q> ?o .
+  BIND( CONCAT( STR( <ex://a> ) , ?o ) AS ?y )
+}`,
+      );
+    });
+
+    it('keeps a bind below a bind that stays if its term reads a bind below it that leaves', () => {
+      // ?w leaves into the template, so it is unbound where ?y stays: TRIPLE(?w, :p, :o) can not be written into ?y
+      const query = 'CONSTRUCT { ?s :p ?y . ?s :r ?w } WHERE { ?s :q ?o BIND(:b AS ?w) ' +
+        'BIND(TRIPLE(?w, :p, :o) AS ?x) BIND(CONCAT(STR(?x), ?o) AS ?y) }';
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?s <ex://p> ?y .
+  ?s <ex://r> <ex://b> .
+}
+WHERE {
+  ?s <ex://q> ?o .
+  BIND( TRIPLE( <ex://b> , <ex://p> , <ex://o> ) AS ?x )
+  BIND( CONCAT( STR( ?x ) , ?o ) AS ?y )
+}`);
+      // Only a second pass writes the term in, as ?w is written into it in the first
+      expect(generateValidQuery(pullUp(pullUp(parseQuery(prefixes + query)))))
+        .toContain('BIND( CONCAT( STR( <<( <ex://b> <ex://p> <ex://o> )>> ) , ?o ) AS ?y )');
+    });
+
     it('writes a constant a sub-SELECT directly under a CONSTRUCT projects into the template', () => {
       expectTransform(
         'CONSTRUCT { ?s ?p ?o } WHERE { SELECT ?s ?o (:p AS ?p) WHERE { ?s :q ?o } }',

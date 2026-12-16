@@ -323,6 +323,6 @@ describe('unfoldPattern over the quads of a construct operation', () => {
 
   it('should reject a body that generates fresh blank nodes, which differ for every unfolded pattern', async() => {
     await expect(evaluate({ construct: 'CONSTRUCT { ?x :p ?b } WHERE { ?x :data ?y BIND(BNODE() AS ?b) }' }))
-      .rejects.toThrow('A view definition can not call BNODE, RAND, UUID or STRUUID in its body');
+      .rejects.toThrow('A view definition can not call BNODE in its body, as every call gives another term.');
   });
 });
