@@ -9,7 +9,6 @@ import {
   expressionsEvaluatedBy,
   isStableExpression,
   isSubsetOf,
-  isVariableExpression,
   leaveExistencePatterns,
   operationTransformer,
   peelExtends,
@@ -175,44 +174,28 @@ function readersOf(c: TransformationContext, operation: Algebra.Operation): Read
 
 /**
  * Peel the inputs of an operation, and read per bind what the rules ask about it.
- * A bind that renames the variable of a stable construction below it reads that construction instead, so a chain of
- * renamings leaves in one pass.
  * @param c The context to transform in.
  * @param inputs The inputs, before any rewriting.
  * @return The peeled inputs, with every bind staying.
  */
 function peelInputs(c: TransformationContext, inputs: readonly Algebra.Operation[]): PeeledInputs {
   const chains = inputs.map(input => peelExtends(c, input));
-  const bindsPerInput = chains.map((chain, inputIndex) => {
-    const boundInChain = new Set(chain.binds.map(bind => bind.variable.value));
-    // The stable constructions below, by their variable, that only read variables bound below the chain, so they give
-    // the same term wherever in the chain
-    const constructionsBelow = new Map<string, ChainBind>();
-    return chain.binds.map((peeledBind, chainPosition) => {
-      const renamed = isVariableExpression(peeledBind.expression) ?
-        constructionsBelow.get(peeledBind.expression.term.value) :
-        undefined;
-      const bind = renamed ? { ...peeledBind, expression: renamed.expression, reads: renamed.reads } : peeledBind;
-      const scopeBelowBind = cpMetaOf(c, bind.extendNode.input);
-      const floatingBind: FloatingBind = {
-        bind,
-        inputIndex,
-        chainPosition,
-        bindIsStable: !scopeBelowBind.vRanges.has(bind.variable.value) && isStableExpression(c, bind.expression),
-        constructedTerm: constructedTermOf(bind.expression),
-        bindsCertainly: cpMetaOf(c, bind.extendNode).cVars.has(bind.variable.value),
-        scopeBelowBind,
-        disposition: 'stay',
-        mustLeaveWith: [],
-      };
-      floatingBind.mustLeaveWith = [ floatingBind ];
-      if (floatingBind.bindIsStable && floatingBind.constructedTerm !== undefined &&
-        ![ ...bind.reads ].some(name => boundInChain.has(name))) {
-        constructionsBelow.set(bind.variable.value, bind);
-      }
-      return floatingBind;
-    });
-  });
+  const bindsPerInput = chains.map((chain, inputIndex) => chain.binds.map((bind, chainPosition) => {
+    const scopeBelowBind = cpMetaOf(c, bind.extendNode.input);
+    const floatingBind: FloatingBind = {
+      bind,
+      inputIndex,
+      chainPosition,
+      bindIsStable: !scopeBelowBind.vRanges.has(bind.variable.value) && isStableExpression(c, bind.expression),
+      constructedTerm: constructedTermOf(bind.expression),
+      bindsCertainly: cpMetaOf(c, bind.extendNode).cVars.has(bind.variable.value),
+      scopeBelowBind,
+      disposition: 'stay',
+      mustLeaveWith: [],
+    };
+    floatingBind.mustLeaveWith = [ floatingBind ];
+    return floatingBind;
+  }));
   return { cores: chains.map(chain => chain.core), bindsPerInput, allBinds: bindsPerInput.flat() };
 }
 
