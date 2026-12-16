@@ -9,39 +9,34 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                 distinct
                   project (agency,agencyPage)
                     union
-                      project (agency,agencyPage)
-                        extend
-                          mappingsource
-                            mappingsource src:0
-                      project (agency,agencyPage)
-                        extend
-                          mappingsource
-                            mappingsource src:1
-                      project (agency,agencyPage)
-                        extend
-                          mappingsource
-                            mappingsource src:2
+                      extend
+                        mappingsource
+                          mappingsource src:0
+                      extend
+                        mappingsource
+                          mappingsource src:1
+                      extend
+                        mappingsource
+                          mappingsource src:2
                 join-inner(hash-undef)
                   join-inner(hash-undef)
                     join-inner(hash-undef)
                       distinct
                         project (route,agency)
-                          project (route,agency)
-                            extend
-                              join
-                                join-inner(hash-undef)
-                                  extend
-                                    mappingsource
-                                      mappingsource src:3
-                                  extend
-                                    mappingsource
-                                      mappingsource src:0
+                          extend
+                            join
+                              join-inner(hash-undef)
+                                extend
+                                  mappingsource
+                                    mappingsource src:3
+                                extend
+                                  mappingsource
+                                    mappingsource src:0
                       distinct
                         project (agency)
-                          project (agency)
-                            extend
-                              mappingsource
-                                mappingsource src:0
+                          extend
+                            mappingsource
+                              mappingsource src:0
                     leftjoin
                       join-optional(hash-undef-blocking)
                         leftjoin
@@ -50,55 +45,46 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                               join-optional(hash-undef-blocking)
                                 distinct
                                   project (route)
-                                    project (route)
-                                      extend
-                                        mappingsource
-                                          mappingsource src:3
+                                    extend
+                                      mappingsource
+                                        mappingsource src:3
                                 distinct
                                   project (route,routeShortName)
                                     union
-                                      project (route,routeShortName)
-                                        extend
-                                          mappingsource
-                                            mappingsource src:3
-                                      project (route,routeShortName)
-                                        extend
-                                          mappingsource
-                                            mappingsource src:4
+                                      extend
+                                        mappingsource
+                                          mappingsource src:3
+                                      extend
+                                        mappingsource
+                                          mappingsource src:4
                             distinct
                               project (route,routeLongName)
-                                project (route,routeLongName)
-                                  extend
-                                    mappingsource
-                                      mappingsource src:3
-                        distinct
-                          project (route,routeDescription)
-                            union
-                              project (route,routeDescription)
                                 extend
                                   mappingsource
                                     mappingsource src:3
-                              project (route,routeDescription)
-                                extend
-                                  mappingsource
-                                    mappingsource src:2
+                        distinct
+                          project (route,routeDescription)
+                            union
+                              extend
+                                mappingsource
+                                  mappingsource src:3
+                              extend
+                                mappingsource
+                                  mappingsource src:2
                   distinct
                     project (agency,agencyName)
                       union
-                        project (agency,agencyName)
-                          extend
-                            mappingsource
-                              mappingsource src:0
-                        project (agency,agencyName)
-                          extend
-                            mappingsource
-                              mappingsource src:2
+                        extend
+                          mappingsource
+                            mappingsource src:0
+                        extend
+                          mappingsource
+                            mappingsource src:2
       distinct
         project (agency,agencyPhone)
-          project (agency,agencyPhone)
-            extend
-              mappingsource
-                mappingsource src:0
+          extend
+            mappingsource
+              mappingsource src:0
 
 sources:
   0: QuerySourceLogicalSource(AGENCY.csv)
