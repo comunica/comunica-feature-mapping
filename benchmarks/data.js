@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797435832830,
+  "lastUpdate": 1797437898880,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -2006,6 +2006,138 @@ window.BENCHMARK_DATA = {
             "value": 0.3582667828056886,
             "unit": "ratio to reference",
             "extra": "Current: 5583.4 ms, 98460e8: 15584.47 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fd374d78b2df13598709b393837619f4b59075f7",
+          "message": "Optimize the view definitions of a mapping once, before unfolding (#55)\n\n* Optimize the view definitions of a mapping once, before unfolding\n\nThe RML query source unfolded each pattern over the view definitions as the\nlowering gives them, so the optimizers derived the same facts about a view\ndefinition again for every pattern, in every query: its constant binds, its\nempty branches, and the term types its mapping functions guarantee.\n\nThe source now splits the parsed constructs into a construct per quad, and\nruns them once through the optimize-query-operation mediator, as the\nmaterialization engine does. Pull-up-extends writes their constant binds into\nthe heads, so the unification rejects a view definition with another constant\nthan the pattern before anything is built, and prune-empty-operations drops\nthe constructs that generate nothing. The context leaves out the query sources,\nas identifying them is what identifies the mapping. Identified sources are\ncached, so this happens once per mapping.\n\nA view definition now only tests the term types of its head where its body\ndoes not certainly bind a term its positions admit, by cpMetaOf, and generates\nnothing where the body never does. This keeps a view definition sound whatever\nthe optimizers do with a filter that a CONSTRUCT makes redundant.\n\nutils-mapping now exports RangeSet and its ranges.\n\n* Let the optimizers drop the term type tests of the view definitions\n\nThe term type tests of a view definition are now added to its construct\nbefore it is optimized, so that push-down-assertions drops the ones the body\nguarantees and prune-empty-operations the constructs that generate nothing.\nThis replaces the analysis with cpMetaOf in quadValidity, which repeated what\nthose optimizers do, and with it the RangeSet export of utils-mapping and the\ncast to the operations of Traqula.\n\ncreateViewDefinitionConstructs splits the constructs per quad and filters them\nbefore optimizing, and createViewDefinitions only splits them per quad after.\nThe fresh-term check reuses unstableOperators of utils-mapping. The GTFS plans\ndo not change.\n\n* Drop getConstantBindings, as the optimizers write the constants into the heads\n\nOnce its view definitions are optimized, a body binds no constants for\ngetConstantBindings to find: on GTFS-Madrid-Bench it found none of them, and\nthe plans do not change without it. The view definitions now only know the IRI\nwords of their bodies, so the unification no longer compares a constant of the\nbody with another constant, and the walk of utils-mapping keeps its tests\nthrough getIriWordBindings.\n\nBreaking: utils-mapping no longer exports getConstantBindings.\n\n* Know only the IRI words of a body, and pass view definitions to the source\n\nA view definition now only carries the words of the IRIs that its body binds,\nas iriWordBindings, since the optimizers write its constants into the head.\nKnownBinding and toKnownBinding go: the unification reads the words of a value\ndirectly, of which a constant that is no IRI has none. getIriWordBindings walks\nfor words itself, without the generic walk that getConstantBindings shared.\n\nQuerySourceRml takes the view definitions, which the identify actor builds from\nthe optimized constructs, so that the type carries their guarantee, and it is\nno component of its own. The fresh-term check reuses unstableFunctionCalledBy.\n\n* Drop the type-only dependency on the algebra of Traqula\n\ndepcheck does not count a type-only import as a use, so the cast of the\nfresh-term check takes its type from unstableFunctionCalledBy itself.",
+          "timestamp": "2026-12-16T17:06:00+01:00",
+          "tree_id": "31bb72d0443c6c95684d37f5151f554416b1666a",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/fd374d78b2df13598709b393837619f4b59075f7"
+        },
+        "date": 1797437898082,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.40304182509505704,
+            "unit": "ratio to reference",
+            "extra": "Current: 212 ms, 61959ba: 526 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.32597266035751843,
+            "unit": "ratio to reference",
+            "extra": "Current: 310 ms, 61959ba: 951 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.355601233299075,
+            "unit": "ratio to reference",
+            "extra": "Current: 173 ms, 61959ba: 486.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.43226531759415404,
+            "unit": "ratio to reference",
+            "extra": "Current: 384.5 ms, 61959ba: 889.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.1457345971563981,
+            "unit": "ratio to reference",
+            "extra": "Current: 61.5 ms, 61959ba: 422 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.5580969807868252,
+            "unit": "ratio to reference",
+            "extra": "Current: 2135 ms, 61959ba: 3825.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.1606425702811245,
+            "unit": "ratio to reference",
+            "extra": "Current: 80 ms, 61959ba: 498 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.8310177705977383,
+            "unit": "ratio to reference",
+            "extra": "Current: 2572 ms, 6a7b2e5: 3095 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.35214394024615575,
+            "unit": "ratio to reference",
+            "extra": "Current: 2893.27 ms, 98460e8: 8216.14 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2634689628553698,
+            "unit": "ratio to reference",
+            "extra": "Current: 835.91 ms, 98460e8: 3172.7 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3818936436656945,
+            "unit": "ratio to reference",
+            "extra": "Current: 8254.34 ms, 98460e8: 21614.24 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.441248663316197,
+            "unit": "ratio to reference",
+            "extra": "Current: 3165.77 ms, 98460e8: 7174.58 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4436580769951124,
+            "unit": "ratio to reference",
+            "extra": "Current: 3647.74 ms, 98460e8: 8221.96 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.3916908540051671,
+            "unit": "ratio to reference",
+            "extra": "Current: 4370.09 ms, 98460e8: 11156.98 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3674578820099007,
+            "unit": "ratio to reference",
+            "extra": "Current: 6408.44 ms, 98460e8: 17439.93 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
           },
           {
             "name": "Omitted instances vs 98460e8",
