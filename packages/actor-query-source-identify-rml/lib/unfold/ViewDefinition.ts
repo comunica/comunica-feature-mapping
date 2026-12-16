@@ -1,9 +1,9 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import type { KnownBinding } from '@comunica/utils-mapping';
 import { createConjunctiveFilter, getConstantBindings, getIriWordBindings } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
-import type { KnownBinding } from './BodyValue';
 import { createValidityConditions } from './quadValidity';
 
 /**
