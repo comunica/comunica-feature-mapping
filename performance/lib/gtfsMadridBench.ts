@@ -17,11 +17,13 @@ export const GTFS_MADRID_BENCH_HARNESS = {
 export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
 
 /**
- * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, and the mapping of its CSV files.
+ * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, the mapping of its CSV files,
+ * and the directory of the queries as instantiated for the original data, which the data at scale 1 is.
  */
 export const GTFS_MADRID_BENCH_FILES = {
   dump: 'generation/mysql_data/dump-gtfs-new.sql',
   mapping: 'mappings/gtfs-csv.rml.ttl',
+  queries: 'queries/original',
 };
 
 /**
@@ -33,8 +35,7 @@ export const GTFS_MADRID_BENCH_GENERATED_FILES = {
 };
 
 /**
- * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature among those
- * without parameters, which the benchmark only instantiates for its generated data.
+ * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature.
  */
 export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   // Two triples maps, with many solutions
@@ -43,6 +44,8 @@ export const GTFS_MADRID_BENCH_QUERY_NAMES = [
   'q3',
   // A join of two triples maps
   'q4',
+  // FILTER on the IRI of a route, which the templates of trips and stops, sharing properties with routes, can not give
+  'q7',
   // COUNT(DISTINCT), over a class next to properties of its triples map
   'q10',
   // Aggregation over four triples maps
