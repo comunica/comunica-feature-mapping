@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797432251696,
+  "lastUpdate": 1797435832830,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -1874,6 +1874,138 @@ window.BENCHMARK_DATA = {
             "value": 0.3780109878209594,
             "unit": "ratio to reference",
             "extra": "Current: 7771.05 ms, 98460e8: 20557.73 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "941de2d76c8510671ce885cd4f09a6677b1ab0ca",
+          "message": "Empty a filter with a sameTerm whose operands are never the same term (#56)\n\n* Share the known bindings of the unfolding in utils-mapping\n\nKnownBinding, toKnownBinding, and the check of HeadUnification that two known\nbindings may be the same term, as knownBindingsMayBeEqual, move to\nutils-mapping, so that the assertion pushdown can use them as well.\n\n* Empty a filter with a sameTerm whose operands are never the same term\n\nThe assertion pushdown moves sameTerm(?x, <iri>) through BIND(e AS ?x) as the\ncondition sameTerm(e, <iri>), which it kept when e is a call of to-iri. A\nFILTER(?route = gtfsroute:4__1___) thus left a branch over TRIPS.csv and one\nover STOPS.csv in GTFS-Madrid-Bench q7, whose templates never give a route.\n\ncollectAssertions now finds a conjunct contradictory if it is a sameTerm of two\nvalues whose known bindings are never the same term, by the word equations of\ntheir IRIs (isUnsatisfiableSameTerm), and the filter is then empty. Such a\nconjunct is false or an error, which a condition reads as false, so the fold\nneeds no proof that to-iri gives a term. getKnownBinding gives what an\nexpression is known to give: a term without variables, or the IRIs of to-iri.\n\n* Update the GTFS-Madrid-Bench query plans\n\nq7 no longer reads TRIPS.csv for gtfs:shortName and STOPS.csv for\ndct:description of the route: 28 rather than 30 SOURCE operations, with the\nsame 2 solutions. The plans of the other queries do not change.\n\n* Simplify the shared known bindings\n\n- getKnownBindingOfTerm replaces toKnownBinding, and knows nothing of a term\n  with variables, so that the unfolding no longer checks that itself.\n- knownBindingsMayBeEqual takes an unknown binding, which may be any term.\n- getKnownBindings moves from the unfolding to utils-mapping, next to what it\n  builds.\n- The check of a sameTerm that never holds is private to collectAssertions,\n  as it is only sound where an error is false, and only runs on a conjunct\n  that is no assertion.",
+          "timestamp": "2026-12-16T16:32:55+01:00",
+          "tree_id": "3cce4065ba126508f8ea217488ac6cc890451e33",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/941de2d76c8510671ce885cd4f09a6677b1ab0ca"
+        },
+        "date": 1797435832490,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.42672919109026963,
+            "unit": "ratio to reference",
+            "extra": "Current: 182 ms, 61959ba: 426.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.37192282102461743,
+            "unit": "ratio to reference",
+            "extra": "Current: 279.5 ms, 61959ba: 751.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.3771289537712895,
+            "unit": "ratio to reference",
+            "extra": "Current: 155 ms, 61959ba: 411 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.44229390681003583,
+            "unit": "ratio to reference",
+            "extra": "Current: 308.5 ms, 61959ba: 697.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.17795275590551182,
+            "unit": "ratio to reference",
+            "extra": "Current: 56.5 ms, 61959ba: 317.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.5798111162718688,
+            "unit": "ratio to reference",
+            "extra": "Current: 1872.5 ms, 61959ba: 3229.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.17421602787456447,
+            "unit": "ratio to reference",
+            "extra": "Current: 75 ms, 61959ba: 430.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.8766233766233766,
+            "unit": "ratio to reference",
+            "extra": "Current: 2295 ms, 6a7b2e5: 2618 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3683337817795107,
+            "unit": "ratio to reference",
+            "extra": "Current: 2817.07 ms, 98460e8: 7648.16 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.24829784877847597,
+            "unit": "ratio to reference",
+            "extra": "Current: 778.44 ms, 98460e8: 3135.11 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3667217810200834,
+            "unit": "ratio to reference",
+            "extra": "Current: 7655.82 ms, 98460e8: 20876.37 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4383738942769138,
+            "unit": "ratio to reference",
+            "extra": "Current: 2912.06 ms, 98460e8: 6642.86 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.41835381314057196,
+            "unit": "ratio to reference",
+            "extra": "Current: 3219.64 ms, 98460e8: 7695.97 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.38728813369698856,
+            "unit": "ratio to reference",
+            "extra": "Current: 4024.76 ms, 98460e8: 10392.15 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3582667828056886,
+            "unit": "ratio to reference",
+            "extra": "Current: 5583.4 ms, 98460e8: 15584.47 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
