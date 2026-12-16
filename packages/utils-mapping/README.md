@@ -13,7 +13,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renames the variables of an operation.
-* `getConstantBindings`, `getIriWordBindings`: Get the constants, and the words of the IRIs, that an operation binds variables to, with a naive walk over its filters, projections, joins and BINDs.
+* `getIriWordBindings`: Gets the words of the IRIs that an operation binds variables to, with a naive walk over its filters, projections, joins and BINDs.
 * `Word`, `wordsMayBeEqual`, `getIriWords`: Words are strings with variables, such as the IRIs that a template gives.
   `wordsMayBeEqual` solves the word equation of two words, taking a variable that occurs twice as two,
   so that false is exact and true may not be, and `getIriWords` gives the words of an IRI or a call of `to-iri`.

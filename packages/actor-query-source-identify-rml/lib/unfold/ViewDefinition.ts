@@ -1,8 +1,8 @@
 import type { ComunicaDataFactory } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { KnownBinding } from '@comunica/utils-mapping';
-import { createConjunctiveFilter, getKnownBindings } from '@comunica/utils-mapping';
+import { createConjunctiveFilter, getKnownBindings, unstableFunctionCalledBy } from '@comunica/utils-mapping';
 import { someTermsNested } from 'rdf-terms';
 import { createValidityConditions } from './quadValidity';
 
@@ -20,38 +20,34 @@ export interface IViewDefinition {
   body: Algebra.Operation;
   /**
    * What the body binds some of its variables to, if it binds them, so that the unification of a pattern with the head
-   * finds the terms that never match, such as another constant or an IRI that a template does not give.
+   * finds the terms that never match, such as an IRI that a template does not give.
    */
   bindings: ReadonlyMap<string, KnownBinding>;
 }
 
 /**
- * The functions that give another term on every call, such as a fresh blank node.
- */
-const FRESH_TERM_FUNCTIONS = new Set([ 'bnode', 'rand', 'uuid', 'struuid' ]);
-
-/**
- * Split construct operations into a view definition per quad of their templates, which only keeps valid quads.
+ * Split construct operations into a construct per quad of their templates, which only keeps valid quads.
+ * Each is a view definition, which the optimizers can then optimize on its own.
  * A view definition must generate the same quads every time it is unfolded, so that the patterns over it join.
  * @param constructs The construct operations that define a view.
  * @param dataFactory The factory to create terms with.
- * @return The view definitions.
+ * @return The constructs of the view definitions.
  * @throws Error if a template has a blank node, or a body calls a function that gives a fresh term,
  *   as these are generated anew every time.
  */
-export function createViewDefinitions(
+export function createViewDefinitionConstructs(
   constructs: Algebra.Construct[],
   dataFactory: ComunicaDataFactory,
-): IViewDefinition[] {
+): Algebra.Construct[] {
   const algebraFactory = new AlgebraFactory(dataFactory);
-  const viewDefinitions: IViewDefinition[] = [];
+  const viewDefinitionConstructs: Algebra.Construct[] = [];
 
   for (const { template, input } of constructs) {
-    if (callsFreshTermFunction(input)) {
+    // The analyses of utils-mapping read the operations of the SPARQL algebra, which a lowered mapping holds
+    if (unstableFunctionCalledBy(<Parameters<typeof unstableFunctionCalledBy>[0]> input)) {
       throw new Error('A view definition can not call BNODE, RAND, UUID or STRUUID in its body, ' +
         'as every call gives another term.');
     }
-    const bindings = getKnownBindings(input);
     for (const head of template) {
       if (someTermsNested(head, term => term.termType === 'BlankNode')) {
         throw new Error('A view definition can not generate blank nodes in its head, only terms of its body.');
@@ -59,29 +55,22 @@ export function createViewDefinitions(
       // A head with a constant that its position does not admit generates no quads, so it defines nothing
       const validityConditions = createValidityConditions(head, algebraFactory, dataFactory);
       if (validityConditions) {
-        viewDefinitions.push({
-          head,
-          body: createConjunctiveFilter(algebraFactory, input, validityConditions),
-          bindings,
-        });
+        viewDefinitionConstructs.push(algebraFactory
+          .createConstruct(createConjunctiveFilter(algebraFactory, input, validityConditions), [ head ]));
       }
     }
   }
-  return viewDefinitions;
+  return viewDefinitionConstructs;
 }
 
 /**
- * Check if an operation calls a function that gives another term on every call.
- * @param operation An operation.
- * @return If one of its expressions calls such a function.
+ * Get the view definitions of constructs, such as those of {@link createViewDefinitionConstructs} once optimized.
+ * @param constructs The constructs, whose inputs only keep valid quads.
+ * @return A view definition per quad of their templates.
  */
-function callsFreshTermFunction(operation: Algebra.Operation): boolean {
-  let isCalled = false;
-  algebraUtils.visitOperationSub(operation, {}, {
-    expression: { operator: { preVisitor: ({ operator }) => {
-      isCalled = FRESH_TERM_FUNCTIONS.has(operator);
-      return { shortcut: isCalled };
-    } }},
+export function createViewDefinitions(constructs: Algebra.Construct[]): IViewDefinition[] {
+  return constructs.flatMap(({ input, template }) => {
+    const bindings = getKnownBindings(input);
+    return template.map(head => ({ head, body: input, bindings }));
   });
-  return isCalled;
 }
