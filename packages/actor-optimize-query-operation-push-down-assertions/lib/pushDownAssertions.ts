@@ -111,11 +111,6 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  */
 
 /**
- * The context of the pass: what each filter carries, and the bindings of each branch read so far.
- */
-type PushDownContext = AssertionFilterContext & BranchBindingsContext;
-
-/**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
  * for a join, that may be both sides at once - with the terms that join operands bind their keys to
  * ({@link shareJoinKeys}). Then empties the union branches and join operands that never join
@@ -149,9 +144,11 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
   const namer: DerivedVarNamer = (representative, position) =>
     (derivedNamer ??= derivedVarNamer(collectVariableNames(c.astTransformer, rootOp)))(representative, position);
   // The conjunctions live for the pass only: they are how a filter hands its conjunction to the next `pushFilter`.
-  const passContext: PushDownContext = { ...c, assertionFilters: new WeakMap(), branchBindings: new WeakMap() };
+  const passContext: AssertionFilterContext = { ...c, assertionFilters: new WeakMap() };
   // The pruning comes last, so that each branch is read with the assertions pushed into it.
-  return rewriteInExistenceScopes(passContext, rootOp, (context, op) => {
+  return rewriteInExistenceScopes(passContext, rootOp, (scopeContext, op) => {
+    // What a branch binds depends on the solution of the EXISTS it is in, so each scope reads its branches anew
+    const context: BranchBindingsContext = { ...scopeContext, branchBindings: new WeakMap() };
     const shareKeys = (join: Algebra.Operation): PreOrderMappingReturn => keep(shareJoinKeys(context, join));
     const pushed = context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
       [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
@@ -954,7 +951,7 @@ function pushIntoLeftJoin(
  * @param op - The operation
  * @returns the operation with its operands under those assertions, the same object if there are none
  */
-function shareJoinKeys(c: PushDownContext, op: Algebra.Operation): Algebra.Operation {
+function shareJoinKeys(c: BranchBindingsContext, op: Algebra.Operation): Algebra.Operation {
   switch (op.type) {
     case Algebra.Types.JOIN: {
       const partnersOfOperands = getPartnersOfOperands(c, op);
@@ -979,7 +976,11 @@ function shareJoinKeys(c: PushDownContext, op: Algebra.Operation): Algebra.Opera
  * @param partners - Its join partners
  * @returns the operand under the assertion filter, or the operand itself if there is nothing to assert
  */
-function assertConstants(c: PushDownContext, operand: Algebra.Operation, partners: JoinPartner[]): Algebra.Operation {
+function assertConstants(
+  c: BranchBindingsContext,
+  operand: Algebra.Operation,
+  partners: JoinPartner[],
+): Algebra.Operation {
   const constants = getConstantBindings(partners);
   if (constants.length === 0) {
     return operand;
@@ -1215,7 +1216,7 @@ function admissibleOnMinusRhs(assertions: AssertionConjunction): AssertionConjun
  * @param instruction - What the rule returned
  * @returns the traversal's instruction
  */
-function descendSharingJoinKeys(c: PushDownContext, instruction: PreOrderMappingReturn): PreOrderMappingReturn {
+function descendSharingJoinKeys(c: BranchBindingsContext, instruction: PreOrderMappingReturn): PreOrderMappingReturn {
   return instruction.reTransform === true || instruction.continue === false ?
     instruction :
       { ...instruction, newValue: shareJoinKeys(c, <Algebra.Operation> instruction.newValue) };

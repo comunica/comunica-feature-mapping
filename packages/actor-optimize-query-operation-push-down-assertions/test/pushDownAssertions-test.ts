@@ -4679,6 +4679,33 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('asserts the term that a filter of an operand asserts', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { { ?x :p ?o FILTER(sameTerm(?x, :c)) } UNION { BIND(:c AS ?x) } }
+          { ?x :q ?y FILTER(sameTerm(?x, :c)) }
+          { ?x :r ?z }
+        }`,
+        `SELECT ?o ?x ?y ?z WHERE {
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://r> ?z .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
     it('asserts nothing of a key that union branches bind to different terms', () => {
       expectStableTransform(
         'SELECT * WHERE { { { BIND(:a AS ?x) } UNION { BIND(:b AS ?x) } } { ?x :q ?y } }',

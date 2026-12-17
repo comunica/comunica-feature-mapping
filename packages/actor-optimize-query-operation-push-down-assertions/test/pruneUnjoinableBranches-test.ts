@@ -3,7 +3,11 @@ import { createTransformationContext } from '@comunica/utils-mapping';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
 import { pruneUnjoinableBranches } from '../lib/pruneUnjoinableBranches';
 
-const c = { ...createTransformationContext(new AlgebraFactory()), branchBindings: new WeakMap() };
+const c = {
+  ...createTransformationContext(new AlgebraFactory()),
+  assertionFilters: new WeakMap(),
+  branchBindings: new WeakMap(),
+};
 const prefixes = 'PREFIX : <ex://>\nPREFIX map: <internal://mapping/>\n';
 
 /**

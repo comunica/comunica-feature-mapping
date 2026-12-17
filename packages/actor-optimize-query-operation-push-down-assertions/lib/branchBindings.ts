@@ -1,10 +1,12 @@
-import type { KnownBinding, RangeSet, TransformationContext } from '@comunica/utils-mapping';
+import type { AssertionFilterContext, KnownBinding, RangeSet } from '@comunica/utils-mapping';
 import {
+  assertionsCarriedBy,
   cpMetaOf,
+  getKnownBindingOfTerm,
   getKnownBindings,
   getTermOfKnownBinding,
-  isFilterFalse,
   outerBinding,
+  targetIsAccess,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -34,9 +36,9 @@ export type BranchBindings = ReadonlyMap<string, CertainBinding>;
 export type JoinPartner = BranchBindings[];
 
 /**
- * A context that caches the bindings of each branch it read, for the length of a pass.
+ * A context that caches what each filter carries, and the bindings of each branch it read, in one existence scope.
  */
-export type BranchBindingsContext = TransformationContext & {
+export type BranchBindingsContext = AssertionFilterContext & {
   branchBindings: WeakMap<Algebra.Operation, JoinPartner>;
 };
 
@@ -50,8 +52,12 @@ export function toJoinPartners(c: BranchBindingsContext, operation: Algebra.Oper
   if (operation.type === Algebra.Types.JOIN) {
     return operation.input.flatMap(operand => toJoinPartners(c, operand));
   }
-  // An empty operation has no branches, whatever its input binds
-  const extended = isFilterFalse(c, operation) ? undefined : getExtendedInput(operation);
+  if (operation.type === Algebra.Types.FILTER) {
+    // An empty filter has no branches, whatever its input binds, and the terms it asserts are bound in every branch
+    const asserted = getAssertedBindings(c, operation);
+    return asserted ? [ ...toJoinPartners(c, operation.input), [ asserted ]] : [[]];
+  }
+  const extended = getExtendedInput(operation);
   return extended ?
     toJoinPartners(c, extended.input).map(partner => restrictToVariables(partner, extended.projected)) :
       [ getBranchBindings(c, operation) ];
@@ -117,8 +123,9 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
   if (operation.type === Algebra.Types.UNION) {
     return operation.input.flatMap(branch => getBranchBindings(c, branch));
   }
-  if (isFilterFalse(c, operation)) {
-    return [];
+  if (operation.type === Algebra.Types.FILTER) {
+    const asserted = getAssertedBindings(c, operation);
+    return asserted ? getBranchBindings(c, operation.input).map(branch => new Map([ ...branch, ...asserted ])) : [];
   }
   const extended = getExtendedInput(operation);
   if (extended) {
@@ -134,8 +141,29 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
 }
 
 /**
- * Get the input whose solutions each solution of an operation extends: that of a projection, FILTER or solution
- * modifier, or the left operand of an OPTIONAL or MINUS.
+ * Get what every solution of a filter binds the variables to that its condition asserts to be a term.
+ * @param c The context, with what each filter carries.
+ * @param filter The filter.
+ * @return Per such variable, what it binds it to, or undefined if the filter has no solutions.
+ */
+function getAssertedBindings(c: BranchBindingsContext, filter: Algebra.Filter): BranchBindings | undefined {
+  const carried = assertionsCarriedBy(c, filter);
+  if (carried?.contradictory) {
+    return undefined;
+  }
+  const { cVars, vRanges } = cpMetaOf(c, filter);
+  return new Map([ ...cVars ].flatMap((name) => {
+    const assertion = carried?.assertions.get(name);
+    return assertion?.subType === 'strong' && !targetIsAccess(assertion.term) &&
+      outerBinding(c.existenceScope, name) === 'none' ?
+        [[ name, { termTypes: vRanges.rangeOf(name), knownBinding: getKnownBindingOfTerm(assertion.term) }]] :
+        [];
+  }));
+}
+
+/**
+ * Get the input whose solutions each solution of an operation extends: that of a projection or solution modifier, or
+ * the left operand of an OPTIONAL or MINUS.
  * @param operation The operation.
  * @return The input, with the variables that a projection keeps, or undefined for another operation.
  */
@@ -144,7 +172,6 @@ function getExtendedInput(operation: Algebra.Operation):
   switch (operation.type) {
     case Algebra.Types.PROJECT:
       return { input: operation.input, projected: operation.variables };
-    case Algebra.Types.FILTER:
     case Algebra.Types.DISTINCT:
     case Algebra.Types.REDUCED:
     case Algebra.Types.ORDER_BY:
