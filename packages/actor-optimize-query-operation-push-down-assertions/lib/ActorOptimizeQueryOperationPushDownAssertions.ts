@@ -27,8 +27,12 @@ export class ActorOptimizeQueryOperationPushDownAssertions extends ActorOptimize
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const rewrittenTypes = [ Algebra.Types.FILTER, Algebra.Types.JOIN, Algebra.Types.LEFT_JOIN, Algebra.Types.MINUS ];
-    if (!algebraUtils.hasOperationType(action.operation, rewrittenTypes)) {
+    if (!algebraUtils.hasOperationType(action.operation, [
+      Algebra.Types.FILTER,
+      Algebra.Types.JOIN,
+      Algebra.Types.LEFT_JOIN,
+      Algebra.Types.MINUS
+    ])) {
       return { operation: action.operation, context: action.context };
     }
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
