@@ -1,16 +1,7 @@
-import type { KnownBinding, RangeSet, TransformationContext } from '@comunica/utils-mapping';
-import {
-  cpMetaOf,
-  createFilterFalse,
-  getInputs,
-  getKnownBindings,
-  isFilterFalse,
-  knownBindingsMayBeEqual,
-  outerBinding,
-  withInputs,
-} from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
+import { createFilterFalse, getInputs, knownBindingsMayBeEqual, withInputs } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import type { BranchBindings, BranchBindingsContext, JoinPartner } from './branchBindings';
+import { getBranchBindings, restrictToVariables, toJoinPartners } from './branchBindings';
 
 /**
  * @fileoverview Top-down, each operation learns its join partners: the other operands of a join, and the left operand
@@ -19,48 +10,27 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  */
 
 /**
- * What every solution of a branch binds a variable to.
- */
-interface CertainBinding {
-  /** The term types it may bind the variable to. */
-  termTypes: RangeSet;
-  /** What it is known to bind the variable to, if anything. */
-  knownBinding: KnownBinding | undefined;
-}
-
-/**
- * What a branch binds: per variable that its every solution binds, what it binds it to.
- */
-type BranchBindings = ReadonlyMap<string, CertainBinding>;
-
-/**
- * The bindings of each branch of an operation that is joined with: each of its solutions comes from one branch.
- */
-type JoinPartner = BranchBindings[];
-
-/**
- * The context of the pass, with the bindings of each branch it read.
- */
-type PruneContext = TransformationContext & { branchBindings: WeakMap<Algebra.Operation, JoinPartner> };
-
-/**
  * Replace each union branch and join operand that never joins with a join partner by FILTER(false).
- * @param c The context, with the binding analysis.
+ * @param c The context, with the bindings of each branch read so far.
  * @param operation The operation.
  * @return The operation without the branches that never join, the same object if it has none.
  */
-export function pruneUnjoinableBranches(c: TransformationContext, operation: Algebra.Operation): Algebra.Operation {
-  return pruneWithPartners({ ...c, branchBindings: new WeakMap() }, operation, []);
+export function pruneUnjoinableBranches(c: BranchBindingsContext, operation: Algebra.Operation): Algebra.Operation {
+  return pruneWithPartners(c, operation, []);
 }
 
 /**
  * Prune an operation whose every solution must join with a solution of each join partner to reach the result.
- * @param c The context of the pass.
+ * @param c The context, with the bindings of each branch read so far.
  * @param operation The operation.
  * @param partners Its join partners.
  * @return The pruned operation, the same object if nothing is pruned.
  */
-function pruneWithPartners(c: PruneContext, operation: Algebra.Operation, partners: JoinPartner[]): Algebra.Operation {
+function pruneWithPartners(
+  c: BranchBindingsContext,
+  operation: Algebra.Operation,
+  partners: JoinPartner[],
+): Algebra.Operation {
   switch (operation.type) {
     case Algebra.Types.UNION:
       return withInputs(operation, operation.input.map(branch => pruneBranch(c, branch, partners)));
@@ -102,12 +72,16 @@ function pruneWithPartners(c: PruneContext, operation: Algebra.Operation, partne
 
 /**
  * Replace a union branch or join operand by FILTER(false) if it never joins with a join partner, or else prune it.
- * @param c The context of the pass.
+ * @param c The context, with the bindings of each branch read so far.
  * @param operation The union branch or join operand.
  * @param partners Its join partners.
  * @return The pruned operation.
  */
-function pruneBranch(c: PruneContext, operation: Algebra.Operation, partners: JoinPartner[]): Algebra.Operation {
+function pruneBranch(
+  c: BranchBindingsContext,
+  operation: Algebra.Operation,
+  partners: JoinPartner[],
+): Algebra.Operation {
   if (partners.length === 0) {
     return pruneWithPartners(c, operation, partners);
   }
@@ -135,100 +109,4 @@ function mayBeCompatible(branch: BranchBindings, other: BranchBindings): boolean
     }
   }
   return true;
-}
-
-/**
- * Get the join partners that an operation gives the operations it is joined with: itself, or each operand of a join.
- * @param c The context of the pass.
- * @param operation The operation.
- * @return The join partners whose solutions each solution of the operation extends.
- */
-function toJoinPartners(c: PruneContext, operation: Algebra.Operation): JoinPartner[] {
-  if (operation.type === Algebra.Types.JOIN) {
-    return operation.input.flatMap(operand => toJoinPartners(c, operand));
-  }
-  const extended = getExtendedInput(operation);
-  return extended ?
-    toJoinPartners(c, extended.input).map(partner => restrictToVariables(partner, extended.projected)) :
-      [ getBranchBindings(c, operation) ];
-}
-
-/**
- * Get the bindings of the branches of an operation, those of the union below it if any, once per pass.
- * @param c The context of the pass.
- * @param operation The operation.
- * @return The bindings of each branch, none if it has no solutions.
- */
-function getBranchBindings(c: PruneContext, operation: Algebra.Operation): JoinPartner {
-  let branches = c.branchBindings.get(operation);
-  if (!branches) {
-    branches = readBranchBindings(c, operation);
-    c.branchBindings.set(operation, branches);
-  }
-  return branches;
-}
-
-/**
- * Read the bindings of the branches of an operation.
- * @param c The context of the pass.
- * @param operation The operation.
- * @return The bindings of each branch, none if it has no solutions.
- */
-function readBranchBindings(c: PruneContext, operation: Algebra.Operation): JoinPartner {
-  if (operation.type === Algebra.Types.UNION) {
-    return operation.input.flatMap(branch => getBranchBindings(c, branch));
-  }
-  if (isFilterFalse(c, operation)) {
-    return [];
-  }
-  const extended = getExtendedInput(operation);
-  if (extended) {
-    return restrictToVariables(getBranchBindings(c, extended.input), extended.projected);
-  }
-  const { cVars, vRanges } = cpMetaOf(c, operation);
-  const knownBindings = getKnownBindings(operation);
-  // In the pattern of an EXISTS, a variable of the solution it is evaluated for keeps that value, whatever a BIND says
-  const knownBindingOf = (name: string): KnownBinding | undefined =>
-    outerBinding(c.existenceScope, name) === 'none' ? knownBindings.get(name) : undefined;
-  return [ new Map([ ...cVars ].map(name =>
-    [ name, { termTypes: vRanges.rangeOf(name), knownBinding: knownBindingOf(name) }])) ];
-}
-
-/**
- * Get the input whose solutions each solution of an operation extends: that of a projection, FILTER or solution
- * modifier, or the left operand of an OPTIONAL or MINUS.
- * @param operation The operation.
- * @return The input, with the variables that a projection keeps, or undefined for another operation.
- */
-function getExtendedInput(operation: Algebra.Operation):
-  { input: Algebra.Operation; projected?: RDF.Variable[] } | undefined {
-  switch (operation.type) {
-    case Algebra.Types.PROJECT:
-      return { input: operation.input, projected: operation.variables };
-    case Algebra.Types.FILTER:
-    case Algebra.Types.DISTINCT:
-    case Algebra.Types.REDUCED:
-    case Algebra.Types.ORDER_BY:
-    case Algebra.Types.SLICE:
-      return { input: operation.input };
-    case Algebra.Types.LEFT_JOIN:
-    case Algebra.Types.MINUS:
-      return { input: operation.input[0] };
-    default:
-      return undefined;
-  }
-}
-
-/**
- * Keep the bindings of the variables that a projection keeps, as the others are other variables above it.
- * @param branches The bindings of branches.
- * @param projected The projected variables, or undefined to keep all.
- * @return The bindings of those variables.
- */
-function restrictToVariables(branches: JoinPartner, projected: RDF.Variable[] | undefined): JoinPartner {
-  if (!projected) {
-    return branches;
-  }
-  const names = new Set(projected.map(variable => variable.value));
-  return branches.map(branch => new Map([ ...branch ].filter(([ name ]) => names.has(name))));
 }

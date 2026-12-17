@@ -1,6 +1,7 @@
 import type { Algebra as AlgebraTypes } from '@comunica/utils-algebra';
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
+import { DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
 import { getIriWordBindings } from './Variables';
 import type { Word } from './WordEquations';
@@ -23,6 +24,21 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
   }
   const iriWords = getIriWordsOfTerm(term);
   return iriWords ? { iriWords } : { term };
+}
+
+/**
+ * Get the one term that a known binding is, the inverse of {@link getKnownBindingOfTerm}.
+ * @param knownBinding What a value is known to be bound to.
+ * @return The term, or undefined if the binding may be several terms.
+ */
+export function getTermOfKnownBinding(knownBinding: KnownBinding): RDF.Term | undefined {
+  if ('term' in knownBinding) {
+    return knownBinding.term;
+  }
+  // A constant IRI is one word of one string, which a join repeats for every operand that binds it
+  const iris = new Set(knownBinding.iriWords.map(word => word.length === 1 ? word[0] : undefined));
+  const [ iri ] = iris;
+  return iris.size === 1 && iri !== undefined ? DF.namedNode(iri) : undefined;
 }
 
 /**
