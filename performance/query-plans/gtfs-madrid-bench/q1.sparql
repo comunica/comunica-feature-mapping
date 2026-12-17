@@ -28,44 +28,20 @@ SELECT ?shape ?shape_pt_lat ?shape_pt_lon ?shape_pt_sequence ?shapePoint WHERE {
     }
   }
   {
-    SELECT DISTINCT ?shapePoint ?shape_pt_lat WHERE {
-      {
-        SOURCE rml:CSV "SHAPES.csv" {
-          ?view1 "shape_id" .
-          ?view2 "shape_pt_sequence" .
-          ?view0 "shape_pt_lat" .
-        }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view1 , "-"^^xsd:string , ?view2 ) AS ?shapePoint )
-        BIND( <internal://mapping/to-literal> ( xsd:double , ?view0 ) AS ?shape_pt_lat )
-      }
-      UNION {
-        SOURCE rml:CSV "STOPS.csv" {
-          ?view4 "stop_id" .
-          ?view3 "stop_lat" .
-        }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view4 ) AS ?shapePoint )
-        BIND( <internal://mapping/to-literal> ( xsd:double , ?view3 ) AS ?shape_pt_lat )
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view1 , "-"^^xsd:string , ?view2 ) AS ?shapePoint ) ( <internal://mapping/to-literal> ( xsd:double , ?view0 ) AS ?shape_pt_lat ) WHERE {
+      SOURCE rml:CSV "SHAPES.csv" {
+        ?view1 "shape_id" .
+        ?view2 "shape_pt_sequence" .
+        ?view0 "shape_pt_lat" .
       }
     }
   }
   {
-    SELECT DISTINCT ?shapePoint ?shape_pt_lon WHERE {
-      {
-        SOURCE rml:CSV "SHAPES.csv" {
-          ?view1 "shape_id" .
-          ?view2 "shape_pt_sequence" .
-          ?view0 "shape_pt_lon" .
-        }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view1 , "-"^^xsd:string , ?view2 ) AS ?shapePoint )
-        BIND( <internal://mapping/to-literal> ( xsd:double , ?view0 ) AS ?shape_pt_lon )
-      }
-      UNION {
-        SOURCE rml:CSV "STOPS.csv" {
-          ?view4 "stop_id" .
-          ?view3 "stop_lon" .
-        }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view4 ) AS ?shapePoint )
-        BIND( <internal://mapping/to-literal> ( xsd:double , ?view3 ) AS ?shape_pt_lon )
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/shape_point/"^^xsd:string , ?view1 , "-"^^xsd:string , ?view2 ) AS ?shapePoint ) ( <internal://mapping/to-literal> ( xsd:double , ?view0 ) AS ?shape_pt_lon ) WHERE {
+      SOURCE rml:CSV "SHAPES.csv" {
+        ?view1 "shape_id" .
+        ?view2 "shape_pt_sequence" .
+        ?view0 "shape_pt_lon" .
       }
     }
   }
