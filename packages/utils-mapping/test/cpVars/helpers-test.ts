@@ -166,12 +166,18 @@ describe('admitsTermSubstitution', () => {
       .toBe(true);
   });
 
-  it('refuses a variable part of to-iri, which it encodes, but not its base', () => {
-    const toIri = (base: Algebra.Expression, part: Algebra.Expression): Algebra.Expression =>
-      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, term(DF.literal('iri')), part ]);
+  it('refuses a variable part of to-iri, which it encodes, for a term it has no text for', () => {
+    const toIri = (base: Algebra.Expression, part: Algebra.Expression, encoding = 'iri'): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, term(DF.literal(encoding)), part ]);
     const value = DF.literal('a b');
-    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true)).toBe(false);
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true)).toBe(true);
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', DF.quad(a, a, a), true)).toBe(false);
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x), 'unknown'), 'x', value, true)).toBe(false);
     expect(admitsTermSubstitution(c, toIri(term(x), term(s)), 'x', DF.literal('ex:'), true)).toBe(true);
+    expect(substituteTermInExpression(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true))
+      .toEqual(toIri(term(DF.literal('ex:')), term(DF.literal('a%20b'))));
+    expect(substituteTermInExpression(c, toIri(term(DF.literal('ex:')), term(x), 'unknown'), 'x', value, true))
+      .toEqual(toIri(term(DF.literal('ex:')), term(x), 'unknown'));
   });
 
   it('refuses bound of a variable that is not certainly bound', () => {

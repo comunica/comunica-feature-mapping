@@ -5,7 +5,7 @@
 Utilities shared by the Comunica mapping packages, which Comunica itself does not provide:
 
 * `MappingSource`: The `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) as a Comunica operation, with metadata.
-  `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory`, `createConjunctiveFilter` and `WELL_FORMED_LANGUAGE_TAG` are those of that package.
+  `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory` and `createConjunctiveFilter` are those of that package.
 * `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`, `readsSameRecords`: Recognize the `SOURCE` operations within an operation,
   replace them, get the variables they bind, and check if two read the same records.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
@@ -30,6 +30,15 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 * `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:
   how each encodes referenced values, and if it checks the result as an IRI or a URI.
+* `toAbsoluteIri`, `getIriValueEncoding`, `getValuesEncodedAs`: Makes the value of `to-iri` an absolute IRI,
+  gets an encoding by name, and decodes an encoded referenced value.
+* `TermGenerator`, `getTermGenerator`, `generateTerm`, `solveStringValuesGeneratingTerm`: Reads a call of `to-iri`, `to-literal` or `to-langstr`
+  as fixed text and variable parts, generates its term as the function does, and solves the string values its variables must have for a term,
+  such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
+  `checkLiteralDatatype`, `checkLiteralLexicalForm` (by `isWellTyped`) and `toLanguageTag` are the checks the functions and `generateTerm` share.
+  `getStringValue` reads the string value of a term as they and STR do.
+  `getToIriPartText` gives the text `to-iri` inserts for a term written in place of a part it encodes,
+  and `getConstantGeneratedTerm` the term of a call of fixed text only, with which `substituteInExpression` folds it.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,
   with the term types each can be bound to, and the helpers of the passes that rewrite operations by it,
   like `peelExtends`, `substituteTermInExpression` and `rewriteExistenceExpressionsOf`.

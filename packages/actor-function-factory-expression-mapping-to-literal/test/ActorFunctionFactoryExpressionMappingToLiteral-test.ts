@@ -1,8 +1,10 @@
 import { Bus } from '@comunica/core';
-import type { Expression, IInternalEvaluator } from '@comunica/types';
+import type { Expression, IInternalEvaluator, TermExpression } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
-import { isExpressionError, Literal, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
+import type { Literal } from '@comunica/utils-expression-evaluator';
+import { isExpressionError, NamedNode, StringLiteral, Variable } from '@comunica/utils-expression-evaluator';
 import { getMockInternalEvaluator } from '@comunica/utils-jest';
+import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import { ActorFunctionFactoryExpressionMappingToLiteral, ExpressionFunctionMappingToLiteral } from '../lib';
 
@@ -19,6 +21,14 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
     return toLiteral.apply({ args, mapping, exprEval });
   }
 
+  async function applyToRdf(args: Expression[]): Promise<RDF.Term> {
+    return (<TermExpression> await apply(args)).toRDF(DF);
+  }
+
+  function literal(value: string, datatype: string): RDF.Literal {
+    return DF.literal(value, DF.namedNode(datatype));
+  }
+
   beforeEach(async() => {
     const actor = new ActorFunctionFactoryExpressionMappingToLiteral({ name: 'actor', bus: new Bus({ name: 'bus' }) });
     toLiteral = <ExpressionFunctionMappingToLiteral> await actor.run(<any> { functionName: 'internal://mapping/to-literal' });
@@ -29,22 +39,31 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
   });
 
   it('should join the string values of the parts into a string', async() => {
-    await expect(apply([ new NamedNode(`${XSD}string`), new StringLiteral('age '), new Variable('?age') ]))
-      .resolves.toEqual(new StringLiteral('age 42'));
+    await expect(applyToRdf([ new NamedNode(`${XSD}string`), new StringLiteral('age '), new Variable('?age') ]))
+      .resolves.toEqual(DF.literal('age 42'));
   });
 
   it('should give the literal its datatype', async() => {
-    await expect(apply([ new NamedNode(`${XSD}integer`), new Variable('?age'), new StringLiteral('0') ]))
-      .resolves.toEqual(new Literal('420', `${XSD}integer`));
+    await expect(applyToRdf([ new NamedNode(`${XSD}integer`), new Variable('?age'), new StringLiteral('0') ]))
+      .resolves.toEqual(literal('420', `${XSD}integer`));
+  });
+
+  it('should parse the typed value, so that operators compare it by value, and keep the lexical form', async() => {
+    const integer = <Literal<number>> await apply([ new NamedNode(`${XSD}integer`), new StringLiteral('042') ]);
+    expect(integer.typedValue).toBe(42);
+    expect(integer.toRDF(DF)).toEqual(literal('042', `${XSD}integer`));
+    const dateTime = await applyToRdf([ new NamedNode(`${XSD}dateTime`), new StringLiteral('2020-01-01T00:00:00.000Z') ]);
+    expect(dateTime).toEqual(literal('2020-01-01T00:00:00.000Z', `${XSD}dateTime`));
   });
 
   it('should evaluate the datatype with an evaluator that can not read terms directly', async() => {
     const evaluator = <IInternalEvaluator> <unknown> {
       evaluatorExpressionEvaluation: async(expression: Expression) => expression,
+      context: exprEval.context,
     };
     const args = [ new NamedNode(`${XSD}integer`), new StringLiteral('1') ];
-    await expect(toLiteral.apply({ args, mapping, exprEval: evaluator }))
-      .resolves.toEqual(new Literal('1', `${XSD}integer`));
+    const result = await toLiteral.apply({ args, mapping, exprEval: evaluator });
+    expect(result.toRDF(DF)).toEqual(literal('1', `${XSD}integer`));
   });
 
   it('should fail the query on the datatype rdf:langString', async() => {
@@ -85,8 +104,8 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
     ]],
   ])('should fail the query on an ill-typed xsd:%s only', async(datatype, wellTyped, illTyped) => {
     for (const value of wellTyped) {
-      await expect(apply([ new NamedNode(`${XSD}${datatype}`), new StringLiteral(value) ]))
-        .resolves.toEqual(new Literal(value, `${XSD}${datatype}`));
+      await expect(applyToRdf([ new NamedNode(`${XSD}${datatype}`), new StringLiteral(value) ]))
+        .resolves.toEqual(literal(value, `${XSD}${datatype}`));
     }
     for (const value of illTyped) {
       const error = await apply([ new NamedNode(`${XSD}${datatype}`), new StringLiteral(value) ])
@@ -98,11 +117,11 @@ describe('ActorFunctionFactoryExpressionMappingToLiteral', () => {
   });
 
   it('should not check a datatype that RML does not validate', async() => {
-    await expect(apply([ new NamedNode(`${XSD}int`), new StringLiteral('X') ]))
-      .resolves.toEqual(new Literal('X', `${XSD}int`));
+    await expect(applyToRdf([ new NamedNode(`${XSD}int`), new StringLiteral('X') ]))
+      .resolves.toEqual(literal('X', `${XSD}int`));
     // Nor one that is named as a member of every object
-    await expect(apply([ new NamedNode('constructor'), new StringLiteral('X') ]))
-      .resolves.toEqual(new Literal('X', 'constructor'));
+    await expect(applyToRdf([ new NamedNode('constructor'), new StringLiteral('X') ]))
+      .resolves.toEqual(literal('X', 'constructor'));
   });
 
   it('should give an expression error on a reference without value', async() => {

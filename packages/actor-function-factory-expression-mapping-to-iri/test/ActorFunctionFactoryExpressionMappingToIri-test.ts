@@ -127,45 +127,4 @@ describe('ActorFunctionFactoryExpressionMappingToIri', () => {
     await expect(apply([ new StringLiteral(''), <Expression> { expressionType: 'operator' } ], evaluator))
       .resolves.toEqual(new NamedNode('http://example.org/a/b'));
   });
-
-  describe('toIri', () => {
-    it('should keep an absolute IRI', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a', 'http://base.org/', 'IRI')).toBe('http://example.org/a');
-    });
-
-    it('should fail the query on a relative IRI without base IRI', () => {
-      expect(() => ExpressionFunctionMappingToIri.toIri('a', '', 'IRI')).toThrow(`The mapping generates the invalid IRI 'a'`);
-    });
-
-    it('should prepend the base IRI to a relative IRI, instead of resolving it', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('../a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b/../a');
-      expect(ExpressionFunctionMappingToIri.toIri('/a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b//a');
-    });
-
-    it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
-      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', 'IRI'))
-        .toThrow(`The mapping generates the invalid IRI 'http://example.org/a b'`);
-    });
-
-    it('should keep a valid URI, and prepend the base IRI to a relative one', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a%C3%A9?b#c', 'http://base.org/', 'URI'))
-        .toBe('http://example.org/a%C3%A9?b#c');
-      expect(ExpressionFunctionMappingToIri.toIri('a', 'http://base.org/', 'URI')).toBe('http://base.org/a');
-    });
-
-    it('should fail the query on a valid IRI that is not a valid URI, with the base IRI either', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'IRI'))
-        .toBe('http://example.org/Zoë');
-      expect(() => ExpressionFunctionMappingToIri.toIri('http://example.org/Zoë', 'http://base.org/', 'URI'))
-        .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
-      expect(() => ExpressionFunctionMappingToIri.toIri('Zoë', 'http://base.org/', 'URI'))
-        .toThrow(`The mapping generates the invalid URI 'http://base.org/Zoë'`);
-    });
-
-    it('should keep an unchecked value with a scheme, and prepend the base IRI to one without', () => {
-      expect(ExpressionFunctionMappingToIri.toIri('http://example.org/a b', 'http://base.org/', undefined))
-        .toBe('http://example.org/a b');
-      expect(ExpressionFunctionMappingToIri.toIri('a b', 'http://base.org/', undefined)).toBe('http://base.org/a b');
-    });
-  });
 });
