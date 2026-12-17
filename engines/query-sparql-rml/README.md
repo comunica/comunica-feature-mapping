@@ -6,6 +6,8 @@ A SPARQL query engine that queries [RML](https://w3id.org/rml/portal) mappings a
 it answers queries over the quads that a mapping defines over non-RDF data, such as CSV and JSON files, without materializing them.
 The patterns of a query are replaced by the operations of the mapping that generate their quads,
 so that the query and the mapping are optimized and planned as one.
+A mapping that fails the query on a record, as one that generates an invalid IRI or an ill-typed literal does,
+may thus not fail a query whose optimized plan never generates that term, such as one that filters on another value.
 
 It is [Comunica SPARQL](https://github.com/comunica/comunica/tree/master/engines/query-sparql)
 with one more type of source, which can be combined with all others.
