@@ -85,7 +85,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
         ?view55 "stop_id" .
         ?view54 "wheelchair_boarding" .
       }
-      FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/"^^xsd:string , ?view54 ) , <http://transport.linkeddata.es/resource/WheelchairBoardingStatus/1> ) )
+      FILTER ( SAMETERM( STR( ?view54 ) , "1"^^xsd:string ) )
     }
   }
   {

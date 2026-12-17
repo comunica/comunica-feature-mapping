@@ -1,11 +1,7 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { LangStringLiteral } from '@comunica/utils-expression-evaluator';
-import {
-  concatenateMappingArguments,
-  FUNCTION_MAPPING_TO_LANGSTR,
-  WELL_FORMED_LANGUAGE_TAG,
-} from '@comunica/utils-mapping';
+import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LANGSTR, toLanguageTag } from '@comunica/utils-mapping';
 
 /**
  * A function that generates a language-tagged string from its language tag and the parts of its value,
@@ -22,14 +18,10 @@ export class ExpressionFunctionMappingToLangstr extends ExpressionFunctionBase {
       arity: Number.POSITIVE_INFINITY,
       operator: ExpressionFunctionMappingToLangstr.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
-        const language = (exprEval.evaluateDirectly?.(args[0], mapping) ??
-          await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str();
-        // Like an invalid IRI, an invalid tag is not an expression error, so that it fails the query instead of a term
-        if (!WELL_FORMED_LANGUAGE_TAG.test(language)) {
-          throw new Error(`The mapping generates the language tag '${language}', which is not well-formed`);
-        }
+        const language = toLanguageTag((exprEval.evaluateDirectly?.(args[0], mapping) ??
+          await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str());
         const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
-        return new LangStringLiteral(value, language.toLowerCase());
+        return new LangStringLiteral(value, language);
       },
     });
   }

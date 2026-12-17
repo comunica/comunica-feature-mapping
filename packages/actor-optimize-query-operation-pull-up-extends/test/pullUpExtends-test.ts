@@ -1245,12 +1245,21 @@ WHERE {
   });
 
   describe('order within a chain', () => {
-    it('keeps a bind that to-iri reads as a part, as it only encodes a variable', () => {
+    it('writes a bind that to-iri reads as a part as the text it inserts, which it encodes', () => {
       expectTransform(
         'SELECT ?i WHERE { ?s :p ?o BIND("a b" AS ?x) BIND(<internal://mapping/to-iri>("ex:", "iri", ?x) AS ?i) }',
+        `SELECT ( <internal://mapping/to-iri> ( "ex:" , "iri" , "a%20b" ) AS ?i ) WHERE {
+  ?s <ex://p> ?o .
+}`,
+      );
+    });
+
+    it('keeps a bind that to-iri reads as a part, if it has no text for its term', () => {
+      expectTransform(
+        'SELECT ?i WHERE { ?s :p ?o BIND(<<( :a :b :c )>> AS ?x) BIND(<internal://mapping/to-iri>("ex:", "iri", ?x) AS ?i) }',
         `SELECT ( <internal://mapping/to-iri> ( "ex:" , "iri" , ?x ) AS ?i ) WHERE {
   ?s <ex://p> ?o .
-  BIND( "a b" AS ?x )
+  BIND( <<( <ex://a> <ex://b> <ex://c> )>> AS ?x )
 }`,
       );
     });

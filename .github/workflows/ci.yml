@@ -101,7 +101,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .rdf-test-suite-cache
-          key: ${{ runner.os }}-spec-tests-${{ hashFiles('engines/*/package.json') }}
+          key: ${{ runner.os }}-spec-tests-${{ hashFiles('engines/*/package.json', 'spec/rml-test-cases.js') }}
       - name: Run specification tests
         uses: nick-fields/retry@v4
         with:

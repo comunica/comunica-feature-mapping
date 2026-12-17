@@ -2,7 +2,13 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import type { AssertionView } from '../../lib';
-import { createBooleanExpression, createTransformationContext, DF, substituteInExpression } from '../../lib';
+import {
+  createBooleanExpression,
+  createTransformationContext,
+  DF,
+  FUNCTION_MAPPING_TO_IRI,
+  substituteInExpression,
+} from '../../lib';
 
 const AF = new AlgebraFactory(DF);
 const c = createTransformationContext(AF);
@@ -66,6 +72,32 @@ describe('substituteInExpression', () => {
   it('builds a triple term out of three ground terms only', () => {
     const twoArguments = operator('triple', term(a), term(p));
     expect(substitute(twoArguments)).toEqual(twoArguments);
+  });
+
+  it('reads the string value of a ground IRI or literal only', () => {
+    expect(substitute(operator('str', term(a)))).toEqual(term(DF.literal('ex:a')));
+    expect(substitute(operator('str', term(x)), { x: DF.literal('l', 'en') })).toEqual(term(literal));
+    const unfolded = [ operator('str', term(x)), operator('str', term(DF.quad(a, p, b))), operator('str') ];
+    expect(unfolded.map(expression => substitute(expression))).toEqual(unfolded);
+  });
+
+  it('writes a term into a part to-iri encodes as the text it inserts, and folds the IRI it then generates', () => {
+    const toIri = (encoding: string, ...parts: Algebra.Expression[]): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [
+        term(DF.literal('ex:')),
+        term(DF.literal(encoding)),
+        term(DF.literal('ex:s/')),
+        ...parts,
+      ]);
+    expect(substitute(toIri('iri', term(x)), { x: DF.literal('a b') })).toEqual(term(DF.namedNode('ex:s/a%20b')));
+    expect(substitute(toIri('iri', term(x), term(DF.variable('y'))), { x: DF.literal('a b') }))
+      .toEqual(toIri('iri', term(DF.literal('a%20b')), term(DF.variable('y'))));
+    expect(substitute(toIri('unencoded-iri', term(x)), { x: DF.literal('a b') }))
+      .toEqual(toIri('unencoded-iri', term(DF.literal('a b'))));
+    expect(substitute(toIri('iri', term(x)), { x: DF.quad(a, p, b) })).toEqual(toIri('iri', term(x)));
+    // A part that is no variable is inserted as is
+    expect(substitute(toIri('iri', operator('subject', term(DF.quad(a, p, b))))))
+      .toEqual(term(DF.namedNode('ex:s/ex:a')));
   });
 
   it('folds = of two arguments only, to true for identical literals', () => {
