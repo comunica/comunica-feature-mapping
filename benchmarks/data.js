@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797499900433,
+  "lastUpdate": 1797508567732,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -2402,6 +2402,138 @@ window.BENCHMARK_DATA = {
             "value": 0.3593831573106536,
             "unit": "ratio to reference",
             "extra": "Current: 6109.57 ms, 98460e8: 17000.16 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fe2eb993d76e38f28c7c38c1b491c3566223b67f",
+          "message": "Prune the union branches and join operands that never join, in the assertion pushdown (#58)\n\n* Prune the union branches and join operands that never join\n\nAdd an optimize actor that walks the plan top-down with the join partners\nof each operation: the other operands of a join, and the left operand of an\nOPTIONAL or MINUS for its right operand. A union branch or join operand that\ncertainly binds a variable that every branch of a partner certainly binds to\na term of another term type, or of a template whose words never equal its\nown, becomes FILTER(false), which prune-empty-operations removes. The\noperands of a join are pruned until none changes.\n\nThe query engine runs it after push-down-assertions and before\npull-up-extends. On GTFS-Madrid-Bench, every query in CI reads fewer\nlogical sources, with the same solutions.\n\n* Simplify the pruning of branches that never join\n\n- Read the bindings of each branch once per pass, and run the join fixpoint\n  as a recursion on a changed join.\n- Share one step that unwraps projections, filters, solution modifiers and\n  the left operand of OPTIONAL and MINUS between both walks.\n- Compare term types with RangeSet.meet, whose type utils-mapping now\n  exports, and move getInputs and withInputs to utils-mapping.\n\n* Prune the branches that never join in the assertion pushdown\n\nThe pruning of the union branches and join operands that never join moves\nfrom its own actor into push-down-assertions, which runs it after pushing\nits filters, so that the branches see the assertions pushed into them. Its\nactor now also runs on a plan with a JOIN, OPTIONAL or MINUS and no filter.\n\nThis is the first step towards sharing the assertions of one join operand\nwith the others, which the pushdown will place, so the separate actor would\nonly be removed again. The plans do not change.\n\n* Prune the branches that never join in every EXISTS scope\n\n- Run the pruning in the scope pass of the pushdown, so that it also\n  prunes the joins within the pattern of an EXISTS.\n- Skip reading the bindings of a branch that has no join partners.\n- Test that a branch is read with the assertions pushed into it, and\n  build the expected empty branch with createFilterFalse.\n- Name the pruning in the READMEs and the overview of the pushdown.\n\n* Read no bind of a variable of the solution of an EXISTS\n\nWithin the pattern of an EXISTS, a variable of the solution it is evaluated\nfor keeps that value, whatever a BIND in the pattern says, so the pruning\nno longer takes what such a BIND gives as what the variable is bound to.\nIts term types already include the value of the solution.\n\n* Declare the RDF types that the assertion pushdown now imports\n\n* cleanup\n\n* Add the trailing comma that the linter requires",
+          "timestamp": "2026-12-17T12:44:22+01:00",
+          "tree_id": "e11b3814b3a01bd78c0e27363723dd317838837e",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/fe2eb993d76e38f28c7c38c1b491c3566223b67f"
+        },
+        "date": 1797508567429,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3720508166969147,
+            "unit": "ratio to reference",
+            "extra": "Current: 205 ms, 61959ba: 551 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.2933723196881092,
+            "unit": "ratio to reference",
+            "extra": "Current: 301 ms, 61959ba: 1026 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.3682692307692308,
+            "unit": "ratio to reference",
+            "extra": "Current: 191.5 ms, 61959ba: 520 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4310438074634938,
+            "unit": "ratio to reference",
+            "extra": "Current: 398.5 ms, 61959ba: 924.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.1145475372279496,
+            "unit": "ratio to reference",
+            "extra": "Current: 50 ms, 61959ba: 436.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.04693359138744405,
+            "unit": "ratio to reference",
+            "extra": "Current: 194 ms, 61959ba: 4133.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04077849860982391,
+            "unit": "ratio to reference",
+            "extra": "Current: 22 ms, 61959ba: 539.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.19302989334535076,
+            "unit": "ratio to reference",
+            "extra": "Current: 642.5 ms, 6a7b2e5: 3328.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.33724525246979126,
+            "unit": "ratio to reference",
+            "extra": "Current: 3075.06 ms, 98460e8: 9118.16 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.24390574090400796,
+            "unit": "ratio to reference",
+            "extra": "Current: 892.02 ms, 98460e8: 3657.25 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3596115360441395,
+            "unit": "ratio to reference",
+            "extra": "Current: 8924.68 ms, 98460e8: 24817.56 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4425073411384122,
+            "unit": "ratio to reference",
+            "extra": "Current: 3599.57 ms, 98460e8: 8134.48 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4411084034246418,
+            "unit": "ratio to reference",
+            "extra": "Current: 4125.9 ms, 98460e8: 9353.49 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.39867371627600723,
+            "unit": "ratio to reference",
+            "extra": "Current: 5048.24 ms, 98460e8: 12662.59 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.37373670411904675,
+            "unit": "ratio to reference",
+            "extra": "Current: 7182.48 ms, 98460e8: 19218.03 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs 98460e8",
