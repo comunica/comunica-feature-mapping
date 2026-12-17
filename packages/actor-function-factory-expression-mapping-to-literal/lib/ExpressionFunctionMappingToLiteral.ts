@@ -1,8 +1,7 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { Literal, StringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
-import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
-import { isWellTyped } from './LexicalSpace';
+import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LITERAL, isWellTyped } from '@comunica/utils-mapping';
 
 /**
  * A function that generates a literal from its datatype and the parts of its value.

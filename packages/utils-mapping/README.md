@@ -30,6 +30,11 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 * `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:
   how each encodes referenced values, and if it checks the result as an IRI or a URI.
+* `toAbsoluteIri`, `getValuesEncodedAs`: Makes the value of `to-iri` an absolute IRI, and decodes an encoded referenced value.
+* `isWellTyped`: Checks a literal against the lexical space of a datatype that RML validates.
+* `ITermGenerator`, `getTermGenerator`, `getStringValuesGeneratingTerm`: Reads a call of `to-iri`, `to-literal` or `to-langstr` as a term generator,
+  and solves the string values its variables must have to generate a term, such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
+  `substituteInExpression` uses it to rewrite `sameTerm(generator, term)` into `sameTerm(STR(?id), "2")`.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,
   with the term types each can be bound to, and the helpers of the passes that rewrite operations by it,
   like `peelExtends`, `substituteTermInExpression` and `rewriteExistenceExpressionsOf`.

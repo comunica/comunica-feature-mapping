@@ -1,3 +1,5 @@
+import { IriValidationStrategy, validateIri } from 'validate-iri';
+
 /**
  * The ranges of ucschar of RFC 3987: each plane up to its noncharacters, except the tags and variation selectors.
  */
@@ -90,3 +92,67 @@ export const IRI_VALUE_ENCODINGS: Record<IriValueEncoding, IIriValueEncoding> = 
   'unencoded-uri': { checkAs: 'URI' },
   unsafe: {},
 };
+
+/**
+ * The scheme that an IRI starts with, by which an IRI that is not checked is taken to be absolute.
+ */
+const IRI_SCHEME = /^[a-z][\d+.a-z-]*:/iu;
+
+/**
+ * The characters of a URI, which are those of an IRI without the non-ASCII ucschar and iprivate of RFC 3987.
+ */
+const URI_CHARACTERS = /^[!-~]*$/u;
+
+/**
+ * Check if an IRI is a valid absolute IRI, or a valid absolute URI, which is an IRI of ASCII characters only.
+ * @param iri The IRI.
+ * @param checkAs If it must be an IRI or a URI.
+ * @return If it is valid.
+ */
+function isValidAbsoluteIri(iri: string, checkAs: 'IRI' | 'URI'): boolean {
+  return validateIri(iri, IriValidationStrategy.Pragmatic) === undefined &&
+    (checkAs === 'IRI' || URI_CHARACTERS.test(iri));
+}
+
+/**
+ * Make a value an absolute IRI, as the toIRI and toURI functions of the RML algebra and the term generation rules of
+ * RML-Core: a value that is not valid by itself is prepended with the base IRI, which is not IRI resolution.
+ * @param value An absolute or relative IRI.
+ * @param baseIRI The IRI to prepend to a relative IRI.
+ * @param checkAs If the result must be a valid absolute IRI or URI. If neither, only a value without scheme is
+ *   taken to be relative.
+ * @return The absolute IRI.
+ * @throws Error if the result is not valid, which is not an expression error, so that it fails the query.
+ */
+export function toAbsoluteIri(value: string, baseIRI: string, checkAs: IIriValueEncoding['checkAs']): string {
+  // A value without scheme is no valid absolute IRI, so only one of both IRIs is ever checked if the result is valid
+  const hasScheme = IRI_SCHEME.test(value);
+  if (hasScheme && (!checkAs || isValidAbsoluteIri(value, checkAs))) {
+    return value;
+  }
+  const iri = `${baseIRI}${value}`;
+  if (checkAs && !isValidAbsoluteIri(iri, checkAs)) {
+    // A value with a scheme is not valid by itself, whatever its base IRI is
+    throw new Error(`The mapping generates the invalid ${checkAs} '${hasScheme ? value : iri}'`);
+  }
+  return iri;
+}
+
+/**
+ * Get the values that an encoding of {@link encodeForIri} or {@link encodeForUri} encodes as a text.
+ * @param encoded The encoded text.
+ * @param encode The encoding.
+ * @return None, the only one, or two of several, as both encode a lone surrogate as the replacement character.
+ */
+export function getValuesEncodedAs(encoded: string, encode: (value: string) => string): string[] {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(encoded);
+  } catch {
+    return [];
+  }
+  if (encode(decoded) !== encoded) {
+    return [];
+  }
+  return decoded.includes('\uFFFD') ? [ decoded, decoded.replace('\uFFFD', '\uD800') ] : [ decoded ];
+}

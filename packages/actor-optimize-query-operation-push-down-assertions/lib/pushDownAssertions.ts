@@ -638,10 +638,12 @@ function pushIntoExtend(
     return keep(AF.createExtend(
       AF.createFilter(
         assertionFilter(c, extend.input, notAboutTarget),
-        sameTermExpression(
+        // Substituted as a whole, so that a term generator becomes the string values that generate the term
+        substituteInExpression(
           c,
-          substituteInExpression(c, expression, notAboutTarget.expressionSubstitution(), cVars),
-          term,
+          sameTermExpression(c, expression, term),
+          notAboutTarget.expressionSubstitution(),
+          cVars,
         ),
       ),
       extend.variable,

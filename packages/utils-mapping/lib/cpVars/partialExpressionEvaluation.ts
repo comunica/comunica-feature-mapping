@@ -1,10 +1,12 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { getStringValuesGeneratingTerm } from '../TermGenerators';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
 import { asTermTypeTest, isAssertableTerm } from './assertions';
 import {
   booleanConstantOf,
+  conjunctionOf,
   constructedTermOf,
   createBooleanExpression,
   foldLogicalOperator,
@@ -251,6 +253,14 @@ function constantFoldOperator(
       }
       break;
     }
+    case 'str': {
+      // The string value of an IRI or literal, which a condition on a term generator reads
+      const groundedTerm = args.length === 1 ? exprAsGroundedTerm(args[0]) : undefined;
+      if (groundedTerm?.termType === 'NamedNode' || groundedTerm?.termType === 'Literal') {
+        return c.AF.createTermExpression(DF.literal(groundedTerm.value));
+      }
+      break;
+    }
     case 'triple': {
       // A construction of three ground terms *is* the triple term, unless no triple term can hold them -
       // and then it raises, which leaves the target of a BIND unbound and a FILTER false, neither of
@@ -277,6 +287,12 @@ function constantFoldOperator(
                 right.subType === Algebra.ExpressionTypes.TERM && right.term.equals(left.term) &&
                 boundVariables.has(left.term.value)) {
         return createBooleanExpression(c, true);
+      }
+      if (args.length === 2) {
+        const condition = conditionOfGeneratedTerm(c, left, right) ?? conditionOfGeneratedTerm(c, right, left);
+        if (condition !== undefined) {
+          return condition;
+        }
       }
       break;
     }
@@ -312,4 +328,32 @@ function constantFoldOperator(
       break;
   }
   return c.AF.createOperatorExpression(operator, args);
+}
+
+/**
+ * Rewrite `sameTerm(generator, term)` into the string values that the variables of a term generator must have, such
+ * as `sameTerm(STR(?id), "2")` for a template `http://ex.org/{id}` and the IRI `<http://ex.org/2>`.
+ * @param c - The transformation context
+ * @param generator - The side that may be a term generator
+ * @param term - The side that may be a ground term
+ * @returns the condition, or `undefined` when the term does not determine the string values
+ */
+function conditionOfGeneratedTerm(
+  c: TransformationContext,
+  generator: Algebra.Expression,
+  term: Algebra.Expression,
+): Algebra.Expression | undefined {
+  const groundedTerm = exprAsGroundedTerm(term);
+  const stringValues = groundedTerm === undefined ? undefined : getStringValuesGeneratingTerm(generator, groundedTerm);
+  if (stringValues === undefined) {
+    return undefined;
+  }
+  if (stringValues === false) {
+    return createBooleanExpression(c, false);
+  }
+  const conditions = [ ...stringValues ].map(([ name, stringValue ]) => c.AF.createOperatorExpression('sameterm', [
+    c.AF.createOperatorExpression('str', [ c.AF.createTermExpression(DF.variable(name)) ]),
+    c.AF.createTermExpression(DF.literal(stringValue)),
+  ]));
+  return conditions.length === 0 ? createBooleanExpression(c, true) : conjunctionOf(c, conditions);
 }

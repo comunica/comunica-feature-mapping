@@ -1525,9 +1525,12 @@ describe('assertionConjunction', () => {
 
     it('is contradictory on a sameTerm whose operands never give the same IRI', () => {
       const stops = '<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v)';
+      const routes = '<internal://mapping/to-iri>("ex://", "iri", "ex://routes/", ?w)';
       expect(collectedFrom(`sameTerm(${stops}, <ex://routes/1>) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
+      expect(collectedFrom(`sameTerm(${stops}, ${routes}) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
       expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
-      expect(collectedFrom(`sameTerm(${stops}, STR(?x)) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
+      expect(collectedFrom(`sameTerm(${stops}, STR(?y)) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
+      expect(collectedFrom(`sameTerm(${stops}, STR(?x)) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
     });
 
     it('raises when the substitution keeps growing', () => {

@@ -3786,12 +3786,12 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     ?s <ex://p> "a b" .
     BIND( "a b" AS ?v )
   }
-  FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://s/c> ) )
+  FILTER ( SAMETERM( STR( ?v ) , "c" ) )
 }`,
       );
     });
 
-    it('empties a branch whose template never gives the asserted IRI', () => {
+    it('reads the asserted IRI of a template as the string value of its reference, or empties the branch', () => {
       expectStableTransform(
         `SELECT * WHERE {
           { ?s :p ?v BIND(${toIri} AS ?x) }
@@ -3802,7 +3802,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   {
     {
       ?s <ex://p> ?v .
-      FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://s/c> ) )
+      FILTER ( SAMETERM( STR( ?v ) , "c" ) )
     }
     BIND( <ex://s/c> AS ?x )
   }

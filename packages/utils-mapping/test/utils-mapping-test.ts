@@ -29,6 +29,7 @@ import {
   getKnownBindingOfTerm,
   getKnownBindings,
   getOutermostConstructs,
+  getValuesEncodedAs,
   knownBindingsMayBeEqual,
   mapMappingSources,
   isMappingSource,
@@ -38,6 +39,7 @@ import {
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
   readsSameRecords,
+  toAbsoluteIri,
   TypesMapping,
   wordsMayBeEqual,
   wrapPromisedBindingsStream,
@@ -498,6 +500,61 @@ describe('utils-mapping', () => {
     it('should encode a lone surrogate as the replacement character, as encodeForIri does', () => {
       expect(encodeForUri('a\uD800')).toBe('a%EF%BF%BD');
       expect(encodeForIri('a\uD800')).toBe('a%EF%BF%BD');
+    });
+  });
+
+  describe('toAbsoluteIri', () => {
+    it('should keep an absolute IRI', () => {
+      expect(toAbsoluteIri('http://example.org/a', 'http://base.org/', 'IRI')).toBe('http://example.org/a');
+    });
+
+    it('should fail the query on a relative IRI without base IRI', () => {
+      expect(() => toAbsoluteIri('a', '', 'IRI')).toThrow(`The mapping generates the invalid IRI 'a'`);
+    });
+
+    it('should prepend the base IRI to a relative IRI, instead of resolving it', () => {
+      expect(toAbsoluteIri('../a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b/../a');
+      expect(toAbsoluteIri('/a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b//a');
+    });
+
+    it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
+      expect(() => toAbsoluteIri('http://example.org/a b', 'http://base.org/', 'IRI'))
+        .toThrow(`The mapping generates the invalid IRI 'http://example.org/a b'`);
+    });
+
+    it('should keep a valid URI, and prepend the base IRI to a relative one', () => {
+      expect(toAbsoluteIri('http://example.org/a%C3%A9?b#c', 'http://base.org/', 'URI'))
+        .toBe('http://example.org/a%C3%A9?b#c');
+      expect(toAbsoluteIri('a', 'http://base.org/', 'URI')).toBe('http://base.org/a');
+    });
+
+    it('should fail the query on a valid IRI that is not a valid URI, with the base IRI either', () => {
+      expect(toAbsoluteIri('http://example.org/Zoë', 'http://base.org/', 'IRI'))
+        .toBe('http://example.org/Zoë');
+      expect(() => toAbsoluteIri('http://example.org/Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
+      expect(() => toAbsoluteIri('Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://base.org/Zoë'`);
+    });
+
+    it('should keep an unchecked value with a scheme, and prepend the base IRI to one without', () => {
+      expect(toAbsoluteIri('http://example.org/a b', 'http://base.org/', undefined))
+        .toBe('http://example.org/a b');
+      expect(toAbsoluteIri('a b', 'http://base.org/', undefined)).toBe('http://base.org/a b');
+    });
+  });
+
+  describe('getValuesEncodedAs', () => {
+    it('should decode a text that the encoding gives, and nothing else', () => {
+      expect(getValuesEncodedAs('Zo%C3%AB%2Fa', encodeForUri)).toEqual([ 'Zoë/a' ]);
+      expect(getValuesEncodedAs('Zoë%2Fa', encodeForIri)).toEqual([ 'Zoë/a' ]);
+      expect(getValuesEncodedAs('a/b', encodeForIri)).toEqual([]);
+      expect(getValuesEncodedAs('%2f', encodeForIri)).toEqual([]);
+      expect(getValuesEncodedAs('%E0%A4%A', encodeForIri)).toEqual([]);
+    });
+
+    it('should give two values for the replacement character, which a lone surrogate is encoded as too', () => {
+      expect(getValuesEncodedAs('a%EF%BF%BD', encodeForIri)).toEqual([ 'a\uFFFD', 'a\uD800' ]);
     });
   });
 });
