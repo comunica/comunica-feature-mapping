@@ -44,6 +44,7 @@ import {
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
+import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
 
 /**
  * @fileoverview Assertion filter pushdown.
@@ -101,7 +102,8 @@ import type { PreOrderMappingReturn } from '@traqula/core';
 
 /**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
- * for a join, that may be both sides at once.
+ * for a join, that may be both sides at once. Then empties the union branches and join operands that never join
+ * ({@link pruneUnjoinableBranches}).
  *
  * **Takes the root of a query, not a subtree of one.** Materialising a shape coins variables for the
  * positions nothing names, and the only thing keeping a coined name off a variable of the query is that
@@ -132,12 +134,14 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
     (derivedNamer ??= derivedVarNamer(collectVariableNames(c.astTransformer, rootOp)))(representative, position);
   // The conjunctions live for the pass only: they are how a filter hands its conjunction to the next `pushFilter`.
   const passContext: AssertionFilterContext = { ...c, assertionFilters: new WeakMap() };
-  return rewriteInExistenceScopes(passContext, rootOp, (context, op) =>
+  const pushed = rewriteInExistenceScopes(passContext, rootOp, (context, op) =>
     context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
       [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
         pushFilter(context, namer, filter, original),
       [Algebra.Types.EXPRESSION]: leaveExistencePatternsPreOrder,
     }));
+  // Last, so that the branches see the assertions pushed into them, and those they contradict are empty.
+  return <T> pruneUnjoinableBranches(c, pushed);
 }
 
 /**

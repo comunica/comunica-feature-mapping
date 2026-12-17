@@ -46,7 +46,22 @@ describe('ActorOptimizeQueryOperationPushDownAssertions', () => {
     await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
   });
 
-  it('should return an operation without filters as it is', async() => {
+  it('should empty the union branches of a join without filters that never join', async() => {
+    const branch = (term: string): Algebra.Operation =>
+      AF.createExtend(AF.createBgp([]), s, AF.createTermExpression(DF.namedNode(term)));
+    const union = AF.createUnion([ branch('ex://stops/1'), branch('ex://shapes/1') ]);
+    const operation = AF.createJoin([ union, branch('ex://stops/1') ]);
+
+    const { operation: result } = await actor.run({ operation, context });
+
+    const [ prunedUnion ] = (<Algebra.Join> result).input;
+    expect((<Algebra.Union> prunedUnion).input[1]).toEqual(AF.createFilter(
+      branch('ex://shapes/1'),
+      AF.createTermExpression(DF.literal('false', DF.namedNode('http://www.w3.org/2001/XMLSchema#boolean'))),
+    ));
+  });
+
+  it('should return an operation without filters and joins as it is', async() => {
     const operation = AF.createProject(AF.createPattern(s, DF.namedNode('ex:p'), DF.variable('o')), []);
     await expect(actor.run({ operation, context })).resolves.toEqual({ operation, context });
   });
