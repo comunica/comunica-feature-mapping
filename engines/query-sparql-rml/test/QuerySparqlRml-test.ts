@@ -232,6 +232,12 @@ describe('System test: QuerySparqlRml', () => {
     expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
   });
 
+  it('should float the bind of a predicate out of a union once its branches that never join are dropped', async() => {
+    const query = 'SELECT * WHERE { ?city ?p ?o ; ex:country ?country }';
+    const operationTypes = await getPlanOperationTypes(query, mapping);
+    expect(operationTypes.slice(0, 3)).toEqual([ 'project', 'extend', 'join' ]);
+  });
+
   it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:livesIn+ ?city }', mapping);
     expect(operationTypes).toContain('path');

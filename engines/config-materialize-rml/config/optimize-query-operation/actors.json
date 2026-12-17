@@ -15,6 +15,13 @@
       "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions",
       "@type": "ActorOptimizeQueryOperationPushDownAssertions",
       "beforeActors": [
+        { "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations-before-pull-up-extends" }
+      ]
+    },
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-operations-before-pull-up-extends",
+      "@type": "ActorOptimizeQueryOperationPruneEmptyOperations",
+      "beforeActors": [
         { "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends" }
       ]
     },
