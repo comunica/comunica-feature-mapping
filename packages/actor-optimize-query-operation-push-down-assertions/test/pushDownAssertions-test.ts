@@ -3780,13 +3780,31 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
 
     it('writes no term into a part to-iri encodes', () => {
       expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?v, "a b")) }`,
+        `SELECT ?s ( "a b" AS ?v ) ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x ) WHERE {
+  ?s <ex://p> "a b" .
+}`,
+      );
+    });
+
+    it('empties a template whose referenced value is asserted to give another IRI', () => {
+      expectStableTransform(
         `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "a b")) }`,
-        `SELECT ?s ?v ( <ex://s/c> AS ?x ) WHERE {
+        `SELECT ?s ?v ?x WHERE {
   {
-    ?s <ex://p> "a b" .
-    BIND( "a b" AS ?v )
+    ?s <ex://p> ?v .
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x )
   }
-  FILTER ( SAMETERM( STR( ?v ) , "c" ) )
+  FILTER ( FALSE )
+}`,
+      );
+    });
+
+    it('drops the condition of a template whose referenced value is asserted to give the IRI', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "c")) }`,
+        `SELECT ?s ( "c" AS ?v ) ( <ex://s/c> AS ?x ) WHERE {
+  ?s <ex://p> "c" .
 }`,
       );
     });
@@ -3809,9 +3827,9 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   UNION {
     {
       ?s <ex://q> ?v .
-      FILTER ( FALSE )
+      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://t/" , ?v ) AS ?x )
     }
-    BIND( <ex://s/c> AS ?x )
+    FILTER ( FALSE )
   }
 }`,
       );

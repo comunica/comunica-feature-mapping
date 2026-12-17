@@ -1,19 +1,22 @@
-import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
-import { DataFactory } from 'rdf-data-factory';
+import { RDF_LANG_STRING } from '@traqula/algebra-rml-alpha';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import {
+  datatypeInteger,
+  datatypeString,
+  DF,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
-  getStringValuesGeneratingTerm,
+  generateTerm,
   getTermGenerator,
+  IRI_VALUE_ENCODINGS,
+  solveStringValuesGeneratingTerm,
 } from '../lib';
 
-const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
-const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const a = DF.variable('a');
 const b = DF.variable('b');
 
@@ -43,24 +46,28 @@ function toIri(encoding: string, ...parts: (string | RDF.Term | Algebra.Expressi
 }
 
 /**
- * Get the string values that generate a term, as an object.
- * @param expression The term generator.
+ * Solve the string values of the variables of a term generator that generate a term.
+ * @param expression The call of the term generator.
  * @param term The term.
- * @return The string value of each variable, false, or undefined.
+ * @return The solutions, as objects.
  */
-function solve(expression: Algebra.Expression, term: RDF.Term): Record<string, string> | false | undefined {
-  const stringValues = getStringValuesGeneratingTerm(expression, term);
-  return stringValues ? Object.fromEntries(stringValues) : stringValues;
+function solve(expression: Algebra.Expression, term: RDF.Term): Record<string, string>[] {
+  return solveStringValuesGeneratingTerm(getTermGenerator(expression)!, term).map(Object.fromEntries);
 }
 
 describe('TermGenerators', () => {
   describe('getTermGenerator', () => {
-    it('reads the fixed text and variables of a call as its parts', () => {
-      expect(getTermGenerator(toIri('iri', 'http://ex.org/', a, '/', DF.namedNode('ex:c')))?.parts)
-        .toEqual([ 'http://ex.org/', a, '/', 'ex:c' ]);
-      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, DF.namedNode(`${XSD}string`), a))?.parts)
-        .toEqual([ a ]);
-      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, 'en', 'x', a))?.parts).toEqual([ 'x', a ]);
+    it('reads a call as its constants, and its fixed text and variables as its parts', () => {
+      expect(getTermGenerator(toIri('iri', 'http://ex.org/', a, '/', DF.namedNode('ex:c')))).toEqual({
+        kind: 'iri',
+        baseIri: 'http://base.org/',
+        encoding: IRI_VALUE_ENCODINGS.iri,
+        parts: [ 'http://ex.org/', a, '/', 'ex:c' ],
+      });
+      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, datatypeString, a)))
+        .toEqual({ kind: 'literal', datatype: datatypeString.value, parts: [ a ]});
+      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, 'en', 'x', a)))
+        .toEqual({ kind: 'langString', language: 'en', parts: [ 'x', a ]});
     });
 
     it('reads no other expression, and no call with an argument it can not read', () => {
@@ -68,83 +75,109 @@ describe('TermGenerators', () => {
       expect(getTermGenerator(AF.createTermExpression(a))).toBeUndefined();
       expect(getTermGenerator(nested)).toBeUndefined();
       expect(getTermGenerator(toIri('iri', 'http://ex.org/', nested))).toBeUndefined();
+      expect(getTermGenerator(toIri('iri', 'http://ex.org/', AF.createTermExpression(DF.blankNode())))).toBeUndefined();
       expect(getTermGenerator(toIri('constructor', a))).toBeUndefined();
+      expect(getTermGenerator(toIri(<any> a, a))).toBeUndefined();
       expect(getTermGenerator(call(FUNCTION_MAPPING_TO_IRI, a, 'iri', a))).toBeUndefined();
-      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_IRI, 'http://base.org/'))).toBeUndefined();
       expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, a, a))).toBeUndefined();
-      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, `${XSD}string`, nested))).toBeUndefined();
+      expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, datatypeString, nested))).toBeUndefined();
       expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, a, a))).toBeUndefined();
       expect(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, 'en', nested))).toBeUndefined();
     });
   });
 
-  describe('getStringValuesGeneratingTerm', () => {
-    it('solves the referenced value of a template, or finds that none generates the IRI', () => {
+  describe('generateTerm', () => {
+    it('generates the term of a value, or none where the function fails the query', () => {
+      const integer = getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, datatypeInteger, a))!;
+      expect(generateTerm(integer, '02')).toEqual(DF.literal('02', datatypeInteger));
+      expect(generateTerm(integer, 'x')).toBeUndefined();
+      expect(generateTerm(getTermGenerator(call(FUNCTION_MAPPING_TO_LITERAL, RDF_LANG_STRING, a))!, 'x'))
+        .toBeUndefined();
+      expect(generateTerm(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, 'EN', a))!, 'x'))
+        .toEqual(DF.literal('x', 'en'));
+      expect(generateTerm(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, 'not a tag', a))!, 'x')).toBeUndefined();
+      expect(generateTerm(getTermGenerator(toIri('iri', a))!, '1')).toEqual(DF.namedNode('http://base.org/1'));
+      expect(generateTerm(getTermGenerator(toIri('iri', a))!, 'http://ex.org/a b')).toBeUndefined();
+    });
+  });
+
+  describe('solveStringValuesGeneratingTerm', () => {
+    it('solves the referenced value of a template, or finds that none generates the term', () => {
       const stops = toIri('iri', 'http://ex.org/stops/', a);
-      expect(solve(stops, DF.namedNode('http://ex.org/stops/4__1'))).toEqual({ a: '4__1' });
-      expect(solve(stops, DF.namedNode('http://ex.org/stops/'))).toEqual({ a: '' });
-      expect(solve(stops, DF.namedNode('http://ex.org/routes/1'))).toBe(false);
-      expect(solve(stops, DF.literal('http://ex.org/stops/1'))).toBe(false);
+      expect(solve(stops, DF.namedNode('http://ex.org/stops/4__1'))).toEqual([{ a: '4__1' }]);
+      expect(solve(stops, DF.namedNode('http://ex.org/stops/'))).toEqual([{ a: '' }]);
+      expect(solve(stops, DF.namedNode('http://ex.org/routes/1'))).toEqual([]);
+      expect(solve(stops, DF.namedNode('http://ex'))).toEqual([]);
+      expect(solve(stops, DF.literal('http://ex.org/stops/1'))).toEqual([]);
     });
 
     it('decodes a referenced value, and finds none for a text the encoding never gives', () => {
       const stops = toIri('iri', 'http://ex.org/stops/', a);
-      expect(solve(stops, DF.namedNode('http://ex.org/stops/Zoë%20K%2F1'))).toEqual({ a: 'Zoë K/1' });
-      expect(solve(stops, DF.namedNode('http://ex.org/stops/a/b'))).toBe(false);
-      expect(solve(stops, DF.namedNode('http://ex.org/stops/%2f'))).toBe(false);
-      expect(solve(toIri('uri', 'http://ex.org/', a), DF.namedNode('http://ex.org/Zo%C3%AB'))).toEqual({ a: 'Zoë' });
+      expect(solve(stops, DF.namedNode('http://ex.org/stops/Zoë%20K%2F1'))).toEqual([{ a: 'Zoë K/1' }]);
+      expect(solve(stops, DF.namedNode('http://ex.org/stops/a/b'))).toEqual([]);
+      expect(solve(stops, DF.namedNode('http://ex.org/stops/%2f'))).toEqual([]);
+      expect(solve(toIri('uri', 'http://ex.org/', a), DF.namedNode('http://ex.org/Zo%C3%AB'))).toEqual([{ a: 'Zoë' }]);
+      expect(solve(toIri('iri', 'http://ex.org/', a, '/'), DF.namedNode('http://ex.org/\u{1F600}/')))
+        .toEqual([{ a: '\u{1F600}' }]);
     });
 
-    it('solves nothing of an IRI that the replacement character or a lone surrogate may have generated', () => {
-      expect(solve(toIri('iri', 'http://ex.org/', a), DF.namedNode('http://ex.org/%EF%BF%BD'))).toBeUndefined();
+    it('solves two values of an IRI that the replacement character or a lone surrogate may have generated', () => {
+      expect(solve(toIri('iri', 'http://ex.org/', a), DF.namedNode('http://ex.org/%EF%BF%BD'))).toHaveLength(2);
     });
 
     it('solves several referenced values that encoded fixed text separates, and checks a repeated one', () => {
       expect(solve(toIri('iri', 'http://ex.org/', a, '/', b), DF.namedNode('http://ex.org/x-y/z')))
-        .toEqual({ a: 'x-y', b: 'z' });
-      expect(solve(toIri('iri', 'http://ex.org/', a, '/', a), DF.namedNode('http://ex.org/x/x'))).toEqual({ a: 'x' });
-      expect(solve(toIri('iri', 'http://ex.org/', a, '/', a), DF.namedNode('http://ex.org/x/y'))).toBe(false);
+        .toEqual([{ a: 'x-y', b: 'z' }]);
+      expect(solve(toIri('iri', 'http://ex.org/', a, '/', a), DF.namedNode('http://ex.org/x%20y/x%20y')))
+        .toEqual([{ a: 'x y' }]);
+      expect(solve(toIri('iri', 'http://ex.org/', a, '/', a), DF.namedNode('http://ex.org/x/y'))).toEqual([]);
+      expect(solve(toIri('unencoded-iri', 'http://ex.org/', a, '/', a), DF.namedNode('http://ex.org/x/x')))
+        .toEqual([{ a: 'x' }]);
     });
 
-    it('solves nothing where several values generate the term', () => {
-      expect(solve(toIri('iri', 'http://ex.org/', a, '-', b), DF.namedNode('http://ex.org/x-y-z'))).toBeUndefined();
-      expect(solve(toIri('iri', 'http://ex.org/', a, b), DF.namedNode('http://ex.org/xy'))).toBeUndefined();
+    it('solves two values where several generate the term', () => {
+      expect(solve(toIri('iri', 'http://ex.org/', a, '-', b), DF.namedNode('http://ex.org/x-y-z'))).toHaveLength(2);
+      expect(solve(toIri('iri', 'http://ex.org/', a, b), DF.namedNode('http://ex.org/xy'))).toHaveLength(2);
       expect(solve(toIri('unencoded-iri', 'http://ex.org/', a, '/', b), DF.namedNode('http://ex.org/x/y/z')))
-        .toBeUndefined();
+        .toHaveLength(2);
     });
 
-    it('solves a value relative to the base IRI, and nothing where an absolute one generates the IRI too', () => {
-      expect(solve(toIri('iri', 'stops/', a), DF.namedNode('http://base.org/stops/1'))).toEqual({ a: '1' });
-      expect(solve(toIri('unsafe', a), DF.namedNode('http://base.org/1'))).toBeUndefined();
-      expect(solve(toIri('unencoded-iri', a), DF.namedNode('http://ex.org/1'))).toEqual({ a: 'http://ex.org/1' });
-      expect(solve(toIri('iri', 'stops/', a), DF.namedNode('http://ex.org/stops/1'))).toBe(false);
+    it('finds no values of adjacent references quickly, where they can not reach the fixed text after them', () => {
+      const adjacent = toIri('iri', 'http://ex.org/', a, b, DF.variable('c'), DF.variable('d'), '/z');
+      expect(solve(adjacent, DF.namedNode(`http://ex.org/${'x'.repeat(200)}/y`))).toEqual([]);
+      expect(solve(adjacent, DF.namedNode(`http://ex.org/${'x'.repeat(200)}/${'x'.repeat(200)}/z`))).toEqual([]);
+    });
+
+    it('solves a value relative to the base IRI, and two where an absolute one generates the IRI too', () => {
+      expect(solve(toIri('iri', 'stops/', a), DF.namedNode('http://base.org/stops/1'))).toEqual([{ a: '1' }]);
+      expect(solve(toIri('unsafe', a), DF.namedNode('http://base.org/1'))).toHaveLength(2);
+      expect(solve(toIri('unencoded-iri', a), DF.namedNode('http://ex.org/1'))).toEqual([{ a: 'http://ex.org/1' }]);
+      expect(solve(toIri('iri', 'stops/', a), DF.namedNode('http://ex.org/stops/1'))).toEqual([]);
       expect(solve(call(FUNCTION_MAPPING_TO_IRI, '', 'iri', 'http://ex.org/', a), DF.namedNode('http://ex.org/1')))
-        .toEqual({ a: '1' });
+        .toEqual([{ a: '1' }]);
     });
 
     it('solves nothing of an IRI that the function would fail the query on', () => {
-      expect(solve(toIri('unencoded-iri', 'http://ex.org/', a), DF.namedNode('http://ex.org/a b'))).toBe(false);
+      expect(solve(toIri('unencoded-iri', 'http://ex.org/', a), DF.namedNode('http://ex.org/a b'))).toEqual([]);
     });
 
     it('solves the lexical form of a literal of the datatype, if well-typed', () => {
-      const integer = call(FUNCTION_MAPPING_TO_LITERAL, DF.namedNode(`${XSD}integer`), a);
-      expect(solve(integer, DF.literal('02', DF.namedNode(`${XSD}integer`)))).toEqual({ a: '02' });
-      expect(solve(integer, DF.literal('x', DF.namedNode(`${XSD}integer`)))).toBe(false);
-      expect(solve(integer, DF.literal('2'))).toBe(false);
-      expect(solve(call(FUNCTION_MAPPING_TO_LITERAL, `${XSD}string`, 'a-', a), DF.literal('a-b'))).toEqual({ a: 'b' });
-      const langString = call(FUNCTION_MAPPING_TO_LITERAL, 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString', a);
-      expect(solve(langString, DF.literal('x', 'en'))).toBe(false);
+      const integer = call(FUNCTION_MAPPING_TO_LITERAL, datatypeInteger, a);
+      expect(solve(integer, DF.literal('02', datatypeInteger))).toEqual([{ a: '02' }]);
+      expect(solve(integer, DF.literal('x', datatypeInteger))).toEqual([]);
+      expect(solve(integer, DF.literal('2'))).toEqual([]);
+      expect(solve(integer, DF.namedNode('ex:2'))).toEqual([]);
+      expect(solve(call(FUNCTION_MAPPING_TO_LITERAL, datatypeString, 'a-', a), DF.literal('a-b')))
+        .toEqual([{ a: 'b' }]);
     });
 
     it('solves the lexical form of a language-tagged string, whose tag it lowercases', () => {
-      expect(solve(call(FUNCTION_MAPPING_TO_LANGSTR, 'EN', a), DF.literal('x', 'en'))).toEqual({ a: 'x' });
-      expect(solve(call(FUNCTION_MAPPING_TO_LANGSTR, 'en', a), DF.literal('x', 'nl'))).toBe(false);
-      expect(solve(call(FUNCTION_MAPPING_TO_LANGSTR, 'not a tag', a), DF.literal('x', 'not a tag'))).toBe(false);
+      expect(solve(call(FUNCTION_MAPPING_TO_LANGSTR, 'EN', a), DF.literal('x', 'en'))).toEqual([{ a: 'x' }]);
+      expect(solve(call(FUNCTION_MAPPING_TO_LANGSTR, 'en', a), DF.literal('x', 'nl'))).toEqual([]);
     });
 
-    it('solves no variables of a call without variable parts, and nothing of another expression', () => {
-      expect(solve(toIri('iri', 'http://ex.org/1'), DF.namedNode('http://ex.org/1'))).toEqual({});
-      expect(solve(AF.createTermExpression(a), DF.namedNode('http://ex.org/1'))).toBeUndefined();
+    it('solves no variables of a call without variable parts', () => {
+      expect(solve(toIri('iri', 'http://ex.org/1'), DF.namedNode('http://ex.org/1'))).toEqual([{}]);
     });
   });
 });

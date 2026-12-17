@@ -139,12 +139,24 @@ export function toAbsoluteIri(value: string, baseIRI: string, checkAs: IIriValue
 }
 
 /**
- * Get the values that an encoding of {@link encodeForIri} or {@link encodeForUri} encodes as a text.
+ * Get the encoding of the to-iri function by name.
+ * @param name The name of the encoding.
+ * @return The encoding, or undefined for another name, such as one that objects inherit.
+ */
+export function getIriValueEncoding(name: string): IIriValueEncoding | undefined {
+  return Object.hasOwn(IRI_VALUE_ENCODINGS, name) ? IRI_VALUE_ENCODINGS[<IriValueEncoding> name] : undefined;
+}
+
+/**
+ * Get the values that {@link encodeForIri} or {@link encodeForUri} encodes as a text.
  * @param encoded The encoded text.
- * @param encode The encoding.
+ * @param encode The encoding, if any, without which a value is the text itself.
  * @return None, the only one, or two of several, as both encode a lone surrogate as the replacement character.
  */
-export function getValuesEncodedAs(encoded: string, encode: (value: string) => string): string[] {
+export function getValuesEncodedAs(encoded: string, encode?: (value: string) => string): string[] {
+  if (!encode) {
+    return [ encoded ];
+  }
   let decoded: string;
   try {
     decoded = decodeURIComponent(encoded);

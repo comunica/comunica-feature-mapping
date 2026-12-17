@@ -64,7 +64,7 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
         ?view16 "service_id" .
         ?view15 "sunday" .
       }
-      FILTER ( SAMETERM( <internal://mapping/to-literal> ( xsd:boolean , ?view15 ) , "true"^^xsd:boolean ) )
+      FILTER ( SAMETERM( STR( ?view15 ) , "true"^^xsd:string ) )
     }
   }
   {

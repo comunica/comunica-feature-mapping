@@ -28,11 +28,13 @@ import {
   getKnownBinding,
   getKnownBindingOfTerm,
   getKnownBindings,
+  getIriValueEncoding,
   getOutermostConstructs,
   getValuesEncodedAs,
   knownBindingsMayBeEqual,
   mapMappingSources,
   isMappingSource,
+  IRI_VALUE_ENCODINGS,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
@@ -544,6 +546,13 @@ describe('utils-mapping', () => {
     });
   });
 
+  describe('getIriValueEncoding', () => {
+    it('should get an encoding by name, and none that objects inherit', () => {
+      expect(getIriValueEncoding('iri')).toBe(IRI_VALUE_ENCODINGS.iri);
+      expect(getIriValueEncoding('constructor')).toBeUndefined();
+    });
+  });
+
   describe('getValuesEncodedAs', () => {
     it('should decode a text that the encoding gives, and nothing else', () => {
       expect(getValuesEncodedAs('Zo%C3%AB%2Fa', encodeForUri)).toEqual([ 'Zoë/a' ]);
@@ -551,6 +560,10 @@ describe('utils-mapping', () => {
       expect(getValuesEncodedAs('a/b', encodeForIri)).toEqual([]);
       expect(getValuesEncodedAs('%2f', encodeForIri)).toEqual([]);
       expect(getValuesEncodedAs('%E0%A4%A', encodeForIri)).toEqual([]);
+    });
+
+    it('should give the text itself without an encoding', () => {
+      expect(getValuesEncodedAs('a/b')).toEqual([ 'a/b' ]);
     });
 
     it('should give two values for the replacement character, which a lone surrogate is encoded as too', () => {

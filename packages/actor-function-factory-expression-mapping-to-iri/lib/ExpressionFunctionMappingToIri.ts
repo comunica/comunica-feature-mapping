@@ -1,11 +1,11 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { NamedNode } from '@comunica/utils-expression-evaluator';
-import type { IriValueEncoding } from '@comunica/utils-mapping';
 import {
   concatenateMappingArguments,
-  IRI_VALUE_ENCODINGS,
   FUNCTION_MAPPING_TO_IRI,
+  getIriValueEncoding,
+  IRI_VALUE_ENCODINGS,
   toAbsoluteIri,
 } from '@comunica/utils-mapping';
 
@@ -31,12 +31,12 @@ export class ExpressionFunctionMappingToIri extends ExpressionFunctionBase {
       arity: Number.POSITIVE_INFINITY,
       operator: ExpressionFunctionMappingToIri.FUNCTION_NAME,
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
-        const encoding = (<TermExpression> args[1]).str();
-        // The encodings are an object, of which the inherited members are no encodings
-        if (!Object.hasOwn(IRI_VALUE_ENCODINGS, encoding)) {
-          throw new Error(`The IRI encoding '${encoding}' is not one of ${Object.keys(IRI_VALUE_ENCODINGS).join(', ')}`);
+        const encodingName = (<TermExpression> args[1]).str();
+        const encoding = getIriValueEncoding(encodingName);
+        if (!encoding) {
+          throw new Error(`The IRI encoding '${encodingName}' is not one of ${Object.keys(IRI_VALUE_ENCODINGS).join(', ')}`);
         }
-        const { encode, checkAs } = IRI_VALUE_ENCODINGS[<IriValueEncoding> encoding];
+        const { encode, checkAs } = encoding;
         const value = await concatenateMappingArguments(args, 2, mapping, exprEval, encode);
         const baseIRI = (<TermExpression> args[0]).str();
         return new NamedNode(toAbsoluteIri(value, baseIRI, checkAs));

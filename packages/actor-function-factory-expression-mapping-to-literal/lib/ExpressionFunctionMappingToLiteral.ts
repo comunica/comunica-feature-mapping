@@ -1,7 +1,12 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import { Literal, StringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
-import { concatenateMappingArguments, FUNCTION_MAPPING_TO_LITERAL, isWellTyped } from '@comunica/utils-mapping';
+import {
+  checkLiteralDatatype,
+  checkLiteralLexicalForm,
+  concatenateMappingArguments,
+  FUNCTION_MAPPING_TO_LITERAL,
+} from '@comunica/utils-mapping';
 
 /**
  * A function that generates a literal from its datatype and the parts of its value.
@@ -21,17 +26,12 @@ export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase {
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
         const datatype = (exprEval.evaluateDirectly?.(args[0], mapping) ??
           await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str();
-        // Like an invalid IRI, this is not an expression error, so that it fails the query instead of a term
-        if (datatype === TypeURL.RDF_LANG_STRING) {
-          throw new Error(`The mapping generates the datatype <${datatype}>, which requires a language tag`);
-        }
+        checkLiteralDatatype(datatype);
         const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
         // The value is the natural lexical form of the source, which RML-Core does not convert to the datatype
         // (https://w3id.org/rml/core/spec#datatype-override-mapping-of-source-values): a JSON number 1.5 is the
         // xsd:double 1.5E0, which is thus ill-typed as an xsd:decimal
-        if (!isWellTyped(value, datatype)) {
-          throw new Error(`The mapping generates the ill-typed literal "${value}"^^<${datatype}>`);
-        }
+        checkLiteralLexicalForm(value, datatype);
         // The value is only serialized, so it is not parsed into the typed value of its datatype
         return datatype === TypeURL.XSD_STRING ? new StringLiteral(value) : new Literal(value, datatype);
       },

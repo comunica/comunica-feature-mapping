@@ -635,17 +635,14 @@ function pushIntoExtend(
     // For a compound expression, `sameTerm(e, c)` is a multi-variable condition: it needs the full
     // (FJPush) side condition quantified over vars(e), not the single variable licence this pass uses,
     // so it is left here for a generic filter pushdown.
+    // Collected as a filter would be, so that a term generator becomes conditions on string values, or empties
+    const collected = collectAssertions(c, sameTermExpression(c, expression, term), notAboutTarget, cVars);
+    if (collected === undefined) {
+      return empty(c, extend);
+    }
+    const below = assertionFilter(c, extend.input, collected.assertions);
     return keep(AF.createExtend(
-      AF.createFilter(
-        assertionFilter(c, extend.input, notAboutTarget),
-        // Substituted as a whole, so that a term generator becomes the string values that generate the term
-        substituteInExpression(
-          c,
-          sameTermExpression(c, expression, term),
-          notAboutTarget.expressionSubstitution(),
-          cVars,
-        ),
-      ),
+      collected.residual === undefined ? below : AF.createFilter(below, collected.residual),
       extend.variable,
       AF.createTermExpression(term),
     ));

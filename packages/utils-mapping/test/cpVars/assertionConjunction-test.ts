@@ -245,8 +245,17 @@ function typedClique(range: RangeSet): AssertionConjunction {
  * @returns the conjunction and the residual, or `undefined` when the condition is contradictory
  */
 function collectedFrom(condition: string, known?: AssertionConjunction): AssertionConjunctionMeta | undefined {
+  return collectAssertions(c, expressionOf(condition), known);
+}
+
+/**
+ * Parse a condition.
+ * @param condition The condition, in SPARQL.
+ * @return Its expression.
+ */
+function expressionOf(condition: string): AlgebraTypes.Expression {
   const query = <AlgebraTypes.Project> parseQuery(`SELECT * WHERE { FILTER(${condition}) }`);
-  return collectAssertions(c, (<AlgebraTypes.Filter> query.input).expression, known);
+  return (<AlgebraTypes.Filter> query.input).expression;
 }
 
 /** A substitution as `name=term`, in the order it hands the replacements over. */
@@ -1531,6 +1540,18 @@ describe('assertionConjunction', () => {
       expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
       expect(collectedFrom(`sameTerm(${stops}, STR(?y)) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
       expect(collectedFrom(`sameTerm(${stops}, STR(?x)) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
+    });
+
+    it('reads a template asserted to an IRI as the string value of its reference, in a conjunct only', () => {
+      const stops = '<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v)';
+      expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>)`)?.residual)
+        .toEqual(expressionOf('sameTerm(STR(?v), "1")'));
+      expect(collectedFrom(`sameTerm(<ex://stops/1>, ${stops}) && sameTerm(?v, "1")`)?.residual).toBeUndefined();
+      expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>) && sameTerm(?v, "2")`)).toBeUndefined();
+      expect(collectedFrom(`sameTerm(${stops}, <ex://stops/%EF%BF%BD>)`)?.residual)
+        .toEqual(expressionOf(`sameTerm(${stops}, <ex://stops/%EF%BF%BD>)`));
+      expect(collectedFrom(`!sameTerm(${stops}, <ex://routes/1>)`)?.residual)
+        .toEqual(expressionOf(`!sameTerm(${stops}, <ex://routes/1>)`));
     });
 
     it('raises when the substitution keeps growing', () => {

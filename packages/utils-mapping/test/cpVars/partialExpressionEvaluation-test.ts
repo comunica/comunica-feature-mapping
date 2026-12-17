@@ -2,13 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import type { AssertionView } from '../../lib';
-import {
-  createBooleanExpression,
-  createTransformationContext,
-  DF,
-  FUNCTION_MAPPING_TO_IRI,
-  substituteInExpression,
-} from '../../lib';
+import { createBooleanExpression, createTransformationContext, DF, substituteInExpression } from '../../lib';
 
 const AF = new AlgebraFactory(DF);
 const c = createTransformationContext(AF);
@@ -79,27 +73,6 @@ describe('substituteInExpression', () => {
     expect(substitute(operator('str', term(x)), { x: DF.literal('l', 'en') })).toEqual(term(literal));
     const unfolded = [ operator('str', term(x)), operator('str', term(DF.quad(a, p, b))), operator('str') ];
     expect(unfolded.map(expression => substitute(expression))).toEqual(unfolded);
-  });
-
-  it('reads the IRI of a template as the string value of its referenced value', () => {
-    const template = AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [
-      term(DF.literal('ex:')),
-      term(DF.literal('iri')),
-      term(DF.literal('ex:s/')),
-      term(x),
-    ]);
-    const stringValueOfX = operator('sameterm', operator('str', term(x)), term(DF.literal('a')));
-    expect(substitute(operator('sameterm', template, term(DF.namedNode('ex:s/a'))))).toEqual(stringValueOfX);
-    expect(substitute(operator('sameterm', term(DF.namedNode('ex:s/a')), template))).toEqual(stringValueOfX);
-    expect(substitute(operator('=', template, term(DF.namedNode('ex:s/a'))))).toEqual(stringValueOfX);
-    expect(substitute(operator('sameterm', template, term(a)))).toEqual(createBooleanExpression(c, false));
-    const constant = { ...template, args: template.args.slice(0, 3) };
-    expect(substitute(operator('sameterm', constant, term(DF.namedNode('ex:s/')))))
-      .toEqual(createBooleanExpression(c, true));
-    const undetermined = operator('sameterm', template, term(DF.namedNode('ex:s/%EF%BF%BD')));
-    expect(substitute(undetermined)).toEqual(undetermined);
-    const unknown = operator('sameterm', template, term(x));
-    expect(substitute(unknown)).toEqual(unknown);
   });
 
   it('folds = of two arguments only, to true for identical literals', () => {
