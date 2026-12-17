@@ -3778,20 +3778,38 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('writes no term into a part to-iri encodes', () => {
+    it('writes a term into a part to-iri encodes as the text it inserts, and folds the IRI', () => {
       expectStableTransform(
-        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "a b")) }`,
-        `SELECT ?s ?v ( <ex://s/c> AS ?x ) WHERE {
-  {
-    ?s <ex://p> "a b" .
-    BIND( "a b" AS ?v )
-  }
-  FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://s/c> ) )
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?v, "a b")) }`,
+        `SELECT ?s ( "a b" AS ?v ) ( <ex://s/a%20b> AS ?x ) WHERE {
+  ?s <ex://p> "a b" .
 }`,
       );
     });
 
-    it('empties a branch whose template never gives the asserted IRI', () => {
+    it('empties a template whose referenced value is asserted to give another IRI', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "a b")) }`,
+        `SELECT ?s ?v ?x WHERE {
+  {
+    ?s <ex://p> ?v .
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x )
+  }
+  FILTER ( FALSE )
+}`,
+      );
+    });
+
+    it('drops the condition of a template whose referenced value is asserted to give the IRI', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "c")) }`,
+        `SELECT ?s ( "c" AS ?v ) ( <ex://s/c> AS ?x ) WHERE {
+  ?s <ex://p> "c" .
+}`,
+      );
+    });
+
+    it('reads the asserted IRI of a template as the string value of its reference, or empties the branch', () => {
       expectStableTransform(
         `SELECT * WHERE {
           { ?s :p ?v BIND(${toIri} AS ?x) }
@@ -3802,16 +3820,16 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   {
     {
       ?s <ex://p> ?v .
-      FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://s/c> ) )
+      FILTER ( SAMETERM( STR( ?v ) , "c" ) )
     }
     BIND( <ex://s/c> AS ?x )
   }
   UNION {
     {
       ?s <ex://q> ?v .
-      FILTER ( FALSE )
+      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://t/" , ?v ) AS ?x )
     }
-    BIND( <ex://s/c> AS ?x )
+    FILTER ( FALSE )
   }
 }`,
       );

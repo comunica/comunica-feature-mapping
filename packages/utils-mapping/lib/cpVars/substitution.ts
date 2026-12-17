@@ -1,6 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { FUNCTION_MAPPING_TO_IRI } from '../MappingFunctionNames';
+import { getToIriPartText } from '../TermGenerators';
 import { asAccess, componentAlong } from './accesses';
 import { termVars } from './certainlyBoundVars';
 import {
@@ -10,13 +11,13 @@ import {
   isVariableExpression,
 } from './expressionHelpers';
 import { graphRange, rangeOfPosition } from './RangeSet';
-import { tripleTerm, triplePositions } from './rdfDatatypes';
+import { DF, tripleTerm, triplePositions } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 
 /**
  * Check if a term can be written into an expression in place of a variable, see {@link substituteTermInExpression}.
  * `bound` of the variable needs it to be certainly bound, a triple term needs each component in a position that
- * admits it, as the construction would raise otherwise, and `to-iri` only encodes a part that is a variable.
+ * admits it, as the construction would raise otherwise, and an encoded part of `to-iri` needs a text for the term.
  * @param c The context, with whether triple terms are generalized.
  * @param expression The expression.
  * @param variableName The variable.
@@ -32,7 +33,7 @@ export function admitsTermSubstitution(
   certainlyBound: boolean,
 ): boolean {
   return (certainlyBound || !asksBoundOfVariable(expression, variableName)) &&
-    !holdsExpression(expression, held => encodesAsReferencedValue(held, variableName) ||
+    !holdsExpression(expression, held => encodesWithoutText(held, variableName, term) ||
       (held.subType === Algebra.ExpressionTypes.TERM && !tripleTermAdmits(c, held.term, variableName, term)));
 }
 
@@ -48,14 +49,28 @@ export function isToIriPart(call: Algebra.NamedExpression, argumentIndex: number
 }
 
 /**
- * Check if an expression is a call of `to-iri` with a variable as a part, which it encodes as a referenced value.
+ * Check if an argument of a call is a part of `to-iri` that is a variable, which it encodes as a referenced value.
+ * @param call The call.
+ * @param argumentIndex The index of the argument.
+ * @param variableName The variable.
+ * @return If the argument is that variable, encoded.
+ */
+function isEncodedPart(call: Algebra.NamedExpression, argumentIndex: number, variableName: string): boolean {
+  const part = call.args[argumentIndex];
+  return isToIriPart(call, argumentIndex) && isVariableExpression(part) && part.term.value === variableName;
+}
+
+/**
+ * Check if an expression is a call of `to-iri` that encodes a variable as a part, for which it has no text for a term.
  * @param expression The expression.
  * @param variableName The variable.
- * @return If the call would not encode a term written in its place.
+ * @param term The term to write in its place.
+ * @return If the call would not insert the term as fixed text.
  */
-function encodesAsReferencedValue(expression: Algebra.Expression, variableName: string): boolean {
-  return expression.subType === Algebra.ExpressionTypes.NAMED && expression.args.some((part, index) =>
-    isToIriPart(expression, index) && isVariableExpression(part) && part.term.value === variableName);
+function encodesWithoutText(expression: Algebra.Expression, variableName: string, term: RDF.Term): boolean {
+  return expression.subType === Algebra.ExpressionTypes.NAMED &&
+    expression.args.some((_, index) => isEncodedPart(expression, index, variableName)) &&
+    getToIriPartText(expression, term) === undefined;
 }
 
 /**
@@ -116,7 +131,15 @@ export function substituteTermInExpression(
         c.AF.createTermExpression(read);
     }
     case Algebra.ExpressionTypes.NAMED:
-      return withArguments(expression, expression.args.map(substitute));
+      return withArguments(expression, expression.args.map((argument, index) => {
+        if (isEncodedPart(expression, index, variableName)) {
+          // `to-iri` encodes a part that is a variable, so the term in its place is the text it would insert
+          // This behavior is how we translate the template semantics of RML to SPARQL
+          const text = getToIriPartText(expression, term);
+          return text === undefined ? argument : c.AF.createTermExpression(DF.literal(text));
+        }
+        return substitute(argument);
+      }));
     case Algebra.ExpressionTypes.AGGREGATE: {
       const argument = substitute(expression.expression);
       return argument === expression.expression ? expression : { ...expression, expression: argument };
