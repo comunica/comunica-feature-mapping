@@ -28,12 +28,12 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
 
 /**
  * Get the one term that a known binding is, the inverse of {@link getKnownBindingOfTerm}.
- * @param knownBinding What a value is known to be bound to.
+ * @param knownBinding What a value is known to be bound to, if anything.
  * @return The term, or undefined if the binding may be several terms.
  */
-export function getTermOfKnownBinding(knownBinding: KnownBinding): RDF.Term | undefined {
-  if ('term' in knownBinding) {
-    return knownBinding.term;
+export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): RDF.Term | undefined {
+  if (!knownBinding || 'term' in knownBinding) {
+    return knownBinding?.term;
   }
   // A constant IRI is one word of one string, which a join repeats for every operand that binds it
   const iris = new Set(knownBinding.iriWords.map(word => word.length === 1 ? word[0] : undefined));

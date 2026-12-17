@@ -368,6 +368,7 @@ describe('utils-mapping', () => {
       expect(getTermOfKnownBinding({ iriWords: [[ routeIri.value ], [ 'http://example.org/routes/2' ]]})).toBeUndefined();
       expect(getTermOfKnownBinding({ iriWords: getIriWords(stops)! })).toBeUndefined();
       expect(getTermOfKnownBinding({ iriWords: [[ undefined ]]})).toBeUndefined();
+      expect(getTermOfKnownBinding(undefined)).toBeUndefined();
     });
 
     it('should know the IRIs that an operation binds its variables to', () => {

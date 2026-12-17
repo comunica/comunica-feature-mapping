@@ -45,14 +45,9 @@ import {
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
-import type { BranchBindingsContext } from './branchBindings';
-import { getConstantBindings } from './branchBindings';
+import type { BranchBindingsContext, JoinPartner } from './branchBindings';
+import { getConstantBindings, getPartnersOfOperands, toJoinPartners } from './branchBindings';
 import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
-
-/**
- * The context of the pass: what each filter carries, and the bindings of each branch read so far.
- */
-type PushDownContext = AssertionFilterContext & BranchBindingsContext;
 
 /**
  * @fileoverview Assertion filter pushdown.
@@ -116,6 +111,11 @@ type PushDownContext = AssertionFilterContext & BranchBindingsContext;
  */
 
 /**
+ * The context of the pass: what each filter carries, and the bindings of each branch read so far.
+ */
+type PushDownContext = AssertionFilterContext & BranchBindingsContext;
+
+/**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
  * for a join, that may be both sides at once - with the terms that join operands bind their keys to
  * ({@link shareJoinKeys}). Then empties the union branches and join operands that never join
@@ -151,17 +151,18 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
   // The conjunctions live for the pass only: they are how a filter hands its conjunction to the next `pushFilter`.
   const passContext: PushDownContext = { ...c, assertionFilters: new WeakMap(), branchBindings: new WeakMap() };
   // The pruning comes last, so that each branch is read with the assertions pushed into it.
-  return rewriteInExistenceScopes(passContext, rootOp, (context, op) => pruneUnjoinableBranches(
-    context,
-    context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
+  return rewriteInExistenceScopes(passContext, rootOp, (context, op) => {
+    const shareKeys = (join: Algebra.Operation): PreOrderMappingReturn => keep(shareJoinKeys(context, join));
+    const pushed = context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
       [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
-        pushFilter(context, namer, filter, original),
-      [Algebra.Types.JOIN]: (join: Algebra.Join) => keep(context, join),
-      [Algebra.Types.LEFT_JOIN]: (leftJoin: Algebra.LeftJoin) => keep(context, leftJoin),
-      [Algebra.Types.MINUS]: (minus: Algebra.Minus) => keep(context, minus),
+        descendSharingJoinKeys(context, pushFilter(context, namer, filter, original)),
+      [Algebra.Types.JOIN]: shareKeys,
+      [Algebra.Types.LEFT_JOIN]: shareKeys,
+      [Algebra.Types.MINUS]: shareKeys,
       [Algebra.Types.EXPRESSION]: leaveExistencePatternsPreOrder,
-    }),
-  ));
+    });
+    return pruneUnjoinableBranches(context, pushed);
+  });
 }
 
 /**
@@ -175,14 +176,14 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
  * @returns what the traversal should put in its place
  */
 function pushFilter(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   namer: DerivedVarNamer,
   filter: Algebra.Filter,
   original: Algebra.Filter,
 ): PreOrderMappingReturn {
   const carried = assertionsCarriedBy(c, original);
   if (carried === undefined) {
-    return keep(c, filter);
+    return keep(filter);
   }
   const { assertions, residual, contradictory } = carried;
   if (contradictory) {
@@ -191,7 +192,7 @@ function pushFilter(
   }
   if (residual !== undefined) {
     // Leave behind the residual, we continue with remaining
-    return keep(c, c.AF.createFilter(assertionFilter(c, filter.input, assertions), residual));
+    return keep(c.AF.createFilter(assertionFilter(c, filter.input, assertions), residual));
   }
   return pushAssertions(c, namer, assertions, filter.input);
 }
@@ -205,7 +206,7 @@ function pushFilter(
  * @returns what the traversal should put in its place
  */
 function pushAssertions(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   namer: DerivedVarNamer,
   assertions: AssertionConjunction,
   op: Algebra.Operation,
@@ -220,7 +221,7 @@ function pushAssertions(
   if (scope !== undefined) {
     const { inside, outside } = normalised.split(name => !scope.has(name));
     if (outside.size > 0) {
-      return keep(c, assertionFilter(c, assertionFilter(c, op, inside), outside));
+      return keep(assertionFilter(c, assertionFilter(c, op, inside), outside));
     }
   }
   if (normalised.size === 0) {
@@ -245,7 +246,7 @@ function pushAssertions(
  * @returns what the traversal should put in its place
  */
 function swapWith(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   namer: DerivedVarNamer,
   assertions: AssertionConjunction,
   op: Algebra.Operation,
@@ -264,10 +265,10 @@ function swapWith(
       if ((<Algebra.Operation[]> op.patterns).some(pattern => pattern.type !== Algebra.Types.PATTERN)) {
         return { newValue: assertionFilter(c, AF.createJoin(op.patterns, false), assertions), reTransform: true };
       }
-      return keep(c, rewritePattern(c, assertions, namer, substitution => substituteIntoPatterns(c, op, substitution)));
+      return keep(rewritePattern(c, assertions, namer, substitution => substituteIntoPatterns(c, op, substitution)));
     }
     case Algebra.Types.PATTERN: {
-      return keep(c, rewritePattern(
+      return keep(rewritePattern(
         c,
         assertions,
         namer,
@@ -281,7 +282,7 @@ function swapWith(
         [ subject, object ].every(x => x.termType === 'Variable') && canMatchZeroLength(op.predicate) ?
           new Set([ subject.value, object.value ]) :
           undefined;
-      return keep(c, rewritePattern(
+      return keep(rewritePattern(
         c,
         assertions,
         namer,
@@ -296,13 +297,13 @@ function swapWith(
       // than an invariant read off another one.
       const columns = new Set(op.variables.map(variable => variable.value));
       const { inside, outside } = assertions.split(name => columns.has(name));
-      return keep(c, assertionFilter(c, pruneValues(c, op, inside), outside));
+      return keep(assertionFilter(c, pruneValues(c, op, inside), outside));
     }
 
     // (FUPush) holds unconditionally for every form - a solution of a union comes from exactly one
     // branch - so every branch gets the conjunction and keeps sinking on its own.
     case Algebra.Types.UNION: {
-      return keep(c, AF.createUnion(op.input.map(branch => assertionFilter(c, branch, assertions)), false));
+      return keep(AF.createUnion(op.input.map(branch => assertionFilter(c, branch, assertions)), false));
     }
     case Algebra.Types.FILTER: {
       // The conjunction we manage absorbs the assertions of the filter we pass (SDecompI),
@@ -314,7 +315,7 @@ function swapWith(
       return collected.residual === undefined ?
       // Nothing stays here, so the (bigger) conjunction has to be handed back to keep sinking.
           { newValue: below, reTransform: true } :
-        keep(c, AF.createFilter(below, collected.residual));
+        keep(AF.createFilter(below, collected.residual));
     }
     case Algebra.Types.EXTEND: {
       return pushIntoExtend(c, op, assertions);
@@ -332,7 +333,7 @@ function swapWith(
       // A mapping μ ∈ LHS is removed if:
       // ∃ μ' ∈ RHS . (μ and μ' are compatible) && (dom(μ) and dom(μ') are not disjoint)
       const [ left, right ] = op.input;
-      return keep(c, AF.createMinus(
+      return keep(AF.createMinus(
         // FMPush: the output is a subset of the LHS, so filtering it here is filtering the output.
         assertionFilter(c, left, assertions),
         // The RHS takes only the weakened form of what the LHS holds strongly ({@link admissibleOnMinusRhs}).
@@ -347,9 +348,9 @@ function swapWith(
       const groupsOn = new Set(op.variables.map(variable => variable.value));
       const { inside, outside } = assertions.split(name => groupsOn.has(name));
       if (inside.size === 0) {
-        return keep(c, assertionFilter(c, op, assertions));
+        return keep(assertionFilter(c, op, assertions));
       }
-      return keep(c, assertionFilter(
+      return keep(assertionFilter(
         c,
         AF.createGroup(assertionFilter(c, op.input, inside), op.variables, op.aggregates),
         outside,
@@ -365,14 +366,14 @@ function swapWith(
     case Algebra.Types.REDUCED:
     case Algebra.Types.ORDER_BY:
     case Algebra.Types.FROM: {
-      return keep(c, { ...op, input: assertionFilter(c, op.input, assertions) });
+      return keep({ ...op, input: assertionFilter(c, op.input, assertions) });
     }
     default: {
       // A barrier. SLICE and a GROUP over a non-key are genuine ones - filtering before a slice changes
       // which rows fall in the window, filtering before an aggregation changes the aggregate - and
       // SERVICE is one by scoping decision: pushing into it is sound, but SILENT turns endpoint failure
       // into a single empty solution, so it has to be a replication rather than a move.
-      return keep(c, assertionFilter(c, op, assertions));
+      return keep(assertionFilter(c, op, assertions));
     }
   }
 }
@@ -610,7 +611,7 @@ function rowSatisfies(
  * @returns what the traversal should put in its place
  */
 function pushIntoExtend(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   extend: Algebra.Extend,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -639,7 +640,7 @@ function pushIntoExtend(
     }
     // `?z ≡ c` holds below, so binding `?x` straight to `c` is the same as binding it to `?z`; and where
     // the transfer was a clique membership, `?z` is written as the representative it substitutes to.
-    return keep(c, AF.createExtend(
+    return keep(AF.createExtend(
       assertionFilter(c, extend.input, below),
       extend.variable,
       substituteInExpression(c, expression, below.expressionSubstitution(), cVars),
@@ -659,7 +660,7 @@ function pushIntoExtend(
     // For a compound expression, `sameTerm(e, c)` is a multi-variable condition: it needs the full
     // (FJPush) side condition quantified over vars(e), not the single variable licence this pass uses,
     // so it is left here for a generic filter pushdown.
-    return keep(c, AF.createExtend(
+    return keep(AF.createExtend(
       AF.createFilter(
         assertionFilter(c, extend.input, notAboutTarget),
         sameTermExpression(
@@ -675,7 +676,7 @@ function pushIntoExtend(
 
   // Anything that could not transfer stays here:
   // the weak, bound and unbound forms, and a clique the BIND gives no term to copy into.
-  return keep(c, assertionFilter(
+  return keep(assertionFilter(
     c,
     AF.createExtend(
       assertionFilter(c, extend.input, notAboutTarget),
@@ -701,7 +702,7 @@ function pushIntoExtend(
  * @returns what the traversal should put in its place
  */
 function pushIntoGraph(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   graph: Algebra.Graph,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -711,7 +712,7 @@ function pushIntoGraph(
 
   // The name is already a single graph, so every assertion simply travels into the pattern.
   if (graphVar === undefined) {
-    return keep(c, AF.createGraph(assertionFilter(c, graph.input, assertions), graphName));
+    return keep(AF.createGraph(assertionFilter(c, graph.input, assertions), graphName));
   }
   const assertedGraphName = assertions.get(graphVar);
 
@@ -739,7 +740,7 @@ function pushIntoGraph(
     if (cVars.has(graphVar)) {
       // Every solution of `P` binds `?g` - and the weak assertion, promoted to the strong one down there,
       // has already fixed it to `c` - so joining `{?g ↦ c}` back on would change nothing.
-      return keep(c, selected);
+      return keep(selected);
     }
     if (vRanges.canBind(graphVar)) {
       // `P` binds `?g` in some solutions and not others, so the join has to stay one: an EXTEND raises an
@@ -748,10 +749,10 @@ function pushIntoGraph(
       // there, and then no solution of `P` can be the one the EXTEND would raise on.
       // This JOIN is required because we DO NOT CHANGE pVars/ cVars.
       // TODO(future): we could provide a transformation that recognizes a BIND/VALUES join with a cVar join
-      return keep(c, AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), graphBinding) ], false));
+      return keep(AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), graphBinding) ], false));
     }
     // `P` never binds `?g`, so the join only ever adds the binding, which is what an EXTEND does.
-    return keep(c, bindAssertedTerms(c, selected, graphBinding));
+    return keep(bindAssertedTerms(c, selected, graphBinding));
   }
 
   // Only a term that can *name* a graph in the algebra selects one. Everything else - nothing asserted, a
@@ -772,7 +773,7 @@ function pushIntoGraph(
     mayBind: () => true,
     connects: true,
   }]);
-  return keep(c, assertionFilter(
+  return keep(assertionFilter(
     c,
     AF.createGraph(assertionFilter(c, graph.input, AssertionConjunction.of(c, placed.intoTarget[0])), graphName),
     AssertionConjunction.of(c, placed.kept),
@@ -789,7 +790,7 @@ function pushIntoGraph(
  * @returns what the traversal should put in its place
  */
 function pushIntoJoin(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   join: Algebra.Join,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -823,7 +824,7 @@ function pushIntoJoin(
     connects: true,
   })));
 
-  return keep(c, assertionFilter(
+  return keep(assertionFilter(
     c,
     c.AF.createJoin(join.input.map((operand, index) =>
       assertionFilter(c, operand, AssertionConjunction.of(c, placed.intoTarget[index]))), false),
@@ -880,7 +881,7 @@ function mergeBGPsOfJoin(c: TransformationContext, join: Algebra.Join): Algebra.
  * @returns what the traversal should put in its place
  */
 function pushIntoLeftJoin(
-  c: PushDownContext,
+  c: AssertionFilterContext,
   leftJoin: Algebra.LeftJoin,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
@@ -934,7 +935,7 @@ function pushIntoLeftJoin(
       unionSets([ leftVars.cVars, rightVars.cVars ]),
     );
   // TODO: the substitution in the filter might reveal more information that we could use!
-  return keep(c, assertionFilter(
+  return keep(assertionFilter(
     c,
     AF.createLeftJoin(
       assertionFilter(c, left, leftAssertions),
@@ -956,16 +957,14 @@ function pushIntoLeftJoin(
 function shareJoinKeys(c: PushDownContext, op: Algebra.Operation): Algebra.Operation {
   switch (op.type) {
     case Algebra.Types.JOIN: {
-      const constants = op.input.map(operand => getConstantBindings(c, operand));
-      return withInputs(op, op.input.map((operand, index) =>
-        assertConstants(c, operand, constants[index], constants.filter((_, otherIndex) => otherIndex !== index))));
+      const partnersOfOperands = getPartnersOfOperands(c, op);
+      return withInputs(op, op.input.map((operand, index) => assertConstants(c, operand, partnersOfOperands[index])));
     }
     case Algebra.Types.LEFT_JOIN:
     case Algebra.Types.MINUS: {
       // The right operand only extends or removes the left solutions it joins with, so it shares nothing with the left
       const [ left, right ] = op.input;
-      const partners = [ getConstantBindings(c, left) ];
-      return withInputs(op, [ left, assertConstants(c, right, getConstantBindings(c, right), partners) ]);
+      return withInputs(op, [ left, assertConstants(c, right, toJoinPartners(c, left)) ]);
     }
     default:
       return op;
@@ -977,19 +976,18 @@ function shareJoinKeys(c: PushDownContext, op: Algebra.Operation): Algebra.Opera
  * it binds them to those terms itself.
  * @param c - The context of the pass
  * @param operand - The operand
- * @param own - The terms that the operand binds variables to
- * @param partners - The terms that each of its join partners binds variables to
+ * @param partners - Its join partners
  * @returns the operand under the assertion filter, or the operand itself if there is nothing to assert
  */
-function assertConstants(
-  c: PushDownContext,
-  operand: Algebra.Operation,
-  own: ReadonlyMap<string, RDF.Term>,
-  partners: ReadonlyMap<string, RDF.Term>[],
-): Algebra.Operation {
+function assertConstants(c: PushDownContext, operand: Algebra.Operation, partners: JoinPartner[]): Algebra.Operation {
+  const constants = getConstantBindings(partners);
+  if (constants.length === 0) {
+    return operand;
+  }
+  const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
   const { vRanges } = cpMetaOf(c, operand);
   const assertions = new AssertionConjunction(c);
-  for (const [ name, term ] of partners.flatMap(constants => [ ...constants ])) {
+  for (const [ name, term ] of constants) {
     if (vRanges.canBind(name) && !own.get(name)?.equals(term)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
@@ -1211,14 +1209,25 @@ function admissibleOnMinusRhs(assertions: AssertionConjunction): AssertionConjun
 }
 
 /**
- * Hands a value to the traversal, which descends into it, once a join, OPTIONAL or MINUS has shared its keys
- * ({@link shareJoinKeys}).
+ * Lets a join, OPTIONAL or MINUS that a rule hands to the traversal to descend into share its keys first, as the
+ * traversal only maps what it is handed back.
  * @param c - The context of the pass
+ * @param instruction - What the rule returned
+ * @returns the traversal's instruction
+ */
+function descendSharingJoinKeys(c: PushDownContext, instruction: PreOrderMappingReturn): PreOrderMappingReturn {
+  return instruction.reTransform === true || instruction.continue === false ?
+    instruction :
+      { ...instruction, newValue: shareJoinKeys(c, <Algebra.Operation> instruction.newValue) };
+}
+
+/**
+ * Hands a value to the traversal, which descends into it.
  * @param newValue - What to put in place of the operation
  * @returns the traversal's instruction
  */
-function keep(c: PushDownContext, newValue: Algebra.Operation): PreOrderMappingReturn {
-  return { newValue: shareJoinKeys(c, newValue) };
+function keep(newValue: Algebra.Operation): PreOrderMappingReturn {
+  return { newValue };
 }
 
 /**

@@ -8,10 +8,9 @@ that pushes every filter asserting something of variables as deep as the plan al
 Pushed down, an assertion substitutes into patterns, prunes VALUES rows, empties UNION operands, and turns an OPTIONAL into a join.
 An assertion that the operation below already guarantees, which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) computes, is dropped.
 A filter with a `sameTerm` whose operands are never the same term, such as an IRI template with another path than the asserted IRI, is empty.
-The term that a join operand binds a key to in every solution is asserted on the operands it is joined with, and pushed down likewise,
-taking the left operand of an `OPTIONAL` or `MINUS` for its right operand only.
-Last, it empties each union branch and join operand that binds a join key to another term type or template than every branch of an operand it is joined with,
-taking the left operand of an `OPTIONAL` or `MINUS` for its right operand only.
+The term that a join operand binds a key to in every solution is asserted on the operands it is joined with, and pushed down likewise.
+Last, it empties each union branch and join operand that binds a join key to another term type or template than every branch of an operand it is joined with.
+Both take the left operand of an `OPTIONAL` or `MINUS` for its right operand only.
 
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 it drops the term type test that the unfolding puts on a head variable whose mapping function already gives a term of that type.

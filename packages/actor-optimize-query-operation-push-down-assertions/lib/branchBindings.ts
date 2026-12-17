@@ -16,7 +16,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 /**
  * What every solution of a branch binds a variable to.
  */
-export interface CertainBinding {
+interface CertainBinding {
   /** The term types it may bind the variable to. */
   termTypes: RangeSet;
   /** What it is known to bind the variable to, if anything. */
@@ -58,14 +58,24 @@ export function toJoinPartners(c: BranchBindingsContext, operation: Algebra.Oper
 }
 
 /**
- * Get the terms that every solution of an operation binds variables to.
+ * Get the join partners of each operand of a join: the other operands.
  * @param c The context, with the bindings of each branch read so far.
- * @param operation The operation.
- * @return Per variable, the term.
+ * @param join The join.
+ * @return Per operand, its join partners.
  */
-export function getConstantBindings(c: BranchBindingsContext, operation: Algebra.Operation): Map<string, RDF.Term> {
-  // Each solution extends one solution of every join partner, so it binds what any of them binds every solution to
-  return new Map(toJoinPartners(c, operation).flatMap(getConstantBindingsOfBranches));
+export function getPartnersOfOperands(c: BranchBindingsContext, join: Algebra.Join): JoinPartner[][] {
+  const partnersPerOperand = join.input.map(operand => toJoinPartners(c, operand));
+  return partnersPerOperand.map((_, index) =>
+    partnersPerOperand.filter((__, otherIndex) => otherIndex !== index).flat());
+}
+
+/**
+ * Get the terms that the join partners bind variables to in every branch.
+ * @param partners The join partners.
+ * @return Each variable with the term that one of the partners binds it to, once per partner.
+ */
+export function getConstantBindings(partners: JoinPartner[]): [ string, RDF.Term ][] {
+  return partners.flatMap(getConstantBindingsOfBranches);
 }
 
 /**
@@ -74,20 +84,12 @@ export function getConstantBindings(c: BranchBindingsContext, operation: Algebra
  * @return Per variable, the term; none if there are no branches.
  */
 function getConstantBindingsOfBranches(branches: JoinPartner): [ string, RDF.Term ][] {
-  const [ first = new Map<string, CertainBinding>() ] = branches;
-  return [ ...first.keys() ].flatMap((name) => {
-    const [ term, ...others ] = branches.map(branch => termOf(branch.get(name)));
-    return term && others.every(other => other?.equals(term)) ? [[ name, term ]] : [];
+  const termOf = (branch: BranchBindings, name: string): RDF.Term | undefined =>
+    getTermOfKnownBinding(branch.get(name)?.knownBinding);
+  return [ ...branches[0]?.keys() ?? [] ].flatMap((name) => {
+    const term = termOf(branches[0], name);
+    return term && branches.every(branch => termOf(branch, name)?.equals(term)) ? [[ name, term ]] : [];
   });
-}
-
-/**
- * Get the one term of a certain binding.
- * @param binding What a branch binds a variable to, if it certainly binds it.
- * @return The term, or undefined if it may be several terms.
- */
-function termOf(binding: CertainBinding | undefined): RDF.Term | undefined {
-  return binding?.knownBinding && getTermOfKnownBinding(binding.knownBinding);
 }
 
 /**
