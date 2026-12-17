@@ -1,0 +1,125 @@
+SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
+  {
+    SELECT DISTINCT ?service WHERE {
+      {
+        SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+          ?view36 "$.service_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view36 ) AS ?service )
+      }
+      UNION {
+        SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
+          ?view38 "$.service_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view38 ) AS ?service )
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ?service ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view0 ) AS ?serviceRule ) WHERE {
+      {
+        SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+          ?view3 "$.service_id" .
+          ?view1 "$.service_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view3 ) AS ?service )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+      }
+      {
+        SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+          ?view0 "$.service_id" .
+          ?view5 "$.service_id" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view5 ) AS ?view4 )
+        BIND( ?view4 AS ?view2 )
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view16 ) AS ?serviceRule ) WHERE {
+      SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+        ?view16 "$.service_id" .
+        ?view15 "$.sunday" .
+      }
+      FILTER ( SAMETERM( STR( ?view15 ) , "true"^^xsd:string ) )
+    }
+  }
+  {
+    SELECT DISTINCT ?trip ?service WHERE {
+      {
+        {
+          SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+            ?view3 "$.trip_id" .
+            ?view1 "$.service_id" .
+          }
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view3 ) AS ?trip )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+        }
+        {
+          SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+            ?view0 "$.service_id" .
+            ?view5 "$.service_id" .
+          }
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view5 ) AS ?view4 )
+          BIND( ?view4 AS ?view2 )
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view0 ) AS ?service )
+      }
+      UNION {
+        {
+          SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+            ?view9 "$.trip_id" .
+            ?view7 "$.service_id" .
+          }
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view9 ) AS ?trip )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view7 ) AS ?view8 )
+        }
+        {
+          SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
+            ?view6 "$.service_id" .
+            ?view11 "$.service_id" .
+          }
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?view11 ) AS ?view10 )
+          BIND( ?view10 AS ?view8 )
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view6 ) AS ?service )
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ?trip ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view0 ) AS ?route ) WHERE {
+      {
+        SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+          ?view3 "$.trip_id" .
+          ?view1 "$.route_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view3 ) AS ?trip )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+      }
+      {
+        SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+          ?view0 "$.route_id" .
+          ?view5 "$.route_id" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view5 ) AS ?view4 )
+        BIND( ?view4 AS ?view2 )
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view1 ) AS ?route ) ( ?view0 AS ?longName ) WHERE {
+      SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+        ?view1 "$.route_id" .
+        ?view0 "$.route_long_name" .
+      }
+    }
+  }
+  UNION {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view1 ) AS ?route ) ( ?view0 AS ?shortName ) WHERE {
+      SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+        ?view1 "$.route_id" .
+        ?view0 "$.route_short_name" .
+      }
+    }
+  }
+}

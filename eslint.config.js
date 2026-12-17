@@ -143,6 +143,8 @@ module.exports = config([
       'engines/*/engine-default.js',
       // The experiment combinations that JBR generates
       'performance/*/combinations/**',
+      // The data that the experiments generate
+      'performance/*/generated/**',
       // The KROWN instances, with the generator and its Python environment
       'performance/krown-instances/**',
       // Dev-only files that are not checked in

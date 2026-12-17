@@ -1,0 +1,101 @@
+SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
+  {
+    SELECT DISTINCT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view7 ) AS ?trip ) WHERE {
+      {
+        SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
+          ?view10 "$.trip_id" .
+          ?view11 "$.stop_id" .
+          ?view12 "$.arrival_time" .
+          ?view8 "$.trip_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view10 , "-"^^xsd:string , ?view11 , "-"^^xsd:string , ?view12 ) AS ?stopTime )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view8 ) AS ?view9 )
+      }
+      {
+        SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+          ?view7 "$.trip_id" .
+          ?view14 "$.trip_id" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view14 ) AS ?view13 )
+        BIND( ?view13 AS ?view9 )
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view0 ) AS ?stop ) WHERE {
+      {
+        SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
+          ?view3 "$.trip_id" .
+          ?view4 "$.stop_id" .
+          ?view5 "$.arrival_time" .
+          ?view1 "$.stop_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view3 , "-"^^xsd:string , ?view4 , "-"^^xsd:string , ?view5 ) AS ?stopTime )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+      }
+      {
+        SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+          ?view0 "$.stop_id" .
+          ?view7 "$.stop_id" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view7 ) AS ?view6 )
+        BIND( ?view6 AS ?view2 )
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view1 , "-"^^xsd:string , ?view2 , "-"^^xsd:string , ?view3 ) AS ?stopTime ) ( <internal://mapping/to-literal> ( xsd:integer , ?view0 ) AS ?sequence ) WHERE {
+      SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
+        ?view1 "$.trip_id" .
+        ?view2 "$.stop_id" .
+        ?view3 "$.arrival_time" .
+        ?view0 "$.stop_sequence" .
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view43 ) AS ?stop ) WHERE {
+      SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+        ?view43 "$.stop_id" .
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view64 ) AS ?trip ) WHERE {
+      SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+        ?view64 "$.trip_id" .
+      }
+    }
+  }
+  {
+    SELECT DISTINCT ?trip ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view0 ) AS ?route ) WHERE {
+      {
+        SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+          ?view3 "$.trip_id" .
+          ?view1 "$.route_id" .
+        }
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view3 ) AS ?trip )
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+      }
+      {
+        SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+          ?view0 "$.route_id" .
+          ?view5 "$.route_id" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:string , ?view5 ) AS ?view4 )
+        BIND( ?view4 AS ?view2 )
+      }
+    }
+  }
+  OPTIONAL {
+    {
+      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view3 ) AS ?stop ) ( ?view2 AS ?stopName ) WHERE {
+        SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+          ?view3 "$.stop_id" .
+          ?view2 "$.stop_name" .
+        }
+      }
+    }
+  }
+}
+ORDER BY ASC ( ?sequence )
