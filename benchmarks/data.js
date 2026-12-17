@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797522085166,
+  "lastUpdate": 1797542739362,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -2813,6 +2813,168 @@ window.BENCHMARK_DATA = {
           },
           {
             "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0842743a2421c1041e9c75799a7d2fd6dfb7efc0",
+          "message": "Measure GTFS-Madrid-Bench queries on typed JSON files (#64)\n\n* Measure GTFS-Madrid-Bench queries on typed JSON files\n\nThe benchmark only measured the mapping of CSV files, so no JSONPath source was measured.\ngenerate-gtfs-madrid-bench now also converts the dump into JSON files, whose values are typed\nby an explicit type per column rather than guessed as the benchmark's csvjson does, so that\nnumbers and booleans give literals of their natural datatypes, and identifiers such as \"012\"\nstay strings. toRmlCore turns the fields that the JSON mapping references, in its iterators,\nreferences, join conditions and templates, into RFC 9535 JSONPath.\n\nThe JBR experiment gets a format factor, and CI measures q3, q7, q14 and q18 on the JSON files\nin the suite GTFS-Madrid-Bench JSON, with the base commit as their reference. q18 has solutions\non the JSON files, as they give \"true\" rather than \"1\" as the boolean of Sunday.\nThe query plans of each format are in a directory of their own.\n\n* Simplify the GTFS-Madrid-Bench formats\n\n- CI reads the formats and suites from gtfsMadridBench.ts, and looks up each combination by\n  its factor values instead of its position; a test ties the format factor to the formats.\n- The generator fetches each harness file once, in parallel.\n- The JSON column types are one map keyed by column, and toJson serializes typed values with\n  JSON.stringify.\n- An empty string counts as NULL when the dump is parsed, rather than when it is serialized.",
+          "timestamp": "2026-12-17T22:12:46+01:00",
+          "tree_id": "bed550001e6cdafe12f68945ff48be5230a2f14f",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/0842743a2421c1041e9c75799a7d2fd6dfb7efc0"
+        },
+        "date": 1797542738958,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3751274209989806,
+            "unit": "ratio to reference",
+            "extra": "Current: 184 ms, 61959ba: 490.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.2958612975391499,
+            "unit": "ratio to reference",
+            "extra": "Current: 264.5 ms, 61959ba: 894 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.37915742793791574,
+            "unit": "ratio to reference",
+            "extra": "Current: 171 ms, 61959ba: 451 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4163265306122449,
+            "unit": "ratio to reference",
+            "extra": "Current: 357 ms, 61959ba: 857.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.11707317073170732,
+            "unit": "ratio to reference",
+            "extra": "Current: 48 ms, 61959ba: 410 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.04843304843304843,
+            "unit": "ratio to reference",
+            "extra": "Current: 187 ms, 61959ba: 3861 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04083665338645418,
+            "unit": "ratio to reference",
+            "extra": "Current: 20.5 ms, 61959ba: 502 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.18723542819928363,
+            "unit": "ratio to reference",
+            "extra": "Current: 575 ms, 6a7b2e5: 3071 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 1.0054017555705603,
+            "unit": "ratio to reference",
+            "extra": "Current: 744.5 ms, 6b96bb1: 740.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.0341880341880343,
+            "unit": "ratio to reference",
+            "extra": "Current: 60.5 ms, 6b96bb1: 58.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.9892665474060823,
+            "unit": "ratio to reference",
+            "extra": "Current: 276.5 ms, 6b96bb1: 279.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 1.0165803108808291,
+            "unit": "ratio to reference",
+            "extra": "Current: 490.5 ms, 6b96bb1: 482.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.33064751709329276,
+            "unit": "ratio to reference",
+            "extra": "Current: 2726.21 ms, 98460e8: 8245.06 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2408029213976232,
+            "unit": "ratio to reference",
+            "extra": "Current: 766.24 ms, 98460e8: 3182.04 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.36389071355072505,
+            "unit": "ratio to reference",
+            "extra": "Current: 7873.33 ms, 98460e8: 21636.53 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.44073741394597044,
+            "unit": "ratio to reference",
+            "extra": "Current: 3162.7 ms, 98460e8: 7175.92 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4409662831256139,
+            "unit": "ratio to reference",
+            "extra": "Current: 3642.79 ms, 98460e8: 8260.94 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.39953740897663137,
+            "unit": "ratio to reference",
+            "extra": "Current: 4510.18 ms, 98460e8: 11288.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.37768592474745477,
+            "unit": "ratio to reference",
+            "extra": "Current: 6540.3 ms, 98460e8: 17316.76 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
             "value": 0,
             "unit": "instances",
             "extra": ""
