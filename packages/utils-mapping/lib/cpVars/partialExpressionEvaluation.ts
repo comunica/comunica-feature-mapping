@@ -112,14 +112,15 @@ function substitute(
     case Algebra.ExpressionTypes.NAMED: {
       const call = AF.createNamedExpression(expression.name, expression.args.map((arg, index) => {
         const substituted = substitute(c, arg, assertions, boundVariables);
-        if (!isToIriPart(expression, index) || isVariableExpression(arg) === isVariableExpression(substituted)) {
-          return substituted;
+        if (isToIriPart(expression, index) && isVariableExpression(arg) !== isVariableExpression(substituted)) {
+          // `to-iri` encodes a part that is a variable only, so a term in its place is the text it would insert
+          // This behavior is how we translate the template semantics of RML to SPARQL
+          const text = isVariableExpression(arg) && substituted.subType === Algebra.ExpressionTypes.TERM ?
+            getToIriPartText(expression, substituted.term) :
+            undefined;
+          return text === undefined ? arg : AF.createTermExpression(DF.literal(text));
         }
-        // `to-iri` encodes a part that is a variable only, so a term in its place is the text it would insert
-        const text = isVariableExpression(arg) && substituted.subType === Algebra.ExpressionTypes.TERM ?
-          getToIriPartText(expression, substituted.term) :
-          undefined;
-        return text === undefined ? arg : AF.createTermExpression(DF.literal(text));
+        return substituted;
       }));
       // A term generator of fixed text only is the term it generates, unless it fails the query
       const generated = getConstantGeneratedTerm(call);

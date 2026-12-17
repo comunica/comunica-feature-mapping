@@ -132,12 +132,13 @@ export function substituteTermInExpression(
     }
     case Algebra.ExpressionTypes.NAMED:
       return withArguments(expression, expression.args.map((argument, index) => {
-        if (!isEncodedPart(expression, index, variableName)) {
-          return substitute(argument);
+        if (isEncodedPart(expression, index, variableName)) {
+          // `to-iri` encodes a part that is a variable, so the term in its place is the text it would insert
+          // This behavior is how we translate the template semantics of RML to SPARQL
+          const text = getToIriPartText(expression, term);
+          return text === undefined ? argument : c.AF.createTermExpression(DF.literal(text));
         }
-        // `to-iri` encodes a part that is a variable, so the term in its place is the text it would insert
-        const text = getToIriPartText(expression, term);
-        return text === undefined ? argument : c.AF.createTermExpression(DF.literal(text));
+        return substitute(argument);
       }));
     case Algebra.ExpressionTypes.AGGREGATE: {
       const argument = substitute(expression.expression);
