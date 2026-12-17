@@ -31,7 +31,7 @@ export class ActorOptimizeQueryOperationPushDownAssertions extends ActorOptimize
       Algebra.Types.FILTER,
       Algebra.Types.JOIN,
       Algebra.Types.LEFT_JOIN,
-      Algebra.Types.MINUS
+      Algebra.Types.MINUS,
     ])) {
       return { operation: action.operation, context: action.context };
     }
