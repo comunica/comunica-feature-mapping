@@ -1,0 +1,49 @@
+SELECT ( <http://transport.linkeddata.es/resource/LocationType/2> AS ?location ) ?stop ?stopDescription ?stopLat ?stopLong ?wheelchairAccessible WHERE {
+  {
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view1 ) AS ?stop ) WHERE {
+      SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+        ?view1 "$.stop_id" .
+        ?view0 "$.location_type" .
+      }
+      FILTER ( SAMETERM( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/LocationType/"^^xsd:string , ?view0 ) , <http://transport.linkeddata.es/resource/LocationType/2> ) )
+    }
+  }
+  OPTIONAL {
+    {
+      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view3 ) AS ?stop ) ( ?view2 AS ?stopDescription ) WHERE {
+        SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+          ?view3 "$.stop_id" .
+          ?view2 "$.stop_desc" .
+        }
+      }
+    }
+  }
+  OPTIONAL {
+    {
+      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view4 ) AS ?stop ) ( <internal://mapping/to-literal> ( xsd:double , ?view3 ) AS ?stopLat ) WHERE {
+        SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+          ?view4 "$.stop_id" .
+          ?view3 "$.stop_lat" .
+        }
+      }
+    }
+    {
+      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view4 ) AS ?stop ) ( <internal://mapping/to-literal> ( xsd:double , ?view3 ) AS ?stopLong ) WHERE {
+        SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+          ?view4 "$.stop_id" .
+          ?view3 "$.stop_lon" .
+        }
+      }
+    }
+  }
+  OPTIONAL {
+    {
+      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stops/"^^xsd:string , ?view1 ) AS ?stop ) ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/"^^xsd:string , ?view0 ) AS ?wheelchairAccessible ) WHERE {
+        SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+          ?view1 "$.stop_id" .
+          ?view0 "$.wheelchair_boarding" .
+        }
+      }
+    }
+  }
+}

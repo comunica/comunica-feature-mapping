@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GTFS_MADRID_BENCH_QUERY_NAMES, GTFS_MADRID_BENCH_SUITE } from '../lib/gtfsMadridBench';
+import { GTFS_MADRID_BENCH_FORMATS } from '../lib/gtfsMadridBench';
 import { KROWN_INSTANCE_NAMES, KROWN_SUITE } from '../lib/krownInstances';
 import type { References } from '../lib/references';
 import { getReferenceByInstance } from '../lib/references';
@@ -30,7 +30,8 @@ describe('references', () => {
     it('gives every measured instance one reference commit, and no other instance', () => {
       expect([ ...getReferenceByInstance(references).keys() ].sort()).toEqual([
         ...KROWN_INSTANCE_NAMES.map(name => `${KROWN_SUITE} - ${name}`),
-        ...GTFS_MADRID_BENCH_QUERY_NAMES.map(name => `${GTFS_MADRID_BENCH_SUITE} - ${name}`),
+        ...Object.values(GTFS_MADRID_BENCH_FORMATS)
+          .flatMap(({ suite, queryNames }) => queryNames.map(name => `${suite} - ${name}`)),
       ].sort());
     });
 

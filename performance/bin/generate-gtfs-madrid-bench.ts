@@ -1,19 +1,20 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  GTFS_MADRID_BENCH_FILES,
+  GTFS_MADRID_BENCH_DUMP,
+  GTFS_MADRID_BENCH_FORMATS,
   GTFS_MADRID_BENCH_GENERATED_FILES,
   GTFS_MADRID_BENCH_HARNESS,
-  GTFS_MADRID_BENCH_QUERY_NAMES,
   getHarnessQueryPath,
-  mysqlDumpToCsv,
+  parseMysqlDump,
   removeBlankLines,
   toRmlCore,
 } from '../lib/gtfsMadridBench';
 
 // Usage: generate-gtfs-madrid-bench <output directory>
-// Writes the data of GTFS-Madrid-Bench at scale 1 as CSV files, with its mapping in RML-Core, to the output directory,
-// and its queries to <output directory>/queries, as the JBR experiment of GTFS-Madrid-Bench reads them.
+// Writes the data of GTFS-Madrid-Bench at scale 1 in each format to <output directory>/<format>, as a file per table,
+// with its mapping in RML-Core, and its queries to <output directory>/<format>/queries,
+// as the JBR experiment of GTFS-Madrid-Bench reads them.
 const outputDirectory = resolve(process.argv[2]);
 
 async function fetchHarnessFile(path: string): Promise<string> {
@@ -26,19 +27,21 @@ async function fetchHarnessFile(path: string): Promise<string> {
 }
 
 async function generate(): Promise<void> {
-  const [ dump, mapping, ...queries ] = await Promise.all([
-    GTFS_MADRID_BENCH_FILES.dump,
-    GTFS_MADRID_BENCH_FILES.mapping,
-    ...GTFS_MADRID_BENCH_QUERY_NAMES.map(getHarnessQueryPath),
-  ].map(fetchHarnessFile));
+  const tables = Object.entries(parseMysqlDump(await fetchHarnessFile(GTFS_MADRID_BENCH_DUMP)));
   const { mapping: mappingFile, queries: queriesDirectory } = GTFS_MADRID_BENCH_GENERATED_FILES;
-  mkdirSync(join(outputDirectory, queriesDirectory), { recursive: true });
-  for (const [ table, csv ] of Object.entries(mysqlDumpToCsv(dump))) {
-    writeFileSync(join(outputDirectory, `${table}.csv`), csv);
-  }
-  writeFileSync(join(outputDirectory, mappingFile), toRmlCore(mapping));
-  for (const [ index, name ] of GTFS_MADRID_BENCH_QUERY_NAMES.entries()) {
-    writeFileSync(join(outputDirectory, queriesDirectory, `${name}.rq`), removeBlankLines(queries[index]));
+  for (const [ format, { mapping, queryNames, serializeTable }] of Object.entries(GTFS_MADRID_BENCH_FORMATS)) {
+    const formatDirectory = join(outputDirectory, format);
+    mkdirSync(join(formatDirectory, queriesDirectory), { recursive: true });
+    for (const [ name, table ] of tables) {
+      writeFileSync(join(formatDirectory, `${name}.${format}`), serializeTable(name, table));
+    }
+    writeFileSync(join(formatDirectory, mappingFile), toRmlCore(await fetchHarnessFile(mapping)));
+    for (const name of queryNames) {
+      writeFileSync(
+        join(formatDirectory, queriesDirectory, `${name}.rq`),
+        removeBlankLines(await fetchHarnessFile(getHarnessQueryPath(name))),
+      );
+    }
   }
 }
 
