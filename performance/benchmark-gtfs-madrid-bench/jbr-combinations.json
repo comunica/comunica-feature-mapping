@@ -9,6 +9,10 @@
     "repositoryDirectory": [
       "../..",
       "../../../baseline"
+    ],
+    "format": [
+      "csv",
+      "json"
     ]
   }
 }
