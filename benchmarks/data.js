@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797439063888,
+  "lastUpdate": 1797499900433,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -2270,6 +2270,138 @@ window.BENCHMARK_DATA = {
             "value": 0.37445451983363864,
             "unit": "ratio to reference",
             "extra": "Current: 9317.48 ms, 98460e8: 24882.8 ms\nMachine: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "52da2ddf79b14926554e6c119541e8eef021ed4c",
+          "message": "Drop a redundant projection through every operation but a join (#60)\n\n* Drop a projection below a filter that only reads what it keeps\n\nA projection right below a CONSTRUCT, ASK or projection was only dropped\nthrough unions, so the graph FILTER of a non-constant graph map kept it, and\nthe renamings below it. A filter binds no variable, so the projection is now\ndropped through it when it keeps the variables the filter reads too.\n\n* Drop redundant projections in the top-down pass\n\nThe pass already knows, at a projection, every variable read above it up to\nthe next projection, CONSTRUCT, ASK or GROUP, so it drops the projection there\ninstead of in a second walk through unions and filters. Every operation with\none input now passes through, as the variables it reads or binds are among\nthose read above; only a join stops it, as it could join on a hidden variable.",
+          "timestamp": "2026-12-17T10:20:12+01:00",
+          "tree_id": "08fadca61efeb152d98a22e2a298b6804e552eb4",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/52da2ddf79b14926554e6c119541e8eef021ed4c"
+        },
+        "date": 1797499900140,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.40488301119023395,
+            "unit": "ratio to reference",
+            "extra": "Current: 199 ms, 61959ba: 491.5 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.31808396124865446,
+            "unit": "ratio to reference",
+            "extra": "Current: 295.5 ms, 61959ba: 929 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.3830034924330617,
+            "unit": "ratio to reference",
+            "extra": "Current: 164.5 ms, 61959ba: 429.5 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4241504854368932,
+            "unit": "ratio to reference",
+            "extra": "Current: 349.5 ms, 61959ba: 824 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.1303780964797914,
+            "unit": "ratio to reference",
+            "extra": "Current: 50 ms, 61959ba: 383.5 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.5665140796226938,
+            "unit": "ratio to reference",
+            "extra": "Current: 2042 ms, 61959ba: 3604.5 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.16276477146042365,
+            "unit": "ratio to reference",
+            "extra": "Current: 73 ms, 61959ba: 448.5 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.8363184961872673,
+            "unit": "ratio to reference",
+            "extra": "Current: 2358 ms, 6a7b2e5: 2819.5 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3288558149958989,
+            "unit": "ratio to reference",
+            "extra": "Current: 2603.63 ms, 98460e8: 7917.25 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.24440500220631453,
+            "unit": "ratio to reference",
+            "extra": "Current: 740.23 ms, 98460e8: 3028.71 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3475136833780428,
+            "unit": "ratio to reference",
+            "extra": "Current: 7391.86 ms, 98460e8: 21270.71 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.46613852078638796,
+            "unit": "ratio to reference",
+            "extra": "Current: 3172.5 ms, 98460e8: 6805.92 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4407464304183183,
+            "unit": "ratio to reference",
+            "extra": "Current: 3506.88 ms, 98460e8: 7956.69 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4044607064142871,
+            "unit": "ratio to reference",
+            "extra": "Current: 4385.61 ms, 98460e8: 10843.1 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3593831573106536,
+            "unit": "ratio to reference",
+            "extra": "Current: 6109.57 ms, 98460e8: 17000.16 ms\nMachine: Intel(R) Xeon(R) 6973P-C"
           },
           {
             "name": "Omitted instances vs 98460e8",
