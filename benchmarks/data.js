@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797511552595,
+  "lastUpdate": 1797522085166,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -2666,6 +2666,138 @@ window.BENCHMARK_DATA = {
             "value": 0.3411590002910825,
             "unit": "ratio to reference",
             "extra": "Current: 5737.07 ms, 98460e8: 16816.41 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6b96bb10d6ebedf5dcf699e7856ba71147cb1aa8",
+          "message": "Rewrite sameTerm of a term generator into the string values of its parts (#61)\n\n* Rewrite sameTerm of a term generator into the string values of its parts\n\nsameTerm(f(...), t) for a call f of to-iri, to-literal or to-langstr\nbecomes sameTerm(STR(?v), \"s\") per variable part, false where no values\ngenerate t, and stays where several do.\n\n- utils-mapping: getTermGenerator reads such a call as fixed text and\n  variable parts, and getStringValuesGeneratingTerm solves the parts,\n  confirming each candidate by generating t as the function does.\n- Move toAbsoluteIri and isWellTyped into utils-mapping, so that the\n  functions and the inversion share them.\n- substituteInExpression folds sameTerm of a generator and a ground term,\n  and STR of a ground IRI or literal.\n- push-down-assertions folds the sameTerm it leaves below a BIND.\n\n* Read a template asserted to a term per conjunct, and share its rules\n\n- Rewrite sameTerm(generator, term) in collectAssertions, per conjunct,\n  where an error of an unbound reference reads as false; under !, || or\n  BIND it is left as it is. pushIntoExtend collects its condition, so a\n  contradiction empties the branch, and substitutes the STR conditions.\n- A TermGenerator is a data record. generateTerm and the to-iri,\n  to-literal and to-langstr functions share getIriValueEncoding,\n  checkLiteralDatatype, checkLiteralLexicalForm and toLanguageTag.\n- solveStringValuesGeneratingTerm gives up to two solutions. It treats a\n  solved variable as fixed text, bounds parts by the fixed text after\n  them and by characters the encoding never inserts, and remembers the\n  states that solve nothing, so that adjacent references stay polynomial.\n- Update the GTFS-Madrid-Bench plans.\n\n* Write a term into a part to-iri encodes as the text it inserts\n\nA term in place of a variable part of to-iri was refused, as the call\nonly encodes a variable. It is now written as the encoded string value\nthat the call would insert, both by substituteInExpression and by\nsubstituteTermInExpression of pull-up-extends. A term generator of\nfixed text only folds to its term, unless the function fails on it, so\nthat BIND(to-iri(..., ?v) AS ?x) under sameTerm(?v, \"a b\") becomes\nBIND(<ex://s/a%20b> AS ?x).\n\n* Read the string value of a term as Comunica's str() does\n\nComunica serializes the typed value of a date, time or duration again,\nso STR(\"2020-01-01T00:00:00.000Z\"^^xsd:dateTime) is \"2020-01-01T00:00:00Z\".\nThe folds of STR, of a term written into a to-iri part, and of a term\ngenerator of fixed text read the lexical form instead, and so changed the\nresults. getStringValue gives the lexical form only of an IRI, or of a\nliteral of a datatype whose lexical form Comunica reads, and the folds\ndecline any other term.\n\n* Parse the typed value of a literal that to-literal generates\n\nto-literal gave a literal whose typed value was its lexical form, so\nthat operators read it as a string: to-literal(xsd:integer, \"1\") = 1 was\nfalse, YEAR of a generated xsd:dateTime failed, and both changed once\nthe call was folded into a constant. It now parses the literal as STRDT\ndoes, keeping its lexical form.\n\nDocument in the query engine that a mapping that fails the query on a\nrecord may not fail a query whose optimized plan never generates that\nterm.\n\n* Read the lexical form of any literal as its string value\n\nSTR returns the lexical form of a literal, which comunica/comunica#2141\nmakes Comunica return for dates, times and durations too, so\ngetStringValue no longer declines those.\n\n* cleanup",
+          "timestamp": "2026-12-17T16:31:15+01:00",
+          "tree_id": "ce43574e8ea03056993cc2997930fa7ef1f0a7ce",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/6b96bb10d6ebedf5dcf699e7856ba71147cb1aa8"
+        },
+        "date": 1797522084778,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3409350057012543,
+            "unit": "ratio to reference",
+            "extra": "Current: 149.5 ms, 61959ba: 438.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.3009641873278237,
+            "unit": "ratio to reference",
+            "extra": "Current: 218.5 ms, 61959ba: 726 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.37595907928388744,
+            "unit": "ratio to reference",
+            "extra": "Current: 147 ms, 61959ba: 391 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.39507042253521124,
+            "unit": "ratio to reference",
+            "extra": "Current: 280.5 ms, 61959ba: 710 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.12143928035982009,
+            "unit": "ratio to reference",
+            "extra": "Current: 40.5 ms, 61959ba: 333.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.047706422018348627,
+            "unit": "ratio to reference",
+            "extra": "Current: 156 ms, 61959ba: 3270 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04792746113989637,
+            "unit": "ratio to reference",
+            "extra": "Current: 18.5 ms, 61959ba: 386 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.18772206869324912,
+            "unit": "ratio to reference",
+            "extra": "Current: 475.5 ms, 6a7b2e5: 2533 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3587420213544456,
+            "unit": "ratio to reference",
+            "extra": "Current: 2412.18 ms, 98460e8: 6724.01 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.24557082407675634,
+            "unit": "ratio to reference",
+            "extra": "Current: 705.34 ms, 98460e8: 2872.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.35186876146154294,
+            "unit": "ratio to reference",
+            "extra": "Current: 6657.74 ms, 98460e8: 18921.08 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.44684863482255055,
+            "unit": "ratio to reference",
+            "extra": "Current: 2705.48 ms, 98460e8: 6054.57 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.4424449755021075,
+            "unit": "ratio to reference",
+            "extra": "Current: 3095.08 ms, 98460e8: 6995.4 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4096867313571634,
+            "unit": "ratio to reference",
+            "extra": "Current: 3851.96 ms, 98460e8: 9402.2 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.366780244756633,
+            "unit": "ratio to reference",
+            "extra": "Current: 5377.33 ms, 98460e8: 14660.89 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
