@@ -3778,10 +3778,10 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('writes no term into a part to-iri encodes', () => {
+    it('writes a term into a part to-iri encodes as the text it inserts, and folds the IRI', () => {
       expectStableTransform(
         `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?v, "a b")) }`,
-        `SELECT ?s ( "a b" AS ?v ) ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x ) WHERE {
+        `SELECT ?s ( "a b" AS ?v ) ( <ex://s/a%20b> AS ?x ) WHERE {
   ?s <ex://p> "a b" .
 }`,
       );

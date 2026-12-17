@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { getConstantGeneratedTerm, getToIriPartText } from '../TermGenerators';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
 import { asTermTypeTest, isAssertableTerm } from './assertions';
@@ -108,14 +109,22 @@ function substitute(
     case Algebra.ExpressionTypes.EXISTENCE:
       // TODO: work out how to propagate an assertion into the pattern of an EXISTS.
       return expression;
-    case Algebra.ExpressionTypes.NAMED:
-      return AF.createNamedExpression(expression.name, expression.args.map((arg, index) => {
+    case Algebra.ExpressionTypes.NAMED: {
+      const call = AF.createNamedExpression(expression.name, expression.args.map((arg, index) => {
         const substituted = substitute(c, arg, assertions, boundVariables);
-        // `to-iri` encodes a part that is a variable only, so a part keeps whether it is one.
-        return isToIriPart(expression, index) && isVariableExpression(arg) !== isVariableExpression(substituted) ?
-          arg :
-          substituted;
+        if (!isToIriPart(expression, index) || isVariableExpression(arg) === isVariableExpression(substituted)) {
+          return substituted;
+        }
+        // `to-iri` encodes a part that is a variable only, so a term in its place is the text it would insert
+        const text = isVariableExpression(arg) && substituted.subType === Algebra.ExpressionTypes.TERM ?
+          getToIriPartText(expression, substituted.term) :
+          undefined;
+        return text === undefined ? arg : AF.createTermExpression(DF.literal(text));
       }));
+      // A term generator of fixed text only is the term it generates, unless it fails the query
+      const generated = getConstantGeneratedTerm(call);
+      return generated === undefined ? call : AF.createTermExpression(generated);
+    }
     case Algebra.ExpressionTypes.AGGREGATE:
       return {
         ...expression,

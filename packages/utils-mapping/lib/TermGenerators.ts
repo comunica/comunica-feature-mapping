@@ -141,18 +141,52 @@ export function solveStringValuesGeneratingTerm(
 }
 
 /**
- * Read the arguments of a call: a constant as its string value, and a variable as itself.
+ * Get the term that a term generator of fixed text only generates.
+ * @param expression An expression.
+ * @return The term, or undefined for another expression, or where the function fails the query.
+ */
+export function getConstantGeneratedTerm(expression: Algebra.Expression): RDF.Term | undefined {
+  const generator = getTermGenerator(expression);
+  return generator?.parts.every(part => typeof part === 'string') ?
+    generateTerm(generator, generator.parts.join('')) :
+    undefined;
+}
+
+/**
+ * Get the text that a call of `to-iri` inserts for a term in place of a variable part, which it encodes.
  * @param call The call.
- * @return The arguments, with undefined for any other expression.
+ * @param term The term.
+ * @return The encoded string value, or undefined for a term without one, or a call without a known encoding.
+ */
+export function getToIriPartText(call: Algebra.NamedExpression, term: RDF.Term): string | undefined {
+  const encodingName = call.args.length > 1 ? readArgument(call.args[1]) : undefined;
+  const encoding = typeof encodingName === 'string' ? getIriValueEncoding(encodingName) : undefined;
+  if (!encoding || (term.termType !== 'NamedNode' && term.termType !== 'Literal')) {
+    return undefined;
+  }
+  return encoding.encode ? encoding.encode(term.value) : term.value;
+}
+
+/**
+ * Read the arguments of a call, see {@link readArgument}.
+ * @param call The call.
+ * @return The arguments.
  */
 function readArguments(call: Algebra.NamedExpression): (GeneratedValuePart | undefined)[] {
-  return call.args.map((argument) => {
-    const term = argument.subType === Algebra.ExpressionTypes.TERM ? argument.term : undefined;
-    if (term?.termType === 'Variable') {
-      return term;
-    }
-    return term?.termType === 'Literal' || term?.termType === 'NamedNode' ? term.value : undefined;
-  });
+  return call.args.map(readArgument);
+}
+
+/**
+ * Read an argument of a call: a constant as its string value, and a variable as itself.
+ * @param argument The argument.
+ * @return The argument, or undefined for any other expression.
+ */
+function readArgument(argument: Algebra.Expression): GeneratedValuePart | undefined {
+  const term = argument.subType === Algebra.ExpressionTypes.TERM ? argument.term : undefined;
+  if (term?.termType === 'Variable') {
+    return term;
+  }
+  return term?.termType === 'Literal' || term?.termType === 'NamedNode' ? term.value : undefined;
 }
 
 /**

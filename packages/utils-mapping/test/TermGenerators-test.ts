@@ -11,7 +11,9 @@ import {
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
   generateTerm,
+  getConstantGeneratedTerm,
   getTermGenerator,
+  getToIriPartText,
   IRI_VALUE_ENCODINGS,
   solveStringValuesGeneratingTerm,
 } from '../lib';
@@ -98,6 +100,31 @@ describe('TermGenerators', () => {
       expect(generateTerm(getTermGenerator(call(FUNCTION_MAPPING_TO_LANGSTR, 'not a tag', a))!, 'x')).toBeUndefined();
       expect(generateTerm(getTermGenerator(toIri('iri', a))!, '1')).toEqual(DF.namedNode('http://base.org/1'));
       expect(generateTerm(getTermGenerator(toIri('iri', a))!, 'http://ex.org/a b')).toBeUndefined();
+    });
+  });
+
+  describe('getConstantGeneratedTerm', () => {
+    it('generates the term of a call of fixed text only, unless the function fails the query on it', () => {
+      expect(getConstantGeneratedTerm(toIri('iri', 'http://ex.org/', 'a%20b'))).toEqual(DF.namedNode('http://ex.org/a%20b'));
+      expect(getConstantGeneratedTerm(toIri('unencoded-iri', 'http://ex.org/a b'))).toBeUndefined();
+      expect(getConstantGeneratedTerm(toIri('iri', 'http://ex.org/', a))).toBeUndefined();
+      expect(getConstantGeneratedTerm(AF.createTermExpression(a))).toBeUndefined();
+    });
+  });
+
+  describe('getToIriPartText', () => {
+    it('encodes the string value of an IRI or literal as the call encodes a part', () => {
+      const literal = DF.literal('a b', 'en');
+      expect(getToIriPartText(<Algebra.NamedExpression> toIri('iri', a), literal)).toBe('a%20b');
+      expect(getToIriPartText(<Algebra.NamedExpression> toIri('unsafe', a), DF.namedNode('ex:a b'))).toBe('ex:a b');
+    });
+
+    it('has no text for another term, or for a call without a known encoding', () => {
+      expect(getToIriPartText(<Algebra.NamedExpression> toIri('iri', a), DF.blankNode())).toBeUndefined();
+      expect(getToIriPartText(<Algebra.NamedExpression> toIri('unknown', a), DF.literal('a'))).toBeUndefined();
+      expect(getToIriPartText(<Algebra.NamedExpression> toIri(<any> a, a), DF.literal('a'))).toBeUndefined();
+      expect(getToIriPartText(<Algebra.NamedExpression> call(FUNCTION_MAPPING_TO_IRI, 'ex:'), DF.literal('a')))
+        .toBeUndefined();
     });
   });
 
