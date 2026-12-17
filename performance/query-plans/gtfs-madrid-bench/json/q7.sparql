@@ -12,24 +12,30 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
   }
   OPTIONAL {
     {
-      SELECT DISTINCT ( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route ) ( ?view0 AS ?routeShortName ) WHERE {
-        SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
-          ?view1 "$.route_id" .
-          ?view0 "$.route_short_name" .
+      {
+        SELECT DISTINCT ( ?view0 AS ?routeShortName ) WHERE {
+          SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+            ?view1 "$.route_id" .
+            ?view0 "$.route_short_name" .
+          }
+          FILTER ( SAMETERM( STR( ?view1 ) , "4__1___"^^xsd:string ) )
         }
-        FILTER ( SAMETERM( STR( ?view1 ) , "4__1___"^^xsd:string ) )
       }
+      BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
     }
   }
   OPTIONAL {
     {
-      SELECT DISTINCT ( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route ) ( ?view0 AS ?routeDescription ) WHERE {
-        SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
-          ?view1 "$.route_id" .
-          ?view0 "$.route_desc" .
+      {
+        SELECT DISTINCT ( ?view0 AS ?routeDescription ) WHERE {
+          SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+            ?view1 "$.route_id" .
+            ?view0 "$.route_desc" .
+          }
+          FILTER ( SAMETERM( STR( ?view1 ) , "4__1___"^^xsd:string ) )
         }
-        FILTER ( SAMETERM( STR( ?view1 ) , "4__1___"^^xsd:string ) )
       }
+      BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
     }
   }
   {

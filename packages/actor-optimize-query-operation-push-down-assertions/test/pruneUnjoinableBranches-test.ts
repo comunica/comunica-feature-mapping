@@ -74,6 +74,36 @@ describe('pruneUnjoinableBranches', () => {
     );
   });
 
+  it('should prune the union branches whose template never gives an IRI of the rows of a VALUES', () => {
+    expectPruned(
+      `SELECT * WHERE {
+        VALUES ?x { <ex://stops/1> <ex://stops/2> }
+        { { ${bindIri('x', 'stops', 'v')} } UNION { ${bindIri('x', 'shapes', 'w')} } }
+      }`,
+      `SELECT ?v ?w ?x WHERE {
+  VALUES ?x {
+    <ex://stops/1>
+    <ex://stops/2>
+  }
+  {
+    VALUES ?v {
+      "1"
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
+  }
+  UNION {
+    {
+      VALUES ?w {
+        "1"
+      }
+      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://shapes/" , ?w ) AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+}`,
+    );
+  });
+
   it('should empty the join operands that bind a key to different IRIs', () => {
     expectPruned(
       'SELECT * WHERE { { BIND(<ex://stops/1> AS ?x) } { BIND(<ex://shapes/1> AS ?x) } }',

@@ -4,6 +4,7 @@ import {
   cpMetaOf,
   getKnownBinding,
   getKnownBindingOfTerm,
+  getKnownBindingOfTerms,
   getKnownBindings,
   getTermOfKnownBinding,
   outerBinding,
@@ -143,7 +144,9 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
         [];
     return getBranchBindings(c, operation.input).map(branch => new Map([ ...branch, ...bound ]));
   }
-  const knownBindings = getKnownBindings(operation);
+  const knownBindings = operation.type === Algebra.Types.VALUES ?
+    getKnownBindingsOfRows(operation) :
+    getKnownBindings(operation);
   // An operand of a join that binds a variable to a term in every solution fixes it, whatever another operand binds
   const constants = new Map(operation.type === Algebra.Types.JOIN ?
     getConstantBindings(toJoinPartners(c, operation)) :
@@ -153,6 +156,18 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
     const knownBinding = constant ? getKnownBindingOfTerm(constant) : knownBindings.get(name);
     return [ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBinding) ];
   })) ];
+}
+
+/**
+ * Get what a VALUES binds its variables to: one of the terms its rows hold.
+ * @param values The VALUES.
+ * @return Per variable that something is known of, what it binds it to.
+ */
+function getKnownBindingsOfRows(values: Algebra.Values): Map<string, KnownBinding> {
+  return new Map(values.variables.flatMap(({ value: name }) => {
+    const knownBinding = getKnownBindingOfTerms(values.bindings.flatMap(row => row[name] ?? []));
+    return knownBinding ? [[ name, knownBinding ]] : [];
+  }));
 }
 
 /**

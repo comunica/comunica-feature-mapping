@@ -27,6 +27,20 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
 }
 
 /**
+ * Get what a value is known to be if it is one of some terms: that term if they are the same, or else their IRIs.
+ * @param terms The terms the value may be.
+ * @return What it is known to be, or undefined if nothing is known.
+ */
+export function getKnownBindingOfTerms(terms: RDF.Term[]): KnownBinding | undefined {
+  const [ first, ...others ] = terms;
+  if (first && others.every(term => term.equals(first))) {
+    return getKnownBindingOfTerm(first);
+  }
+  const iris = new Set(terms.map(term => term.termType === 'NamedNode' ? term.value : undefined));
+  return iris.size === 0 || iris.has(undefined) ? undefined : { iriWords: [ ...iris ].map(iri => [ iri ]) };
+}
+
+/**
  * Get the one term that a known binding is, the inverse of {@link getKnownBindingOfTerm}.
  * @param knownBinding What a value is known to be bound to, if anything.
  * @return The term, or undefined if the binding may be several terms.

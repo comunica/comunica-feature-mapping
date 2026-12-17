@@ -4786,6 +4786,21 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('asserts the term that every row of a VALUES binds the key to', () => {
+      expectStableTransform(
+        'SELECT * WHERE { VALUES ?x { :c } ?x :p ?o }',
+        `SELECT ?o ?x WHERE {
+  VALUES ?x {
+    <ex://c>
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
     it('asserts nothing of a key that union branches bind to different terms', () => {
       expectStableTransform(
         'SELECT * WHERE { { { BIND(:a AS ?x) } UNION { BIND(:b AS ?x) } } { ?x :q ?y } }',

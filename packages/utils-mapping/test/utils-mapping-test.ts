@@ -27,6 +27,7 @@ import {
   getIriWords,
   getKnownBinding,
   getKnownBindingOfTerm,
+  getKnownBindingOfTerms,
   getKnownBindings,
   getTermOfKnownBinding,
   getIriValueEncoding,
@@ -363,6 +364,17 @@ describe('utils-mapping', () => {
       expect(getKnownBinding(literal)).toEqual({ term: DF.literal('1') });
       expect(getKnownBinding(AF.createTermExpression(DF.variable('id')))).toBeUndefined();
       expect(getKnownBindingOfTerm(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o')))).toBeUndefined();
+    });
+
+    it('should know what a value is that is one of some terms', () => {
+      const stop1 = DF.namedNode('http://example.org/stops/1');
+      const stop2 = DF.namedNode('http://example.org/stops/2');
+      expect(getKnownBindingOfTerms([ stop1, stop1 ])).toEqual({ iriWords: [[ stop1.value ]]});
+      expect(getKnownBindingOfTerms([ stop1, stop2, stop1 ])).toEqual({ iriWords: [[ stop1.value ], [ stop2.value ]]});
+      expect(getKnownBindingOfTerms([ DF.literal('1'), DF.literal('1') ])).toEqual({ term: DF.literal('1') });
+      expect(getKnownBindingOfTerms([ DF.literal('1'), DF.literal('2') ])).toBeUndefined();
+      expect(getKnownBindingOfTerms([ stop1, DF.literal('1') ])).toBeUndefined();
+      expect(getKnownBindingOfTerms([])).toBeUndefined();
     });
 
     it('should know the term of a known binding that is one term', () => {
