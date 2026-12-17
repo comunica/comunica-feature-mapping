@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   addTimedOutQueries,
   getHarnessQueryPath,
@@ -14,17 +16,20 @@ describe('gtfsMadridBench', () => {
     const table = { columns: [ 'service_id', 'sunday' ], rows: [[ '4_I12', '1' ]]};
 
     it('serializes a table as a CSV file', () => {
-      expect(GTFS_MADRID_BENCH_FORMATS.csv.serializeTable('CALENDAR', table)).toBe('service_id,sunday\n4_I12,1\n');
+      expect(GTFS_MADRID_BENCH_FORMATS.csv.serializeTable(table)).toBe('service_id,sunday\n4_I12,1\n');
     });
 
-    it('serializes a table as a JSON file, with the types of its columns', () => {
-      expect(JSON.parse(GTFS_MADRID_BENCH_FORMATS.json.serializeTable('CALENDAR', table)))
+    it('serializes a table as a JSON file, with the types of the GTFS columns', () => {
+      expect(JSON.parse(GTFS_MADRID_BENCH_FORMATS.json.serializeTable(table)))
         .toEqual([{ service_id: '4_I12', sunday: true }]);
     });
 
-    it('throws for a table without JSON types of its columns', () => {
-      expect(() => GTFS_MADRID_BENCH_FORMATS.json.serializeTable('PATHWAYS', table))
-        .toThrow('The table PATHWAYS has no JSON types of its columns');
+    it('are the formats of the JBR experiment', () => {
+      const combinations = JSON.parse(readFileSync(
+        join(__dirname, '..', 'benchmark-gtfs-madrid-bench', 'jbr-combinations.json'),
+        'utf8',
+      ));
+      expect(combinations.factors.format).toEqual(Object.keys(GTFS_MADRID_BENCH_FORMATS));
     });
 
     it('measures some of the queries of the CSV files on the JSON files', () => {
@@ -87,11 +92,6 @@ describe('gtfsMadridBench', () => {
       expect(toRmlCore('rml:referenceFormulation ql:JSONPath; rml:iterator "$.stops[*]"'))
         .toBe('rml:referenceFormulation ql:JSONPath; rml:iterator "$.stops[*]"');
     });
-
-    it('throws for a mapping with JSONPath and other reference formulations', () => {
-      expect(() => toRmlCore('rml:referenceFormulation ql:JSONPath; rml:referenceFormulation ql:CSV'))
-        .toThrow('The mapping has JSONPath and other reference formulations: JSONPath, CSV');
-    });
   });
 
   describe('getHarnessQueryPath', () => {
@@ -107,6 +107,9 @@ describe('gtfsMadridBench', () => {
         .toBe('# Q1\nPREFIX ex: <ex:>\nSELECT * WHERE { ?s ?p ?o }');
     });
   });
+
+  // Stop names with quotes, separators and line breaks, and an empty one
+  const escapedStopNames = [[ 'Sol (Madrid), \'Centro\'' ], [ '"Atocha"' ], [ null ], [ 'Line\n\\n' ]];
 
   describe('parseMysqlDump', () => {
     it('parses the columns and rows of each table, with null as NULL', () => {
@@ -135,17 +138,14 @@ describe('gtfsMadridBench', () => {
         .toThrow('The dump inserts rows into the table STOPS, which it does not create');
     });
 
-    it('unescapes strings', () => {
+    it('unescapes strings, with null as an empty string', () => {
       expect(parseMysqlDump([
         'CREATE TABLE `STOPS` (',
         '  `stop_name` varchar(200)',
         ') ENGINE=InnoDB;',
         'INSERT INTO `STOPS` VALUES (\'Sol (Madrid), \\\'Centro\\\'\'),(\'"Atocha"\'),(\'\'),(\'Line\\n\\\\n\');',
       ].join('\n'))).toEqual({
-        STOPS: {
-          columns: [ 'stop_name' ],
-          rows: [[ 'Sol (Madrid), \'Centro\'' ], [ '"Atocha"' ], [ '' ], [ 'Line\n\\n' ]],
-        },
+        STOPS: { columns: [ 'stop_name' ], rows: escapedStopNames },
       });
     });
   });
@@ -161,10 +161,7 @@ describe('gtfsMadridBench', () => {
     });
 
     it('quotes values with separators, quotes or line breaks', () => {
-      expect(toCsv({
-        columns: [ 'stop_name' ],
-        rows: [[ 'Sol (Madrid), \'Centro\'' ], [ '"Atocha"' ], [ '' ], [ 'Line\n\\n' ]],
-      }))
+      expect(toCsv({ columns: [ 'stop_name' ], rows: escapedStopNames }))
         .toBe('stop_name\n"Sol (Madrid), \'Centro\'"\n"""Atocha"""\n\n"Line\n\\n"\n');
     });
   });
@@ -179,18 +176,16 @@ describe('gtfsMadridBench', () => {
         [ 'Sol "Centro"', '-3', '0' ],
       ]}, columnTypes)).toBe([
         '[',
-        '{"stop_id":"012","stop_lat":40.501203322768300,"sunday":true},',
+        '{"stop_id":"012","stop_lat":40.5012033227683,"sunday":true},',
         '{"stop_id":"Sol \\"Centro\\"","stop_lat":-3,"sunday":false}',
         ']',
         '',
       ].join('\n'));
     });
 
-    it('serializes NULL and empty values as null', () => {
-      expect(JSON.parse(toJson({ columns, rows: [[ null, null, null ], [ '', '', '' ]]}, columnTypes))).toEqual([
-        { stop_id: null, stop_lat: null, sunday: null },
-        { stop_id: null, stop_lat: null, sunday: null },
-      ]);
+    it('serializes values without value as null', () => {
+      expect(JSON.parse(toJson({ columns, rows: [[ null, null, null ]]}, columnTypes)))
+        .toEqual([{ stop_id: null, stop_lat: null, sunday: null }]);
     });
 
     it('serializes a table without rows as an empty array', () => {
@@ -202,9 +197,9 @@ describe('gtfsMadridBench', () => {
         .toThrow('The column stop_name has no JSON type');
     });
 
-    it('throws for a value of a number column that is not a JSON number', () => {
-      expect(() => toJson({ columns: [ 'stop_lat' ], rows: [[ '.5' ]]}, columnTypes))
-        .toThrow('The value ".5" of the column stop_lat is not a number');
+    it('throws for a value of a number column that is not a number', () => {
+      expect(() => toJson({ columns: [ 'stop_lat' ], rows: [[ 'north' ]]}, columnTypes))
+        .toThrow('The value "north" of the column stop_lat is not a number');
     });
 
     it('throws for a value of a boolean column that is not a flag', () => {

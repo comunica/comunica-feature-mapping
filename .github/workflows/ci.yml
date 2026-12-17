@@ -209,12 +209,17 @@ jobs:
       - name: Run the GTFS-Madrid-Bench benchmarks
         # The queries of each baseline are answered on each format by the current commit, and by the baseline that the
         # baseline directory of the experiment links to, and their results are read before those of the next baseline
-        # overwrite them. A baseline whose queries did not run has no results of them, which the comparison shows.
-        # JBR orders the combinations by the names of their factors: the current commit on each format of
-        # jbr-combinations.json, followed by the baseline on each, so the suites of the formats are in the same order
+        # overwrite them. A baseline whose queries did not run has no results of them, which the comparison shows
         run: |
           experiment=head/performance/benchmark-gtfs-madrid-bench
-          suites=('GTFS-Madrid-Bench' 'GTFS-Madrid-Bench JSON')
+          formats=$(node -p "JSON.stringify(require('./head/performance/lib/gtfsMadridBench').GTFS_MADRID_BENCH_FORMATS)")
+          # The combination that JBR generated for a format and repository directory
+          combination() {
+            jq -r --arg format "$1" --arg repository "$2" \
+              'select(.queriesPath == "../../generated/\($format)/queries/" and any(.hookSparqlEndpoint.entrypoint[]; . == $repository))
+                | input_filename | capture("combination_(?<index>[0-9]+)/").index' \
+              "$experiment"/combinations/*/jbr-experiment.json
+          }
           ghbench() {
             output="$experiment/combinations/combination_$1/output"
             head/node_modules/.bin/psbr csv ghbench "$output" \
@@ -224,16 +229,16 @@ jobs:
           for sha in $(jq -r 'keys[]' baselines.json); do
             ln -sfn "baselines/$sha" baseline
             rm -f "$experiment"/combinations/combination_*/output/query-*
-            for format in "${!suites[@]}"; do
-              suite=${suites[$format]}
+            for format in $(jq -r 'keys[]' <<< "$formats"); do
+              suite=$(jq -r --arg format "$format" '.[$format].suite' <<< "$formats")
               queries=$(jq -r --arg sha "$sha" --arg suite "$suite - " \
                 '.[$sha][] | select(startswith($suite)) | ltrimstr($suite)' baselines.json | paste -sd '|')
               if [ -z "$queries" ]; then
                 continue
               fi
-              head_combination=$format
-              baseline_combination=$((format + ${#suites[@]}))
-              results="results/$(echo "$suite" | tr 'A-Z ' 'a-z-')/$sha"
+              head_combination=$(combination "$format" ../..)
+              baseline_combination=$(combination "$format" ../../../baseline)
+              results="results/gtfs-madrid-bench-$format/$sha"
               mkdir -p "$results"
               (cd "$experiment" && yarn run jbr run --combination "$head_combination" --filter "^($queries)\$")
               ghbench "$head_combination" "$suite" "$results/head"
