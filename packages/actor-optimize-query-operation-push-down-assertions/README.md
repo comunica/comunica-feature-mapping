@@ -9,9 +9,12 @@ Pushed down, an assertion substitutes into patterns, prunes VALUES rows, empties
 An assertion that the operation below already guarantees, which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) computes, is dropped.
 A filter with a `sameTerm` whose operands are never the same term, such as an IRI template with another path than the asserted IRI, is empty.
 An assertion on the term a template generates becomes a condition on the string values of its references: `sameTerm(?stop, <http://ex.org/stops/2>)` over `BIND(<internal://mapping/to-iri>(…, "http://ex.org/stops/", ?id) AS ?stop)` becomes `sameTerm(STR(?id), "2")`.
+Last, it empties each union branch and join operand that binds a join key to another term type or template than every branch of an operand it is joined with,
+taking the left operand of an `OPTIONAL` or `MINUS` for its right operand only.
 
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 it drops the term type test that the unfolding puts on a head variable whose mapping function already gives a term of that type.
+It also empties the view definitions of a pattern that never join with those of the other patterns.
 In a materialization, it drops the `BOUND` tests on the join keys of a lowered mapping.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

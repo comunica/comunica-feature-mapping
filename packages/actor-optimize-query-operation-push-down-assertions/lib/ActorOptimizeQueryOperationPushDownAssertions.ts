@@ -15,7 +15,7 @@ import { pushDownAssertions } from './pushDownAssertions';
 /**
  * A comunica Push Down Assertions Optimize Query Operation Actor.
  * It pushes every filter that fixes, equates or confines the term type of variables as deep into the plan as it goes,
- * and drops what the operation below it already guarantees.
+ * drops what the operation below it already guarantees, and empties the branches that never join.
  */
 export class ActorOptimizeQueryOperationPushDownAssertions extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {
@@ -27,7 +27,12 @@ export class ActorOptimizeQueryOperationPushDownAssertions extends ActorOptimize
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    if (!algebraUtils.hasOperationType(action.operation, [ Algebra.Types.FILTER ])) {
+    if (!algebraUtils.hasOperationType(action.operation, [
+      Algebra.Types.FILTER,
+      Algebra.Types.JOIN,
+      Algebra.Types.LEFT_JOIN,
+      Algebra.Types.MINUS,
+    ])) {
       return { operation: action.operation, context: action.context };
     }
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));

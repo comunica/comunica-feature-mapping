@@ -44,6 +44,7 @@ import {
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
+import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
 
 /**
  * @fileoverview Assertion filter pushdown.
@@ -97,11 +98,15 @@ import type { PreOrderMappingReturn } from '@traqula/core';
  * Every rewrite here preserves `pVars` exactly, never shrinks `cVars`, and preserves the multiplicity of
  * every surviving mapping - which is what lets the licences be read off the metadata of the operations
  * below without recomputing anything as they are rewritten.
+ *
+ * Last, each scope empties the union branches and join operands that never join with what they are joined with
+ * ({@link pruneUnjoinableBranches}), now that they hold the assertions pushed into them.
  */
 
 /**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
- * for a join, that may be both sides at once.
+ * for a join, that may be both sides at once. Then empties the union branches and join operands that never join
+ * ({@link pruneUnjoinableBranches}).
  *
  * **Takes the root of a query, not a subtree of one.** Materialising a shape coins variables for the
  * positions nothing names, and the only thing keeping a coined name off a variable of the query is that
@@ -132,12 +137,15 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
     (derivedNamer ??= derivedVarNamer(collectVariableNames(c.astTransformer, rootOp)))(representative, position);
   // The conjunctions live for the pass only: they are how a filter hands its conjunction to the next `pushFilter`.
   const passContext: AssertionFilterContext = { ...c, assertionFilters: new WeakMap() };
-  return rewriteInExistenceScopes(passContext, rootOp, (context, op) =>
+  // The pruning comes last, so that each branch is read with the assertions pushed into it.
+  return rewriteInExistenceScopes(passContext, rootOp, (context, op) => pruneUnjoinableBranches(
+    context,
     context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
       [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
         pushFilter(context, namer, filter, original),
       [Algebra.Types.EXPRESSION]: leaveExistencePatternsPreOrder,
-    }));
+    }),
+  ));
 }
 
 /**

@@ -42,6 +42,29 @@ export function createFilterFalse(c: TransformationContext, op?: Algebra.Operati
 }
 
 /**
+ * Get the inputs of an operation.
+ * @param operation An operation with one or more inputs.
+ * @return Its inputs, in order.
+ */
+export function getInputs(operation: Algebra.Single | Algebra.Multi): Algebra.Operation[] {
+  return [ operation.input ].flat();
+}
+
+/**
+ * Give an operation other inputs, keeping the operation itself if they are its inputs.
+ * @param operation An operation with one or more inputs.
+ * @param inputs Its new inputs, in order.
+ * @return The operation itself if nothing changed, or else a copy with the new inputs.
+ */
+export function withInputs<T extends Algebra.Single | Algebra.Multi>(operation: T, inputs: Algebra.Operation[]): T {
+  const current = getInputs(operation);
+  if (inputs.every((input, index) => input === current[index])) {
+    return operation;
+  }
+  return { ...operation, input: Array.isArray(operation.input) ? inputs : inputs[0] };
+}
+
+/**
  * Projects an operation onto variables, or onto a coined variable it never binds when there are none, standing in for
  * the empty projection SPARQL lacks.
  * @param c - Object containing the factories and the existence variable generator
