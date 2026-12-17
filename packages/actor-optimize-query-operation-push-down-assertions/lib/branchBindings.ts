@@ -2,6 +2,7 @@ import type { AssertionFilterContext, KnownBinding, RangeSet } from '@comunica/u
 import {
   assertionsCarriedBy,
   cpMetaOf,
+  getKnownBinding,
   getKnownBindingOfTerm,
   getKnownBindings,
   getTermOfKnownBinding,
@@ -133,11 +134,25 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
   if (extended) {
     return restrictToVariables(getBranchBindings(c, extended.input), extended.projected);
   }
-  // A filter below a BIND or within a join is only read once it is pushed into a BIND
   const { cVars, vRanges } = cpMetaOf(c, operation);
+  if (operation.type === Algebra.Types.EXTEND) {
+    // A BIND keeps every solution of its input, and may bind its variable
+    const name = operation.variable.value;
+    const bound: [ string, CertainBinding ][] = cVars.has(name) ?
+        [[ name, toCertainBinding(c, name, vRanges.rangeOf(name), getKnownBinding(operation.expression)) ]] :
+        [];
+    return getBranchBindings(c, operation.input).map(branch => new Map([ ...branch, ...bound ]));
+  }
   const knownBindings = getKnownBindings(operation);
-  return [ new Map([ ...cVars ].map(name =>
-    [ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBindings.get(name)) ])) ];
+  // An operand of a join that binds a variable to a term in every solution fixes it, whatever another operand binds
+  const constants = new Map(operation.type === Algebra.Types.JOIN ?
+    getConstantBindings(toJoinPartners(c, operation)) :
+      []);
+  return [ new Map([ ...cVars ].map((name) => {
+    const constant = constants.get(name);
+    const knownBinding = constant ? getKnownBindingOfTerm(constant) : knownBindings.get(name);
+    return [ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBinding) ];
+  })) ];
 }
 
 /**

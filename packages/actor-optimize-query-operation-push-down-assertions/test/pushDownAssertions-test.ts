@@ -4748,6 +4748,44 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('asserts the term that an operand binds below a BIND, or in an operand of a join within it', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { { ?x :p ?o FILTER(sameTerm(?x, :c)) } BIND(1 AS ?n) } { ?x :q ?y } }',
+        `SELECT ?n ?o ?x ?y WHERE {
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+    BIND( "1"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?n )
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { { { { BIND(:c AS ?x) } { ?x :p ?o } } UNION { BIND(:c AS ?x) } } { ?x :q ?y } }',
+        `SELECT ?o ?x ?y WHERE {
+  {
+    {
+      BIND( <ex://c> AS ?x )
+    }
+    {
+      <ex://c> <ex://p> ?o .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+  UNION {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
     it('asserts nothing of a key that union branches bind to different terms', () => {
       expectStableTransform(
         'SELECT * WHERE { { { BIND(:a AS ?x) } UNION { BIND(:b AS ?x) } } { ?x :q ?y } }',
