@@ -84,7 +84,7 @@ Useful commands:
 * `yarn run build`: Compile the TypeScript and generate the components. Use `yarn run build:engines` to compile the engines afterwards.
 * `yarn run lint`: Run the linter.
 * `yarn run test`: Type-check the tests and run them with the required 100% coverage.
-* `yarn run test:spec`: Run the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) on `engines/materialize-rml`,
+* `yarn run test:spec`: Run the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) on both engines,
   and the [SPARQL test suites](https://w3c.github.io/rdf-tests/sparql/) on `engines/query-sparql-rml`. Both are fetched.
 
 ## License
