@@ -68,3 +68,4 @@ $ comunica-sparql-rml-http rml@mapping.ttl -p 3000
 [RML-Core](https://w3id.org/rml/core/spec) is supported as by
 [`@comunica/materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/materialize-rml),
 with the CSV and JSONPath reference formulations.
+Its [test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) pass on the quads that a query selects from all graphs of a mapping.

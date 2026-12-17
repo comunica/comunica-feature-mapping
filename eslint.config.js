@@ -115,11 +115,13 @@ module.exports = config([
     },
   },
   {
-    // Spec test engines
+    // The spec test runners and engines run on Node.js only
     files: [
       '**/spec/*.js',
     ],
     rules: {
+      'import/no-nodejs-modules': 'off',
+      'no-sync': 'off',
       'import/extensions': 'off',
       'ts/no-var-requires': 'off',
       'ts/no-require-imports': 'off',
