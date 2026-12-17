@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { RDF_LANG_STRING, WELL_FORMED_LANGUAGE_TAG } from '@traqula/algebra-rml-alpha';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { DF, xsd } from './cpVars/rdfDatatypes';
+import { DF } from './cpVars/rdfDatatypes';
 import { isWellTyped } from './LexicalSpace';
 import {
   FUNCTION_MAPPING_TO_IRI,
@@ -15,15 +15,6 @@ import { getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueE
  * A UTF-16 code unit of a character outside the Basic Multilingual Plane.
  */
 const SURROGATE = /[\uD800-\uDFFF]/u;
-
-/**
- * The datatypes of which Comunica reads the lexical form as the string value, unlike an xsd:dateTime, whose typed value
- * it serializes again.
- */
-const LEXICAL_STRING_VALUE_DATATYPES: ReadonlySet<string> = new Set([
-  RDF_LANG_STRING,
-  ...[ 'string', 'boolean', 'decimal', 'integer', 'double', 'float' ].map(name => `${xsd}${name}`),
-]);
 
 /**
  * A part of the value of a term generator: fixed text, or a variable whose string value it inserts.
@@ -150,18 +141,12 @@ export function solveStringValuesGeneratingTerm(
 }
 
 /**
- * Get the string value that the functions and STR read of a term, as Comunica's `str()` does.
+ * Get the string value that the functions and STR read of a term.
  * @param term A term.
- * @return The value of an IRI, or the lexical form of a literal of a datatype whose lexical form Comunica reads, else
- *   undefined.
+ * @return The value of an IRI, or the lexical form of a literal, else undefined.
  */
 export function getStringValue(term: RDF.Term): string | undefined {
-  if (term.termType === 'NamedNode') {
-    return term.value;
-  }
-  return term.termType === 'Literal' && LEXICAL_STRING_VALUE_DATATYPES.has(term.datatype.value) ?
-    term.value :
-    undefined;
+  return term.termType === 'NamedNode' || term.termType === 'Literal' ? term.value : undefined;
 }
 
 /**
