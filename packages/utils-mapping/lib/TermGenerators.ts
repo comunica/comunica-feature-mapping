@@ -1,7 +1,7 @@
 import type * as RDF from '@rdfjs/types';
 import { RDF_LANG_STRING, WELL_FORMED_LANGUAGE_TAG } from '@traqula/algebra-rml-alpha';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { DF } from './cpVars/rdfDatatypes';
+import { DF, xsd } from './cpVars/rdfDatatypes';
 import { isWellTyped } from './LexicalSpace';
 import {
   FUNCTION_MAPPING_TO_IRI,
@@ -15,6 +15,15 @@ import { getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueE
  * A UTF-16 code unit of a character outside the Basic Multilingual Plane.
  */
 const SURROGATE = /[\uD800-\uDFFF]/u;
+
+/**
+ * The datatypes of which Comunica reads the lexical form as the string value, unlike an xsd:dateTime, whose typed value
+ * it serializes again.
+ */
+const LEXICAL_STRING_VALUE_DATATYPES: ReadonlySet<string> = new Set([
+  RDF_LANG_STRING,
+  ...[ 'string', 'boolean', 'decimal', 'integer', 'double', 'float' ].map(name => `${xsd}${name}`),
+]);
 
 /**
  * A part of the value of a term generator: fixed text, or a variable whose string value it inserts.
@@ -141,6 +150,21 @@ export function solveStringValuesGeneratingTerm(
 }
 
 /**
+ * Get the string value that the functions and STR read of a term, as Comunica's `str()` does.
+ * @param term A term.
+ * @return The value of an IRI, or the lexical form of a literal of a datatype whose lexical form Comunica reads, else
+ *   undefined.
+ */
+export function getStringValue(term: RDF.Term): string | undefined {
+  if (term.termType === 'NamedNode') {
+    return term.value;
+  }
+  return term.termType === 'Literal' && LEXICAL_STRING_VALUE_DATATYPES.has(term.datatype.value) ?
+    term.value :
+    undefined;
+}
+
+/**
  * Get the term that a term generator of fixed text only generates.
  * @param expression An expression.
  * @return The term, or undefined for another expression, or where the function fails the query.
@@ -161,10 +185,11 @@ export function getConstantGeneratedTerm(expression: Algebra.Expression): RDF.Te
 export function getToIriPartText(call: Algebra.NamedExpression, term: RDF.Term): string | undefined {
   const encodingName = call.args.length > 1 ? readArgument(call.args[1]) : undefined;
   const encoding = typeof encodingName === 'string' ? getIriValueEncoding(encodingName) : undefined;
-  if (!encoding || (term.termType !== 'NamedNode' && term.termType !== 'Literal')) {
+  const stringValue = getStringValue(term);
+  if (!encoding || stringValue === undefined) {
     return undefined;
   }
-  return encoding.encode ? encoding.encode(term.value) : term.value;
+  return encoding.encode ? encoding.encode(stringValue) : stringValue;
 }
 
 /**
@@ -179,14 +204,13 @@ function readArguments(call: Algebra.NamedExpression): (GeneratedValuePart | und
 /**
  * Read an argument of a call: a constant as its string value, and a variable as itself.
  * @param argument The argument.
- * @return The argument, or undefined for any other expression.
+ * @return The argument, or undefined for any other expression, or a constant without a known string value.
  */
 function readArgument(argument: Algebra.Expression): GeneratedValuePart | undefined {
-  const term = argument.subType === Algebra.ExpressionTypes.TERM ? argument.term : undefined;
-  if (term?.termType === 'Variable') {
-    return term;
+  if (argument.subType !== Algebra.ExpressionTypes.TERM) {
+    return undefined;
   }
-  return term?.termType === 'Literal' || term?.termType === 'NamedNode' ? term.value : undefined;
+  return argument.term.termType === 'Variable' ? argument.term : getStringValue(argument.term);
 }
 
 /**

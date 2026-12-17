@@ -8,6 +8,7 @@ import {
   DF,
   FUNCTION_MAPPING_TO_IRI,
   substituteInExpression,
+  xsd,
 } from '../../lib';
 
 const AF = new AlgebraFactory(DF);
@@ -77,6 +78,9 @@ describe('substituteInExpression', () => {
   it('reads the string value of a ground IRI or literal only', () => {
     expect(substitute(operator('str', term(a)))).toEqual(term(DF.literal('ex:a')));
     expect(substitute(operator('str', term(x)), { x: DF.literal('l', 'en') })).toEqual(term(literal));
+    // Comunica serializes the typed value of a dateTime again, as 2020-01-01T00:00:00Z
+    const dateTime = operator('str', term(DF.literal('2020-01-01T00:00:00.000Z', DF.namedNode(`${xsd}dateTime`))));
+    expect(substitute(dateTime)).toEqual(dateTime);
     const unfolded = [ operator('str', term(x)), operator('str', term(DF.quad(a, p, b))), operator('str') ];
     expect(unfolded.map(expression => substitute(expression))).toEqual(unfolded);
   });

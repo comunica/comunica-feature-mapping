@@ -36,6 +36,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   as fixed text and variable parts, generates its term as the function does, and solves the string values its variables must have for a term,
   such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
   `checkLiteralDatatype`, `checkLiteralLexicalForm` (by `isWellTyped`) and `toLanguageTag` are the checks the functions and `generateTerm` share.
+  `getStringValue` reads the string value of a term as Comunica's `str()` does, which is not the lexical form of a date, time or duration.
   `getToIriPartText` gives the text `to-iri` inserts for a term written in place of a part it encodes,
   and `getConstantGeneratedTerm` the term of a call of fixed text only, with which `substituteInExpression` folds it.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,

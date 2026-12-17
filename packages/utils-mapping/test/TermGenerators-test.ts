@@ -12,10 +12,12 @@ import {
   FUNCTION_MAPPING_TO_LITERAL,
   generateTerm,
   getConstantGeneratedTerm,
+  getStringValue,
   getTermGenerator,
   getToIriPartText,
   IRI_VALUE_ENCODINGS,
   solveStringValuesGeneratingTerm,
+  xsd,
 } from '../lib';
 
 const AF = new AlgebraFactory(DF);
@@ -103,12 +105,29 @@ describe('TermGenerators', () => {
     });
   });
 
+  describe('getStringValue', () => {
+    it('reads the value of an IRI, and the lexical form of a literal Comunica keeps it of', () => {
+      expect(getStringValue(DF.namedNode('ex:a'))).toBe('ex:a');
+      expect(getStringValue(DF.literal('a b', 'en'))).toBe('a b');
+      expect(getStringValue(DF.literal('01', datatypeInteger))).toBe('01');
+    });
+
+    it('reads nothing of a literal whose typed value Comunica serializes again, or of another term', () => {
+      expect(getStringValue(DF.literal('2020-01-01T00:00:00.000Z', DF.namedNode(`${xsd}dateTime`)))).toBeUndefined();
+      expect(getStringValue(DF.literal('P1Y12M', DF.namedNode(`${xsd}duration`)))).toBeUndefined();
+      expect(getStringValue(DF.blankNode())).toBeUndefined();
+      expect(getStringValue(a)).toBeUndefined();
+    });
+  });
+
   describe('getConstantGeneratedTerm', () => {
     it('generates the term of a call of fixed text only, unless the function fails the query on it', () => {
       expect(getConstantGeneratedTerm(toIri('iri', 'http://ex.org/', 'a%20b'))).toEqual(DF.namedNode('http://ex.org/a%20b'));
       expect(getConstantGeneratedTerm(toIri('unencoded-iri', 'http://ex.org/a b'))).toBeUndefined();
       expect(getConstantGeneratedTerm(toIri('iri', 'http://ex.org/', a))).toBeUndefined();
       expect(getConstantGeneratedTerm(AF.createTermExpression(a))).toBeUndefined();
+      const dateTime = DF.literal('2020-01-01T00:00:00.000Z', DF.namedNode(`${xsd}dateTime`));
+      expect(getConstantGeneratedTerm(call(FUNCTION_MAPPING_TO_LITERAL, datatypeString, dateTime))).toBeUndefined();
     });
   });
 
@@ -121,6 +140,8 @@ describe('TermGenerators', () => {
 
     it('has no text for another term, or for a call without a known encoding', () => {
       expect(getToIriPartText(<Algebra.NamedExpression> toIri('iri', a), DF.blankNode())).toBeUndefined();
+      expect(getToIriPartText(<Algebra.NamedExpression> toIri('iri', a), DF.literal('P1Y12M', DF.namedNode(`${xsd}duration`))))
+        .toBeUndefined();
       expect(getToIriPartText(<Algebra.NamedExpression> toIri('unknown', a), DF.literal('a'))).toBeUndefined();
       expect(getToIriPartText(<Algebra.NamedExpression> toIri(<any> a, a), DF.literal('a'))).toBeUndefined();
       expect(getToIriPartText(<Algebra.NamedExpression> call(FUNCTION_MAPPING_TO_IRI, 'ex:'), DF.literal('a')))

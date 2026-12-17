@@ -1,6 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { getConstantGeneratedTerm, getToIriPartText } from '../TermGenerators';
+import { getConstantGeneratedTerm, getStringValue, getToIriPartText } from '../TermGenerators';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
 import { asTermTypeTest, isAssertableTerm } from './assertions';
@@ -263,8 +263,9 @@ function constantFoldOperator(
     case 'str': {
       // The string value of an IRI or literal, as a condition on the string value of a variable reads it
       const groundedTerm = args.length === 1 ? exprAsGroundedTerm(args[0]) : undefined;
-      if (groundedTerm?.termType === 'NamedNode' || groundedTerm?.termType === 'Literal') {
-        return c.AF.createTermExpression(DF.literal(groundedTerm.value));
+      const stringValue = groundedTerm === undefined ? undefined : getStringValue(groundedTerm);
+      if (stringValue !== undefined) {
+        return c.AF.createTermExpression(DF.literal(stringValue));
       }
       break;
     }
