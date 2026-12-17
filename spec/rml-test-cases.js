@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // Runs RML test cases, such as https://github.com/kg-construct/rml-core/tree/main/test-cases, on an engine
-// Usage: node rml-test-cases.js <engine> <test cases> [regex of test case names to skip]
-// The engine is a module whose generateQuads(mappingPath, baseIRI) resolves to the quads of a mapping.
-// The test cases are a local directory, or <git repository URL>#<commit>:<directory in the repository>
+// Usage: node rml-test-cases.js <engine> [test cases] [regex of test case names to skip]
+// The engine is a module whose generateQuads(mappingUrl, baseIRI) resolves to the quads of a mapping.
+// The test cases are a local directory, or <git repository URL>#<commit>:<directory in the repository>,
+// and those of RML-Core by default.
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { Parser, Writer } = require('n3');
 const { isomorphic } = require('rdf-isomorphic');
 
 const DEFAULT_BASE_IRI = 'http://example.com/';
+const RML_CORE_TEST_CASES = 'https://github.com/kg-construct/rml-core#304871a73f1f578f9489b350d8ee8af50c39dcb2:test-cases';
 
 /**
  * Normalize serialized quads for a comparison that ignores their order.
@@ -22,8 +25,7 @@ function toSortedLines(serializedQuads) {
 
 /**
  * Run a single test case.
- * @param {{ generateQuads: (mappingPath: string, baseIRI: string) => Promise<import('@rdfjs/types').Quad[]> }} engine
- * The engine that generates the quads of the mapping.
+ * @param {{ generateQuads: Function }} engine The engine that generates the quads of the mapping.
  * @param {string} testCaseDirectory The directory with the mapping, its inputs and its expected output.
  * @return {Promise<string | undefined>} Why the test case failed, or undefined if it passed.
  */
@@ -33,7 +35,7 @@ async function runTestCase(engine, testCaseDirectory) {
   const expectsError = !fs.existsSync(expectedOutputPath);
   let quads;
   try {
-    quads = await engine.generateQuads(path.join(testCaseDirectory, 'mapping.ttl'), DEFAULT_BASE_IRI);
+    quads = await engine.generateQuads(pathToFileURL(path.join(testCaseDirectory, 'mapping.ttl')).href, DEFAULT_BASE_IRI);
   } catch (error) {
     return expectsError ? undefined : `unexpected error: ${error.message.split('\n')[0]}`;
   }
@@ -76,9 +78,9 @@ function getTestCasesDirectory(testCases) {
 }
 
 (async() => {
-  const [ enginePath, testCases, skipPattern ] = process.argv.slice(2);
-  if (!testCases) {
-    throw new Error('Usage: rml-test-cases.js <engine> <test cases> [regex of test case names to skip]');
+  const [ enginePath, testCases = RML_CORE_TEST_CASES, skipPattern ] = process.argv.slice(2);
+  if (!enginePath) {
+    throw new Error('Usage: rml-test-cases.js <engine> [test cases] [regex of test case names to skip]');
   }
   const engine = require(path.resolve(enginePath));
   const testCasesDirectory = getTestCasesDirectory(testCases);
