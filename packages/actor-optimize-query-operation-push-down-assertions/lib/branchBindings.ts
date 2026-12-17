@@ -4,10 +4,9 @@ import {
   cpMetaOf,
   getKnownBinding,
   getKnownBindingOfTerm,
-  getKnownBindingOfTerms,
-  getKnownBindings,
   getTermOfKnownBinding,
   outerBinding,
+  unionKnownBindings,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -90,16 +89,24 @@ export function getPartnersOfInputs(
  * @return Each variable with the term that one of the partners binds it to, once per partner.
  */
 export function getConstantBindings(partners: JoinPartner[]): [ string, RDF.Term ][] {
-  const termOf = (branch: BranchBindings, name: string): RDF.Term | undefined =>
-    getTermOfKnownBinding(branch.get(name)?.knownBinding);
   return partners.flatMap(branches => [ ...branches[0]?.keys() ?? [] ].flatMap((name): [ string, RDF.Term ][] => {
-    const term = termOf(branches[0], name);
-    return term && branches.every(branch => termOf(branch, name)?.equals(term)) ? [[ name, term ]] : [];
+    const term = getTermOfKnownBinding(getKnownBindingOfBranches(branches, name));
+    return term ? [[ name, term ]] : [];
   }));
 }
 
 /**
- * Get the bindings of the branches of an operation, those of the union below it if any, once per existence scope.
+ * Get what every branch of a join partner binds a variable to.
+ * @param branches The bindings of each branch.
+ * @param name The name of the variable.
+ * @return What one of the branches binds it to, or undefined if nothing is known of a branch.
+ */
+function getKnownBindingOfBranches(branches: JoinPartner, name: string): KnownBinding | undefined {
+  return unionKnownBindings(branches.map(branch => branch.get(name)?.knownBinding));
+}
+
+/**
+ * Get the bindings of the branches of an operation, read once per existence scope.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The operation.
  * @return The bindings of each branch, none if it has no solutions.
@@ -120,52 +127,74 @@ export function getBranchBindings(c: BranchBindingsContext, operation: Algebra.O
  * @return The bindings of each branch, none if it has no solutions.
  */
 function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operation): JoinPartner {
-  if (operation.type === Algebra.Types.UNION) {
-    return operation.input.flatMap(branch => getBranchBindings(c, branch));
-  }
-  if (operation.type === Algebra.Types.FILTER) {
-    const asserted = getAssertedBindings(c, operation);
-    if (!asserted) {
-      return [];
+  switch (operation.type) {
+    case Algebra.Types.UNION:
+      return operation.input.flatMap(branch => getBranchBindings(c, branch));
+    case Algebra.Types.FILTER: {
+      const asserted = getAssertedBindings(c, operation);
+      return asserted ? withBindings(getBranchBindings(c, operation.input), asserted) : [];
     }
-    const branches = getBranchBindings(c, operation.input);
-    return asserted.size === 0 ? branches : branches.map(branch => new Map([ ...branch, ...asserted ]));
+    case Algebra.Types.EXTEND: {
+      // A BIND keeps every solution of its input, and may bind its variable
+      const { cVars, vRanges } = cpMetaOf(c, operation);
+      const name = operation.variable.value;
+      const bound = new Map(cVars.has(name) ?
+          [[ name, toCertainBinding(c, name, vRanges.rangeOf(name), getKnownBinding(operation.expression)) ]] :
+          []);
+      return withBindings(getBranchBindings(c, operation.input), bound);
+    }
+    default: {
+      const extended = getExtendedInput(operation);
+      if (extended) {
+        return restrictToVariables(getBranchBindings(c, extended.input), extended.projected);
+      }
+      const { cVars, vRanges } = cpMetaOf(c, operation);
+      const knownBindings = getKnownBindingsOfLeaf(c, operation, cVars);
+      return [ new Map([ ...cVars ].map(name =>
+        [ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBindings.get(name)) ])) ];
+    }
   }
-  const extended = getExtendedInput(operation);
-  if (extended) {
-    return restrictToVariables(getBranchBindings(c, extended.input), extended.projected);
-  }
-  const { cVars, vRanges } = cpMetaOf(c, operation);
-  if (operation.type === Algebra.Types.EXTEND) {
-    // A BIND keeps every solution of its input, and may bind its variable
-    const name = operation.variable.value;
-    const bound: [ string, CertainBinding ][] = cVars.has(name) ?
-        [[ name, toCertainBinding(c, name, vRanges.rangeOf(name), getKnownBinding(operation.expression)) ]] :
-        [];
-    return getBranchBindings(c, operation.input).map(branch => new Map([ ...branch, ...bound ]));
-  }
-  const knownBindings = operation.type === Algebra.Types.VALUES ?
-    getKnownBindingsOfRows(operation) :
-    getKnownBindings(operation);
-  // An operand of a join that binds a variable to a term in every solution fixes it, whatever another operand binds
-  const constants = new Map(operation.type === Algebra.Types.JOIN ?
-    getConstantBindings(toJoinPartners(c, operation)) :
-      []);
-  return [ new Map([ ...cVars ].map((name) => {
-    const constant = constants.get(name);
-    const knownBinding = constant ? getKnownBindingOfTerm(constant) : knownBindings.get(name);
-    return [ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBinding) ];
-  })) ];
 }
 
 /**
- * Get what a VALUES binds its variables to: one of the terms its rows hold.
- * @param values The VALUES.
- * @return Per variable that something is known of, what it binds it to.
+ * Add bindings to those of each branch.
+ * @param branches The bindings of each branch.
+ * @param added The bindings to add, which replace those of the same variables.
+ * @return The bindings of each branch with those added, the same if none are.
  */
-function getKnownBindingsOfRows(values: Algebra.Values): Map<string, KnownBinding> {
-  return new Map(values.variables.flatMap(({ value: name }) => {
-    const knownBinding = getKnownBindingOfTerms(values.bindings.flatMap(row => row[name] ?? []));
+function withBindings(branches: JoinPartner, added: BranchBindings): JoinPartner {
+  return added.size === 0 ? branches : branches.map(branch => new Map([ ...branch, ...added ]));
+}
+
+/**
+ * Get what an operation without branches of its own binds its variables to: a VALUES one of the terms of its rows, and
+ * a join what one of its operands binds them to, preferring one term.
+ * @param c The context, with the bindings of each branch read so far.
+ * @param operation The operation.
+ * @param names The variables it certainly binds.
+ * @return Per variable that something is known of, what the operation binds it to.
+ */
+function getKnownBindingsOfLeaf(
+  c: BranchBindingsContext,
+  operation: Algebra.Operation,
+  names: ReadonlySet<string>,
+): Map<string, KnownBinding> {
+  let knownBindingOf: (name: string) => KnownBinding | undefined;
+  if (operation.type === Algebra.Types.VALUES) {
+    // A variable it certainly binds has a term in every row
+    knownBindingOf = name => unionKnownBindings(operation.bindings.map(row => getKnownBindingOfTerm(row[name])));
+  } else if (operation.type === Algebra.Types.JOIN) {
+    const partners = toJoinPartners(c, operation);
+    knownBindingOf = (name) => {
+      const knownBindings = partners.map(branches => getKnownBindingOfBranches(branches, name))
+        .filter(knownBinding => knownBinding !== undefined);
+      return knownBindings.find(knownBinding => getTermOfKnownBinding(knownBinding)) ?? knownBindings[0];
+    };
+  } else {
+    return new Map();
+  }
+  return new Map([ ...names ].flatMap((name) => {
+    const knownBinding = knownBindingOf(name);
     return knownBinding ? [[ name, knownBinding ]] : [];
   }));
 }
