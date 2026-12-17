@@ -10,12 +10,12 @@ project (longName,route,service,serviceRule,shortName,trip)
                   project (route,longName)
                     extend
                       mappingsource
-                        mappingsource src:0
+                        mappingsource src:0 srcQuery:0
                 distinct
                   project (route,shortName)
                     extend
                       mappingsource
-                        mappingsource src:0
+                        mappingsource src:0 srcQuery:1
               join-inner(hash-undef)
                 join-inner(hash-undef)
                   join-inner(hash-undef)
@@ -27,25 +27,25 @@ project (longName,route,service,serviceRule,shortName,trip)
                               join-inner(hash-undef)
                                 extend
                                   mappingsource
-                                    mappingsource src:1
+                                    mappingsource src:1 srcQuery:2
                                 extend
                                   mappingsource
-                                    mappingsource src:1
+                                    mappingsource src:1 srcQuery:2
                       distinct
                         project (serviceRule)
                           extend
                             filter
                               mappingsource
-                                mappingsource src:1
+                                mappingsource src:1 srcQuery:3
                     distinct
                       project (service)
                         union
                           extend
                             mappingsource
-                              mappingsource src:1
+                              mappingsource src:1 srcQuery:2
                           extend
                             mappingsource
-                              mappingsource src:2
+                              mappingsource src:2 srcQuery:2
                   distinct
                     project (trip,service)
                       union
@@ -54,19 +54,19 @@ project (longName,route,service,serviceRule,shortName,trip)
                             join-inner(hash-undef)
                               extend
                                 mappingsource
-                                  mappingsource src:3
+                                  mappingsource src:3 srcQuery:4
                               extend
                                 mappingsource
-                                  mappingsource src:1
+                                  mappingsource src:1 srcQuery:2
                         extend
                           join
                             join-inner(hash-undef)
                               extend
                                 mappingsource
-                                  mappingsource src:3
+                                  mappingsource src:3 srcQuery:4
                               extend
                                 mappingsource
-                                  mappingsource src:2
+                                  mappingsource src:2 srcQuery:2
                 distinct
                   project (trip,route)
                     extend
@@ -74,13 +74,22 @@ project (longName,route,service,serviceRule,shortName,trip)
                         join-inner(hash-undef)
                           extend
                             mappingsource
-                              mappingsource src:3
+                              mappingsource src:3 srcQuery:5
                           extend
                             mappingsource
-                              mappingsource src:0
+                              mappingsource src:0 srcQuery:6
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.csv)
   1: QuerySourceLogicalSource(CALENDAR.csv)
   2: QuerySourceLogicalSource(CALENDAR_DATES.csv)
   3: QuerySourceLogicalSource(TRIPS.csv)
+
+source queries:
+  0: references ["route_id","route_long_name"]
+  1: references ["route_id","route_short_name"]
+  2: references ["service_id"]
+  3: references ["service_id","sunday"]
+  4: references ["trip_id","service_id"]
+  5: references ["trip_id","route_id"]
+  6: references ["route_id"]

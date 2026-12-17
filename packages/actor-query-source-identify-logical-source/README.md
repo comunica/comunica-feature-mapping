@@ -20,6 +20,10 @@ has them identified for the `SOURCE` operations that name them.
 An actor on the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) reads the records, by reference formulation.
 A source with a reference formulation that no actor supports is rejected before its data is fetched.
 
+In a physical query plan, a `SOURCE` operation that a logical source evaluates has a source query:
+the iterator and references that the source has the actor of its reference formulation evaluate,
+such as `iterator "$.people[*]" references ["$.name"]`, or `references ["name"]` for a CSV file.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 

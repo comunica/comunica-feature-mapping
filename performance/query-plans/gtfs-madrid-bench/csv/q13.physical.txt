@@ -6,7 +6,7 @@ project (accName,name,parStation,stop)
           project (parStation,name)
             extend
               mappingsource
-                mappingsource src:0
+                mappingsource src:0 srcQuery:0
         join-inner(hash-undef)
           leftjoin
             join-optional(hash-undef-nonblocking)
@@ -16,7 +16,7 @@ project (accName,name,parStation,stop)
                     project (stop)
                       extend
                         mappingsource
-                          mappingsource src:0
+                          mappingsource src:0 srcQuery:1
                   distinct
                     project (stop,parStation)
                       extend
@@ -24,21 +24,27 @@ project (accName,name,parStation,stop)
                           join-inner(hash-undef)
                             extend
                               mappingsource
-                                mappingsource src:0
+                                mappingsource src:0 srcQuery:2
                             extend
                               mappingsource
-                                mappingsource src:0
+                                mappingsource src:0 srcQuery:1
               distinct
                 project (stop,accName)
                   extend
                     mappingsource
-                      mappingsource src:0
+                      mappingsource src:0 srcQuery:0
           distinct
             project (stop)
               extend
                 filter
                   mappingsource
-                    mappingsource src:0
+                    mappingsource src:0 srcQuery:3
 
 sources:
   0: QuerySourceLogicalSource(STOPS.csv)
+
+source queries:
+  0: references ["stop_id","stop_name"]
+  1: references ["stop_id"]
+  2: references ["stop_id","parent_station"]
+  3: references ["stop_id","location_type"]

@@ -11,29 +11,36 @@ project (location,stop,stopDescription,stopLat,stopLong,wheelchairAccessible)
                     extend
                       filter
                         mappingsource
-                          mappingsource src:0
+                          mappingsource src:0 srcQuery:0
                 distinct
                   project (stop,stopDescription)
                     extend
                       mappingsource
-                        mappingsource src:0
+                        mappingsource src:0 srcQuery:1
             join
               join-inner(hash-undef)
                 distinct
                   project (stop,stopLat)
                     extend
                       mappingsource
-                        mappingsource src:0
+                        mappingsource src:0 srcQuery:2
                 distinct
                   project (stop,stopLong)
                     extend
                       mappingsource
-                        mappingsource src:0
+                        mappingsource src:0 srcQuery:3
         distinct
           project (stop,wheelchairAccessible)
             extend
               mappingsource
-                mappingsource src:0
+                mappingsource src:0 srcQuery:4
 
 sources:
   0: QuerySourceLogicalSource(STOPS.json)
+
+source queries:
+  0: iterator "$[*]" references ["$.stop_id","$.location_type"]
+  1: iterator "$[*]" references ["$.stop_id","$.stop_desc"]
+  2: iterator "$[*]" references ["$.stop_id","$.stop_lat"]
+  3: iterator "$[*]" references ["$.stop_id","$.stop_lon"]
+  4: iterator "$[*]" references ["$.stop_id","$.wheelchair_boarding"]

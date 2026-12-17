@@ -10,7 +10,7 @@ import type {
 import { ActorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext, QueryResultCardinality } from '@comunica/types';
+import type { IActionContext, IPhysicalQueryPlanNode, QueryResultCardinality } from '@comunica/types';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
@@ -119,6 +119,29 @@ describe('QuerySourceLogicalSource', () => {
         [ DF.variable('tag'), DF.literal('b') ],
       ]),
     ]);
+  });
+
+  it('should show what the reference formulation evaluates in the physical plan, before the data is fetched', () => {
+    const appendMetadata = jest.fn();
+    mediateDereference.mockReturnValue(new Promise(() => {
+      // The data is never fetched
+    }));
+    const operation = RAF.createMappingSource({ ...logicalSource, iterator: '$.rows[*]' }, [
+      { variable: DF.variable('id'), reference: '$.id' },
+      { variable: DF.variable('sameId'), reference: '$.id' },
+      { variable: DF.variable('name'), reference: '$["name"]' },
+    ]);
+    const planNode: IPhysicalQueryPlanNode = { appendMetadata, adoptInput: jest.fn(), setOutput: jest.fn() };
+    source.queryBindings(operation, context.set(KeysInitQuery.physicalQueryPlanNode, planNode));
+    expect(appendMetadata).toHaveBeenCalledWith({
+      sourceQuery: 'iterator "$.rows[*]" references ["$.id","$[\\"name\\"]"]',
+    });
+  });
+
+  it('should write a request without iterator or references', () => {
+    expect(QuerySourceLogicalSource.requestToString({ references: []})).toBe('references []');
+    expect(QuerySourceLogicalSource.requestToString({ references: [ 'id', 'name' ]}))
+      .toBe('references ["id","name"]');
   });
 
   it('should bind the position of each record, also counting the records without bindings', async() => {

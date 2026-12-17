@@ -13,7 +13,7 @@ project (longName,count)
                         project (stopTime)
                           extend
                             mappingsource
-                              mappingsource src:0
+                              mappingsource src:0 srcQuery:0
                       join-inner(hash-undef)
                         join-inner(hash-undef)
                           join-inner(hash-undef)
@@ -24,7 +24,7 @@ project (longName,count)
                                     project (route,longName)
                                       extend
                                         mappingsource
-                                          mappingsource src:1
+                                          mappingsource src:1 srcQuery:1
                                   distinct
                                     project (trip,route)
                                       extend
@@ -32,10 +32,10 @@ project (longName,count)
                                           join-inner(hash-undef)
                                             extend
                                               mappingsource
-                                                mappingsource src:2
+                                                mappingsource src:2 srcQuery:2
                                             extend
                                               mappingsource
-                                                mappingsource src:1
+                                                mappingsource src:1 srcQuery:3
                                 distinct
                                   project (stopTime,trip)
                                     extend
@@ -43,15 +43,15 @@ project (longName,count)
                                         join-inner(hash-undef)
                                           extend
                                             mappingsource
-                                              mappingsource src:0
+                                              mappingsource src:0 srcQuery:0
                                           extend
                                             mappingsource
-                                              mappingsource src:2
+                                              mappingsource src:2 srcQuery:4
                               distinct
                                 project (trip)
                                   extend
                                     mappingsource
-                                      mappingsource src:2
+                                      mappingsource src:2 srcQuery:4
                             distinct
                               project (stopTime,stop)
                                 extend
@@ -59,24 +59,34 @@ project (longName,count)
                                     join-inner(hash-undef)
                                       extend
                                         mappingsource
-                                          mappingsource src:0
+                                          mappingsource src:0 srcQuery:0
                                       extend
                                         mappingsource
-                                          mappingsource src:3
+                                          mappingsource src:3 srcQuery:5
                           distinct
                             project (stop,name)
                               extend
                                 mappingsource
-                                  mappingsource src:3
+                                  mappingsource src:3 srcQuery:6
                         distinct
                           project (stop)
                             extend
                               filter
                                 mappingsource
-                                  mappingsource src:3
+                                  mappingsource src:3 srcQuery:7
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)
   1: QuerySourceLogicalSource(ROUTES.csv)
   2: QuerySourceLogicalSource(TRIPS.csv)
   3: QuerySourceLogicalSource(STOPS.csv)
+
+source queries:
+  0: references ["trip_id","stop_id","arrival_time"]
+  1: references ["route_id","route_long_name"]
+  2: references ["trip_id","route_id"]
+  3: references ["route_id"]
+  4: references ["trip_id"]
+  5: references ["stop_id"]
+  6: references ["stop_id","stop_name"]
+  7: references ["stop_id","wheelchair_boarding"]

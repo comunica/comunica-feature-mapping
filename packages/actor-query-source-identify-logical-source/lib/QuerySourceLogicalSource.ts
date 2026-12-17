@@ -36,6 +36,11 @@ export type ReferenceFormulationActor =
   Actor<IActionResolveMappingSource, IActorTest, IActorResolveMappingSourceOutput>;
 
 /**
+ * What a logical source asks the actor of its reference formulation to evaluate on its data.
+ */
+export type LogicalSourceRequest = Pick<IActionResolveMappingSource, 'iterator' | 'references'>;
+
+/**
  * A logical source of a mapping: non-RDF data, which only evaluates the source operator of the RML algebra.
  */
 export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
@@ -90,6 +95,14 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
     const { iterator, references, recordVariable } = mappingSource;
+    const request: LogicalSourceRequest = {
+      iterator,
+      references: [ ...new Set(references.map(({ reference }) => reference)) ],
+    };
+    // The physical plan shows what the reference formulation evaluates, which is where a pushed down filter appears,
+    // also when the data is still being fetched as the query stops
+    context.get(KeysInitQuery.physicalQueryPlanNode)
+      ?.appendMetadata({ sourceQuery: QuerySourceLogicalSource.requestToString(request) });
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
@@ -100,8 +113,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
         referenceFormulation: this.referenceFormulation,
         data,
         dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
-        iterator,
-        references: [ ...new Set(references.map(({ reference }) => reference)) ],
+        ...request,
         context,
       };
       // The actors on the bus have no side data
@@ -140,6 +152,18 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
         variables: variables.map(variable => ({ variable, canBeUndef: false })),
       },
     };
+  }
+
+  /**
+   * Write what the source asks the actor of its reference formulation to evaluate, as the physical query plan shows it.
+   * The strings are written as JSON strings, as a reference may hold any character.
+   * @param request The iterator and references.
+   * @return The request.
+   * @example `iterator "$.stops[*]" references ["$.id","$.name"]`, or `references ["id","name"]` without iterator.
+   */
+  public static requestToString(request: LogicalSourceRequest): string {
+    return `${request.iterator === undefined ? '' : `iterator ${JSON.stringify(request.iterator)} `}references ${
+      JSON.stringify(request.references)}`;
   }
 
   /**
