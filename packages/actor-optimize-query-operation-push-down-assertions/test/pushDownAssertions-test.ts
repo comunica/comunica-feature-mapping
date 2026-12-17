@@ -4801,6 +4801,25 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('asserts the term of a VALUES within an EXISTS, whose rows hold no variable of its solution', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o FILTER EXISTS { VALUES ?y { :a } ?y :q ?s } }',
+        `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( EXISTS {
+    VALUES ?y {
+      <ex://a>
+    }
+    {
+      <ex://a> <ex://q> ?s .
+      BIND( <ex://a> AS ?y )
+    }
+  }
+  )
+}`,
+      );
+    });
+
     it('asserts nothing of a key that union branches bind to different terms', () => {
       expectStableTransform(
         'SELECT * WHERE { { { BIND(:a AS ?x) } UNION { BIND(:b AS ?x) } } { ?x :q ?y } }',

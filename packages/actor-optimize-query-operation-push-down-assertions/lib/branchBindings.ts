@@ -181,8 +181,9 @@ function getKnownBindingsOfLeaf(
 ): Map<string, KnownBinding> {
   let knownBindingOf: (name: string) => KnownBinding | undefined;
   if (operation.type === Algebra.Types.VALUES) {
-    // A variable it certainly binds has a term in every row
-    knownBindingOf = name => unionKnownBindings(operation.bindings.map(row => getKnownBindingOfTerm(row[name])));
+    // Within an EXISTS, it also certainly binds the variables of the solution, which its rows do not hold
+    knownBindingOf = name => unionKnownBindings(operation.bindings.map(row =>
+      name in row ? getKnownBindingOfTerm(row[name]) : undefined));
   } else if (operation.type === Algebra.Types.JOIN) {
     const partners = toJoinPartners(c, operation);
     knownBindingOf = (name) => {
