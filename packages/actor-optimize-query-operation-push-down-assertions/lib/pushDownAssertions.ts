@@ -46,7 +46,7 @@ import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
 import type { BranchBindingsContext, JoinPartner } from './branchBindings';
-import { getConstantBindings, getPartnersOfOperands, toJoinPartners } from './branchBindings';
+import { getConstantBindings, getPartnersOfInputs, toJoinPartners } from './branchBindings';
 import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
 
 /**
@@ -104,15 +104,18 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  *
  * ## What a join adds
  *
- * Every join the traversal descends into first asserts the term that an operand binds a key to in every solution on
- * the operands it is joined with ({@link shareJoinKeys}), which the traversal then pushes into them as any other.
+ * Before the traversal descends into a join, OPTIONAL or MINUS, it asserts on each input the terms its join partners
+ * bind a key to in every solution ({@link shareJoinKeys}), and then pushes those assertions as any other.
+ *
+ * ## The pruning
+ *
  * Last, each scope empties the union branches and join operands that never join with what they are joined with
  * ({@link pruneUnjoinableBranches}), now that they hold the assertions pushed into them.
  */
 
 /**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
- * for a join, that may be both sides at once - with the terms that join operands bind their keys to
+ * for a join, that may be both sides at once. A join first asserts on its operands the terms they bind its keys to
  * ({@link shareJoinKeys}). Then empties the union branches and join operands that never join
  * ({@link pruneUnjoinableBranches}).
  *
@@ -149,7 +152,7 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
   return rewriteInExistenceScopes(passContext, rootOp, (scopeContext, op) => {
     // What a branch binds depends on the solution of the EXISTS it is in, so each scope reads its branches anew
     const context: BranchBindingsContext = { ...scopeContext, branchBindings: new WeakMap() };
-    const shareKeys = (join: Algebra.Operation): PreOrderMappingReturn => keep(shareJoinKeys(context, join));
+    const shareKeys = (operation: Algebra.Operation): PreOrderMappingReturn => keep(shareJoinKeys(context, operation));
     const pushed = context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
       [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
         descendSharingJoinKeys(context, pushFilter(context, namer, filter, original)),
@@ -943,28 +946,17 @@ function pushIntoLeftJoin(
 }
 
 /**
- * Shares the terms that an operand of a join, or the left operand of an OPTIONAL or MINUS, binds every solution's keys
- * to with the operands it is joined with, as assertions in the weak form: a solution that binds a key to another term
- * never joins.
+ * Asserts on each input of a join, OPTIONAL or MINUS, in the weak form, the terms its join partners bind a key to.
  * @param c - The context of the pass
  * @param op - The operation
- * @returns the operation with its operands under those assertions, the same object if there are none
+ * @returns the operation with its inputs under those assertions, the same object if there are none
  */
 function shareJoinKeys(c: BranchBindingsContext, op: Algebra.Operation): Algebra.Operation {
-  switch (op.type) {
-    case Algebra.Types.JOIN: {
-      const partnersOfOperands = getPartnersOfOperands(c, op);
-      return withInputs(op, op.input.map((operand, index) => assertConstants(c, operand, partnersOfOperands[index])));
-    }
-    case Algebra.Types.LEFT_JOIN:
-    case Algebra.Types.MINUS: {
-      // The right operand only extends or removes the left solutions it joins with, so it shares nothing with the left
-      const [ left, right ] = op.input;
-      return withInputs(op, [ left, assertConstants(c, right, toJoinPartners(c, left)) ]);
-    }
-    default:
-      return op;
+  if (op.type !== Algebra.Types.JOIN && op.type !== Algebra.Types.LEFT_JOIN && op.type !== Algebra.Types.MINUS) {
+    return op;
   }
+  const partnersOfInputs = getPartnersOfInputs(c, op);
+  return withInputs(op, op.input.map((input, index) => assertConstants(c, input, partnersOfInputs[index])));
 }
 
 /**
@@ -1216,9 +1208,11 @@ function admissibleOnMinusRhs(assertions: AssertionConjunction): AssertionConjun
  * @returns the traversal's instruction
  */
 function descendSharingJoinKeys(c: BranchBindingsContext, instruction: PreOrderMappingReturn): PreOrderMappingReturn {
-  return instruction.reTransform === true || instruction.continue === false ?
-    instruction :
-      { ...instruction, newValue: shareJoinKeys(c, <Algebra.Operation> instruction.newValue) };
+  if (instruction.reTransform === true || instruction.continue === false) {
+    return instruction;
+  }
+  const newValue = shareJoinKeys(c, <Algebra.Operation> instruction.newValue);
+  return newValue === instruction.newValue ? instruction : { ...instruction, newValue };
 }
 
 /**

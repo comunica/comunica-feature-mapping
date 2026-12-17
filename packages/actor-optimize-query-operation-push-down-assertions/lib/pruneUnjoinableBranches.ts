@@ -1,7 +1,7 @@
 import { createFilterFalse, getInputs, knownBindingsMayBeEqual, withInputs } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { BranchBindings, BranchBindingsContext, JoinPartner } from './branchBindings';
-import { getBranchBindings, getPartnersOfOperands, restrictToVariables, toJoinPartners } from './branchBindings';
+import { getBranchBindings, getPartnersOfInputs, restrictToVariables, toJoinPartners } from './branchBindings';
 
 /**
  * @fileoverview Top-down, each operation learns its join partners: the other operands of a join, and the left operand
@@ -25,7 +25,7 @@ export function pruneUnjoinableBranches(
     case Algebra.Types.UNION:
       return withInputs(operation, operation.input.map(branch => pruneBranch(c, branch, partners)));
     case Algebra.Types.JOIN: {
-      const partnersOfOperands = getPartnersOfOperands(c, operation);
+      const partnersOfOperands = getPartnersOfInputs(c, operation);
       const pruned = withInputs(operation, operation.input.map((operand, index) =>
         pruneBranch(c, operand, [ ...partners, ...partnersOfOperands[index] ])));
       // An operand that lost branches may no longer join with the branches of another
@@ -33,7 +33,7 @@ export function pruneUnjoinableBranches(
     }
     case Algebra.Types.LEFT_JOIN:
     case Algebra.Types.MINUS: {
-      // The right operand only extends or removes the left solutions it joins with, so it has no partners above
+      // The right operand only joins with the left one, once that is pruned (getPartnersOfInputs)
       const left = pruneUnjoinableBranches(c, operation.input[0], partners);
       return withInputs(operation, [ left, pruneBranch(c, operation.input[1], toJoinPartners(c, left)) ]);
     }
