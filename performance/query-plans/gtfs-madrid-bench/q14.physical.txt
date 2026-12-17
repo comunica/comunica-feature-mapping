@@ -29,22 +29,7 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                         mappingsource
                                           mappingsource src:2
                             distinct
-                              project (trip)
-                                extend
-                                  mappingsource
-                                    mappingsource src:1
-                          distinct
-                            project (stopTime,trip)
-                              union
-                                extend
-                                  join
-                                    join-inner(hash-def)
-                                      extend
-                                        mappingsource
-                                          mappingsource src:3
-                                      extend
-                                        mappingsource
-                                          mappingsource src:1
+                              project (stopTime,trip)
                                 extend
                                   join
                                     join-inner(hash-def)
@@ -54,6 +39,11 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                       extend
                                         mappingsource
                                           mappingsource src:1
+                          distinct
+                            project (trip)
+                              extend
+                                mappingsource
+                                  mappingsource src:1
                         distinct
                           project (stopTime,stop)
                             extend
@@ -64,26 +54,20 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                       mappingsource src:0
                                   extend
                                     mappingsource
-                                      mappingsource src:4
+                                      mappingsource src:3
                       distinct
                         project (stop)
                           extend
                             mappingsource
-                              mappingsource src:4
+                              mappingsource src:3
         distinct
           project (stop,stopName)
-            union
-              extend
-                mappingsource
-                  mappingsource src:5
-              extend
-                mappingsource
-                  mappingsource src:4
+            extend
+              mappingsource
+                mappingsource src:3
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)
   1: QuerySourceLogicalSource(TRIPS.csv)
   2: QuerySourceLogicalSource(ROUTES.csv)
-  3: QuerySourceLogicalSource(FREQUENCIES.csv)
-  4: QuerySourceLogicalSource(STOPS.csv)
-  5: QuerySourceLogicalSource(AGENCY.csv)
+  3: QuerySourceLogicalSource(STOPS.csv)

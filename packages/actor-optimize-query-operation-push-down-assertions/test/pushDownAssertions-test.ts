@@ -3778,15 +3778,59 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('writes no term into a part to-iri encodes', () => {
+    it('writes a term into a part to-iri encodes as the text it inserts, and folds the IRI', () => {
       expectStableTransform(
-        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, :c) && sameTerm(?v, "a b")) }`,
-        `SELECT ?s ?v ( <ex://c> AS ?x ) WHERE {
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?v, "a b")) }`,
+        `SELECT ?s ( "a b" AS ?v ) ( <ex://s/a%20b> AS ?x ) WHERE {
+  ?s <ex://p> "a b" .
+}`,
+      );
+    });
+
+    it('empties a template whose referenced value is asserted to give another IRI', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "a b")) }`,
+        `SELECT ?s ?v ?x WHERE {
   {
-    ?s <ex://p> "a b" .
-    BIND( "a b" AS ?v )
+    ?s <ex://p> ?v .
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) AS ?x )
   }
-  FILTER ( SAMETERM( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://s/" , ?v ) , <ex://c> ) )
+  FILTER ( FALSE )
+}`,
+      );
+    });
+
+    it('drops the condition of a template whose referenced value is asserted to give the IRI', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?v BIND(${toIri} AS ?x) FILTER(sameTerm(?x, <ex://s/c>) && sameTerm(?v, "c")) }`,
+        `SELECT ?s ( "c" AS ?v ) ( <ex://s/c> AS ?x ) WHERE {
+  ?s <ex://p> "c" .
+}`,
+      );
+    });
+
+    it('reads the asserted IRI of a template as the string value of its reference, or empties the branch', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { ?s :p ?v BIND(${toIri} AS ?x) }
+          UNION { ?s :q ?v BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://t/", ?v) AS ?x) }
+          FILTER(sameTerm(?x, <ex://s/c>))
+        }`,
+        `SELECT ?s ?v ?x WHERE {
+  {
+    {
+      ?s <ex://p> ?v .
+      FILTER ( SAMETERM( STR( ?v ) , "c" ) )
+    }
+    BIND( <ex://s/c> AS ?x )
+  }
+  UNION {
+    {
+      ?s <ex://q> ?v .
+      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://t/" , ?v ) AS ?x )
+    }
+    FILTER ( FALSE )
+  }
 }`,
       );
     });
@@ -4614,6 +4658,81 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         MINUS { ?t :blocks ?a OPTIONAL { ?t :with ?b } }
         FILTER(sameTerm(?a, ?b) && (isLITERAL(?b) || isBLANK(?b)))
       }`, 1, termTypeData);
+    });
+  });
+  describe('branches that never join', () => {
+    it('empties a union branch that the assertions pushed into it make bind another IRI than a join operand', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { { ?x :p ?o FILTER(sameTerm(?x, <ex://shapes/1>)) } UNION { ?x :q ?o } }
+          { BIND(<ex://stops/1> AS ?x) }
+        }`,
+        `SELECT ?o ?x WHERE {
+  {
+    {
+      <ex://shapes/1> <ex://p> ?o .
+      BIND( <ex://shapes/1> AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+  UNION {
+    ?x <ex://q> ?o .
+  }
+  {
+    BIND( <ex://stops/1> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('keeps the operands within the pattern of an EXISTS that bind a variable of its solution', () => {
+      // The outer ?x keeps its value within the pattern, so both operands bind it to <ex://stops/1> and join
+      expectStableTransform(
+        `SELECT * WHERE { BIND(<ex://stops/1> AS ?x) FILTER EXISTS {
+          { BIND(<ex://shapes/1> AS ?x) } { BIND(<ex://stops/1> AS ?x) }
+        } }`,
+        `SELECT ?x WHERE {
+  {
+    BIND( <ex://stops/1> AS ?x )
+  }
+  FILTER ( EXISTS {
+    {
+      BIND( <ex://shapes/1> AS ?x )
+    }
+    {
+      BIND( <ex://stops/1> AS ?x )
+    }
+  }
+  )
+}`,
+      );
+    });
+
+    it('empties the union branches that never join within the pattern of an EXISTS', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?o FILTER EXISTS {
+          { { BIND(<ex://stops/1> AS ?x) } UNION { BIND(<ex://shapes/1> AS ?x) } }
+          { BIND(<ex://stops/1> AS ?x) }
+        } }`,
+        `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( EXISTS {
+    {
+      BIND( <ex://stops/1> AS ?x )
+    }
+    UNION {
+      {
+        BIND( <ex://shapes/1> AS ?x )
+      }
+      FILTER ( FALSE )
+    }
+    {
+      BIND( <ex://stops/1> AS ?x )
+    }
+  }
+  )
+}`,
+      );
     });
   });
 });

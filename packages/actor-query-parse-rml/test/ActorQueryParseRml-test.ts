@@ -165,7 +165,7 @@ ex:CityMap rml:logicalSource ex:Source ;
       expect(query).toContain('BIND( ?a2 AS ?a5 )');
     });
 
-    it('should bind the hole of a join key of a template, by the shape that to-literal declares', async() => {
+    it('should bind the part of a join key of a template, which determines the key', async() => {
       const template = (property: string): string => `rml:${property} [ rml:template "city {city}" ]`;
       const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
       // Both operands construct the key `city {city}`, and they agree on it exactly if they agree on the city
@@ -206,8 +206,6 @@ ex:CityMap rml:logicalSource ex:Source ;
         .map(call => algebraFactory.createExtend(algebraFactory.createBgp([]), DF.variable('y'), call));
       const simplifyFunctionCall = await actor.createFunctionCallSimplifier(operations, context, algebraFactory);
       expect(calls.map(call => simplifyFunctionCall(call.name.value, call.args))).toEqual([ undefined, undefined ]);
-      const describeCallShape = await actor.createCallShapeDescriber(operations, context, algebraFactory);
-      expect(calls.map(call => describeCallShape(call.name.value, call.args))).toEqual([ undefined, undefined ]);
     });
 
     it('should reject a mapping that is not valid', async() => {

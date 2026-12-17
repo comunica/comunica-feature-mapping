@@ -12,7 +12,8 @@
     "ISimplifiableExpressionFunction",
     "IQuerySource",
     "IQuerySourceView",
-    "QuerySourceBindingsOnly"
+    "QuerySourceBindingsOnly",
+    "QuerySourceRml"
   ],
   "modulePrefix": {}
 }

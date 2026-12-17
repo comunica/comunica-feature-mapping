@@ -10,7 +10,6 @@ export {
   createConjunctiveFilter,
   MappingAlgebraFactory,
   TypesMapping,
-  WELL_FORMED_LANGUAGE_TAG,
 } from '@traqula/algebra-rml-alpha';
 export type { MappingSourceReference } from '@traqula/algebra-rml-alpha';
 

@@ -17,18 +17,26 @@ import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createDistinctQuads,
-  describeMappingArguments,
   encodeForIri,
   encodeForUri,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LITERAL,
+  getIriWordBindings,
+  getIriWords,
+  getKnownBinding,
+  getKnownBindingOfTerm,
+  getKnownBindings,
+  getIriValueEncoding,
   getMappingSources,
   getOutermostConstructs,
+  getValuesEncodedAs,
+  knownBindingsMayBeEqual,
   mapMappingSources,
   isMappingSource,
-  isQuerySourceView,
   IRI_VALUE_ENCODINGS,
+  isQuerySourceView,
   isSimplifiableExpressionFunction,
   KeysQueryParseMapping,
   mapOperationVariables,
@@ -36,13 +44,39 @@ import {
   QuerySourceBindingsOnly,
   readsSameRecords,
   resolveCalledFunctions,
+  toAbsoluteIri,
   TypesMapping,
+  wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
 import type { IQuerySourceView, MappingSource } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
+const BASE_IRI = 'http://example.org/';
+
+/**
+ * Create the data that a body is over: a join of a pattern per variable, which binds that variable.
+ * @param variables The names of the variables.
+ * @return The join.
+ */
+function dataOf(...variables: string[]): Algebra.Operation {
+  const AF = new AlgebraFactory(DF);
+  return AF.createJoin(variables.map(variable => AF.createPattern(DF.variable('s'), DF.namedNode(`${BASE_IRI}p`), DF.variable(variable))));
+}
+
+/**
+ * Create a call of to-iri, with the base IRI http://example.org/ and the iri encoding.
+ * @param parts The parts of the template: a string is fixed text, a variable a referenced value.
+ * @return The call.
+ */
+function toIri(...parts: (string | RDF.Variable | Algebra.Expression)[]): Algebra.Expression {
+  const AF = new AlgebraFactory(DF);
+  return AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ BASE_IRI, 'iri', ...parts ]
+    .map(part => typeof part === 'string' ?
+      AF.createTermExpression(DF.literal(part)) :
+      'termType' in part ? AF.createTermExpression(part) : part));
+}
 
 /**
  * Create a query source that is only described by its URL.
@@ -149,38 +183,6 @@ describe('utils-mapping', () => {
       await expect(resolveCalledFunctions(operations, resolveFunction, declaresFact))
         .resolves.toEqual(new Map([[ 'ex:declaring', declaring ]]));
       expect(resolveFunction).toHaveBeenCalledTimes(3);
-    });
-  });
-
-  describe('describeMappingArguments', () => {
-    const AF = new AlgebraFactory(DF);
-    const variable = AF.createTermExpression(DF.variable('x'));
-    const stringOf = (expression: Algebra.Expression): Algebra.Expression =>
-      AF.createOperatorExpression('str', [ expression ]);
-
-    it('should describe a constant as fixed text, and any other part as a hole of its string value', () => {
-      const call = AF.createOperatorExpression('ucase', [ variable ]);
-      const blankNode = AF.createTermExpression(DF.blankNode('b'));
-      expect(describeMappingArguments([
-        AF.createTermExpression(DF.literal('stop ')),
-        variable,
-        AF.createTermExpression(DF.namedNode('http://ex.org/')),
-        call,
-        blankNode,
-      ], AF)).toEqual([
-        'stop ',
-        { text: stringOf(variable) },
-        'http://ex.org/',
-        { text: stringOf(call) },
-        { text: stringOf(blankNode) },
-      ]);
-    });
-
-    it('should describe a variable as the hole of an encoded value for a function that encodes', () => {
-      const encodedHole = { characterClass: '[a-z]' };
-      const call = AF.createOperatorExpression('ucase', [ variable ]);
-      expect(describeMappingArguments([ variable, call ], AF, () => encodedHole))
-        .toEqual([ encodedHole, { text: stringOf(call) }]);
     });
   });
 
@@ -320,6 +322,166 @@ describe('utils-mapping', () => {
     });
   });
 
+  describe('wordsMayBeEqual', () => {
+    const stops = 'http://example.org/stops/';
+
+    it('should compare words without variables as strings', () => {
+      expect(wordsMayBeEqual([ stops, '1' ], [ `${stops}1` ])).toBe(true);
+      expect(wordsMayBeEqual([ `${stops}1` ], [ `${stops}2` ])).toBe(false);
+      expect(wordsMayBeEqual([], [ '' ])).toBe(true);
+      expect(wordsMayBeEqual([], [ 'a' ])).toBe(false);
+    });
+
+    it('should let a variable stand for any string, also none', () => {
+      expect(wordsMayBeEqual([ stops, undefined ], [ `${stops}par_4_1` ])).toBe(true);
+      expect(wordsMayBeEqual([ stops, undefined ], [ stops ])).toBe(true);
+      expect(wordsMayBeEqual([ stops, undefined ], [ 'http://example.org/routes/1' ])).toBe(false);
+      expect(wordsMayBeEqual([], [ undefined ])).toBe(true);
+    });
+
+    it('should match the strings between variables in order', () => {
+      const word = [ 'a', undefined, '-', undefined, '.csv' ];
+      expect(wordsMayBeEqual(word, [ 'ab-c.csv' ])).toBe(true);
+      expect(wordsMayBeEqual(word, [ 'a-.csv' ])).toBe(true);
+      expect(wordsMayBeEqual(word, [ 'abc.csv' ])).toBe(false);
+      expect(wordsMayBeEqual(word, [ 'ab-c.json' ])).toBe(false);
+    });
+
+    it('should solve an equation with variables on both sides', () => {
+      expect(wordsMayBeEqual([ stops, undefined ], [ 'http://example.org/', undefined ])).toBe(true);
+      expect(wordsMayBeEqual([ stops, undefined ], [ 'http://example.org/routes/', undefined ])).toBe(false);
+      expect(wordsMayBeEqual([ undefined, '.csv' ], [ 'a', undefined ])).toBe(true);
+      expect(wordsMayBeEqual([ undefined, '.csv' ], [ undefined, '.json' ])).toBe(false);
+      expect(wordsMayBeEqual([ 'a', undefined, 'c' ], [ undefined, 'b', undefined ])).toBe(true);
+    });
+  });
+
+  describe('getIriWords', () => {
+    const AF = new AlgebraFactory(DF);
+    const base = BASE_IRI;
+
+    it('should give the word of an IRI', () => {
+      expect(getIriWords(AF.createTermExpression(DF.namedNode(`${base}a`)))).toEqual([[ `${base}a` ]]);
+      expect(getIriWords(AF.createTermExpression(DF.literal('a')))).toBeUndefined();
+      expect(getIriWords(AF.createTermExpression(DF.variable('a')))).toBeUndefined();
+    });
+
+    it('should give the words of to-iri, with and without its base IRI', () => {
+      expect(getIriWords(toIri('http://example.org/stops/', DF.variable('id'))))
+        .toEqual([[ 'http://example.org/stops/', undefined ], [ base, 'http://example.org/stops/', undefined ]]);
+      // A part that is no string is some string all the same
+      const call = AF.createOperatorExpression('str', [ AF.createTermExpression(DF.variable('id')) ]);
+      expect(getIriWords(toIri('stops/', call, '.html')))
+        .toEqual([[ 'stops/', undefined, '.html' ], [ base, 'stops/', undefined, '.html' ]]);
+    });
+
+    it('should take a value that a template references twice as two variables', () => {
+      const id = DF.variable('id');
+      const [ word ] = getIriWords(toIri('http://example.org/', id, id))!;
+      expect(word).toEqual([ 'http://example.org/', undefined, undefined ]);
+      // So the words may be equal, although no value of ?id repeated gives the IRI: the answer only drops what never is
+      expect(wordsMayBeEqual(word, [ 'http://example.org/ab' ])).toBe(true);
+      expect(wordsMayBeEqual(word, [ 'http://example.com/aa' ])).toBe(false);
+    });
+
+    it('should read a constant IRI as fixed text, as to-iri inserts its value', () => {
+      expect(getIriWords(toIri('http://example.org/', AF.createTermExpression(DF.namedNode('ex:a')))))
+        .toEqual([[ 'http://example.org/ex:a' ], [ base, 'http://example.org/ex:a' ]]);
+    });
+
+    it('should give no words of other expressions', () => {
+      expect(getIriWords(AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), [])))
+        .toBeUndefined();
+      // A base IRI that is no constant makes no term generator
+      const variableBase = AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ 'b', 'iri', 'a' ]
+        .map(name => AF.createTermExpression(name === 'b' ? DF.variable(name) : DF.literal(name))));
+      expect(getIriWords(variableBase)).toBeUndefined();
+      expect(getIriWords(AF.createOperatorExpression('iri', [ AF.createTermExpression(DF.literal('a')) ])))
+        .toBeUndefined();
+    });
+  });
+
+  describe('known bindings', () => {
+    const AF = new AlgebraFactory(DF);
+    const stops = toIri('http://example.org/stops/', DF.variable('id'));
+    const routes = toIri('http://example.org/routes/', DF.variable('id'));
+    const route = AF.createTermExpression(DF.namedNode('http://example.org/routes/1'));
+    const literal = AF.createTermExpression(DF.literal('1'));
+
+    it('should know the words of an IRI or a to-iri call, a constant, and nothing of a variable', () => {
+      expect(getKnownBinding(route)).toEqual({ iriWords: [[ 'http://example.org/routes/1' ]]});
+      expect(getKnownBinding(stops)).toEqual({ iriWords: getIriWords(stops) });
+      expect(getKnownBinding(literal)).toEqual({ term: DF.literal('1') });
+      expect(getKnownBinding(AF.createTermExpression(DF.variable('id')))).toBeUndefined();
+      expect(getKnownBindingOfTerm(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o')))).toBeUndefined();
+    });
+
+    it('should know the IRIs that an operation binds its variables to', () => {
+      const literalBind = AF.createExtend(dataOf('id'), DF.variable('l'), literal);
+      expect(getKnownBindings(AF.createExtend(literalBind, DF.variable('stop'), stops)))
+        .toEqual(new Map([[ 'stop', { iriWords: getIriWords(stops) }]]));
+    });
+
+    it('should only tell bindings apart that are never the same term', () => {
+      const routeBinding = getKnownBinding(route);
+      expect(knownBindingsMayBeEqual(getKnownBinding(routes), routeBinding)).toBe(true);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops), routeBinding)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops), getKnownBinding(routes))).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal), routeBinding)).toBe(false);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal), { term: DF.literal('1') })).toBe(true);
+      expect(knownBindingsMayBeEqual(getKnownBinding(stops), undefined)).toBe(true);
+    });
+  });
+
+  describe('getIriWordBindings', () => {
+    const AF = new AlgebraFactory(DF);
+    const stops = toIri('stops/', DF.variable('id'));
+    const stopsWords = getIriWords(stops);
+    const bindStop = (input: Algebra.Operation, variable: string): Algebra.Operation =>
+      AF.createExtend(input, DF.variable(variable), stops);
+    const bound = (variable: string): Algebra.Expression =>
+      AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable(variable)) ]);
+
+    it('should find the words of the IRIs that a BIND binds a variable to', () => {
+      expect(getIriWordBindings(AF.createProject(bindStop(dataOf('id'), 'stop'), [ DF.variable('stop') ])))
+        .toEqual(new Map([[ 'stop', stopsWords ]]));
+      const literal = AF.createExtend(dataOf('id'), DF.variable('l'), AF.createTermExpression(DF.literal('l')));
+      expect(getIriWordBindings(literal)).toEqual(new Map());
+    });
+
+    it('should look through filters, and only keep the projected variables', () => {
+      const operation = bindStop(bindStop(dataOf('id'), 'stop'), 'other');
+      expect(getIriWordBindings(AF.createFilter(operation, bound('id'))))
+        .toEqual(new Map([[ 'stop', stopsWords ], [ 'other', stopsWords ]]));
+      expect(getIriWordBindings(AF.createProject(operation, [ DF.variable('id'), DF.variable('stop') ])))
+        .toEqual(new Map([[ 'stop', stopsWords ]]));
+    });
+
+    it('should unite the words of the operands of a join that bind a variable', () => {
+      const iri = AF.createExtend(dataOf('b'), DF.variable('stop'), AF.createTermExpression(DF.namedNode('ex:a')));
+      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), iri ])))
+        .toEqual(new Map([[ 'stop', [ ...stopsWords!, [ 'ex:a' ]]]]));
+      // An operand that no other operand mentions keeps its words
+      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), dataOf('b') ])))
+        .toEqual(new Map([[ 'stop', stopsWords ]]));
+    });
+
+    it('should leave out a variable that another operand of a join binds otherwise, or reads', () => {
+      const child = bindStop(dataOf('id'), 'stop');
+      expect(getIriWordBindings(AF.createJoin([ child, dataOf('stop') ]))).toEqual(new Map());
+      // The walk does not tell reading from binding
+      expect(getIriWordBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('stop')) ])))
+        .toEqual(new Map());
+    });
+
+    it('should stop at any other operation', () => {
+      const child = bindStop(dataOf('id'), 'stop');
+      expect(getIriWordBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
+      expect(getIriWordBindings(AF.createDistinct(child))).toEqual(new Map());
+      expect(getIriWordBindings(AF.createLeftJoin(child, dataOf('b')))).toEqual(new Map());
+    });
+  });
+
   describe('wrapPromisedBindingsStream', () => {
     const variables = [ DF.variable('v') ];
     const metadata: MetadataBindings = {
@@ -395,15 +557,69 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('IRI_VALUE_ENCODINGS', () => {
-    it('should give the characters of an encoded value for the encodings that encode', () => {
-      const value = 'Zoë Krüger/a-b_c.d~e?(1)%';
-      const { iri, uri, unsafe } = IRI_VALUE_ENCODINGS;
-      expect(iri.encode!(value)).toMatch(new RegExp(`^${iri.encodedCharacterClass}*$`, 'u'));
-      expect(uri.encode!(value)).toMatch(new RegExp(`^${uri.encodedCharacterClass}*$`, 'u'));
-      expect(iri.encode!(value)).not.toMatch(new RegExp(`^${uri.encodedCharacterClass}*$`, 'u'));
-      expect(value).not.toMatch(new RegExp(`^${iri.encodedCharacterClass}*$`, 'u'));
-      expect(unsafe.encodedCharacterClass).toBeUndefined();
+  describe('toAbsoluteIri', () => {
+    it('should keep an absolute IRI', () => {
+      expect(toAbsoluteIri('http://example.org/a', 'http://base.org/', 'IRI')).toBe('http://example.org/a');
+    });
+
+    it('should fail the query on a relative IRI without base IRI', () => {
+      expect(() => toAbsoluteIri('a', '', 'IRI')).toThrow(`The mapping generates the invalid IRI 'a'`);
+    });
+
+    it('should prepend the base IRI to a relative IRI, instead of resolving it', () => {
+      expect(toAbsoluteIri('../a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b/../a');
+      expect(toAbsoluteIri('/a', 'http://base.org/b/', 'IRI')).toBe('http://base.org/b//a');
+    });
+
+    it('should fail the query on a value that is not a valid IRI with the base IRI either', () => {
+      expect(() => toAbsoluteIri('http://example.org/a b', 'http://base.org/', 'IRI'))
+        .toThrow(`The mapping generates the invalid IRI 'http://example.org/a b'`);
+    });
+
+    it('should keep a valid URI, and prepend the base IRI to a relative one', () => {
+      expect(toAbsoluteIri('http://example.org/a%C3%A9?b#c', 'http://base.org/', 'URI'))
+        .toBe('http://example.org/a%C3%A9?b#c');
+      expect(toAbsoluteIri('a', 'http://base.org/', 'URI')).toBe('http://base.org/a');
+    });
+
+    it('should fail the query on a valid IRI that is not a valid URI, with the base IRI either', () => {
+      expect(toAbsoluteIri('http://example.org/Zoë', 'http://base.org/', 'IRI'))
+        .toBe('http://example.org/Zoë');
+      expect(() => toAbsoluteIri('http://example.org/Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://example.org/Zoë'`);
+      expect(() => toAbsoluteIri('Zoë', 'http://base.org/', 'URI'))
+        .toThrow(`The mapping generates the invalid URI 'http://base.org/Zoë'`);
+    });
+
+    it('should keep an unchecked value with a scheme, and prepend the base IRI to one without', () => {
+      expect(toAbsoluteIri('http://example.org/a b', 'http://base.org/', undefined))
+        .toBe('http://example.org/a b');
+      expect(toAbsoluteIri('a b', 'http://base.org/', undefined)).toBe('http://base.org/a b');
+    });
+  });
+
+  describe('getIriValueEncoding', () => {
+    it('should get an encoding by name, and none that objects inherit', () => {
+      expect(getIriValueEncoding('iri')).toBe(IRI_VALUE_ENCODINGS.iri);
+      expect(getIriValueEncoding('constructor')).toBeUndefined();
+    });
+  });
+
+  describe('getValuesEncodedAs', () => {
+    it('should decode a text that the encoding gives, and nothing else', () => {
+      expect(getValuesEncodedAs('Zo%C3%AB%2Fa', encodeForUri)).toEqual([ 'Zoë/a' ]);
+      expect(getValuesEncodedAs('Zoë%2Fa', encodeForIri)).toEqual([ 'Zoë/a' ]);
+      expect(getValuesEncodedAs('a/b', encodeForIri)).toEqual([]);
+      expect(getValuesEncodedAs('%2f', encodeForIri)).toEqual([]);
+      expect(getValuesEncodedAs('%E0%A4%A', encodeForIri)).toEqual([]);
+    });
+
+    it('should give the text itself without an encoding', () => {
+      expect(getValuesEncodedAs('a/b')).toEqual([ 'a/b' ]);
+    });
+
+    it('should give two values for the replacement character, which a lone surrogate is encoded as too', () => {
+      expect(getValuesEncodedAs('a%EF%BF%BD', encodeForIri)).toEqual([ 'a\uFFFD', 'a\uD800' ]);
     });
   });
 });

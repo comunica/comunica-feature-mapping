@@ -5,6 +5,7 @@ import { forEveryNodeType } from '@traqula/core';
 import type { CPMeta, RangeContext } from './certainlyBoundVars';
 import { cpMetaOf, joinedMeta } from './certainlyBoundVars';
 import { containsExistenceExpression, holdsExpression } from './expressionHelpers';
+import { getInputs } from './operationhelpers';
 import { operationTransformer } from './utils';
 
 /**
@@ -138,7 +139,7 @@ export function rewriteExistenceExpressionsOf<C extends RangeContext, T extends 
   if (!expressionsEvaluatedBy(op).some(containsExistenceExpression)) {
     return op;
   }
-  const inputs = [ (<A.Single | A.Multi> op).input ].flat();
+  const inputs = getInputs(<A.Single | A.Multi> op);
   const patternContext = { ...c, existenceScope: joinedMeta(inputs.map(input => cpMetaOf(c, input))) };
   replaceExpressionsEvaluatedBy(op, expression =>
     operationTransformer.transformNodeSpecific<'unsafe', Algebra.Expression>(expression, {}, { expression: {

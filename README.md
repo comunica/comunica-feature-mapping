@@ -35,7 +35,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
 * [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.
-* [`@comunica/actor-optimize-query-operation-push-down-assertions`](./packages/actor-optimize-query-operation-push-down-assertions): Pushes every filter that fixes, equates or confines the term type of variables as deep as the plan allows.
+* [`@comunica/actor-optimize-query-operation-push-down-assertions`](./packages/actor-optimize-query-operation-push-down-assertions): Pushes every filter that fixes, equates or confines the term type of variables as deep as the plan allows, and empties the union branches and join operands that never join.
 * [`@comunica/actor-optimize-query-operation-pull-up-extends`](./packages/actor-optimize-query-operation-pull-up-extends): Floats every BIND as high as the plan allows, and deletes the ones nothing above reads.
 * [`@comunica/actor-optimize-query-operation-fold-static-expressions`](./packages/actor-optimize-query-operation-fold-static-expressions): Replaces every expression without variables by the term it evaluates to.
 * [`@comunica/actor-optimize-query-operation-prune-empty-operations`](./packages/actor-optimize-query-operation-prune-empty-operations): Replaces every operation without solutions by the union without operands.
@@ -84,7 +84,7 @@ Useful commands:
 * `yarn run build`: Compile the TypeScript and generate the components. Use `yarn run build:engines` to compile the engines afterwards.
 * `yarn run lint`: Run the linter.
 * `yarn run test`: Type-check the tests and run them with the required 100% coverage.
-* `yarn run test:spec`: Run the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) on `engines/materialize-rml`,
+* `yarn run test:spec`: Run the [RML-Core test cases](https://github.com/kg-construct/rml-core/tree/main/test-cases) on both engines,
   and the [SPARQL test suites](https://w3c.github.io/rdf-tests/sparql/) on `engines/query-sparql-rml`. Both are fetched.
 
 ## License

@@ -43,6 +43,7 @@
     "@traqula/algebra-transformations-1-2": "^1.5.0",
     "@traqula/core": "^1.5.0",
     "asynciterator": "^3.12.0",
-    "rdf-data-factory": "^2.1.0"
+    "rdf-data-factory": "^2.1.0",
+    "validate-iri": "^1.0.0"
   }
 }

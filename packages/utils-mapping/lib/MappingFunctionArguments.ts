@@ -1,8 +1,5 @@
 import type { Bindings, Expression, IInternalEvaluator } from '@comunica/types';
 import { ExpressionType } from '@comunica/types';
-import type { AlgebraFactory } from '@comunica/utils-algebra';
-import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
-import type { ITermShapeHole, TermShapePart } from './termShapes/TermShape';
 
 /**
  * Concatenate the string values of the arguments of a mapping function, which are the parts of a template or reference.
@@ -32,31 +29,4 @@ export async function concatenateMappingArguments(
       term.str();
   }
   return value;
-}
-
-/**
- * Describe the parts of a mapping function call as the text that {@link concatenateMappingArguments} gives for them:
- * a constant is fixed text, and any other part is a hole that its string value fills.
- * @param parts The arguments of the call that are parts.
- * @param algebraFactory The factory to create the expressions of the holes with.
- * @param describeEncodedVariable Gives the hole of a part that is a variable, if the function encodes referenced
- *   values.
- * @return The parts of the text of the result, in order.
- */
-export function describeMappingArguments(
-  parts: Algebra.Expression[],
-  algebraFactory: AlgebraFactory,
-  describeEncodedVariable?: (variable: Algebra.TermExpression) => ITermShapeHole,
-): TermShapePart[] {
-  return parts.map((part) => {
-    if (isKnownSubType(part, Algebra.ExpressionTypes.TERM)) {
-      if (part.term.termType === 'Literal' || part.term.termType === 'NamedNode') {
-        return part.term.value;
-      }
-      if (part.term.termType === 'Variable' && describeEncodedVariable) {
-        return describeEncodedVariable(part);
-      }
-    }
-    return { text: algebraFactory.createOperatorExpression('str', [ part ]) };
-  });
 }

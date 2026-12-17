@@ -1,10 +1,12 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
+import { FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
 import { unfoldPattern } from '../lib/unfold/unfoldPattern';
-import { createViewDefinitions } from '../lib/unfold/ViewDefinition';
+import type { IViewDefinition } from '../lib/unfold/ViewDefinition';
+import { createViewDefinitionConstructs, createViewDefinitions } from '../lib/unfold/ViewDefinition';
 
 const DF = new DataFactory();
 // Creates triple terms whose parts can be any term, also those that make them invalid
@@ -65,6 +67,20 @@ function bind(input: Algebra.Operation, variable: string, value: Value): Algebra
 }
 
 /**
+ * Create a call of to-iri, as a lowered mapping binds the IRIs of a template.
+ * @param prefix The fixed text of the template before its reference.
+ * @param reference The variable of the referenced value.
+ * @return The call, with the base IRI http://example.org/ and the iri encoding.
+ */
+function toIri(prefix: string, reference: string): Algebra.Expression {
+  return AF.createNamedExpression(
+    DF.namedNode(FUNCTION_MAPPING_TO_IRI),
+    [ DF.literal('http://example.org/'), DF.literal('iri'), DF.literal(prefix), toVariable(reference) ]
+      .map(term => AF.createTermExpression(term)),
+  );
+}
+
+/**
  * Create the body of a view definition, over the data that the view is defined on.
  * @param subject The variable that the body binds to subjects.
  * @param object The variable that the body binds to objects.
@@ -103,7 +119,7 @@ describe('unfoldPattern', () => {
     constructs: Algebra.Construct[],
     options?: IUnfoldPatternOptions,
   ): Algebra.Operation {
-    return unfoldPattern(pattern, createViewDefinitions(constructs, DF), DF, options);
+    return unfoldPattern(pattern, createViewDefinitions(createViewDefinitionConstructs(constructs, DF)), DF, options);
   }
 
   /**
@@ -177,6 +193,146 @@ describe('unfoldPattern', () => {
     it('should be empty if no generated quad can match', () => {
       expect(unfold(quad('?s', 'age', '?n'), [ constructOf(quad('?x', 'name', '?y')) ])).toEqual(EMPTY);
       expect(unfold(quad('?s', 'name', '?n'), [])).toEqual(EMPTY);
+    });
+  });
+
+  /**
+   * Count the view definitions that a pattern unfolds into.
+   * @param operation The unfolded pattern over the default graph.
+   * @return The number of branches of its union, which is 1 without a union.
+   */
+  function countMatches(operation: Algebra.Operation): number {
+    const solutions = (<Algebra.Project> (<Algebra.Distinct> operation).input).input;
+    return solutions.type === 'union' ? (<Algebra.Union> solutions).input.length : 1;
+  }
+
+  describe('matching constants of the body', () => {
+    // A lowered mapping binds the constant of a term map in the body, such as the class of a triples map
+    const ofClass = (name: string): Algebra.Construct =>
+      AF.createConstruct(bind(BODY, '?c', name), [ quad('?x', 'type', '?c') ]);
+    const classBody = (subject: string, object: string, other: string, theClass: string): Algebra.Operation =>
+      filter(bind(body(subject, object, other), theClass, 'Person'), resource(subject), bound(theClass));
+
+    it('should select the generated quads with the constant of the pattern', () => {
+      expect(unfold(quad('?s', 'type', 'Person'), [ ofClass('Person') ])).toEqual(unfolded(
+        [ '?s' ],
+        filter(classBody('?s', '?view1', '?view2', '?view0'), sameTerm('Person', '?view0')),
+      ));
+    });
+
+    it('should not unfold a view definition whose body binds a head variable to another constant', () => {
+      expect(unfold(quad('?s', 'type', 'Animal'), [ ofClass('Person') ])).toEqual(EMPTY);
+      // Its head is named before the unification finds that, so the next one gets the next fresh variables
+      expect(unfold(quad('?s', 'type', 'Person'), [ ofClass('Animal'), ofClass('Person') ])).toEqual(unfolded(
+        [ '?s' ],
+        filter(classBody('?s', '?view2', '?view3', '?view1'), sameTerm('Person', '?view1')),
+      ));
+    });
+
+    it('should leave a variable of the pattern to the unification', () => {
+      expect(unfold(quad('?s', 'type', '?o'), [ ofClass('Person') ]))
+        .toEqual(unfolded([ '?s', '?o' ], classBody('?s', '?view0', '?view1', '?o')));
+    });
+
+    it('should know the constants of the variables of a triple term of the head', () => {
+      const construct = AF.createConstruct(bind(BODY, '?c', 'Person'), [
+        quad('?x', 'name', tripleTerm('?c', 'q', '?y')),
+      ]);
+      expect(unfold(quad('?s', 'name', tripleTerm('Animal', 'q', '?o')), [ construct ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'name', tripleTerm('Person', 'q', '?o')), [ construct ])).not.toEqual(EMPTY);
+    });
+
+    it('should not match a triple term with a variable that the body binds to another constant', () => {
+      expect(unfold(quad('?s', 'type', tripleTerm('?a', 'q', '?b')), [ ofClass('Person') ])).toEqual(EMPTY);
+    });
+  });
+
+  describe('matching constants of the head that are no IRIs', () => {
+    // The optimizers write the constants that a body binds into its head
+    const one = DF.literal('1');
+    const counted = constructOf(quad('?x', 'count', one));
+    const about = constructOf(quad('?x', 'about', tripleTerm('a', 'q', 'b')));
+
+    it('should only match a literal with the same literal', () => {
+      expect(unfold(quad('?s', 'count', one), [ counted ])).not.toEqual(EMPTY);
+      expect(unfold(quad('?s', 'count', DF.literal('2')), [ counted ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'count', 'one'), [ counted ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'count', tripleTerm('?a', 'q', '?b')), [ counted ])).toEqual(EMPTY);
+    });
+
+    it('should match a triple term of the pattern with a constant triple term of the head part by part', () => {
+      expect(unfold(quad('?s', 'about', tripleTerm('?a', 'q', '?b')), [ about ])).not.toEqual(EMPTY);
+    });
+
+    it('should only take apart a variable that the body binds to a constant if it is a triple term', () => {
+      // A caller can know the constants of a body, which the optimizers would write into the head
+      const knowing = (constant: RDF.Term): IViewDefinition =>
+        ({ head: quad('?x', 'p', '?c'), body: BODY, bindings: new Map([[ 'c', { term: constant }]]) });
+      const pattern = quad('?s', 'p', tripleTerm('?a', 'q', '?b'));
+      expect(unfoldPattern(pattern, [ knowing(one) ], DF)).toEqual(EMPTY);
+      expect(unfoldPattern(pattern, [ knowing(tripleTerm('a', 'q', 'b')) ], DF)).not.toEqual(EMPTY);
+    });
+  });
+
+  describe('matching IRI templates of the body', () => {
+    // A lowered mapping binds the IRI of a template with to-iri, such as the subject of a triples map
+    const named = (prefix: string, head = quad('?i', 'name', '?y')): Algebra.Construct =>
+      AF.createConstruct(bind(BODY, '?i', toIri(prefix, '?x')), [ head ]);
+
+    it('should match an IRI that the template may give', () => {
+      expect(unfold(quad('person/1', 'name', '?n'), [ named('http://example.org/person/') ])).not.toEqual(EMPTY);
+      // A relative template gives the IRI after the base IRI
+      expect(unfold(quad('person/1', 'name', '?n'), [ named('person/') ])).not.toEqual(EMPTY);
+    });
+
+    it('should not unfold a view definition whose template gives none of the term of the pattern', () => {
+      expect(unfold(quad('city/1', 'name', '?n'), [ named('http://example.org/person/') ])).toEqual(EMPTY);
+      const pattern = quad('person/1', 'name', '?n');
+      expect(countMatches(unfold(pattern, [ named('http://example.org/city/'), named('http://example.org/person/') ])))
+        .toBe(1);
+    });
+
+    it('should not match a template with a literal or a triple term, as it only gives IRIs', () => {
+      const ofHead = quad('?y', 'of', '?i');
+      expect(unfold(quad('?s', 'of', DF.literal('person/1')), [ named('http://example.org/person/', ofHead) ]))
+        .toEqual(EMPTY);
+      expect(unfold(quad('?s', 'of', tripleTerm('?a', 'q', '?b')), [ named('http://example.org/person/', ofHead) ]))
+        .toEqual(EMPTY);
+    });
+  });
+
+  describe('matching the values of a repeated pattern variable', () => {
+    // A pattern ?s :p ?s only matches a quad whose subject and object are the same term
+    const pattern = quad('?s', 'p', '?s');
+    const notEx = toIri('notEx://', '?y');
+
+    it('should not unfold a view definition whose body binds them to terms that are never the same', () => {
+      // The body binds the subject to a constant, and the object to a template that never gives it
+      expect(unfold(pattern, [ AF.createConstruct(bind(bind(BODY, '?c', 'myIri'), '?i', notEx), [
+        quad('?c', 'p', '?i'),
+      ]) ])).toEqual(EMPTY);
+      // The subject is a constant of the head
+      expect(unfold(pattern, [ AF.createConstruct(bind(BODY, '?i', notEx), [ quad('myIri', 'p', '?i') ]) ]))
+        .toEqual(EMPTY);
+    });
+
+    it('should unfold a view definition whose body may bind them to the same term', () => {
+      const construct = AF.createConstruct(bind(bind(BODY, '?c', 'myIri'), '?i', toIri('http://example.org/', '?y')), [
+        quad('?c', 'p', '?i'),
+      ]);
+      expect(unfold(pattern, [ construct ])).not.toEqual(EMPTY);
+    });
+
+    it('should leave a value with variables of a triple term to the unification', () => {
+      // Nothing is known of a triple term with variables of the head, so its group may hold the same term
+      const construct = constructOf(quad('?x', 'name', tripleTerm('?x', 'q', '?y')));
+      expect(unfold(quad('?o', 'name', '?o'), [ construct ])).not.toEqual(EMPTY);
+    });
+
+    it('should compare every value of the variable with every other one', () => {
+      // Nothing is known of the subject, so only the predicate and the object are never the same
+      const construct = AF.createConstruct(bind(bind(BODY, '?q', 'myIri'), '?i', notEx), [ quad('?x', '?q', '?i') ]);
+      expect(unfold(quad('?s', '?s', '?s'), [ construct ])).toEqual(EMPTY);
     });
   });
 

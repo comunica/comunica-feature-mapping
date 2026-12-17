@@ -13,7 +13,6 @@ import {
   createVariableNaming,
   deepCopy,
   derivedVarNamer,
-  directExtensions,
   disjunctionOf,
   expressionsEqual,
   foldsToConstantTerm,
@@ -140,6 +139,10 @@ describe('patternsAdmitTermSubstitution', () => {
     expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, s, x) ], 'x', literal)).toBe(false);
   });
 
+  it('admits a variable in any position', () => {
+    expect(patternsAdmitTermSubstitution([ AF.createPattern(s, x, DF.quad(x, p, s), x) ], 'x', s)).toBe(true);
+  });
+
   it('rejects a term with a variable or a blank node', () => {
     expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', DF.quad(a, p, s))).toBe(false);
     expect(patternsAdmitTermSubstitution([ AF.createPattern(s, p, x) ], 'x', DF.quad(a, p, DF.blankNode())))
@@ -163,12 +166,18 @@ describe('admitsTermSubstitution', () => {
       .toBe(true);
   });
 
-  it('refuses a variable part of to-iri, which it encodes, but not its base', () => {
-    const toIri = (base: Algebra.Expression, part: Algebra.Expression): Algebra.Expression =>
-      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, term(DF.literal('iri')), part ]);
+  it('refuses a variable part of to-iri, which it encodes, for a term it has no text for', () => {
+    const toIri = (base: Algebra.Expression, part: Algebra.Expression, encoding = 'iri'): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ base, term(DF.literal(encoding)), part ]);
     const value = DF.literal('a b');
-    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true)).toBe(false);
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true)).toBe(true);
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x)), 'x', DF.quad(a, a, a), true)).toBe(false);
+    expect(admitsTermSubstitution(c, toIri(term(DF.literal('ex:')), term(x), 'unknown'), 'x', value, true)).toBe(false);
     expect(admitsTermSubstitution(c, toIri(term(x), term(s)), 'x', DF.literal('ex:'), true)).toBe(true);
+    expect(substituteTermInExpression(c, toIri(term(DF.literal('ex:')), term(x)), 'x', value, true))
+      .toEqual(toIri(term(DF.literal('ex:')), term(DF.literal('a%20b'))));
+    expect(substituteTermInExpression(c, toIri(term(DF.literal('ex:')), term(x), 'unknown'), 'x', value, true))
+      .toEqual(toIri(term(DF.literal('ex:')), term(x), 'unknown'));
   });
 
   it('refuses bound of a variable that is not certainly bound', () => {
@@ -313,14 +322,6 @@ describe('variable names', () => {
     expect(namer('x', 'subject')).toEqual(DF.variable('x_s0'));
     expect(namer('x', 'subject')).toEqual(DF.variable('x_s0'));
     expect(namer('x', 'object')).toEqual(DF.variable('x_o'));
-  });
-
-  it('reads the constants of the chain of extends on top', () => {
-    const literal = DF.literal('l');
-    const iri = AF.createExtend(pattern(), DF.variable('a'), term(a));
-    const constants = AF.createExtend(iri, DF.variable('l'), term(literal));
-    const chain = AF.createExtend(constants, DF.variable('v'), term(s));
-    expect([ ...directExtensions(chain) ]).toEqual([[ 'l', literal ], [ 'a', a ]]);
   });
 });
 

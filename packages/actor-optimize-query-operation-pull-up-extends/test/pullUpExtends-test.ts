@@ -30,6 +30,10 @@ describe('pullUpExtends', () => {
     return generateValidQuery(pullUp(parseQuery(prefixes + query)));
   }
 
+  function transformTwice(query: string): string {
+    return generateValidQuery(pullUp(pullUp(parseQuery(prefixes + query))));
+  }
+
   function bindsAtTopOf(operation: Algebra.Operation): string[] {
     return peelExtends(context, operation).binds.map(bind => bind.variable.value);
   }
@@ -467,6 +471,105 @@ WHERE {
   BIND( CONCAT( STR( <ex://a> ) , ?o ) AS ?y )
 }`,
       );
+    });
+
+    it('writes the term into a bind that stays above it past a bind below it that leaves', () => {
+      expectTransform(
+        'CONSTRUCT { ?s :p ?y } WHERE { ?s :q ?o BIND(:b AS ?w) BIND(:a AS ?x) BIND(CONCAT(STR(?x), ?o) AS ?y) }',
+        `CONSTRUCT {
+  ?s <ex://p> ?y .
+}
+WHERE {
+  ?s <ex://q> ?o .
+  BIND( CONCAT( STR( <ex://a> ) , ?o ) AS ?y )
+}`,
+      );
+    });
+
+    it('keeps a bind below a bind that stays if its term reads a bind below it that leaves', () => {
+      // ?w leaves into the template, so it is unbound where ?y stays: TRIPLE(?w, :p, :o) can not be written into ?y
+      const query = 'CONSTRUCT { ?s :p ?y . ?s :r ?w } WHERE { ?s :q ?o BIND(:b AS ?w) ' +
+        'BIND(TRIPLE(?w, :p, :o) AS ?x) BIND(CONCAT(STR(?x), ?o) AS ?y) }';
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?s <ex://p> ?y .
+  ?s <ex://r> <ex://b> .
+}
+WHERE {
+  ?s <ex://q> ?o .
+  BIND( TRIPLE( <ex://b> , <ex://p> , <ex://o> ) AS ?x )
+  BIND( CONCAT( STR( ?x ) , ?o ) AS ?y )
+}`);
+      // Only a second pass writes the term in, as ?w is written into it in the first
+      expect(transformTwice(query))
+        .toContain('BIND( CONCAT( STR( <<( <ex://b> <ex://p> <ex://o> )>> ) , ?o ) AS ?y )');
+    });
+
+    it('writes a renamed variable into a CONSTRUCT template, in every position', () => {
+      expectTransform(
+        `CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE {
+          ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) BIND(?q AS ?p) BIND(?b AS ?o) }`,
+        `CONSTRUCT {
+  ?s ?q ?b .
+  ?s <ex://r> <<( ?s ?q ?b )>> .
+}
+WHERE {
+  ?a ?q ?b .
+  BIND( IRI( STR( ?a ) ) AS ?s )
+}`,
+      );
+    });
+
+    it('writes a chain of renamings into a CONSTRUCT template, one link per pass', () => {
+      const query = `CONSTRUCT { ?s ?p ?o . ?s :r <<( ?s ?p ?o )>> } WHERE {
+          ?a ?q ?b BIND(IRI(STR(?a)) AS ?s) BIND(?q AS ?p) BIND(?p AS ?o) }`;
+      // ?o reads ?p, which leaves, so the first pass writes ?q into ?o rather than ?p into the template
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?s ?q ?o .
+  ?s <ex://r> <<( ?s ?q ?o )>> .
+}
+WHERE {
+  ?a ?q ?b .
+  BIND( IRI( STR( ?a ) ) AS ?s )
+  BIND( ?q AS ?o )
+}`);
+      expect(transformTwice(query)).toBe(`CONSTRUCT {
+  ?s ?q ?q .
+  ?s <ex://r> <<( ?s ?q ?q )>> .
+}
+WHERE {
+  ?a ?q ?b .
+  BIND( IRI( STR( ?a ) ) AS ?s )
+}`);
+    });
+
+    it('writes the term of a renamed constant into a CONSTRUCT template, one link per pass', () => {
+      const query = 'CONSTRUCT { ?s :p ?o } WHERE { ?s :q ?x BIND(:a AS ?a) BIND(?a AS ?o) }';
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?s <ex://p> ?o .
+}
+WHERE {
+  ?s <ex://q> ?x .
+  BIND( <ex://a> AS ?o )
+}`);
+      expect(transformTwice(query)).toBe(`CONSTRUCT {
+  ?s <ex://p> <ex://a> .
+}
+WHERE {
+  ?s <ex://q> ?x .
+}`);
+    });
+
+    it('keeps a renaming into a CONSTRUCT template of a variable a bind above it binds', () => {
+      // ?s is unbound where ?o is bound, but bound where the template reads it
+      const query = 'CONSTRUCT { ?o :p :q . ?s :p :q } WHERE { ?x :q ?y BIND(?s AS ?o) BIND(:a AS ?s) }';
+      expect(transform(query)).toBe(`CONSTRUCT {
+  ?o <ex://p> <ex://q> .
+  <ex://a> <ex://p> <ex://q> .
+}
+WHERE {
+  ?x <ex://q> ?y .
+  BIND( ?s AS ?o )
+}`);
     });
 
     it('writes a constant a sub-SELECT directly under a CONSTRUCT projects into the template', () => {
@@ -1142,12 +1245,21 @@ WHERE {
   });
 
   describe('order within a chain', () => {
-    it('keeps a bind that to-iri reads as a part, as it only encodes a variable', () => {
+    it('writes a bind that to-iri reads as a part as the text it inserts, which it encodes', () => {
       expectTransform(
         'SELECT ?i WHERE { ?s :p ?o BIND("a b" AS ?x) BIND(<internal://mapping/to-iri>("ex:", "iri", ?x) AS ?i) }',
+        `SELECT ( <internal://mapping/to-iri> ( "ex:" , "iri" , "a%20b" ) AS ?i ) WHERE {
+  ?s <ex://p> ?o .
+}`,
+      );
+    });
+
+    it('keeps a bind that to-iri reads as a part, if it has no text for its term', () => {
+      expectTransform(
+        'SELECT ?i WHERE { ?s :p ?o BIND(<<( :a :b :c )>> AS ?x) BIND(<internal://mapping/to-iri>("ex:", "iri", ?x) AS ?i) }',
         `SELECT ( <internal://mapping/to-iri> ( "ex:" , "iri" , ?x ) AS ?i ) WHERE {
   ?s <ex://p> ?o .
-  BIND( "a b" AS ?x )
+  BIND( <<( <ex://a> <ex://b> <ex://c> )>> AS ?x )
 }`,
       );
     });

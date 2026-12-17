@@ -15,6 +15,7 @@
           "@type": "ActorQuerySourceIdentifyRml",
           "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
           "mediatorQueryParse": { "@id": "urn:comunica:default:query-parse/mediators#main" },
+          "mediatorOptimizeQueryOperation": { "@id": "urn:comunica:default:optimize-query-operation/mediators#main" },
           "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
           "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
         }

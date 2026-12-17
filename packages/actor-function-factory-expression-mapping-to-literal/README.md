@@ -14,10 +14,6 @@ The function declares one simpler expression for calls of itself, as an `ISimpli
 `<internal://mapping/to-literal>(xsd:string, ?x)` is `STR(?x)`.
 An `xsd:string` of several parts has none, as equal results do not have equal parts.
 
-It also declares the shape of the literal that a call gives, as an `IShapedExpressionFunction`:
-its datatype, and its parts as fixed text and holes, each with the text `STR(part)`.
-Whoever solves the equation between two such shapes knows when two calls never give the same literal, and when they do so only for equal parts.
-
 The query fails on an ill-typed literal, of which the value is not in the lexical space of its datatype.
 This only holds for the datatypes that [RML-Core](https://w3id.org/rml/core/spec) validates:
 `xsd:hexBinary`, `xsd:decimal`, `xsd:integer`, `xsd:double`, `xsd:boolean`, `xsd:date`, `xsd:time` and `xsd:dateTime`.

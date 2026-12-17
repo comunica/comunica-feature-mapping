@@ -1,5 +1,5 @@
 CONSTRUCT {
-  ?subject <http://example.com/p1> ?object .
+  ?subject <http://example.com/p1> ?a1 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
@@ -7,5 +7,4 @@ WHERE {
     ?a1 "p1" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject )
-  BIND( ?a1 AS ?object )
 }

@@ -38,9 +38,7 @@
   },
   "dependencies": {
     "@comunica/bus-function-factory": "^5.6.0",
-    "@comunica/utils-algebra": "^5.6.0",
     "@comunica/utils-expression-evaluator": "^5.6.0",
-    "@comunica/utils-mapping": "^0.0.0",
-    "validate-iri": "^1.0.0"
+    "@comunica/utils-mapping": "^0.0.0"
   }
 }

@@ -1,5 +1,7 @@
 import type * as RDF from '@rdfjs/types';
-import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { getKnownBinding, knownBindingsMayBeEqual } from '../KnownBindings';
+import { getTermGenerator, isOpaqueValuePart, solveStringValuesGeneratingTerm } from '../TermGenerators';
 import type { Access } from './accesses';
 import { componentAlong } from './accesses';
 import { AssertionClusterSet } from './AssertionClusterSet';
@@ -25,6 +27,7 @@ import {
   variablesReadByConjunct,
   hasTarget,
   impliesBound,
+  isAssertableTerm,
   targetIsAccess,
   isBareAccess,
   isTripleConstruction,
@@ -33,7 +36,13 @@ import {
 } from './assertions';
 import type { CPMeta } from './certainlyBoundVars';
 import { cpMetaOf } from './certainlyBoundVars';
-import { booleanConstantOf, conjunctionOf, splitConjunction } from './expressionHelpers';
+import {
+  booleanConstantOf,
+  conjunctionOf,
+  createBooleanExpression,
+  sameTermExpression,
+  splitConjunction,
+} from './expressionHelpers';
 import type { AssertionView } from './partialExpressionEvaluation';
 import { substituteInExpression } from './partialExpressionEvaluation';
 import type { RangeSet } from './RangeSet';
@@ -1510,9 +1519,15 @@ export function collectAssertions(
   // Make copy and perform substitution
   const assertions = known.clone();
   let substitution = assertions.rebuildingSubstitution();
-  let conjuncts = splitConjunction(
-    substituteInExpression(c, expression, assertions.expressionSubstitution(), cVars),
-  );
+  const substitutedConjuncts = (expressions: Algebra.Expression[]): Algebra.Expression[] => expressions
+    .flatMap(expression => splitConjunction(
+      substituteInExpression(c, expression, assertions.expressionSubstitution(), cVars),
+    ))
+    .flatMap((conjunct) => {
+      const conditions = asStringValueConditions(c, conjunct);
+      return conditions === undefined ? [ conjunct ] : substitutedConjuncts(conditions);
+    });
+  let conjuncts = substitutedConjuncts([ expression ]);
 
   let learned = true;
   let residual: Algebra.Expression[] = [];
@@ -1534,6 +1549,9 @@ export function collectAssertions(
       // Each form has its own top level shape, so at most one of these recognizes a conjunct.
       const met = asAssertionConjuncts(conjunct);
       if (met === undefined) {
+        if (isUnsatisfiableSameTerm(conjunct)) {
+          return undefined;
+        }
         // Not an assertion we recognize, so goes into the residuals
         residual.push(conjunct);
         continue;
@@ -1558,8 +1576,7 @@ export function collectAssertions(
           `growing for ${rounds} rounds`);
       }
       substitution = grown;
-      conjuncts = residual.flatMap(conjunct =>
-        splitConjunction(substituteInExpression(c, conjunct, assertions.expressionSubstitution(), cVars)));
+      conjuncts = substitutedConjuncts(residual);
     }
   }
   return {
@@ -1567,6 +1584,54 @@ export function collectAssertions(
     residual: residual.length === 0 ? undefined : conjunctionOf(c, residual),
     contradictory: false,
   };
+}
+
+/**
+ * Read a conjunct `sameTerm(generator, term)` as conditions on the string values of the variables of a term generator,
+ * which is sound for a conjunct only, as a condition reads an error, of an unbound variable, as false.
+ * @param c - The transformation context
+ * @param conjunct - A conjunct of a condition
+ * @returns `sameTerm(STR(?v), "s")` per variable, `false` if no values generate the term, or `undefined` for another
+ * conjunct, a term that several values generate, or a generator with an opaque part
+ */
+function asStringValueConditions(
+  c: TransformationContext,
+  conjunct: Algebra.Expression,
+): Algebra.Expression[] | undefined {
+  if (conjunct.subType !== Algebra.ExpressionTypes.OPERATOR || conjunct.operator !== 'sameterm' ||
+    conjunct.args.length !== 2) {
+    return undefined;
+  }
+  const [ left, right ] = conjunct.args;
+  for (const [ generatorSide, termSide ] of [[ left, right ], [ right, left ]]) {
+    const generator = getTermGenerator(generatorSide);
+    if (generator && termSide.subType === Algebra.ExpressionTypes.TERM && isAssertableTerm(termSide.term)) {
+      const solutions = solveStringValuesGeneratingTerm(generator, termSide.term);
+      if (solutions.length === 0) {
+        return [ createBooleanExpression(c, false) ];
+      }
+      // An opaque part, such as a nested call, must hold a text that a condition on the variables does not say
+      return solutions.length > 1 || generator.parts.some(isOpaqueValuePart) ?
+        undefined :
+          [ ...solutions[0] ].map(([ name, stringValue ]) => sameTermExpression(
+            c,
+            c.AF.createOperatorExpression('str', [ c.AF.createTermExpression(DF.variable(name)) ]),
+            DF.literal(stringValue),
+          ));
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Check if a conjunct is a `sameTerm` whose operands are never the same term, so that it is false or an error, which a
+ * condition reads as false.
+ * @param conjunct A conjunct of a condition.
+ * @return If it is such a `sameTerm`.
+ */
+function isUnsatisfiableSameTerm(conjunct: Algebra.Expression): boolean {
+  return conjunct.subType === Algebra.ExpressionTypes.OPERATOR && conjunct.operator === 'sameterm' &&
+    !knownBindingsMayBeEqual(getKnownBinding(conjunct.args[0]), getKnownBinding(conjunct.args[1]));
 }
 
 /**

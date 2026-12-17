@@ -3,37 +3,28 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
     join-inner(multi-smallest)
       join-inner(multi-smallest)
         join-inner(hash-undef)
-          distinct
-            project (shapePoint,shape_pt_lon)
-              union
+          join-inner(hash-undef)
+            distinct
+              project (shape,shapePoint)
                 extend
                   mappingsource
                     mappingsource src:0
-                extend
-                  mappingsource
-                    mappingsource src:1
-          join-inner(hash-undef)
-            join-inner(hash-undef)
-              distinct
-                project (shape,shapePoint)
-                  extend
-                    mappingsource
-                      mappingsource src:0
-              distinct
-                project (shapePoint,shape_pt_sequence)
-                  extend
-                    mappingsource
-                      mappingsource src:0
             distinct
               project (shapePoint,shape_pt_lat)
-                union
-                  extend
-                    mappingsource
-                      mappingsource src:0
-                  extend
-                    mappingsource
-                      mappingsource src:1
+                extend
+                  mappingsource
+                    mappingsource src:0
+          join-inner(hash-undef)
+            distinct
+              project (shapePoint,shape_pt_lon)
+                extend
+                  mappingsource
+                    mappingsource src:0
+            distinct
+              project (shapePoint,shape_pt_sequence)
+                extend
+                  mappingsource
+                    mappingsource src:0
 
 sources:
   0: QuerySourceLogicalSource(SHAPES.csv)
-  1: QuerySourceLogicalSource(STOPS.csv)

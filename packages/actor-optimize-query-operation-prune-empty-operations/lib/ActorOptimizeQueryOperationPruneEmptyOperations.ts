@@ -1,4 +1,3 @@
-import type { MediatorFunctionFactory, MediatorFunctionFactoryUnsafe } from '@comunica/bus-function-factory';
 import type {
   IActionOptimizeQueryOperation,
   IActorOptimizeQueryOperationArgs,
@@ -14,15 +13,11 @@ import {
   booleanConstantOf,
   cpMetaOf,
   createBooleanExpression,
-  createCallShapeDescriber,
   createTransformationContext,
-  isShapedExpressionFunction,
   leaveExistencePatterns,
   operationTransformer,
   querySolutionModifiersOf,
-  resolveCalledFunctions,
   rewriteExistenceExpressionsOf,
-  splitConjunction,
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { forEveryNodeType } from '@traqula/core';
@@ -36,19 +31,10 @@ import { forEveryNodeType } from '@traqula/core';
  * or OPTIONAL with an empty operand or a false condition becomes its left operand, and EXISTS of an empty pattern
  * becomes false. A GROUP is kept, as an aggregate over nothing gives one solution, and so are the solution modifiers of
  * the query, whose variables are its answer.
- *
- * A variable is bound to no term where it must be two terms at once: an IRI and a literal, or terms of two shapes of
- * which the equation has no solution, such as IRIs of the templates `http://ex.org/stop/{id}` and
- * `http://ex.org/route/{id}`. The functions that construct terms declare those shapes.
- * A FILTER is empty too if it asks two expressions to be the same term while they never are, such as a `sameTerm` of
- * a constant with a call whose shape it does not fit.
  */
 export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimizeQueryOperation {
-  public readonly mediatorFunctionFactory: MediatorFunctionFactory;
-
-  public constructor(args: IActorOptimizeQueryOperationPruneEmptyOperationsArgs) {
+  public constructor(args: IActorOptimizeQueryOperationArgs) {
     super(args);
-    this.mediatorFunctionFactory = <MediatorFunctionFactory> args.mediatorFunctionFactory;
   }
 
   public async test(_action: IActionOptimizeQueryOperation): Promise<TestResult<IActorTest>> {
@@ -56,28 +42,14 @@ export class ActorOptimizeQueryOperationPruneEmptyOperations extends ActorOptimi
   }
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const { context } = action;
-    const algebraFactory = new AlgebraFactory(context.getSafe(KeysInitQuery.dataFactory));
-    const operation = <Algebra.Operation> action.operation;
-    // The functions that declare the shape of the terms they construct, so that terms of two shapes are told apart
-    const shapedFunctions = await resolveCalledFunctions(
-      [ operation ],
-      async functionName => (await this.mediatorFunctionFactory.mediateTestable({ functionName, context })).get(),
-      isShapedExpressionFunction,
-    );
+    const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
     // What an operation binds is computed, and cached, in the context of the binding analysis.
-    const rangeContext =
-      createTransformationContext(algebraFactory, createCallShapeDescriber(shapedFunctions, algebraFactory));
-    return { operation: pruneEmptyOperations(rangeContext, algebraFactory, operation), context };
+    const rangeContext = createTransformationContext(algebraFactory);
+    return {
+      operation: pruneEmptyOperations(rangeContext, algebraFactory, <Algebra.Operation> action.operation),
+      context: action.context,
+    };
   }
-}
-
-export interface IActorOptimizeQueryOperationPruneEmptyOperationsArgs extends IActorOptimizeQueryOperationArgs {
-  /**
-   * The mediator to get the functions that the operation calls with, which declare the shape of the terms they
-   * construct.
-   */
-  mediatorFunctionFactory: MediatorFunctionFactoryUnsafe;
 }
 
 /**
@@ -143,7 +115,7 @@ function pruneEmptyOperations(
         return branches.length === 1 ? branches[0] : { ...union, input: branches };
       }),
       [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
-        isEmpty(filter) || equatesDisjointTerms(rangeContext, filter) ? empty() : absorb(filter, original)),
+        isEmpty(filter) ? empty() : absorb(filter, original)),
       // A SERVICE sends its pattern to its endpoint as SPARQL, which has no empty union, so the pattern is kept.
       // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
       [Algebra.Types.SERVICE]: {
@@ -180,26 +152,6 @@ function pruneEmptyOperations(
 function certainlyBindsUnbindableVariable(rangeContext: RangeContext, operation: Algebra.Operation): boolean {
   const { cVars, vRanges } = cpMetaOf(rangeContext, operation);
   return [ ...cVars ].some(name => vRanges.neverBinds(name));
-}
-
-/**
- * Check if the condition of a filter asks two expressions to be the same term, while the terms they give never are:
- * `sameTerm(to-iri(base, "iri", "http://ex.org/person/", ?id), <http://ex.org/city/Ghent>)` never holds, as that IRI
- * does not fit the shape that to-iri declares. A pushed-down assertion leaves such a condition on a call.
- * @param rangeContext The context of the binding analysis, which gives the terms an expression can give.
- * @param filter The filter, whose input is pruned.
- * @return If a conjunct of its condition never holds.
- */
-function equatesDisjointTerms(rangeContext: RangeContext, filter: Algebra.Filter): boolean {
-  const input = cpMetaOf(rangeContext, filter.input);
-  return splitConjunction(filter.expression).some((conjunct) => {
-    if (conjunct.subType !== Algebra.ExpressionTypes.OPERATOR || conjunct.operator !== 'sameterm') {
-      return false;
-    }
-    const [ leftRange, rightRange ] = conjunct.args
-      .map(argument => rangeContext.expressionRange(rangeContext, argument, input));
-    return leftRange.meet(rightRange).size === 0;
-  });
 }
 
 /**

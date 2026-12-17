@@ -1,27 +1,27 @@
 import { ExpressionFunctionBase } from '@comunica/bus-function-factory';
+import { KeysExpressionEvaluator, KeysInitQuery } from '@comunica/context-entries';
 import type { IEvalContext, TermExpression } from '@comunica/types';
 import type { AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
-import { Literal, StringLiteral, TypeURL } from '@comunica/utils-expression-evaluator';
-import type { IShapedExpressionFunction, ISimplifiableExpressionFunction, ITermShape } from '@comunica/utils-mapping';
+import { TermTransformer, TypeURL } from '@comunica/utils-expression-evaluator';
+import type { ISimplifiableExpressionFunction } from '@comunica/utils-mapping';
 import {
+  checkLiteralDatatype,
+  checkLiteralLexicalForm,
   concatenateMappingArguments,
-  createTermShape,
-  describeMappingArguments,
   FUNCTION_MAPPING_TO_LITERAL,
 } from '@comunica/utils-mapping';
-import { isWellTyped } from './LexicalSpace';
 
 /**
  * A function that generates a literal from its datatype and the parts of its value.
  * Its first argument is the datatype IRI, and the next ones are the parts in order, of which the string values
  * are concatenated, such as the fixed text and referenced values of a template.
- * Unlike STRDT, it does not parse the typed value, as RML only serializes the literals it generates,
- * but it fails the query on an ill-typed literal of a datatype that RML validates.
+ * Like STRDT, it parses the typed value, so that operators such as = compare it by value,
+ * and it fails the query on an ill-typed literal of a datatype that RML validates.
  * It replaces STRDT over a CONCAT of STR calls, so that a literal needs a single function call.
  */
 export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase
-  implements ISimplifiableExpressionFunction, IShapedExpressionFunction {
+  implements ISimplifiableExpressionFunction {
   public static readonly FUNCTION_NAME = FUNCTION_MAPPING_TO_LITERAL;
 
   public constructor() {
@@ -31,19 +31,16 @@ export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase
       apply: async({ args, mapping, exprEval }: IEvalContext): Promise<TermExpression> => {
         const datatype = (exprEval.evaluateDirectly?.(args[0], mapping) ??
           await exprEval.evaluatorExpressionEvaluation(args[0], mapping)).str();
-        // Like an invalid IRI, this is not an expression error, so that it fails the query instead of a term
-        if (datatype === TypeURL.RDF_LANG_STRING) {
-          throw new Error(`The mapping generates the datatype <${datatype}>, which requires a language tag`);
-        }
+        checkLiteralDatatype(datatype);
         const value = await concatenateMappingArguments(args, 1, mapping, exprEval);
         // The value is the natural lexical form of the source, which RML-Core does not convert to the datatype
         // (https://w3id.org/rml/core/spec#datatype-override-mapping-of-source-values): a JSON number 1.5 is the
         // xsd:double 1.5E0, which is thus ill-typed as an xsd:decimal
-        if (!isWellTyped(value, datatype)) {
-          throw new Error(`The mapping generates the ill-typed literal "${value}"^^<${datatype}>`);
-        }
-        // The value is only serialized, so it is not parsed into the typed value of its datatype
-        return datatype === TypeURL.XSD_STRING ? new StringLiteral(value) : new Literal(value, datatype);
+        checkLiteralLexicalForm(value, datatype);
+        // Parsed as a literal of the query is, which keeps its lexical form
+        const dataFactory = exprEval.context.getSafe(KeysInitQuery.dataFactory);
+        return new TermTransformer(exprEval.context.getSafe(KeysExpressionEvaluator.superTypeProvider))
+          .transformLiteral(dataFactory.literal(value, dataFactory.namedNode(datatype)));
       },
     });
   }
@@ -61,21 +58,6 @@ export class ExpressionFunctionMappingToLiteral extends ExpressionFunctionBase
     return getConstantDatatype(datatype) === TypeURL.XSD_STRING && parts.length === 1 ?
       algebraFactory.createOperatorExpression('str', parts) :
       undefined;
-  }
-
-  /**
-   * Describe the literal of a call: its datatype if that is a constant, and its parts as its lexical form, as the
-   * function does not parse it. `to-literal(xsd:string, "stop ", ?x)` is an xsd:string of `stop ` and a hole.
-   * @param args The arguments of the call: the datatype, and the parts of the value.
-   * @param algebraFactory The factory to create the expressions of the holes with.
-   * @return The shape of the literal.
-   */
-  public describeCallShape(args: Algebra.Expression[], algebraFactory: AlgebraFactory): ITermShape {
-    const [ datatype, ...parts ] = args;
-    return createTermShape(
-      { termType: 'Literal', datatype: getConstantDatatype(datatype) },
-      describeMappingArguments(parts, algebraFactory),
-    );
   }
 }
 
