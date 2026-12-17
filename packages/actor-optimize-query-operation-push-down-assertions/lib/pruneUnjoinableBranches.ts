@@ -6,6 +6,7 @@ import {
   getKnownBindings,
   isFilterFalse,
   knownBindingsMayBeEqual,
+  outerBinding,
   withInputs,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -186,8 +187,11 @@ function readBranchBindings(c: PruneContext, operation: Algebra.Operation): Join
   }
   const { cVars, vRanges } = cpMetaOf(c, operation);
   const knownBindings = getKnownBindings(operation);
+  // In the pattern of an EXISTS, a variable of the solution it is evaluated for keeps that value, whatever a BIND says
+  const knownBindingOf = (name: string): KnownBinding | undefined =>
+    outerBinding(c.existenceScope, name) === 'none' ? knownBindings.get(name) : undefined;
   return [ new Map([ ...cVars ].map(name =>
-    [ name, { termTypes: vRanges.rangeOf(name), knownBinding: knownBindings.get(name) }])) ];
+    [ name, { termTypes: vRanges.rangeOf(name), knownBinding: knownBindingOf(name) }])) ];
 }
 
 /**

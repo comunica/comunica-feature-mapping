@@ -4667,6 +4667,29 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('keeps the operands within the pattern of an EXISTS that bind a variable of its solution', () => {
+      // The outer ?x keeps its value within the pattern, so both operands bind it to <ex://stops/1> and join
+      expectStableTransform(
+        `SELECT * WHERE { BIND(<ex://stops/1> AS ?x) FILTER EXISTS {
+          { BIND(<ex://shapes/1> AS ?x) } { BIND(<ex://stops/1> AS ?x) }
+        } }`,
+        `SELECT ?x WHERE {
+  {
+    BIND( <ex://stops/1> AS ?x )
+  }
+  FILTER ( EXISTS {
+    {
+      BIND( <ex://shapes/1> AS ?x )
+    }
+    {
+      BIND( <ex://stops/1> AS ?x )
+    }
+  }
+  )
+}`,
+      );
+    });
+
     it('empties the union branches that never join within the pattern of an EXISTS', () => {
       expectStableTransform(
         `SELECT * WHERE { ?s :p ?o FILTER EXISTS {
