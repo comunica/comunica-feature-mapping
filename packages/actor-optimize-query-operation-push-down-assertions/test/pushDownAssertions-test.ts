@@ -4642,4 +4642,56 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       }`, 1, termTypeData);
     });
   });
+  describe('branches that never join', () => {
+    it('empties a union branch that the assertions pushed into it make bind another IRI than a join operand', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { { ?x :p ?o FILTER(sameTerm(?x, <ex://shapes/1>)) } UNION { ?x :q ?o } }
+          { BIND(<ex://stops/1> AS ?x) }
+        }`,
+        `SELECT ?o ?x WHERE {
+  {
+    {
+      <ex://shapes/1> <ex://p> ?o .
+      BIND( <ex://shapes/1> AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+  UNION {
+    ?x <ex://q> ?o .
+  }
+  {
+    BIND( <ex://stops/1> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('empties the union branches that never join within the pattern of an EXISTS', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?o FILTER EXISTS {
+          { { BIND(<ex://stops/1> AS ?x) } UNION { BIND(<ex://shapes/1> AS ?x) } }
+          { BIND(<ex://stops/1> AS ?x) }
+        } }`,
+        `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( EXISTS {
+    {
+      BIND( <ex://stops/1> AS ?x )
+    }
+    UNION {
+      {
+        BIND( <ex://shapes/1> AS ?x )
+      }
+      FILTER ( FALSE )
+    }
+    {
+      BIND( <ex://stops/1> AS ?x )
+    }
+  }
+  )
+}`,
+      );
+    });
+  });
 });

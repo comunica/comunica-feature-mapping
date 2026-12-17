@@ -3,6 +3,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
+import { createFilterFalse, createTransformationContext } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
@@ -52,13 +53,11 @@ describe('ActorOptimizeQueryOperationPushDownAssertions', () => {
     const union = AF.createUnion([ branch('ex://stops/1'), branch('ex://shapes/1') ]);
     const operation = AF.createJoin([ union, branch('ex://stops/1') ]);
 
-    const { operation: result } = await actor.run({ operation, context });
-
-    const [ prunedUnion ] = (<Algebra.Join> result).input;
-    expect((<Algebra.Union> prunedUnion).input[1]).toEqual(AF.createFilter(
-      branch('ex://shapes/1'),
-      AF.createTermExpression(DF.literal('false', DF.namedNode('http://www.w3.org/2001/XMLSchema#boolean'))),
-    ));
+    const pruned = createFilterFalse(createTransformationContext(AF), branch('ex://shapes/1'));
+    await expect(actor.run({ operation, context })).resolves.toEqual({
+      operation: AF.createJoin([ AF.createUnion([ branch('ex://stops/1'), pruned ]), branch('ex://stops/1') ]),
+      context,
+    });
   });
 
   it('should return an operation without filters and joins as it is', async() => {

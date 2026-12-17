@@ -1,5 +1,5 @@
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { createTransformationContext } from '@comunica/utils-mapping';
-import { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
 import { pruneUnjoinableBranches } from '../lib/pruneUnjoinableBranches';
 

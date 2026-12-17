@@ -107,6 +107,9 @@ function pruneWithPartners(c: PruneContext, operation: Algebra.Operation, partne
  * @return The pruned operation.
  */
 function pruneBranch(c: PruneContext, operation: Algebra.Operation, partners: JoinPartner[]): Algebra.Operation {
+  if (partners.length === 0) {
+    return pruneWithPartners(c, operation, partners);
+  }
   const branches = getBranchBindings(c, operation);
   if (branches.length === 0) {
     return operation;
