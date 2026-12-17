@@ -4724,6 +4724,30 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('asserts the term on an operand that binds the key with a template, as a condition on its reference', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { VALUES ?v { "1" "2" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://s/", ?v) AS ?x) }
+          { BIND(<ex://s/1> AS ?x) }
+        }`,
+        `SELECT ?v ?x WHERE {
+  {
+    {
+      VALUES ?v {
+        "1"
+        "2"
+      }
+      FILTER ( SAMETERM( STR( ?v ) , "1" ) )
+    }
+    BIND( <ex://s/1> AS ?x )
+  }
+  {
+    BIND( <ex://s/1> AS ?x )
+  }
+}`,
+      );
+    });
+
     it('asserts nothing of a key that union branches bind to different terms', () => {
       expectStableTransform(
         'SELECT * WHERE { { { BIND(:a AS ?x) } UNION { BIND(:b AS ?x) } } { ?x :q ?y } }',
