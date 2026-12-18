@@ -42,7 +42,7 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                     project (route,agency)
                       extend
                         join
-                          join-inner(hash-undef)
+                          join-inner(hash-def)
                             extend
                               mappingsource
                                 mappingsource src:0

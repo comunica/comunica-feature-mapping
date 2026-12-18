@@ -31,6 +31,7 @@ import {
   getKnownBindings,
   getTermOfKnownBinding,
   getIriValueEncoding,
+  getMappingSources,
   getOutermostConstructs,
   getValuesEncodedAs,
   knownBindingsMayBeEqual,
@@ -141,6 +142,16 @@ describe('utils-mapping', () => {
       expect(readsSameRecords(mappingSource, withCredentials)).toBe(false);
       const otherIterator = RAF.createMappingSource({ ...logicalSource, iterator: '$' }, []);
       expect(readsSameRecords(mappingSource, otherIterator)).toBe(false);
+    });
+  });
+
+  describe('getMappingSources', () => {
+    it('should get the SOURCE operations within an operation, in order', () => {
+      const [ people, cities ] = [ 'people.csv', 'cities.csv' ]
+        .map(sourceUrl => RAF.createMappingSource({ sourceUrl, referenceFormulation: 'ex:CSV' }, []));
+      const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
+      expect(getMappingSources(RAF.createJoin([ RAF.createProject(people, []), pattern, cities ])))
+        .toEqual([ people, cities ]);
     });
   });
 

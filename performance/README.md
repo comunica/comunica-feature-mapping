@@ -38,7 +38,7 @@ The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/
 
 [`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes, per format and query, the query, its optimized plan as SPARQL, and its physical plan,
 with the engine of the current commit, to [`query-plans/gtfs-madrid-bench`](./query-plans/gtfs-madrid-bench)`/<format>`.
-A query that does not finish within 10 s is stopped, so its physical plan only holds the operations that started.
+A query that does not finish within 60 s, the timeout of the benchmark, is stopped, so its physical plan only holds the operations that started.
 [`explain-krown-instances`](./bin/explain-krown-instances.ts) writes, per KROWN instance, its mapping and the optimized CONSTRUCT queries that materialize it
 to [`query-plans/krown`](./query-plans/krown).
 CI checks that the plans are up to date, so that a diff shows how a change affects them.

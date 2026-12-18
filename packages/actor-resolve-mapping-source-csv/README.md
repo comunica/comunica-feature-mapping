@@ -8,6 +8,8 @@ It gives the records in the order of the rows.
 The first row is the header, and a reference to a column that is not in it is an error.
 An empty cell is no value, and empty rows are skipped.
 
+Its resolver declares that a column has at most one value per row, and that every value is an `xsd:string` literal.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 
