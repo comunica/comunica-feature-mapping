@@ -464,8 +464,7 @@ export function getStringValueCondition(
   const [ left, right ] = expression.args;
   for (const [ stringOfVariable, stringValue ] of [[ left, right ], [ right, left ]]) {
     if (stringOfVariable.subType === Algebra.ExpressionTypes.OPERATOR && stringOfVariable.operator === 'str' &&
-      stringOfVariable.args[0].subType === Algebra.ExpressionTypes.TERM &&
-      stringOfVariable.args[0].term.termType === 'Variable' &&
+      isVariableExpression(stringOfVariable.args[0]) &&
       stringValue.subType === Algebra.ExpressionTypes.TERM && stringValue.term.termType === 'Literal' &&
       stringValue.term.datatype.equals(datatypeString)) {
       return { name: stringOfVariable.args[0].term.value, stringValue: stringValue.term.value };

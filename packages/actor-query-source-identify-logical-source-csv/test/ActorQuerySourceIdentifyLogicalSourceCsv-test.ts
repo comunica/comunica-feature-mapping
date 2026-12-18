@@ -1,6 +1,7 @@
 import type { ILogicalSourceMediators } from '@comunica/actor-abstract-logical-source';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
+import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/utils-mapping';
 import { ActorQuerySourceIdentifyLogicalSourceCsv } from '../lib/ActorQuerySourceIdentifyLogicalSourceCsv';
 import { QuerySourceLogicalSourceCsv } from '../lib/QuerySourceLogicalSourceCsv';
 import '@comunica/utils-jest';
@@ -16,7 +17,7 @@ describe('ActorQuerySourceIdentifyLogicalSourceCsv', () => {
     const querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource = {
       type: 'logicalSource',
       value: 'data.csv',
-      referenceFormulation: 'http://w3id.org/rml/CSV',
+      referenceFormulation: RML_REFERENCE_FORMULATION_CSV,
     };
     const context = new ActionContext();
     await expect(actor.test({ querySourceUnidentified, context })).resolves.toPassTestVoid();

@@ -1,6 +1,7 @@
 import type { ILogicalSourceMediators } from '@comunica/actor-abstract-logical-source';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
+import { RML_REFERENCE_FORMULATION_JSONPATH } from '@comunica/utils-mapping';
 import { ActorQuerySourceIdentifyLogicalSourceJsonPath } from '../lib/ActorQuerySourceIdentifyLogicalSourceJsonPath';
 import { QuerySourceLogicalSourceJsonPath } from '../lib/QuerySourceLogicalSourceJsonPath';
 import '@comunica/utils-jest';
@@ -15,7 +16,7 @@ describe('ActorQuerySourceIdentifyLogicalSourceJsonPath', () => {
     const querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource = {
       type: 'logicalSource',
       value: 'data.json',
-      referenceFormulation: 'http://w3id.org/rml/JSONPath',
+      referenceFormulation: RML_REFERENCE_FORMULATION_JSONPATH,
     };
     const context = new ActionContext();
     await expect(actor.test({ querySourceUnidentified, context })).resolves.toPassTestVoid();

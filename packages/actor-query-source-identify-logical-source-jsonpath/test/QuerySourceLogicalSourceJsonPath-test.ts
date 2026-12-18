@@ -4,9 +4,14 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { MappingAlgebraFactory, stringValueCondition } from '@comunica/utils-mapping';
+import {
+  MappingAlgebraFactory,
+  RML_REFERENCE_FORMULATION_JSONPATH,
+  stringValueCondition,
+} from '@comunica/utils-mapping';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
+import type { JsonValue } from '../lib/JsonPathFilters';
 import { QuerySourceLogicalSourceJsonPath } from '../lib/QuerySourceLogicalSourceJsonPath';
 import '@comunica/utils-jest';
 
@@ -145,7 +150,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
     const isAlice = stringValueCondition(c, 'name', 'Alice');
     function createMappingSource(references: Record<string, string>, iterator?: string): MappingSource {
       return <MappingSource> AF.createMappingSource(
-        { sourceUrl: 'data.json', referenceFormulation: 'http://w3id.org/rml/JSONPath', iterator },
+        { sourceUrl: 'data.json', referenceFormulation: RML_REFERENCE_FORMULATION_JSONPATH, iterator },
         Object.entries(references).map(([ variable, reference ]) => ({ variable: DF.variable(variable), reference })),
       );
     }
@@ -153,7 +158,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
     it('should push a condition on a singular reference into an iterator that ends with a wildcard', () => {
       const mappingSource = createMappingSource({ name: '$.name', age: '$.age' }, '$[*]');
       const conditions = [
-        stringValueCondition(c, 'name', 'Alice'),
+        isAlice,
         stringValueCondition(c, 'age', '30'),
       ];
       expect(source.pushDownConditions({ mappingSource, conditions })).toEqual({
@@ -176,7 +181,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
         ...createMappingSource({ name: '$.name' }, '$[*]'),
         recordVariable: DF.variable('r'),
       };
-      const conditions = [ stringValueCondition(c, 'name', 'Alice') ];
+      const conditions = [ isAlice ];
       expect(source.pushDownConditions({ mappingSource, conditions })).toEqual({ mappingSource, conditions });
     });
 
@@ -196,7 +201,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
     it('should read the records that meet the pushed conditions', async() => {
       const { mappingSource } = source.pushDownConditions({
         mappingSource: createMappingSource({ name: '$.name', tag: '$.tags[*]' }, '$[*]'),
-        conditions: [ stringValueCondition(c, 'name', 'Alice'), stringValueCondition(c, 'tag', 'b') ],
+        conditions: [ isAlice, stringValueCondition(c, 'tag', 'b') ],
       });
       const { referencedValues } = await source.readRecords({
         data: Readable.from([ '[ { "name": "Alice", "tags": [ "a", "b" ] }, { "name": "Bob", "tags": [ "b" ] } ]' ]),
@@ -211,7 +216,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
   });
 
   describe('getJsonValuesWithStringValue', () => {
-    it.each<[string, (string | number | boolean)[]]>([
+    it.each<[string, JsonValue[]]>([
       [ 'a', [ 'a' ]],
       [ '', [ '' ]],
       [ '2', [ '2', 2 ]],

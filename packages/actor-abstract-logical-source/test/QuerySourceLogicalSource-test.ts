@@ -174,7 +174,7 @@ describe('QuerySourceLogicalSource', () => {
     await expect(source.queryBindings(operation, context).toArray()).rejects.toThrow('evaluation failed');
   });
 
-  it('should only accept filters on SOURCE operations, with any expression', async() => {
+  it('should only accept filters on SOURCE operations', async() => {
     const shape = await source.getSelectorShape();
     const mappingSource = RAF.createMappingSource(logicalSource, [{ variable: DF.variable('id'), reference: 'id' }]);
     const toIri = RAF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [
@@ -182,7 +182,8 @@ describe('QuerySourceLogicalSource', () => {
     ]);
     const condition = stringValueCondition({ AF: RAF }, 'id', '1');
     expect(doesShapeAcceptOperation(shape, mappingSource)).toBe(true);
-    expect(doesShapeAcceptOperation(shape, RAF.createFilter(RAF.createFilter(mappingSource, condition), toIri)))
+    const isIri = RAF.createOperatorExpression('sameterm', [ toIri, RAF.createTermExpression(DF.namedNode('ex:1')) ]);
+    expect(doesShapeAcceptOperation(shape, RAF.createFilter(RAF.createFilter(mappingSource, condition), isIri)))
       .toBe(true);
     expect(doesShapeAcceptOperation(shape, RAF.createFilter(
       RAF.createExtend(mappingSource, DF.variable('iri'), toIri),

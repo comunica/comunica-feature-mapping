@@ -93,6 +93,27 @@ export function mapMappingSources<T extends Algebra.Operation>(
 }
 
 /**
+ * Visit the SOURCE operations within an operation, without copying it.
+ * @param operation An operation.
+ * @param visitor Called for each SOURCE operation.
+ */
+export function forEachMappingSource(
+  operation: Algebra.Operation,
+  visitor: (mappingSource: MappingSource) => void,
+): void {
+  algebraUtils.transformer.visitObject(
+    operation,
+    (node) => {
+      if (isMappingSource(node)) {
+        visitor(node);
+      }
+    },
+    // Terms hold no operations
+    node => 'termType' in node ? { continue: false } : {},
+  );
+}
+
+/**
  * Combine constructs into one operation that gives each of their quads once, which Comunica can evaluate, though
  * SPARQL has no union or distinct of quads.
  * @param constructs The constructs.

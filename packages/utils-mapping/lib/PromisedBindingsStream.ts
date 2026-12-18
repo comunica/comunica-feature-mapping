@@ -1,7 +1,7 @@
 import type { Bindings, BindingsStream, MetadataBindings } from '@comunica/types';
+import { ClosableTransformIterator } from '@comunica/utils-iterator';
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
-import { TransformIterator } from 'asynciterator';
 
 /**
  * The bindings of an operation, with their metadata.
@@ -22,7 +22,20 @@ export function wrapPromisedBindingsStream(
   output: Promise<IBindingsStreamWithMetadata>,
   variables: RDF.Variable[],
 ): BindingsStream {
-  const bindingsStream: BindingsStream = new PromisedBindingsIterator(output);
+  // Loaded once read, so that it only fails then, as nothing listens for its errors before.
+  // A wrapped promise of an iterator with an asynchronous transform would stop reading it.
+  const bindingsStream: BindingsStream = new ClosableTransformIterator<Bindings>(
+    async() => (await output).bindingsStream,
+    {
+      autoStart: false,
+      // Bindings that were not read yet are no source yet
+      onClose() {
+        output.then(({ bindingsStream: prepared }) => prepared.destroy(), () => {
+          // Bindings that could not be prepared need no closing
+        });
+      },
+    },
+  );
 
   // The metadata is asked for before the bindings are read
   const setMetadata = (metadata: MetadataBindings): void => bindingsStream.setProperty('metadata', metadata);
@@ -32,25 +45,4 @@ export function wrapPromisedBindingsStream(
     variables: variables.map(variable => ({ variable, canBeUndef: true })),
   }));
   return bindingsStream;
-}
-
-/**
- * An iterator over bindings that are still being prepared, which it loads once read, so that it only fails then, as
- * nothing listens for its errors before. Unlike a wrapped promise, it keeps reading an asynchronous transform.
- */
-class PromisedBindingsIterator extends TransformIterator<Bindings> {
-  /**
-   * @param output The promise of the bindings and their metadata.
-   */
-  public constructor(private readonly output: Promise<IBindingsStreamWithMetadata>) {
-    super(async() => (await output).bindingsStream, { autoStart: false });
-  }
-
-  protected override _end(destroy: boolean): void {
-    super._end(destroy);
-    // Bindings that were not read yet are no source yet, so they are closed here
-    this.output.then(({ bindingsStream }) => bindingsStream.destroy(), () => {
-      // Bindings that could not be prepared need no closing
-    });
-  }
 }

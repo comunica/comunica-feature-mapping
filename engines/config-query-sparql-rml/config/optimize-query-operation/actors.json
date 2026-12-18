@@ -64,7 +64,8 @@
           "@id": "urn:comunica:default:optimize-query-operation/actors#eliminate-redundant-self-joins",
           "@type": "ActorOptimizeQueryOperationEliminateRedundantSelfJoins",
           "beforeActors": [
-            { "@id": "urn:comunica:default:optimize-query-operation/actors#join-bgp" }
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#join-bgp" },
+            { "@id": "urn:comunica:default:optimize-query-operation/actors#assign-logical-sources" }
           ]
         }
       ]

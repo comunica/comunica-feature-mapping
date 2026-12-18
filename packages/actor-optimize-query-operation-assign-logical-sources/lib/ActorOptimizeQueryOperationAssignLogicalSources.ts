@@ -7,9 +7,9 @@ import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operat
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
-import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import type { MappingSource } from '@comunica/utils-mapping';
 import {
+  forEachMappingSource,
   getQuerySourceUnidentifiedLogicalSource,
   KeysMapping,
   mapMappingSources,
@@ -43,14 +43,16 @@ export class ActorOptimizeQueryOperationAssignLogicalSources extends ActorOptimi
     const logicalSources: MappingSource[] = [];
     const indexOfLogicalSource = (mappingSource: MappingSource): number =>
       logicalSources.findIndex(logicalSource => readsSameRecords(logicalSource, mappingSource));
-    mapMappingSources(action.operation, (mappingSource) => {
+    forEachMappingSource(action.operation, (mappingSource) => {
       if (!getOperationSource(mappingSource) && indexOfLogicalSource(mappingSource) < 0) {
         logicalSources.push(mappingSource);
       }
-      return mappingSource;
     });
-    const querySources = await Promise.all(logicalSources
-      .map(logicalSource => this.identifyLogicalSource(logicalSource, action.context)));
+    const querySources = await Promise.all(logicalSources.map(async logicalSource =>
+      (await this.mediatorQuerySourceIdentify.mediate({
+        querySourceUnidentified: getQuerySourceUnidentifiedLogicalSource(logicalSource),
+        context: action.context,
+      })).querySource));
 
     return {
       operation: mapMappingSources(action.operation, mappingSource => getOperationSource(mappingSource) ?
@@ -58,23 +60,6 @@ export class ActorOptimizeQueryOperationAssignLogicalSources extends ActorOptimi
         assignOperationSource(mappingSource, querySources[indexOfLogicalSource(mappingSource)])),
       context: action.context,
     };
-  }
-
-  /**
-   * Identify the logical source of a SOURCE operation.
-   * @param mappingSource The SOURCE operation.
-   * @param context The context to identify it in.
-   * @return The query source.
-   */
-  protected async identifyLogicalSource(
-    mappingSource: MappingSource,
-    context: IActionContext,
-  ): Promise<IQuerySourceWrapper> {
-    const { querySource } = await this.mediatorQuerySourceIdentify.mediate({
-      querySourceUnidentified: getQuerySourceUnidentifiedLogicalSource(mappingSource),
-      context,
-    });
-    return querySource;
   }
 }
 

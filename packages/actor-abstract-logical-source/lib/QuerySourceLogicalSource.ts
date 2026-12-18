@@ -18,7 +18,6 @@ import {
   createConjunctiveFilter,
   getMappingSourceVariables,
   isMappingSource,
-  MAPPING_FUNCTION_SIGNATURES,
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
   splitConjunction,
@@ -34,25 +33,19 @@ import { getLocalFileSize } from './getLocalFileSize';
 
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 const AF = new MappingAlgebraFactory();
-const MAPPING_SOURCE: string = TypesMapping.MAPPING_SOURCE;
 
 /**
- * SOURCE operations under any number of filters, with any expressions, as the source evaluates what it can not push
- * down itself. Selector shapes are typed for the operations of SPARQL, but they match any operation type.
+ * SOURCE operations under any number of filters, as the source evaluates what it can not push down itself.
+ * Selector shapes are typed for the operations of SPARQL, but they match any operation type.
  */
 const SELECTOR_SHAPE: FragmentSelectorShape = {
   type: 'disjunction',
   children: [
-    { type: 'operation', operation: { operationType: 'type', type: <Algebra.Types> MAPPING_SOURCE }},
-    { type: 'operation', operation: { operationType: 'type', type: Algebra.Types.FILTER }},
     {
       type: 'operation',
-      operation: {
-        operationType: 'type',
-        type: Algebra.Types.EXPRESSION,
-        extensionFunctions: [ ...MAPPING_FUNCTION_SIGNATURES.keys() ],
-      },
+      operation: { operationType: 'type', type: <Algebra.Types> <string> TypesMapping.MAPPING_SOURCE },
     },
+    { type: 'operation', operation: { operationType: 'type', type: Algebra.Types.FILTER }},
   ],
 };
 
@@ -94,8 +87,7 @@ export interface ILogicalSourceRecordsRequest {
  */
 export interface ILogicalSourceRecords {
   /**
-   * The referenced values of each record, also of one without values, in the same order for the same data and
-   * iterator, as a blank node map without expression identifies a record by its position.
+   * The referenced values of each record, also of one without values, in the same order for the same data and iterator.
    */
   referencedValues: AsyncIterator<MappingReferencedValues>;
   /**
@@ -155,14 +147,15 @@ export abstract class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
-    const evaluated = this.pushDownConditions(QuerySourceLogicalSource.getConditionalMappingSource(operation));
-    const { mappingSource, conditions } = evaluated;
+    const conditional = this.pushDownConditions(QuerySourceLogicalSource.getConditionalMappingSource(operation));
+    const { mappingSource, conditions } = conditional;
     // The physical plan shows what the source evaluates, also when the query stops while the data is fetched
-    const sourceQuery = toSparqlWithMappingSources(createConjunctiveFilter(AF, mappingSource, conditions));
-    context.get(KeysInitQuery.physicalQueryPlanNode)?.appendMetadata({ sourceQuery });
+    context.get(KeysInitQuery.physicalQueryPlanNode)?.appendMetadata({
+      sourceQuery: toSparqlWithMappingSources(createConjunctiveFilter(AF, mappingSource, conditions)),
+    });
     const variables = getMappingSourceVariables(mappingSource);
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
-    return wrapPromisedBindingsStream(this.readBindings(evaluated, variables, context), variables);
+    return wrapPromisedBindingsStream(this.readBindings(conditional, variables, context), variables);
   }
 
   public toString(): string {
@@ -178,6 +171,7 @@ export abstract class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
 
   /**
    * Push conditions into the iterator and references of a SOURCE operation, which pushes none by default.
+   * A SOURCE operation that binds the position of each record must keep its records, which a blank node map identifies.
    * @param conditional The SOURCE operation and the conditions on its bindings.
    * @return An equivalent SOURCE operation, with the conditions that it does not apply.
    */
@@ -187,17 +181,17 @@ export abstract class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
 
   /**
    * Fetch the data, bind the referenced values of its records, and keep the bindings that meet the conditions.
-   * @param evaluated The SOURCE operation and the conditions on its bindings.
+   * @param conditional The SOURCE operation and the conditions on its bindings.
    * @param variables The variables that the operation binds.
    * @param context The query context.
    * @return The bindings, which bind every variable, as a record without a value for a reference gives none.
    */
   protected async readBindings(
-    evaluated: IConditionalMappingSource,
+    conditional: IConditionalMappingSource,
     variables: RDF.Variable[],
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
-    const { mappingSource: { iterator, references, recordVariable }, conditions } = evaluated;
+    const { mappingSource: { iterator, references, recordVariable }, conditions } = conditional;
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory
       .create(this.mediators.mediatorMergeBindingsContext, context, dataFactory);

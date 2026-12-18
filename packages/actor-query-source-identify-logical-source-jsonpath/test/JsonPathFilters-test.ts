@@ -1,5 +1,4 @@
 import { stringify } from 'jsonpathly';
-import type { JsonPathQuery } from '../lib/JsonPathFilters';
 import {
   conjoinFilters,
   createEqualityFilter,
@@ -9,7 +8,7 @@ import {
   replaceLastWildcard,
 } from '../lib/JsonPathFilters';
 
-const isA = createEqualityFilter(parseJsonPath('$.a')!, [ 'x' ]);
+const isA = createEqualityFilter(parseJsonPath('$.a')!.next, [ 'x' ]);
 
 describe('JsonPathFilters', () => {
   it('should parse a valid query only', () => {
@@ -39,11 +38,11 @@ describe('JsonPathFilters', () => {
   });
 
   it.each([ '$', '$.a', '$[*].a', '$..a' ])('should not find a last wildcard in %s', (query) => {
-    expect(endsWithWildcard(<JsonPathQuery> parseJsonPath(query))).toBe(false);
+    expect(endsWithWildcard(parseJsonPath(query)!)).toBe(false);
   });
 
   it('should conjoin filters, grouping them if there are several', () => {
-    const isB = createEqualityFilter(parseJsonPath('$')!, [ 'b', 2 ]);
+    const isB = createEqualityFilter(null, [ 'b', 2 ]);
     expect(stringify(replaceLastWildcard(parseJsonPath('$[*]')!, conjoinFilters([ isA ]))))
       .toBe(`$[?(@.a == 'x')]`);
     expect(stringify(replaceLastWildcard(parseJsonPath('$[*]')!, conjoinFilters([ isA, isB ]))))

@@ -1,7 +1,7 @@
 import { parse } from 'jsonpathly';
 
 export type JsonPathQuery = NonNullable<ReturnType<typeof parse>>;
-type JsonPathSubscript = NonNullable<JsonPathQuery['next']>;
+export type JsonPathSubscript = NonNullable<JsonPathQuery['next']>;
 type JsonPathSelector = JsonPathSubscript['value'];
 type JsonPathFilterSelector = Extract<Extract<JsonPathSelector, { type: 'bracketExpression' }>['value'], {
   type: 'filterExpression';
@@ -74,17 +74,17 @@ export function replaceLastWildcard(query: JsonPathQuery, filter: JsonPathFilter
 }
 
 /**
- * Create the filter that the value at a relative query equals one of the given JSON values.
- * @param relativeQuery The query from the filtered node to the value, written from the root.
+ * Create the filter that the value at a relative path equals one of the given JSON values.
+ * @param relativePath The selectors from the filtered node to the value, or null for the node itself.
  * @param values The JSON values, of which there is at least one.
  * @return The disjunction of the equalities.
  */
-export function createEqualityFilter(relativeQuery: JsonPathQuery, values: JsonValue[]): JsonPathFilter {
+export function createEqualityFilter(relativePath: JsonPathSubscript | null, values: JsonValue[]): JsonPathFilter {
   return values
     .map<JsonPathFilter>(value => ({
       type: 'comparator',
       operator: 'eq',
-      left: { type: 'current', next: relativeQuery.next },
+      left: { type: 'current', next: relativePath },
       right: <Extract<JsonPathFilter, { type: 'value' }>> { type: 'value', subtype: typeof value, value },
     }))
     .reduce((left, right) => ({ type: 'logicalExpression', operator: 'or', left, right }));

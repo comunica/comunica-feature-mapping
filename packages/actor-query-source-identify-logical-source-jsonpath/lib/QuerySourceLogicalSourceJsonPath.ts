@@ -7,12 +7,11 @@ import type {
 import { QuerySourceLogicalSource } from '@comunica/actor-abstract-logical-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { ComunicaDataFactory } from '@comunica/types';
-import { getStringValueCondition } from '@comunica/utils-mapping';
+import { DF, getStringValueCondition } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
 import { parse, query, stringify } from 'jsonpathly';
-import { DataFactory } from 'rdf-data-factory';
 import type { JsonPathFilter, JsonPathQuery, JsonValue } from './JsonPathFilters';
 import {
   conjoinFilters,
@@ -23,7 +22,6 @@ import {
   replaceLastWildcard,
 } from './JsonPathFilters';
 
-const DF = new DataFactory();
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
@@ -92,27 +90,26 @@ export class QuerySourceLogicalSourceJsonPath extends QuerySourceLogicalSource {
     const canFilterRecords = iteratorQuery !== undefined && endsWithWildcard(iteratorQuery);
     const recordFilters: JsonPathFilter[] = [];
     const referenceFilters = new Map<number, { referenceQuery: JsonPathQuery; filters: JsonPathFilter[] }>();
-    const residualConditions = conditions.filter((condition) => {
+    const residualConditions: IConditionalMappingSource['conditions'] = [];
+    for (const condition of conditions) {
       const stringValueCondition = getStringValueCondition(condition);
-      const index = mappingSource.references
-        .findIndex(({ variable }) => variable.value === stringValueCondition?.name);
+      const index = mappingSource.references.findIndex(({ variable }) => variable.value === stringValueCondition?.name);
       const referenceQuery = index < 0 ? undefined : parseJsonPath(mappingSource.references[index].reference);
       if (!stringValueCondition || !referenceQuery) {
-        return true;
+        residualConditions.push(condition);
+        continue;
       }
       const values = QuerySourceLogicalSourceJsonPath.getJsonValuesWithStringValue(stringValueCondition.stringValue);
       if (endsWithWildcard(referenceQuery)) {
         const pushed = referenceFilters.get(index) ?? { referenceQuery, filters: []};
-        pushed.filters.push(createEqualityFilter({ type: 'root', next: null }, values));
+        pushed.filters.push(createEqualityFilter(null, values));
         referenceFilters.set(index, pushed);
-        return false;
+      } else if (canFilterRecords && isSingularQuery(referenceQuery)) {
+        recordFilters.push(createEqualityFilter(referenceQuery.next, values));
+      } else {
+        residualConditions.push(condition);
       }
-      if (canFilterRecords && isSingularQuery(referenceQuery)) {
-        recordFilters.push(createEqualityFilter(referenceQuery, values));
-        return false;
-      }
-      return true;
-    });
+    }
 
     return {
       mappingSource: {
@@ -122,8 +119,11 @@ export class QuerySourceLogicalSourceJsonPath extends QuerySourceLogicalSource {
           mappingSource.iterator,
         references: mappingSource.references.map((reference, index) => {
           const pushed = referenceFilters.get(index);
-          const filtered = pushed && replaceLastWildcard(pushed.referenceQuery, conjoinFilters(pushed.filters));
-          return filtered ? { ...reference, reference: stringify(filtered) } : reference;
+          if (!pushed) {
+            return reference;
+          }
+          const filter = conjoinFilters(pushed.filters);
+          return { ...reference, reference: stringify(replaceLastWildcard(pushed.referenceQuery, filter)) };
         }),
       },
       conditions: residualConditions,

@@ -44,7 +44,6 @@
     "@comunica/utils-mapping": "^0.0.0",
     "@rdfjs/types": "*",
     "asynciterator": "^3.12.0",
-    "jsonpathly": "^4.0.0",
-    "rdf-data-factory": "^2.1.0"
+    "jsonpathly": "^4.0.0"
   }
 }

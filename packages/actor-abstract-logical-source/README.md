@@ -12,7 +12,7 @@ A logical source is a query source of type `logicalSource`, see `IQuerySourceUni
 
 Its selector shape accepts the `SOURCE` operation, which is the source operator of the [RML algebra](https://arxiv.org/abs/2503.10385)
 ([definition and example](https://github.com/comunica/comunica-feature-mapping/blob/main/packages/traqula-algebra-rml-alpha/algebra-equivalence.md#2-the-source-operation)),
-under any number of filters, with any expression.
+under any number of filters.
 [`@comunica/actor-optimize-query-operation-group-sources`](https://github.com/comunica/comunica/tree/master/packages/actor-optimize-query-operation-group-sources)
 moves the filters on a `SOURCE` operation into its query source.
 
@@ -33,7 +33,7 @@ The order of the entries is the same every time for the same data and iterator,
 as the `eval` of a source type in the RML algebra is a function to a sequence (Definition 4).
 The logical source numbers the records in that order, and a blank node map without expression uses that number to identify a record.
 Each normalized triples map of a mapping reads the data on its own, so the numbers have to agree between reads,
-and conditions are only pushed into the iterator of a `SOURCE` operation that does not number its records.
+and a subclass keeps the records of a `SOURCE` operation that numbers them.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
