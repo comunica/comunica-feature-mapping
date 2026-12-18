@@ -1031,9 +1031,20 @@ function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operati
     case Algebra.Types.GROUP:
       return operation.variables.some(variable => variable.value === name) &&
         writesAssertedTerm(c, operation.input, name);
-    case Algebra.Types.LEFT_JOIN:
-    case Algebra.Types.MINUS:
-      return writesAssertedTerm(c, operation.input[0], name);
+    case Algebra.Types.LEFT_JOIN: {
+      const [ left, right ] = operation.input;
+      const rightMeta = cpMetaOf(c, right);
+      // Unless the left side certainly binds the key, a right side that may bind it keeps the weak form above both
+      if (!cVars.has(name)) {
+        return !rightMeta.vRanges.canBind(name) && writesAssertedTerm(c, left, name);
+      }
+      return writesAssertedTerm(c, left, name) || (rightMeta.cVars.has(name) && writesAssertedTerm(c, right, name));
+    }
+    case Algebra.Types.MINUS: {
+      // The right side takes the weak form of what the left side asserts strongly
+      const [ left, right ] = operation.input;
+      return writesAssertedTerm(c, left, name) || (cVars.has(name) && writesAssertedTerm(c, right, name));
+    }
     case Algebra.Types.UNION:
     case Algebra.Types.JOIN:
     case Algebra.Types.FILTER:

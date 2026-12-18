@@ -5101,6 +5101,99 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
 }`);
     });
 
+    it('asserts the term on the right side of an OPTIONAL or MINUS whose left side certainly binds the key', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { { SELECT ?x ?o WHERE { ?x :p ?o } LIMIT 1 } OPTIONAL { ?x :q ?z } } }',
+        `SELECT ?o ?x ?z WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      {
+        SELECT ?x ?o WHERE {
+          ?x <ex://p> ?o .
+        }
+        LIMIT 1
+      }
+      FILTER ( SAMETERM( ?x , <ex://c> ) )
+    }
+    OPTIONAL {
+      {
+        <ex://c> <ex://q> ?z .
+        BIND( <ex://c> AS ?x )
+      }
+    }
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { { SELECT ?x ?o WHERE { ?x :p ?o } LIMIT 1 } MINUS { ?x :q ?z } } }',
+        `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      {
+        SELECT ?x ?o WHERE {
+          ?x <ex://p> ?o .
+        }
+        LIMIT 1
+      }
+      FILTER ( SAMETERM( ?x , <ex://c> ) )
+    }
+    MINUS {
+      {
+        <ex://c> <ex://q> ?z .
+        BIND( <ex://c> AS ?x )
+      }
+    }
+  }
+}`,
+      );
+    });
+
+    it('asserts nothing on an OPTIONAL whose right side may bind a key that its left side may leave unbound', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { VALUES (?x ?s) { (:a :s1) (UNDEF :s2) } OPTIONAL { ?s :q ?x } } }',
+        `SELECT ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    VALUES( ?x ?s ){
+      ( <ex://a> <ex://s1> )
+      ( UNDEF <ex://s2> )
+    }
+    OPTIONAL {
+      ?s <ex://q> ?x .
+    }
+  }
+}`,
+      );
+      expectStableTransform(
+        `SELECT * WHERE {
+          { BIND(:c AS ?x) }
+          { VALUES (?x ?s) { (:a :s1) (UNDEF :s2) (UNDEF :s3) } OPTIONAL { ?s :q ?y } }
+        }`,
+        `SELECT ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    VALUES( ?x ?s ){
+      ( UNDEF <ex://s2> )
+      ( UNDEF <ex://s3> )
+    }
+    OPTIONAL {
+      ?s <ex://q> ?y .
+    }
+  }
+}`,
+      );
+    });
+
     it('asserts no term of a variable that a sub-SELECT does not project', () => {
       expectStableTransform(
         'SELECT * WHERE { { SELECT ?o WHERE { BIND(:c AS ?x) ?s :p ?o } } { ?x :q ?o } }',
