@@ -259,6 +259,22 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
+    it('should not take a variable that the other operand hides for one that the dropped operand computes', async() => {
+      // ?x maps onto the hidden ?q of the other operand, which its conjunctive query names like ?hidden0 here, so the
+      // first operand stays, and implies the second one instead
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?t ?x ?hidden0 WHERE { ?s :p ?x BIND(?x AS ?t) BIND(STR(?s) AS ?hidden0) } }
+          { SELECT ?s ?t WHERE { ?s :p ?q BIND(?q AS ?t) } }
+        }`,
+        `SELECT DISTINCT ?hidden0 ?s ?t ?x WHERE {
+  SELECT ?s ( ?x AS ?t ) ?x ( STR( ?s ) AS ?hidden0 ) WHERE {
+    ?s <ex://p> ?x .
+  }
+}`,
+      );
+    });
+
     it('should map a copy onto the term that the variable it copies maps onto', async() => {
       // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
       await expectEliminated(

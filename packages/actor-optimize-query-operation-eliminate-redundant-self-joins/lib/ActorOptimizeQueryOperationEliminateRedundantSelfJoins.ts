@@ -216,17 +216,22 @@ function eliminateRedundantSelfJoins(
       return;
     }
     const computedNames = new Set(computedBinds.map(({ variable }) => variable.value));
-    // A substitute reads terms that the other operand binds in every solution, or earlier substitutes
-    const isAvailable = (term: RDF.Term): boolean => term.termType === 'Variable' ?
-      otherCVars.has(term.value) || computedNames.has(term.value) :
-      termIsStaticTerm(term);
+    // An image is a term that the other operand binds in every solution, as the names it hides are its own
+    const isAvailable = (image: RDF.Term): boolean => image.termType === 'Variable' ?
+      otherCVars.has(image.value) :
+      termIsStaticTerm(image);
+    // A computed bind reads the images of mapped variables, written into it, and the variables of earlier ones
+    const canCompute = ({ expression, readNames }: ISubstitutionPlan['computedBinds'][number], candidate: Homomorphism):
+    boolean => [ ...readNames ].every((name) => {
+      const image = candidate.get(name);
+      return image === undefined ?
+        computedNames.has(name) :
+        isAvailable(image) &&
+          (image.termType === 'Variable' || admitsTermSubstitution(c, expression, name, image, true));
+    });
     const homomorphism = findHomomorphism(query, otherQuery, [ ...sharedNames ].map(createVariable), candidate =>
       mappedNames.every(name => isAvailable(candidate.get(name)!)) &&
-      computedBinds.every(({ expression, readNames }) => [ ...readNames ].every((name) => {
-        const image = candidate.get(name) ?? createVariable(name);
-        return isAvailable(image) &&
-          (image.termType === 'Variable' || admitsTermSubstitution(c, expression, name, image, true));
-      })));
+      computedBinds.every(bind => canCompute(bind, candidate)));
     return homomorphism && [
       ...mappedNames.map(name => ({
         variable: createVariable(name),
