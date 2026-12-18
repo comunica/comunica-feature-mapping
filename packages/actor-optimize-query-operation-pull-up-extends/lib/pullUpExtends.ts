@@ -150,12 +150,8 @@ function bindConstantColumns(c: TransformationContext, values: Algebra.Values): 
   const variables = values.variables.filter(variable => !constantNames.has(variable.value));
   const bindings = values.bindings.map(row =>
     Object.fromEntries(Object.entries(row).filter(([ name ]) => !constantNames.has(name))));
-  // A single row without columns is the one empty solution of an empty BGP
-  const core = variables.length === 0 && bindings.length === 1 ?
-    c.AF.createBgp([]) :
-    c.AF.createValues(variables, bindings);
   return constants.reduce<Algebra.Operation>((input, { variable, term }) =>
-    c.AF.createExtend(input, variable, c.AF.createTermExpression(term)), core);
+    c.AF.createExtend(input, variable, c.AF.createTermExpression(term)), c.AF.createValues(variables, bindings));
 }
 
 /**
@@ -552,7 +548,18 @@ function floatThroughJoin(c: TransformationContext, join: Algebra.Join): Algebra
         }
       }
     }
-  }, input => ({ ...join, input }));
+  }, input => ({ ...join, input: withoutEmptySolutions(input) }));
+}
+
+/**
+ * Drop the operands of a join that are the one empty solution, such as a VALUES whose columns all left as binds.
+ * @param operands The operands.
+ * @return The other operands, or the first operand if there are none.
+ */
+function withoutEmptySolutions(operands: Algebra.Operation[]): Algebra.Operation[] {
+  const others = operands.filter(operand => operand.type !== Algebra.Types.VALUES ||
+    operand.variables.length > 0 || operand.bindings.length !== 1);
+  return others.length > 0 ? others : operands.slice(0, 1);
 }
 
 /**

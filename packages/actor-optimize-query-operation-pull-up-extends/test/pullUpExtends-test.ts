@@ -797,6 +797,18 @@ WHERE {
       );
     });
 
+    it('keeps one empty solution of a join whose VALUES all left as binds, rather than an empty BGP', () => {
+      // An engine that only evaluates the operations of a mapping, such as the materialization, has no empty BGP
+      expectTransform(
+        'SELECT * WHERE { VALUES ?x { :c } VALUES ?y { :d } }',
+        `SELECT ( <ex://c> AS ?x ) ( <ex://d> AS ?y ) WHERE {
+  VALUES( ){
+    ( )
+  }
+}`,
+      );
+    });
+
     it('keeps a column of different terms or UNDEF', () => {
       expectTransform(
         'SELECT * WHERE { VALUES (?x ?y) { (:c 1) (:d 2) (UNDEF 3) } ?y :p ?o }',
