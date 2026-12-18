@@ -764,6 +764,54 @@ WHERE {
     });
   });
 
+  describe('VALUES', () => {
+    it('rises a column that holds the same term in every row as a bind, which an identical bind stands for', () => {
+      expectTransform(
+        'SELECT * WHERE { VALUES ?x { :c } { :c :p ?o BIND(:c AS ?x) } }',
+        `SELECT ?o ( <ex://c> AS ?x ) WHERE {
+  <ex://c> <ex://p> ?o .
+}`,
+      );
+    });
+
+    it('keeps the other columns, and the rows of a VALUES without columns left', () => {
+      expectTransform(
+        'SELECT * WHERE { VALUES (?x ?y) { (:c 1) (:c 2) } ?y :p ?o }',
+        `SELECT ?o ( <ex://c> AS ?x ) ?y WHERE {
+  VALUES ?y {
+    "1"^^<http://www.w3.org/2001/XMLSchema#integer>
+    "2"^^<http://www.w3.org/2001/XMLSchema#integer>
+  }
+  ?y <ex://p> ?o .
+}`,
+      );
+      expectTransform(
+        'SELECT * WHERE { VALUES ?x { :c :c } ?s :p ?o }',
+        `SELECT ?o ?s ( <ex://c> AS ?x ) WHERE {
+  VALUES( ){
+    ( )
+    ( )
+  }
+  ?s <ex://p> ?o .
+}`,
+      );
+    });
+
+    it('keeps a column of different terms or UNDEF', () => {
+      expectTransform(
+        'SELECT * WHERE { VALUES (?x ?y) { (:c 1) (:d 2) (UNDEF 3) } ?y :p ?o }',
+        `SELECT ?o ?x ?y WHERE {
+  VALUES( ?x ?y ){
+    ( <ex://c> "1"^^<http://www.w3.org/2001/XMLSchema#integer> )
+    ( <ex://d> "2"^^<http://www.w3.org/2001/XMLSchema#integer> )
+    ( UNDEF "3"^^<http://www.w3.org/2001/XMLSchema#integer> )
+  }
+  ?y <ex://p> ?o .
+}`,
+      );
+    });
+  });
+
   describe('triple term constructions', () => {
     // `<<( s p o )>>` and `TRIPLE(s, p, o)` are one construction the parser keeps as two shapes - a term
     // expression holding a Quad, and an operator expression - so every rule that asks "is this a term"

@@ -960,8 +960,8 @@ function shareJoinKeys(c: BranchBindingsContext, op: Algebra.Operation): Algebra
 }
 
 /**
- * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that it may bind, unless
- * it binds them to those terms itself.
+ * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that a branch of it
+ * certainly binds, unless it binds them to those terms itself.
  * @param c - The context of the pass
  * @param operand - The operand
  * @param partners - Its join partners
@@ -976,11 +976,13 @@ function assertConstants(
   if (constants.length === 0) {
     return operand;
   }
-  const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
-  const { vRanges } = cpMetaOf(c, operand);
+  const operandPartners = toJoinPartners(c, operand);
+  const own = new Map(getConstantBindings(operandPartners));
   const assertions = new AssertionConjunction(c);
   for (const [ name, term ] of constants) {
-    if (vRanges.canBind(name) && !own.get(name)?.equals(term)) {
+    // Only a branch that certainly binds the key takes the term into a pattern, VALUES or BIND; elsewhere the assertion
+    // would stay a filter that only repeats the join
+    if (operandPartners.some(branches => branches.some(branch => branch.has(name))) && !own.get(name)?.equals(term)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
     }

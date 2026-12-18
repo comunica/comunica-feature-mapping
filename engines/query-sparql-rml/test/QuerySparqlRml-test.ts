@@ -238,6 +238,15 @@ describe('System test: QuerySparqlRml', () => {
     expect(operationTypes.slice(0, 3)).toEqual([ 'project', 'extend', 'join' ]);
   });
 
+  it('should bind the term of a VALUES that the patterns of a mapping take, rather than join with it', async() => {
+    const query = 'SELECT * WHERE { VALUES ?person { <http://example.org/person/1> } ?person foaf:name ?name }';
+    const operationTypes = await getPlanOperationTypes(query, mapping);
+    expect(operationTypes).not.toContain('values');
+    expect(operationTypes).not.toContain('join');
+    await expect(querySolutions(query, [ mapping ])).resolves
+      .toEqual([ 'name="Alice"@en person=http://example.org/person/1' ]);
+  });
+
   it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:livesIn+ ?city }', mapping);
     expect(operationTypes).toContain('path');

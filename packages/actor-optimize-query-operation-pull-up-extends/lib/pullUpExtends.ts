@@ -37,6 +37,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * and at a JOIN or UNION where an identical bind of another operand stands for it.
  * Nothing rises into the solution modifiers of the query, nor out of an EXISTS, and nothing moves within a SERVICE,
  * whose endpoint gets its pattern as SPARQL, which has no empty projection.
+ * A column of a VALUES that holds the same term in every row is a bind of that term.
  */
 
 /** What a bind does with the operation it stands under. */
@@ -121,6 +122,7 @@ function floatBinds(
     [Algebra.Types.MINUS]: { transform: minus => floatThroughMinus(c, minus) },
     [Algebra.Types.UNION]: { transform: union => floatThroughUnion(c, union) },
     [Algebra.Types.CONSTRUCT]: { transform: construct => floatIntoConstruct(c, construct) },
+    [Algebra.Types.VALUES]: { transform: values => bindConstantColumns(c, values) },
     [Algebra.Types.DISTINCT]: solutionPreserving,
     [Algebra.Types.REDUCED]: solutionPreserving,
     [Algebra.Types.SLICE]: solutionPreserving,
@@ -128,6 +130,32 @@ function floatBinds(
     [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
     [Algebra.Types.SERVICE]: { preVisitor: () => ({ continue: false }) },
   });
+}
+
+/**
+ * Write each column of a VALUES that holds the same term in every row as a bind of it, which floats as any other.
+ * @param c The context to transform in.
+ * @param values The VALUES.
+ * @return The VALUES without those columns under their binds, or the VALUES itself if it has none.
+ */
+function bindConstantColumns(c: TransformationContext, values: Algebra.Values): Algebra.Operation {
+  const constants = values.variables.flatMap((variable) => {
+    const [ term, ...others ] = values.bindings.map(row => row[variable.value]);
+    return term && others.every(other => other?.equals(term)) ? [{ variable, term }] : [];
+  });
+  if (constants.length === 0) {
+    return values;
+  }
+  const constantNames = new Set(constants.map(({ variable }) => variable.value));
+  const variables = values.variables.filter(variable => !constantNames.has(variable.value));
+  const bindings = values.bindings.map(row =>
+    Object.fromEntries(Object.entries(row).filter(([ name ]) => !constantNames.has(name))));
+  // A single row without columns is the one empty solution of an empty BGP
+  const core = variables.length === 0 && bindings.length === 1 ?
+    c.AF.createBgp([]) :
+    c.AF.createValues(variables, bindings);
+  return constants.reduce<Algebra.Operation>((input, { variable, term }) =>
+    c.AF.createExtend(input, variable, c.AF.createTermExpression(term)), core);
 }
 
 /**

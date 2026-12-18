@@ -4835,7 +4835,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('asserts the weak form on an operand that may leave the key unbound', () => {
+    it('asserts nothing on an operand that binds the key only in an OPTIONAL, which only the join would use', () => {
       expectStableTransform(
         'SELECT * WHERE { { BIND(:c AS ?x) } { ?s :p ?o OPTIONAL { ?s :q ?x } } }',
         `SELECT ?o ?s ?x WHERE {
@@ -4847,7 +4847,55 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     OPTIONAL {
       ?s <ex://q> ?x .
     }
-    FILTER ( ( ! BOUND( ?x ) || SAMETERM( ?x , <ex://c> ) ) )
+  }
+}`,
+      );
+    });
+
+    it('asserts the weak form on a union of which a branch binds the key', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { { ?x :p ?o } UNION { ?s :q ?o } } }',
+        `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    ?s <ex://q> ?o .
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on an operand whose filter equates the key with another variable, or only reads it', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { ?x :p ?y FILTER(sameTerm(?x, ?y)) } { BIND(<ex://a> AS ?x) } }',
+        `SELECT ?x ?y WHERE {
+  {
+    <ex://a> <ex://p> <ex://a> .
+    BIND( <ex://a> AS ?x )
+    BIND( <ex://a> AS ?y )
+  }
+  {
+    BIND( <ex://a> AS ?x )
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { { ?x :p ?y FILTER(?y != 1) } { BIND(<ex://a> AS ?x) } }',
+        `SELECT ?x ?y WHERE {
+  {
+    {
+      <ex://a> <ex://p> ?y .
+      BIND( <ex://a> AS ?x )
+    }
+    FILTER ( ( ?y != "1"^^<http://www.w3.org/2001/XMLSchema#integer> ) )
+  }
+  {
+    BIND( <ex://a> AS ?x )
   }
 }`,
       );
