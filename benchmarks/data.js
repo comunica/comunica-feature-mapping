@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797612680265,
+  "lastUpdate": 1797612682095,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -3788,6 +3788,38 @@ window.BENCHMARK_DATA = {
             "value": 0,
             "unit": "instances",
             "extra": ""
+          }
+        ]
+      }
+    ],
+    "Comunica RML vs materialized": [
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d9f52b169d25f755347b28681a227baa93714e46",
+          "message": "Compare GTFS-Madrid-Bench queries on their virtual source with a materialized store (#69)\n\n* Compare GTFS-Madrid-Bench queries on their virtual source with a materialized store\n\nOn pull requests, CI also answers every GTFS-Madrid-Bench query of the current commit on an ordered store\nof rdf-stores that materialize-rml loads in bulk, and adds a table to the comparison with two ratios per query:\nthe virtual duration to the materialized one, without and with the materialization.\n\n- run-benchmarks measures the materialization of each format into the store, as instances that\n  generate-gtfs-madrid-bench lists. forkMeasurement passes the instance to its child as JSON.\n- sparql-endpoint serves a source materialized-rml@<mapping> as such a store, through a handler of the command line\n  in its workers, and the JBR experiment gets a sourceType factor for it.\n- A format whose materialization fails or times out is not queried on a store.\n- The duration helpers of the history move to instanceDurations.ts, which the table shares.\n\n* Version the performance history page in the repository\n\nIt is the page of the gh-pages branch as is, so that the next commit shows how it changes.\n\n* Store the ratios to the materialized stores in the history of the main branch\n\nThe main branch now also runs the materialized comparison, and stores per GTFS-Madrid-Bench query its two ratios,\n`<query> vs materialized` and `<query> vs materialization and materialized`, with a count of the missing ones, in a set\nof the history of its own, \"Comunica RML vs materialized\", without alerts.\n\n- benchmark-history writes both sets. toRatioEntry and toOmissionsEntry serve both, and divideInstanceDurations gives\n  the bounded ratio to the history and the table alike.\n- The page charts the new set per ratio, with a line per query on a logarithmic axis and gaps where a ratio is missing.\n  Bounds are hollow triangles in both sets, pointing up for at least and down for at most.\n- The history job publishes the page from the commit, as github-action-benchmark only writes its default page when\n  there is none.\n- Only the CSV files are compared, as JSONPath declares no facts of its references, so the self-join of the shapes keeps\n  the materialization of the JSON files over the timeout.\n- The materialized queries are stopped after 10 minutes, as the runner waits forever for an endpoint whose\n  materialization fails.",
+          "timestamp": "2026-12-18T17:34:23+01:00",
+          "tree_id": "a88d7b12fbe71bab25e6c6c7053543145c53962a",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/d9f52b169d25f755347b28681a227baa93714e46"
+        },
+        "date": 1797612681720,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 18,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q10 has no duration on materialized\nGTFS-Madrid-Bench - q10 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q12 has no duration on materialized\nGTFS-Madrid-Bench - q12 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q13 has no duration on materialized\nGTFS-Madrid-Bench - q13 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q14 has no duration on materialized\nGTFS-Madrid-Bench - q14 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q18 has no duration on materialized\nGTFS-Madrid-Bench - q18 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q3 has no duration on materialized\nGTFS-Madrid-Bench - q3 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q4 has no duration on materialized\nGTFS-Madrid-Bench - q4 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q1 has no duration on materialized\nGTFS-Madrid-Bench - q1 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q7 has no duration on materialized\nGTFS-Madrid-Bench - q7 has no duration on materialization and materialized"
           }
         ]
       }
