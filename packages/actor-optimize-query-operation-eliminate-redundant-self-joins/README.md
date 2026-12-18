@@ -11,7 +11,7 @@ Neither does a referencing object map whose parent and child triples maps share 
 An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
 over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
 its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones
-(a bind that copies a variable also maps onto the image of that variable),
+(up to the copies of the other operand, and a bind that copies a variable also maps onto the image of that variable),
 while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
 The shared variables have to determine its other variables, through binds and copies.
 Those are bound to their images, or computed by their binds over those images.

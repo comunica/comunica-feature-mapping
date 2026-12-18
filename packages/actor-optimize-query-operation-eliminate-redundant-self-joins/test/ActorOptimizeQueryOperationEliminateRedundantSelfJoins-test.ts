@@ -275,6 +275,39 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       );
     });
 
+    it('should map binds and conditions onto those of the other operand up to its copies', async() => {
+      // The other operand reaches ?key through a copy, which the dropped operand computes directly
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(STR(?c) AS ?k0) BIND(?k0 AS ?key) FILTER(BOUND(?key)) }
+          { SELECT ?key WHERE { ?t :city ?city BIND(STR(?city) AS ?key) FILTER(BOUND(?key)) } }
+        }`,
+        `SELECT DISTINCT ?c ?k0 ?key ?s WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( STR( ?c ) AS ?k0 )
+    BIND( ?k0 AS ?key )
+  }
+  FILTER ( BOUND( ?key ) )
+}`,
+      );
+      // And its condition reads the copied variable, where the dropped operand reads the copy
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(?c AS ?k0) BIND(?k0 AS ?key) FILTER(?k0 != "x") }
+          { SELECT ?key WHERE { ?t :city ?city BIND(?city AS ?key) FILTER(?key != "x") } }
+        }`,
+        `SELECT DISTINCT ?c ?k0 ?key ?s WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( ?c AS ?k0 )
+    BIND( ?k0 AS ?key )
+  }
+  FILTER ( ( ?k0 != "x" ) )
+}`,
+      );
+    });
+
     it('should map a copy onto the term that the variable it copies maps onto', async() => {
       // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
       await expectEliminated(
@@ -290,6 +323,17 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     BIND( STR( ?c ) AS ?key )
   }
   FILTER ( BOUND( ?key ) )
+}`,
+      );
+      // Where the other operand has no bind of the copied term, the copy maps onto that term itself
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c FILTER(?c != "x") }
+          { SELECT ?s WHERE { ?s :city ?city BIND(?city AS ?copy) FILTER(?copy != "x") } }
+        }`,
+        `SELECT DISTINCT ?c ?s WHERE {
+  ?s <ex://city> ?c .
+  FILTER ( ( ?c != "x" ) )
 }`,
       );
     });

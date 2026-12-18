@@ -59,6 +59,22 @@ export function findHomomorphism(
 
   const identity: Homomorphism = new Map(keptVariables.map(variable => [ variable.value, variable ]));
 
+  // Binds and conditions are compared up to the copies of the target, so that a copy chain on either side maps
+  const resolveCopies = createCopyResolver(target);
+  const resolvedTargetConditions = target.conditions.map(resolveCopies);
+  const resolvedTargetExpressions = new Map(target.binds.map(bind => [ bind, resolveCopies(bind.expression) ]));
+  const mapBind: MapOne<Bind> = (bind, targetBind, homomorphism) => {
+    const mapped = resolveCopies(substitute(bind.expression, homomorphism));
+    return expressionsEqual(mapped, resolvedTargetExpressions.get(targetBind)!) ?
+      definedOnly(extend(homomorphism, bind.variable, targetBind.variable)) :
+        [];
+  };
+  const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
+    const mapped = resolveCopies(substitute(condition, homomorphism));
+    return booleanConstantOf(mapped) === true ||
+      resolvedTargetConditions.some(targetCondition => expressionsEqual(mapped, targetCondition));
+  };
+
   const mapAtomOntoTargetAtom = ontoAnyOf(target.atoms, withinBudget(mapAtom));
   const mapBindOntoTargetBind = ontoAnyOf(target.binds, withinBudget(mapBind));
   // A bind maps onto a bind of the target, and a copy also onto the term that it copies there
@@ -70,7 +86,7 @@ export function findHomomorphism(
   const binds = bindsReadFor(query, keptVariables);
   for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, identity)) {
     for (const mapping of mapEach(binds, mapBindIntoTarget, atomMapping)) {
-      if (query.conditions.every(condition => isEntailed(condition, mapping, target.conditions)) &&
+      if (query.conditions.every(condition => isEntailed(condition, mapping)) &&
         isAccepted(mapping)) {
         return mapping;
       }
@@ -163,16 +179,28 @@ function mapReferences(
 }
 
 /**
- * Give the extension of a homomorphism that maps a bind onto another one with the same expression, as mapped.
- * @param bind The bind to map.
- * @param target The bind to map it onto.
- * @param homomorphism The homomorphism to extend, which maps the variables of the expression already.
- * @return The extension, if any.
+ * Create the function that writes an expression over a conjunctive query without its copies: a variable that binds
+ * copy from another one becomes the first of that chain, and an expression that is the variable of another bind
+ * becomes the expression of that bind. Both give the same value in every solution.
+ * `BIND(STR(?c) AS ?k) BIND(?k AS ?key)` gives `?key` and `?k` the expression `STR(?c)`.
+ * @param query The conjunctive query.
+ * @return Gives an expression over the conjunctive query without its copies.
  */
-function mapBind(bind: Bind, target: Bind, homomorphism: Homomorphism): Iterable<Homomorphism> {
-  return expressionsEqual(substitute(bind.expression, homomorphism), target.expression) ?
-    definedOnly(extend(homomorphism, bind.variable, target.variable)) :
-      [];
+function createCopyResolver(query: ConjunctiveQuery): (expression: Algebra.Expression) => Algebra.Expression {
+  // A bind only reads the variables of atoms and earlier binds, so the source of an earlier copy is final already
+  const copySources = new Map<string, RDF.Term>();
+  const bindExpressions = new Map<string, Algebra.Expression>();
+  for (const { variable, expression } of query.binds) {
+    if (isVariableExpression(expression)) {
+      copySources.set(variable.value, copySources.get(expression.term.value) ?? expression.term);
+    } else {
+      bindExpressions.set(variable.value, substitute(expression, copySources));
+    }
+  }
+  return (expression) => {
+    const renamed = substitute(expression, copySources);
+    return isVariableExpression(renamed) ? bindExpressions.get(renamed.term.value) ?? renamed : renamed;
+  };
 }
 
 /**
@@ -188,19 +216,6 @@ function mapCopy(bind: Bind, homomorphism: Homomorphism): Homomorphism | undefin
     homomorphism.get(bind.expression.term.value) :
     undefined;
   return copiedTerm && extend(homomorphism, bind.variable, copiedTerm);
-}
-
-/**
- * Check if the conditions of a conjunctive query entail a condition of another one.
- * @param condition The condition.
- * @param homomorphism Maps the variables of the condition into the conjunctive query.
- * @param conditions The conditions of the conjunctive query.
- * @return If the condition is true, or one of the conditions once mapped.
- */
-function isEntailed(condition: Algebra.Expression, homomorphism: Homomorphism, conditions: Algebra.Expression[]):
-boolean {
-  const mapped = substitute(condition, homomorphism);
-  return booleanConstantOf(mapped) === true || conditions.some(other => expressionsEqual(mapped, other));
 }
 
 /**
