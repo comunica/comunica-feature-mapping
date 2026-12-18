@@ -1611,7 +1611,6 @@ function asStringValueConditions(
       if (solutions.length === 0) {
         return [ createBooleanExpression(c, false) ];
       }
-      // The generator inserts the string value of a variable, and of an opaque part such as a nested call
       return solutions.length > 1 ?
         undefined :
           [ ...solutions[0] ].map(([ part, stringValue ]) => sameTermExpression(

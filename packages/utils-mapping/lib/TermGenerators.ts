@@ -130,7 +130,7 @@ export function getTermGenerator(expression: Algebra.Expression): TermGenerator 
  * @param part A part.
  * @return If it is neither fixed text nor a variable.
  */
-export function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValuePart {
+function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValuePart {
   return typeof part === 'object' && 'expression' in part;
 }
 
@@ -140,8 +140,7 @@ export function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValu
  * @return An IRI, or a literal of its datatype or language, or undefined where the function fails the query whatever
  *   the value.
  */
-export function getGeneratedTermKind(generator: TermGenerator):
-  RDF.NamedNode | RDF.Literal | undefined {
+export function getGeneratedTermKind(generator: TermGenerator): RDF.NamedNode | RDF.Literal | undefined {
   try {
     switch (generator.kind) {
       case 'iri':
@@ -225,7 +224,7 @@ export function getConstantGeneratedTerm(expression: Algebra.Expression): RDF.Te
  * @return The encoded string value, or undefined for a term without one, or a call without a known encoding.
  */
 export function getToIriPartText(call: Algebra.NamedExpression, term: RDF.Term): string | undefined {
-  const encodingName = call.args.length > 1 ? readArgument(call.args[1]) : undefined;
+  const encodingName = readArgument(call.args[1]);
   const encoding = typeof encodingName === 'string' ? getIriValueEncoding(encodingName) : undefined;
   const stringValue = getStringValue(term);
   if (!encoding || stringValue === undefined) {
@@ -294,7 +293,6 @@ function getValuesGenerating(generator: TermGenerator, term: RDF.Term): string[]
  */
 function solveStringValues(generator: TermGenerator, value: string, solutions: PartStringValues[]): void {
   const { parts } = generator;
-  const encode = getPartEncoding(generator);
   // The latest position each part can start at, for the fixed text after it to fit, which bounds the search
   const latestStarts: number[] = [];
   latestStarts[parts.length] = value.length;
@@ -331,16 +329,14 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: P
       }
     } else if (typeof part === 'string') {
       solveFixedText(partIndex, position, stringValues, part);
-    } else if (isOpaqueValuePart(part)) {
-      // Its text is inserted as is, and may be anything
-      solveText(partIndex, position, undefined, (text, end) =>
-        solveFrom(partIndex + 1, end, new Map(stringValues).set(part, text)));
     } else {
-      const knownStringValue = stringValues.get(part.value);
+      // A variable is known by its name, so that one that has a string value already is fixed text
+      const partKey = isOpaqueValuePart(part) ? part : part.value;
+      const encode = getPartEncoding(generator, part);
+      const knownStringValue = stringValues.get(partKey);
       if (knownStringValue === undefined) {
-        solveVariable(partIndex, position, stringValues, part.value);
+        solveVaryingPart(partIndex, position, stringValues, partKey, encode);
       } else {
-        // A variable that has a string value already is fixed text
         solveFixedText(partIndex, position, stringValues, encode ? encode(knownStringValue) : knownStringValue);
       }
     }
@@ -355,41 +351,29 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: P
       solveFrom(partIndex + 1, position + fixedText.length, stringValues);
     }
   };
-  const solveText = (
+  const solveVaryingPart = (
     partIndex: number,
     position: number,
-    textEncode: ((value: string) => string) | undefined,
-    solveRest: (text: string, end: number) => void,
+    stringValues: PartStringValues,
+    partKey: string | IOpaqueValuePart,
+    encode: ((value: string) => string) | undefined,
   ): void => {
     const nextPart = parts[partIndex + 1];
     for (let end = nextPart === undefined ? value.length : position; end <= latestStarts[partIndex + 1]; end++) {
-      // A character that the encoding never inserts as is ends the texts this part can have
-      if (end > position && textEncode && isNeverInserted(value[end - 1], textEncode)) {
+      // A character that the encoding never inserts as is ends the values this one can have
+      if (end > position && encode && isNeverInserted(value[end - 1], encode)) {
         return;
       }
       if (typeof nextPart === 'string' && !value.startsWith(nextPart, end)) {
         continue;
       }
-      solveRest(value.slice(position, end), end);
-      if (solutions.length > 1) {
-        return;
-      }
-    }
-  };
-  const solveVariable = (
-    partIndex: number,
-    position: number,
-    stringValues: PartStringValues,
-    variableName: string,
-  ): void => {
-    solveText(partIndex, position, encode, (text, end) => {
-      for (const stringValue of getValuesEncodedAs(text, encode)) {
-        solveFrom(partIndex + 1, end, new Map(stringValues).set(variableName, stringValue));
+      for (const stringValue of getValuesEncodedAs(value.slice(position, end), encode)) {
+        solveFrom(partIndex + 1, end, new Map(stringValues).set(partKey, stringValue));
         if (solutions.length > 1) {
           return;
         }
       }
-    });
+    }
   };
   solveFrom(0, 0, new Map());
 }
@@ -441,28 +425,25 @@ export function createPartTextExpression(
   part: VaryingValuePart,
   algebraFactory: AlgebraFactory,
 ): Algebra.Expression | undefined {
-  const createString = (expression: Algebra.Expression): Algebra.Expression =>
-    algebraFactory.createOperatorExpression('str', [ expression ]);
-  if (isOpaqueValuePart(part)) {
-    return createString(part.expression);
-  }
-  const variable = algebraFactory.createTermExpression(part);
-  const encode = getPartEncoding(generator);
+  const expression = isOpaqueValuePart(part) ? part.expression : algebraFactory.createTermExpression(part);
+  const encode = getPartEncoding(generator, part);
   if (!encode) {
-    return createString(variable);
+    return algebraFactory.createOperatorExpression('str', [ expression ]);
   }
   return encode === encodeForIri ?
-    algebraFactory.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_IRI_SAFE), [ variable ]) :
+    algebraFactory.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_IRI_SAFE), [ expression ]) :
     undefined;
 }
 
 /**
- * Get the encoding that a term generator applies to its variables.
+ * Get the encoding that a term generator applies to a part: `to-iri` encodes its variables, and inserts the string
+ * value of an opaque part as is.
  * @param generator The term generator.
- * @return The encoding, if it encodes.
+ * @param part A part that is no fixed text.
+ * @return The encoding, if it encodes the part.
  */
-function getPartEncoding(generator: TermGenerator): ((value: string) => string) | undefined {
-  return generator.kind === 'iri' ? generator.encoding.encode : undefined;
+function getPartEncoding(generator: TermGenerator, part: VaryingValuePart): ((value: string) => string) | undefined {
+  return generator.kind === 'iri' && !isOpaqueValuePart(part) ? generator.encoding.encode : undefined;
 }
 
 /**
@@ -525,6 +506,6 @@ function splitsAlike(left: TermGenerator, right: TermGenerator, index: number): 
  * @return False only for a variable that the generator encodes, of which the encoding never inserts the character.
  */
 function mayInsert(generator: TermGenerator, part: VaryingValuePart, character: string): boolean {
-  const encode = getPartEncoding(generator);
-  return isOpaqueValuePart(part) || !encode || !isNeverInserted(character, encode);
+  const encode = getPartEncoding(generator, part);
+  return !encode || !isNeverInserted(character, encode);
 }

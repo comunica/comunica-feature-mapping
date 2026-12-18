@@ -33,7 +33,8 @@ export type Bind = Pick<Algebra.Extend, 'variable' | 'expression'>;
 export interface ConjunctiveQuery {
   atoms: Atom[];
   /**
-   * The binds in evaluation order: a bind only reads the variables of atoms and of earlier binds.
+   * The binds in evaluation order: a bind only reads the variables of atoms and of earlier binds. A copy, a bind of a
+   * variable, reads the first variable of its chain, and no other bind or condition reads a copy.
    */
   binds: Bind[];
   /**
@@ -98,13 +99,33 @@ export function toConjunctiveQuery(
     return renameVariables(c, query, renames);
   }
 
+  /**
+   * Let each copy read the first variable of its chain, and each other bind and condition read that variable rather
+   * than a copy of it, which has the same value: `BIND(?a AS ?b) BIND(?b AS ?c) FILTER(?c != 1)` becomes
+   * `BIND(?a AS ?b) BIND(?a AS ?c) FILTER(?a != 1)`.
+   * @param query The conjunctive query.
+   * @return The conjunctive query that reads copied variables only.
+   */
+  function readCopiedVariables(query: ConjunctiveQuery): ConjunctiveQuery {
+    const copiedNames = new Map<string, string>();
+    const binds = query.binds.map(({ variable, expression }) => {
+      const read = renameVariables(c, expression, copiedNames);
+      if (isVariableExpression(read)) {
+        copiedNames.set(variable.value, read.term.value);
+      }
+      return { variable, expression: read };
+    });
+    const conditions = query.conditions.map(condition => renameVariables(c, condition, copiedNames));
+    return { atoms: query.atoms, binds, conditions };
+  }
+
   const query = flatten(operation);
-  return query && bindsOnlyUnboundVariables(c, query) ? query : undefined;
+  return query && bindsOnlyUnboundVariables(c, query) ? readCopiedVariables(query) : undefined;
 }
 
 /**
  * Get the variables whose values some given ones determine in a conjunctive query: those of binds that read only
- * determined variables, and those that a bind of a determined variable copies.
+ * determined variables, and the variable that a determined copy copies.
  * @param query The conjunctive query.
  * @param givenNames The variables whose values are given.
  * @return The determined variables, the given ones included.

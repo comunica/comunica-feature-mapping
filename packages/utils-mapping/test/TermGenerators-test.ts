@@ -17,7 +17,6 @@ import {
   getTermGenerator,
   getToIriPartText,
   IRI_VALUE_ENCODINGS,
-  isOpaqueValuePart,
   sameTermsHaveSameParts,
   createPartTextExpression,
   solveStringValuesGeneratingTerm,
@@ -76,11 +75,6 @@ describe('TermGenerators', () => {
         .toEqual([{ expression: nested }]);
       expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'en', nested))?.parts)
         .toEqual([{ expression: nested }]);
-    });
-
-    it('tells opaque parts apart from fixed text and variables', () => {
-      expect([ 'a', a, { expression: AF.createTermExpression(a) }].map(isOpaqueValuePart))
-        .toEqual([ false, false, true ]);
     });
 
     it('reads no other expression, and no call whose constants are no constants', () => {

@@ -8,7 +8,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { TransformationContext } from '@comunica/utils-mapping';
+import type { AssertionView, TransformationContext } from '@comunica/utils-mapping';
 import {
   admitsTermSubstitution,
   collectVariableNames,
@@ -18,7 +18,8 @@ import {
   isStableExpression,
   isSubsetOf,
   leaveExistencePatterns,
-  substituteTermInExpression,
+  replantExtends,
+  substituteInExpression,
   termIsStaticTerm,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -27,7 +28,7 @@ import { someTermsNested } from 'rdf-terms';
 import type { Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 import { getDeterminedVariableNames, toConjunctiveQuery } from './ConjunctiveQuery';
 import type { Homomorphism } from './containment';
-import { bindsReadFor, findHomomorphism, substitute } from './containment';
+import { bindsReadFor, findHomomorphism } from './containment';
 
 /**
  * A comunica Eliminate Redundant Self Joins Optimize Query Operation Actor.
@@ -129,9 +130,16 @@ interface ISubstitutionPlan {
    */
   mappedNames: string[];
   /**
-   * The binds that compute the other variables, in evaluation order, with the variables they read.
+   * The binds that compute the other variables, in evaluation order.
    */
-  computedBinds: (Bind & { readNames: Set<string> })[];
+  computedBinds: IComputedBind[];
+}
+
+/**
+ * A bind that computes a variable of a dropped operand over the images of the variables it reads.
+ */
+interface IComputedBind extends Bind {
+  readNames: Set<string>;
 }
 
 /**
@@ -187,19 +195,19 @@ function eliminateRedundantSelfJoins(
   }
 
   /**
-   * Write the images of a homomorphism into the expression of a computed bind: a term as
-   * {@link substituteTermInExpression} writes it, such as the text that `to-iri` inserts for an encoded part, and a
-   * variable in place of the one it renames.
+   * Write the images of a homomorphism into the expression of a computed bind, as an assertion is written into an
+   * expression: a term such as the text that `to-iri` inserts for an encoded part, and a variable in place of another.
    * @param expression The expression of the bind.
    * @param homomorphism The homomorphism, whose terms {@link admitsTermSubstitution} admits in the expression.
    * @return The expression over the other operand.
    */
   function writeImages(expression: Algebra.Expression, homomorphism: Homomorphism): Algebra.Expression {
-    const images = [ ...homomorphism ];
-    // The terms go first, as a variable that renames another may be one that a term replaces
-    const withTerms = images.filter(([ , image ]) => image.termType !== 'Variable')
-      .reduce((written, [ name, term ]) => substituteTermInExpression(c, written, name, term, true), expression);
-    return substitute(withTerms, new Map(images.filter(([ , image ]) => image.termType === 'Variable')));
+    const imagesOfVariables: AssertionView = {
+      resolve: ({ name, positions }) => positions.length === 0 ? homomorphism.get(name) : undefined,
+      // An image is bound in every solution of the other operand
+      bound: new Set(homomorphism.keys()),
+    };
+    return substituteInExpression(c, expression, imagesOfVariables, new Set());
   }
 
   /**
@@ -215,20 +223,18 @@ function eliminateRedundantSelfJoins(
     if (!isSubsetOf(sharedNames, otherCVars) || !otherQuery) {
       return;
     }
-    const computedNames = new Set(computedBinds.map(({ variable }) => variable.value));
     // An image is a term that the other operand binds in every solution, as the names it hides are its own
     const isAvailable = (image: RDF.Term): boolean => image.termType === 'Variable' ?
       otherCVars.has(image.value) :
       termIsStaticTerm(image);
-    // A computed bind reads the images of mapped variables, written into it, and the variables of earlier ones
-    const canCompute = ({ expression, readNames }: ISubstitutionPlan['computedBinds'][number], candidate: Homomorphism):
-    boolean => [ ...readNames ].every((name) => {
-      const image = candidate.get(name);
-      return image === undefined ?
-        computedNames.has(name) :
-        isAvailable(image) &&
-          (image.termType === 'Variable' || admitsTermSubstitution(c, expression, name, image, true));
-    });
+    // A computed bind reads the images of mapped variables, written into it, and the variables of earlier ones, which
+    // the homomorphism does not map
+    const canCompute = ({ expression, readNames }: IComputedBind, candidate: Homomorphism): boolean =>
+      [ ...readNames ].every((name) => {
+        const image = candidate.get(name);
+        return image === undefined || (isAvailable(image) &&
+          (image.termType === 'Variable' || admitsTermSubstitution(c, expression, name, image, true)));
+      });
     const homomorphism = findHomomorphism(query, otherQuery, [ ...sharedNames ].map(createVariable), candidate =>
       mappedNames.every(name => isAvailable(candidate.get(name)!)) &&
       computedBinds.every(bind => canCompute(bind, candidate)));
@@ -277,10 +283,8 @@ function eliminateRedundantSelfJoins(
         }
       }
     }
-    return substitutes.reduce<Algebra.Operation>(
-      (input, { variable, expression }) => c.AF.createExtend(input, variable, expression),
-      { ...join, input: kept },
-    );
+    // The join keeps fewer operands, which withInputs does not tell apart from the same ones
+    return replantExtends(c, { ...join, input: kept }, substitutes);
   }
 
   return c.astTransformer.transformNodeSpecific<'unsafe', Algebra.Operation>(

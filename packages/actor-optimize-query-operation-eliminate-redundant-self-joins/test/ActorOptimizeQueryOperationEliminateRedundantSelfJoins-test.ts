@@ -217,7 +217,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
           { SELECT ?key ?a ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?a) BIND(?a AS ?b) } }
           { ?s :city ?c BIND(?c AS ?key) }
         }`,
-        `SELECT DISTINCT ( ?c AS ?a ) ( ?a AS ?b ) ?c ?key ?s WHERE {
+        `SELECT DISTINCT ( ?c AS ?a ) ( ?c AS ?b ) ?c ?key ?s WHERE {
   ?s <ex://city> ?c .
   BIND( ?c AS ?key )
 }`,
@@ -231,13 +231,26 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
 }`,
       );
       await expectKept(`SELECT DISTINCT * WHERE {
-        { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
+        { SELECT ?key ?b WHERE {
+          ?t :city ?city BIND(?city AS ?key) BIND(STR(?city) AS ?hidden) BIND(UCASE(?hidden) AS ?b)
+        } }
         { ?s :city ?c BIND(?c AS ?key) }
       }`);
+      // A copy reads the first variable of its chain, so a copy of a variable that a projection hides is computed too
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( ?c AS ?b ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
     });
 
     it('should write a term into a computed bind as an expression takes it, or keep the operand', async() => {
-      // The to-iri function inserts the text of a term in place of a part that it encodes
+      // The to-iri function inserts the text of a term in place of a part that it encodes, which then folds
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           ?s :name "a b" BIND("a b" AS ?key)
@@ -245,7 +258,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
             ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://p/", ?n) AS ?iri)
           } }
         }`,
-        `SELECT DISTINCT ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://p/" , "a%20b" ) AS ?iri ) ?key ?s WHERE {
+        `SELECT DISTINCT ( <ex://p/a%20b> AS ?iri ) ?key ?s WHERE {
   ?s <ex://name> "a b" .
   BIND( "a b" AS ?key )
 }`,
@@ -291,6 +304,27 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   FILTER ( BOUND( ?key ) )
 }`,
       );
+      // A kept variable that one operand copies and the other binds by an atom, or that both copy the other way
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(?c AS ?key) }
+          { SELECT ?key WHERE { ?t :city ?key } }
+        }`,
+        `SELECT DISTINCT ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?a BIND(?a AS ?b) }
+          { SELECT ?a ?b WHERE { ?t :city ?b BIND(?b AS ?a) } }
+        }`,
+        `SELECT DISTINCT ?a ?b ?s WHERE {
+  ?s <ex://city> ?a .
+  BIND( ?a AS ?b )
+}`,
+      );
       // And its condition reads the copied variable, where the dropped operand reads the copy
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
@@ -306,6 +340,26 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   FILTER ( ( ?k0 != "x" ) )
 }`,
       );
+    });
+
+    it('should write the image of a variable into an access of a triple term as the variable itself', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?o BIND(?o AS ?key) }
+          { SELECT ?key ?subject WHERE { ?t :p ?q BIND(?q AS ?key) BIND(SUBJECT(?q) AS ?subject) } }
+        }`,
+        `SELECT DISTINCT ?key ?o ?s ( SUBJECT( ?o ) AS ?subject ) WHERE {
+  ?s <ex://p> ?o .
+  BIND( ?o AS ?key )
+}`,
+      );
+    });
+
+    it('should keep an operand that binds a shared variable to another constant', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { ?s :p ?o BIND(:a AS ?key) }
+        { SELECT ?key WHERE { ?t :p ?u BIND(:b AS ?key) } }
+      }`);
     });
 
     it('should map a copy onto the term that the variable it copies maps onto', async() => {
