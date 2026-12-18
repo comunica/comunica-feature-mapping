@@ -24,13 +24,17 @@ project (longName,route,service,serviceRule,shortName,trip)
                         project (service,serviceRule)
                           extend
                             join
-                              join-inner(hash-undef)
+                              join-inner(hash-def)
                                 extend
-                                  mappingsource
-                                    mappingsource src:1
+                                  filter
+                                    extend
+                                      mappingsource
+                                        mappingsource src:1
                                 extend
-                                  mappingsource
-                                    mappingsource src:1
+                                  filter
+                                    extend
+                                      mappingsource
+                                        mappingsource src:1
                       distinct
                         project (serviceRule)
                           extend
@@ -51,33 +55,45 @@ project (longName,route,service,serviceRule,shortName,trip)
                       union
                         extend
                           join
-                            join-inner(hash-undef)
+                            join-inner(hash-def)
                               extend
-                                mappingsource
-                                  mappingsource src:3
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:3
                               extend
-                                mappingsource
-                                  mappingsource src:1
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:1
                         extend
                           join
-                            join-inner(hash-undef)
+                            join-inner(hash-def)
                               extend
-                                mappingsource
-                                  mappingsource src:3
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:3
                               extend
-                                mappingsource
-                                  mappingsource src:2
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:2
                 distinct
                   project (trip,route)
                     extend
                       join
-                        join-inner(hash-undef)
+                        join-inner(hash-def)
                           extend
-                            mappingsource
-                              mappingsource src:3
+                            filter
+                              extend
+                                mappingsource
+                                  mappingsource src:3
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            filter
+                              extend
+                                mappingsource
+                                  mappingsource src:0
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.json)

@@ -21,7 +21,7 @@ project (route,sequence,stop,stopName,stopTime,trip)
                               project (trip,route)
                                 extend
                                   join
-                                    join-inner(hash-undef)
+                                    join-inner(hash-def)
                                       extend
                                         mappingsource
                                           mappingsource src:1
@@ -32,7 +32,7 @@ project (route,sequence,stop,stopName,stopTime,trip)
                               project (stopTime,trip)
                                 extend
                                   join
-                                    join-inner(hash-undef)
+                                    join-inner(hash-def)
                                       extend
                                         mappingsource
                                           mappingsource src:0
@@ -48,7 +48,7 @@ project (route,sequence,stop,stopName,stopTime,trip)
                           project (stopTime,stop)
                             extend
                               join
-                                join-inner(hash-undef)
+                                join-inner(hash-def)
                                   extend
                                     mappingsource
                                       mappingsource src:0
