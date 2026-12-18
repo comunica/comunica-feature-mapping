@@ -18,6 +18,7 @@ import {
   foldsToConstantTerm,
   freshVarGenerator,
   FUNCTION_MAPPING_TO_IRI,
+  getStringValueCondition,
   holdsExistence,
   intersectSets,
   isBooleanValued,
@@ -31,6 +32,7 @@ import {
   rewriteInExistenceScopesBeforePass,
   sameTermExpression,
   standardExpressionRange,
+  stringValueCondition,
   patternsAdmitTermSubstitution,
   substituteTermInExpression,
   substituteTermInPattern,
@@ -240,6 +242,26 @@ describe('expression helpers', () => {
     expect(isIriExpression(term(a))).toBe(true);
     expect(isIriExpression(term(x))).toBe(false);
     expect(sameTermExpression(c, term(x), a)).toEqual(AF.createOperatorExpression('sameterm', [ term(x), term(a) ]));
+  });
+
+  it('builds and reads conditions on string values, with their operands in either order', () => {
+    const condition = stringValueCondition(c, 'x', '2');
+    const strOfX = AF.createOperatorExpression('str', [ term(x) ]);
+    expect(condition).toEqual(AF.createOperatorExpression('sameterm', [ strOfX, term(DF.literal('2')) ]));
+    expect(getStringValueCondition(condition)).toEqual({ name: 'x', stringValue: '2' });
+    expect(getStringValueCondition(AF.createOperatorExpression('sameterm', [ term(DF.literal('2')), strOfX ])))
+      .toEqual({ name: 'x', stringValue: '2' });
+    expect(getStringValueCondition(AF.createOperatorExpression('sameterm', [ strOfX, term(DF.literal('2', 'en')) ])))
+      .toBeUndefined();
+    expect(getStringValueCondition(AF.createOperatorExpression('sameterm', [ term(x), term(DF.literal('2')) ])))
+      .toBeUndefined();
+    expect(getStringValueCondition(AF.createOperatorExpression('sameterm', [
+      AF.createOperatorExpression('str', [ term(a) ]),
+      term(DF.literal('2')),
+    ]))).toBeUndefined();
+    expect(getStringValueCondition(AF.createOperatorExpression('sameterm', [ strOfX, term(x) ]))).toBeUndefined();
+    expect(getStringValueCondition(boundExpression(c, 'x'))).toBeUndefined();
+    expect(getStringValueCondition(term(x))).toBeUndefined();
   });
 
   it('compares aggregates and wildcards', () => {

@@ -10,36 +10,71 @@ project (shape,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shapePoint)
               distinct
                 project (shapePoint,shape_pt_lat)
                   extend
-                    mappingsource
-                      mappingsource src:0
+                    mappingsource src:0 srcQuery:0
               distinct
                 project (shapePoint,shape_pt_lon)
                   extend
-                    mappingsource
-                      mappingsource src:0
+                    mappingsource src:0 srcQuery:1
             join-inner(hash-undef)
               distinct
                 project (shapePoint,shape_pt_sequence)
                   extend
-                    mappingsource
-                      mappingsource src:0
+                    mappingsource src:0 srcQuery:2
               join-inner(hash-undef)
                 distinct
                   project (shape)
                     extend
-                      mappingsource
-                        mappingsource src:0
+                      mappingsource src:0 srcQuery:3
                 distinct
                   project (shape,shapePoint)
                     extend
                       join
                         join-inner(hash-undef)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            mappingsource src:0 srcQuery:4
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            mappingsource src:0 srcQuery:5
 
 sources:
   0: QuerySourceLogicalSource(SHAPES.csv)
+
+source queries:
+  0: SELECT * WHERE {
+       SOURCE rml:CSV "SHAPES.csv" {
+         ?view1 "shape_id" .
+         ?view2 "shape_pt_sequence" .
+         ?view0 "shape_pt_lat" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:CSV "SHAPES.csv" {
+         ?view1 "shape_id" .
+         ?view2 "shape_pt_sequence" .
+         ?view0 "shape_pt_lon" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:CSV "SHAPES.csv" {
+         ?view1 "shape_id" .
+         ?view2 "shape_pt_sequence" .
+         ?view0 "shape_pt_sequence" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:CSV "SHAPES.csv" {
+         ?view42 "shape_id" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:CSV "SHAPES.csv" {
+         ?view4 "shape_id" .
+         ?view2 "shape_id" .
+       }
+     }
+  5: SELECT * WHERE {
+       SOURCE rml:CSV "SHAPES.csv" {
+         ?view0 "shape_id" .
+         ?view1 "shape_pt_sequence" .
+         ?view6 "shape_id" .
+       }
+     }

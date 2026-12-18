@@ -3,6 +3,7 @@
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-fold-static-expressions/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-group-sources/^5.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-operations/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-push-down-assertions/^0.0.0/components/context.jsonld",
@@ -49,7 +50,14 @@
     },
     {
       "@id": "urn:comunica:default:optimize-query-operation/actors#pull-up-extends-into-constructs",
-      "@type": "ActorOptimizeQueryOperationPullUpExtends"
+      "@type": "ActorOptimizeQueryOperationPullUpExtends",
+      "beforeActors": [
+        { "@id": "urn:comunica:default:optimize-query-operation/actors#assign-logical-sources" }
+      ]
+    },
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#group-sources",
+      "@type": "ActorOptimizeQueryOperationGroupSources"
     }
   ]
 }

@@ -40,8 +40,8 @@ import {
   booleanConstantOf,
   conjunctionOf,
   createBooleanExpression,
-  sameTermExpression,
   splitConjunction,
+  stringValueCondition,
 } from './expressionHelpers';
 import type { AssertionView } from './partialExpressionEvaluation';
 import { substituteInExpression } from './partialExpressionEvaluation';
@@ -1612,11 +1612,7 @@ function asStringValueConditions(
       }
       return solutions.length > 1 ?
         undefined :
-          [ ...solutions[0] ].map(([ name, stringValue ]) => sameTermExpression(
-            c,
-            c.AF.createOperatorExpression('str', [ c.AF.createTermExpression(DF.variable(name)) ]),
-            DF.literal(stringValue),
-          ));
+          [ ...solutions[0] ].map(([ name, stringValue ]) => stringValueCondition(c, name, stringValue));
     }
   }
   return undefined;

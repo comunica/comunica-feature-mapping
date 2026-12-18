@@ -1,0 +1,19 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
+
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-assign-logical-sources/^0.0.0/components/context.jsonld"
+  ],
+  "@id": "urn:comunica:default:Runner",
+  "@type": "Runner",
+  "actors": [
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#assign-logical-sources",
+      "@type": "ActorOptimizeQueryOperationAssignLogicalSources",
+      "mediatorQuerySourceIdentify": { "@id": "urn:comunica:default:query-source-identify/mediators#main" },
+      "beforeActors": [
+        { "@id": "urn:comunica:default:optimize-query-operation/actors#group-sources" }
+      ]
+    }
+  ]
+}

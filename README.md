@@ -30,9 +30,11 @@ Packages in the [packages directory](./packages):
 * [`@traqula/algebra-rml-alpha`](./packages/traqula-algebra-rml-alpha): Translates an RML mapping into the RML algebra, and that into SPARQL algebra with a `SOURCE` operation. It does not depend on Comunica, and is meant to move to [Traqula](https://github.com/comunica/traqula).
 * [`@comunica/actor-init-rml`](./packages/actor-init-rml): The init actor and the base class of the materialization engine.
 * [`@comunica/actor-query-parse-rml`](./packages/actor-query-parse-rml): Parses an RML mapping into an operation that constructs its quads, with the functions of Comunica.
-* [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates a `SOURCE` operation on the logical source that it names.
+* [`@comunica/actor-query-operation-mapping-source`](./packages/actor-query-operation-mapping-source): Evaluates a `SOURCE` operation without query source on the logical source that it names.
 * [`@comunica/actor-query-operation-extend-chain`](./packages/actor-query-operation-extend-chain): Evaluates a chain of `EXTEND` operations, extending the solutions with independent binds in one stream.
-* [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
+* [`@comunica/actor-abstract-logical-source`](./packages/actor-abstract-logical-source): Logical sources as query sources, which evaluate a `SOURCE` operation and the filters on it, with one actor per reference formulation.
+* [`@comunica/actor-query-source-identify-logical-source-csv`](./packages/actor-query-source-identify-logical-source-csv): Logical sources of CSV data.
+* [`@comunica/actor-query-source-identify-logical-source-jsonpath`](./packages/actor-query-source-identify-logical-source-jsonpath): Logical sources of JSON data, which push filters into JSONPath.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
 * [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.
 * [`@comunica/actor-optimize-query-operation-push-down-assertions`](./packages/actor-optimize-query-operation-push-down-assertions): Pushes every filter that fixes, equates or confines the term type of variables as deep as the plan allows, and empties the union branches and join operands that never join.
@@ -41,9 +43,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-optimize-query-operation-prune-empty-operations`](./packages/actor-optimize-query-operation-prune-empty-operations): Replaces every operation without solutions by the union without operands.
 * [`@comunica/actor-optimize-query-operation-push-down-projections`](./packages/actor-optimize-query-operation-push-down-projections): Drops every BIND nothing above reads, narrows every projection to the variables read above it, and drops the projections that the operation above makes redundant.
 * [`@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins`](./packages/actor-optimize-query-operation-eliminate-redundant-self-joins): Drops each `DISTINCT` operand of a join that another operand implies.
-* [`@comunica/bus-resolve-mapping-source`](./packages/bus-resolve-mapping-source): A bus for reference formulations, the languages that select records and values in a source.
-* [`@comunica/actor-resolve-mapping-source-csv`](./packages/actor-resolve-mapping-source-csv): The CSV reference formulation.
-* [`@comunica/actor-resolve-mapping-source-jsonpath`](./packages/actor-resolve-mapping-source-jsonpath): The JSONPath reference formulation.
+* [`@comunica/actor-optimize-query-operation-assign-logical-sources`](./packages/actor-optimize-query-operation-assign-logical-sources): Assigns the query source of its logical source to each `SOURCE` operation, so that operations on it can be grouped into it.
 * [`@comunica/actor-function-factory-expression-mapping-to-iri`](./packages/actor-function-factory-expression-mapping-to-iri): The function that generates IRIs.
 * [`@comunica/actor-function-factory-expression-mapping-to-langstr`](./packages/actor-function-factory-expression-mapping-to-langstr): The function that generates language-tagged strings.
 * [`@comunica/actor-function-factory-expression-mapping-to-literal`](./packages/actor-function-factory-expression-mapping-to-literal): The function that generates typed literals.

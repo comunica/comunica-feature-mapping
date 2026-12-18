@@ -1,6 +1,6 @@
 import { toAst12Builder } from '@traqula/algebra-sparql-1-2';
 import type { Algebra } from '@traqula/algebra-transformations-1-1';
-import { translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
+import { algebraUtils, translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
 import type { Node } from '@traqula/core';
 import { GeneratorBuilder, IndirBuilder, traqulaIndentation } from '@traqula/core';
@@ -51,6 +51,13 @@ interface PatternMappingSource extends Node {
 interface PatternBgpWithGraphs extends PatternBgp {
   quads: Quads[];
 }
+
+const metadataKeys = new Set([ 'metadata' ]);
+/**
+ * The transformer of the algebra, which does not traverse metadata, as an engine can fill it with objects that are no
+ * algebra, such as query sources.
+ */
+const algebraTransformer = algebraUtils.algebraTransformer({ shallowKeys: metadataKeys, ignoreKeys: metadataKeys });
 
 const translateSinglePattern = toAst12Builder.getRule('translateSinglePattern');
 const translateConstruct = toAst12Builder.getRule('translateConstruct');
@@ -199,7 +206,8 @@ function printIri(iri: string): string {
  * @return The query.
  */
 export function toSparqlWithMappingSources(operation: Algebra.BaseOperation): string {
-  const ast = toAstWithMappingSources.algToSparql(createAstContext(), <Algebra.Operation> operation);
+  const ast = toAstWithMappingSources
+    .algToSparql(createAstContext({ algebraTransformer }), <Algebra.Operation> operation);
   return generatorWithMappingSources.queryOrUpdate(ast, completeGeneratorContext({})).trim();
 }
 

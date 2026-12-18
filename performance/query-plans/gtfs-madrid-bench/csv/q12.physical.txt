@@ -12,8 +12,7 @@ project (longName,count)
                       distinct
                         project (stopTime)
                           extend
-                            mappingsource
-                              mappingsource src:0
+                            mappingsource src:0 srcQuery:0
                       join-inner(hash-undef)
                         join-inner(hash-undef)
                           join-inner(hash-undef)
@@ -23,60 +22,123 @@ project (longName,count)
                                   distinct
                                     project (route,longName)
                                       extend
-                                        mappingsource
-                                          mappingsource src:1
+                                        mappingsource src:1 srcQuery:1
                                   distinct
                                     project (trip,route)
                                       extend
                                         join
                                           join-inner(hash-undef)
                                             extend
-                                              mappingsource
-                                                mappingsource src:2
+                                              mappingsource src:2 srcQuery:2
                                             extend
-                                              mappingsource
-                                                mappingsource src:1
+                                              mappingsource src:1 srcQuery:3
                                 distinct
                                   project (stopTime,trip)
                                     extend
                                       join
                                         join-inner(hash-undef)
                                           extend
-                                            mappingsource
-                                              mappingsource src:0
+                                            mappingsource src:0 srcQuery:4
                                           extend
-                                            mappingsource
-                                              mappingsource src:2
+                                            mappingsource src:2 srcQuery:5
                               distinct
                                 project (trip)
                                   extend
-                                    mappingsource
-                                      mappingsource src:2
+                                    mappingsource src:2 srcQuery:6
                             distinct
                               project (stopTime,stop)
                                 extend
                                   join
                                     join-inner(hash-undef)
                                       extend
-                                        mappingsource
-                                          mappingsource src:0
+                                        mappingsource src:0 srcQuery:7
                                       extend
-                                        mappingsource
-                                          mappingsource src:3
+                                        mappingsource src:3 srcQuery:8
                           distinct
                             project (stop,name)
                               extend
-                                mappingsource
-                                  mappingsource src:3
+                                mappingsource src:3 srcQuery:9
                         distinct
                           project (stop)
                             extend
-                              filter
-                                mappingsource
-                                  mappingsource src:3
+                              filter src:3 srcQuery:10
+                                mappingsource delegated
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)
   1: QuerySourceLogicalSource(ROUTES.csv)
   2: QuerySourceLogicalSource(TRIPS.csv)
   3: QuerySourceLogicalSource(STOPS.csv)
+
+source queries:
+  0: SELECT * WHERE {
+       SOURCE rml:CSV "STOP_TIMES.csv" {
+         ?view61 "trip_id" .
+         ?view62 "stop_id" .
+         ?view63 "arrival_time" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view1 "route_id" .
+         ?view0 "route_long_name" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view3 "trip_id" .
+         ?view1 "route_id" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view0 "route_id" .
+         ?view5 "route_id" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:CSV "STOP_TIMES.csv" {
+         ?view10 "trip_id" .
+         ?view11 "stop_id" .
+         ?view12 "arrival_time" .
+         ?view8 "trip_id" .
+       }
+     }
+  5: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view7 "trip_id" .
+         ?view14 "trip_id" .
+       }
+     }
+  6: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view64 "trip_id" .
+       }
+     }
+  7: SELECT * WHERE {
+       SOURCE rml:CSV "STOP_TIMES.csv" {
+         ?view3 "trip_id" .
+         ?view4 "stop_id" .
+         ?view5 "arrival_time" .
+         ?view1 "stop_id" .
+       }
+     }
+  8: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view0 "stop_id" .
+         ?view7 "stop_id" .
+       }
+     }
+  9: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view3 "stop_id" .
+         ?view2 "stop_name" .
+       }
+     }
+  10: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view55 "stop_id" .
+         ?view54 "wheelchair_boarding" .
+       }
+       FILTER ( SAMETERM( STR( ?view54 ) , "1"^^xsd:string ) )
+     }

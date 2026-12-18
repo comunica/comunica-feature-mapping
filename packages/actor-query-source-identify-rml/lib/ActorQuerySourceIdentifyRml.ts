@@ -18,6 +18,7 @@ import { AlgebraFactory } from '@comunica/utils-algebra';
 import {
   createDistinctQuads,
   getOutermostConstructs,
+  KeysMapping,
   KeysQueryParseMapping,
   mapMappingSources,
 } from '@comunica/utils-mapping';
@@ -136,7 +137,8 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
    * Optimize the view definitions of constructs once, as one query, so that every unfolding starts from them.
    * @param constructs The constructs of a mapping.
    * @param dataFactory The factory to create terms with.
-   * @param context The context to optimize in, whose query sources are left out, as identifying them calls this.
+   * @param context The context to optimize in, whose query sources are left out, as identifying them calls this, and
+   *   which marks the operation as view definitions.
    * @return The optimized view definitions, without those that generate nothing.
    */
   private async optimizeViewDefinitions(
@@ -149,7 +151,10 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         createViewDefinitionConstructs(constructs, dataFactory),
         new AlgebraFactory(dataFactory),
       ),
-      context: context.delete(KeysInitQuery.querySourcesUnidentified).delete(KeysQueryOperation.querySources),
+      context: context
+        .delete(KeysInitQuery.querySourcesUnidentified)
+        .delete(KeysQueryOperation.querySources)
+        .set(KeysMapping.viewDefinitions, true),
     });
     return createViewDefinitions(getOutermostConstructs(operation));
   }

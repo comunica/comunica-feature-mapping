@@ -1,0 +1,93 @@
+import type { ILogicalSourceMediators } from '@comunica/actor-abstract-logical-source';
+import { QuerySourceLogicalSource } from '@comunica/actor-abstract-logical-source';
+import { KeysInitQuery } from '@comunica/context-entries';
+import { ActionContext } from '@comunica/core';
+import type { IActionContext } from '@comunica/types';
+import { DataFactory } from 'rdf-data-factory';
+import { Readable } from 'readable-stream';
+import { QuerySourceLogicalSourceCsv } from '../lib/QuerySourceLogicalSourceCsv';
+import '@comunica/utils-jest';
+
+const DF = new DataFactory();
+
+describe('QuerySourceLogicalSourceCsv', () => {
+  let source: QuerySourceLogicalSourceCsv;
+  let context: IActionContext;
+
+  beforeEach(() => {
+    source = new QuerySourceLogicalSourceCsv('data.csv', <ILogicalSourceMediators> {}, 10);
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+  });
+
+  it('should be a QuerySourceLogicalSource', () => {
+    expect(source).toBeInstanceOf(QuerySourceLogicalSource);
+  });
+
+  describe('readRecords', () => {
+    it('should give the referenced cells of each row', async() => {
+      const { referencedValues, recordCount } = await source.readRecords({
+        data: Readable.from([ 'id,name,city\n1,"Alice, PhD",Ghent\n\n2,Bob,\n' ]),
+        references: [ 'id', 'city' ],
+        context,
+      });
+      expect(recordCount).toBeUndefined();
+      await expect(referencedValues.toArray()).resolves.toEqual([
+        { id: [ DF.literal('1') ], city: [ DF.literal('Ghent') ]},
+        { id: [ DF.literal('2') ]},
+      ]);
+    });
+
+    it('should give an entry for a row without referenced cells, so that the position of each row stays', async() => {
+      const { referencedValues } = await source.readRecords({
+        data: Readable.from([ 'id,city\n1,\n2,Ghent\n' ]),
+        references: [ 'city' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).resolves.toEqual([{}, { city: [ DF.literal('Ghent') ]}]);
+    });
+
+    it.each([
+      [ 45, { type: 'estimate', value: 5 }],
+      [ 0, { type: 'exact', value: 0 }],
+    ])('should determine the number of records from a data size of %s', async(dataSize, expectedRecordCount) => {
+      const { recordCount } = await source.readRecords({
+        data: Readable.from([ 'id\n1\n' ]),
+        dataSize,
+        references: [],
+        context,
+      });
+      expect(recordCount).toEqual(expectedRecordCount);
+    });
+
+    it('should emit an error on a reference to an unknown column', async() => {
+      const { referencedValues } = await source.readRecords({
+        data: Readable.from([ 'id,name\n1,Alice\n' ]),
+        references: [ 'id', 'unknown' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).rejects
+        .toThrow(`The CSV data has no column 'unknown', only 'id', 'name'`);
+    });
+
+    it('should emit an error on invalid CSV', async() => {
+      const { referencedValues } = await source.readRecords({
+        data: Readable.from([ 'id,name\n1,Alice,Ghent\n' ]),
+        references: [ 'id' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).rejects.toThrow('Invalid Record Length');
+    });
+
+    it('should emit an error of the data stream', async() => {
+      const data = new Readable({ read() {
+        this.destroy(new Error('data stream error'));
+      } });
+      const { referencedValues } = await source.readRecords({
+        data,
+        references: [ 'id' ],
+        context,
+      });
+      await expect(referencedValues.toArray()).rejects.toThrow('data stream error');
+    });
+  });
+});

@@ -9,6 +9,7 @@ import { isSameLogicalSource, TypesMapping } from '@traqula/algebra-rml-alpha';
 export {
   createConjunctiveFilter,
   MappingAlgebraFactory,
+  toSparqlWithMappingSources,
   TypesMapping,
 } from '@traqula/algebra-rml-alpha';
 export type { MappingSourceReference } from '@traqula/algebra-rml-alpha';
@@ -88,6 +89,27 @@ export function mapMappingSources<T extends Algebra.Operation>(
     copy => isMappingSource(copy) ? transform(copy) : copy,
     // Terms hold no operations, and are kept as they are
     original => 'termType' in original ? { continue: false, copy: false } : {},
+  );
+}
+
+/**
+ * Visit the SOURCE operations within an operation, without copying it.
+ * @param operation An operation.
+ * @param visitor Called for each SOURCE operation.
+ */
+export function forEachMappingSource(
+  operation: Algebra.Operation,
+  visitor: (mappingSource: MappingSource) => void,
+): void {
+  algebraUtils.transformer.visitObject(
+    operation,
+    (node) => {
+      if (isMappingSource(node)) {
+        visitor(node);
+      }
+    },
+    // Terms hold no operations
+    node => 'termType' in node ? { continue: false } : {},
   );
 }
 

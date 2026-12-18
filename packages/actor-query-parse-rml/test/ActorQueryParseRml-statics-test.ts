@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
-import { RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
@@ -11,7 +10,6 @@ import {
   MappingAlgebraFactory,
   RmlAlgebra,
   RmlAlgebraFactory,
-  RmlVocabulary,
   toSparqlWithMappingSources,
 } from '@traqula/algebra-rml-alpha';
 import { DataFactory } from 'rdf-data-factory';
@@ -121,11 +119,6 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
         .set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
       expectStaticSparql(actor.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql`);
     });
-  });
-
-  // The RML algebra package does not import Comunica, so it has its own default reference formulation
-  it('should share its default reference formulation with the reference formulation actors', () => {
-    expect(RmlVocabulary.CSV).toBe(RML_REFERENCE_FORMULATION_CSV);
   });
 });
 
