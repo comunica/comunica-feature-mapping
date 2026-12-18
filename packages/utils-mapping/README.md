@@ -33,7 +33,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `toAbsoluteIri`, `getIriValueEncoding`, `getValuesEncodedAs`: Makes the value of `to-iri` an absolute IRI,
   gets an encoding by name, and decodes an encoded referenced value.
 * `TermGenerator`, `getTermGenerator`, `generateTerm`, `solveStringValuesGeneratingTerm`: Reads a call of `to-iri`, `to-literal` or `to-langstr`
-  as fixed text and variable parts, generates its term as the function does, and solves the string values its variables must have for a term,
+  as fixed text and variable parts (`readTermGenerator` also takes other parts), gives the kind of term it generates (`getGeneratedTermKind`),
+  generates its term as the function does, and solves the string values its variables must have for a term,
   such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
   `checkLiteralDatatype`, `checkLiteralLexicalForm` (by `isWellTyped`) and `toLanguageTag` are the checks the functions and `generateTerm` share.
   `getStringValue` reads the string value of a term as they and STR do.

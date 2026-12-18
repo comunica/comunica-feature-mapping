@@ -1,13 +1,9 @@
 import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
+import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
-import {
-  FUNCTION_MAPPING_TO_IRI,
-  FUNCTION_MAPPING_TO_LANGSTR,
-  FUNCTION_MAPPING_TO_LITERAL,
-} from './MappingFunctionNames';
-import { getStringValue, toLanguageTag } from './TermGenerators';
+import { getGeneratedTermKind, readTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
 import { wordsMayBeEqual } from './WordEquations';
 
@@ -28,11 +24,6 @@ export interface WordTerms {
 export type KnownBinding = WordTerms | { term: RDF.Term };
 
 /**
- * The term kind of IRIs.
- */
-const IRI_KIND = DF.namedNode('');
-
-/**
  * Get what a term is known to be.
  * @param term A term.
  * @return The word of an IRI or literal, the term itself if it is another term without variables, or else undefined.
@@ -48,7 +39,7 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
 
 /**
  * Get what an expression is known to give: the term without variables that it is, or the terms of a call of `to-iri`,
- * or of `to-literal` or `to-langstr` with a constant datatype or language tag.
+ * `to-literal` or `to-langstr`.
  * @param expression An expression.
  * @return What it gives, or undefined if nothing is known.
  */
@@ -56,41 +47,18 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
   if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
     return getKnownBindingOfTerm(expression.term);
   }
-  if (!isKnownSubType(expression, Algebra.ExpressionTypes.NAMED)) {
+  // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
+  const generator = readTermGenerator(<SparqlAlgebra.Expression> expression);
+  const termKind = generator && getGeneratedTermKind(generator);
+  if (!generator || !termKind) {
     return undefined;
   }
   // ASSUMPTION: each part that is no constant is a variable of its own, also where two parts reference the same value,
   // and the encoding of a referenced value is ignored. Both only add words that the call may give, which keeps an
   // answer of wordsMayBeEqual that they are never equal sound.
-  const [ first, ...others ] = expression.args.map(argument =>
-    isKnownSubType(argument, Algebra.ExpressionTypes.TERM) ? getStringValue(argument.term) : undefined);
-  switch (expression.name.value) {
-    case FUNCTION_MAPPING_TO_IRI: {
-      // It gives its value, or its base IRI followed by its value if that is no absolute IRI by itself
-      const [ , ...parts ] = others;
-      return { termKind: IRI_KIND, words: [ parts, [ first, ...parts ]]};
-    }
-    case FUNCTION_MAPPING_TO_LITERAL:
-      return first === undefined ? undefined : { termKind: DF.literal('', DF.namedNode(first)), words: [ others ]};
-    case FUNCTION_MAPPING_TO_LANGSTR:
-      return first === undefined ? undefined : getLangStringBinding(first, others);
-    default:
-      return undefined;
-  }
-}
-
-/**
- * Get what a call of `to-langstr` gives.
- * @param language Its language tag.
- * @param word The word of its parts.
- * @return Its literals, or undefined for a tag that is not well-formed, which fails the query.
- */
-function getLangStringBinding(language: string, word: Word): KnownBinding | undefined {
-  try {
-    return { termKind: DF.literal('', toLanguageTag(language)), words: [ word ]};
-  } catch {
-    return undefined;
-  }
+  const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
+  // `to-iri` gives its value, or its base IRI followed by its value if that is no absolute IRI by itself
+  return { termKind, words: generator.kind === 'iri' ? [ word, [ generator.baseIri, ...word ]] : [ word ]};
 }
 
 /**
@@ -107,7 +75,7 @@ export function unionKnownBindings(knownBindings: (KnownBinding | undefined)[]):
     return others.every(other => other && 'term' in other && other.term.equals(first.term)) ? first : undefined;
   }
   if (!others.every((other): other is WordTerms =>
-    other !== undefined && 'termKind' in other && other.termKind.equals(first.termKind))) {
+    other !== undefined && !('term' in other) && other.termKind.equals(first.termKind))) {
     return undefined;
   }
   const words = [ first, ...others ].flatMap(other => other.words);

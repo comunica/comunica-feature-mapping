@@ -1,6 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { FUNCTION_MAPPING_TO_IRI, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
+import { datatypeString, FUNCTION_MAPPING_TO_IRI, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
@@ -67,17 +67,23 @@ function bind(input: Algebra.Operation, variable: string, value: Value): Algebra
 }
 
 /**
+ * Create a call of a mapping function.
+ * @param name The name of the function.
+ * @param args Its arguments.
+ * @return The call.
+ */
+function mappingCall(name: string, ...args: Value[]): Algebra.Expression {
+  return AF.createNamedExpression(DF.namedNode(name), args.map(toExpression));
+}
+
+/**
  * Create a call of to-iri, as a lowered mapping binds the IRIs of a template.
  * @param prefix The fixed text of the template before its reference.
  * @param reference The variable of the referenced value.
  * @return The call, with the base IRI http://example.org/ and the iri encoding.
  */
 function toIri(prefix: string, reference: string): Algebra.Expression {
-  return AF.createNamedExpression(
-    DF.namedNode(FUNCTION_MAPPING_TO_IRI),
-    [ DF.literal('http://example.org/'), DF.literal('iri'), DF.literal(prefix), toVariable(reference) ]
-      .map(term => AF.createTermExpression(term)),
-  );
+  return mappingCall(FUNCTION_MAPPING_TO_IRI, DF.literal('http://example.org/'), DF.literal('iri'), DF.literal(prefix), reference);
 }
 
 /**
@@ -87,11 +93,7 @@ function toIri(prefix: string, reference: string): Algebra.Expression {
  * @return The call, with the datatype xsd:string.
  */
 function toLiteral(prefix: string, reference: string): Algebra.Expression {
-  return AF.createNamedExpression(
-    DF.namedNode(FUNCTION_MAPPING_TO_LITERAL),
-    [ DF.namedNode('http://www.w3.org/2001/XMLSchema#string'), DF.literal(prefix), toVariable(reference) ]
-      .map(term => AF.createTermExpression(term)),
-  );
+  return mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, DF.literal(prefix), reference);
 }
 
 /**
