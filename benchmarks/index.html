@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1, user-scalable=yes" />
     <!--
       Replaces the default page of github-action-benchmark, which only writes index.html when there is none.
-      Each entry is named "<instance> vs <reference commit>", so each instance gets one chart,
+      CI publishes it to the gh-pages branch from performance/history/index.html.
+      In the set of the commits, each entry is named "<instance> vs <reference commit>", so each instance gets one chart,
       with one segment per reference commit that it was compared with.
+      In the set of the materialized stores, each ratio is named "<query> vs <reference>", so each reference gets one chart,
+      with one line per query.
     -->
     <style>
       html {
@@ -81,6 +84,9 @@
         word-break: break-word;
         text-align: center;
       }
+      .benchmark-set .description {
+        align-self: center;
+      }
       .benchmark-graphs {
         display: flex;
         flex-direction: column;
@@ -151,10 +157,7 @@
         <a id="repository-link" rel="noopener"></a>
       </div>
       <p class="description small">
-        Each chart shows, for every commit of the main branch, the ratio of the duration of an instance to that on its reference commit,
-        measured on the same runner, so below 1 is faster than the reference.
-        Each reference commit is a segment of its own colour, which a change of reference does not connect to the previous one.
-        A hollow point is a bound, as a commit timed out.
+        A hollow triangle is a bound, as a duration timed out: pointing up if the ratio is at least its value, and down if at most.
         Hover over a point for its details, and click it to keep them open.
       </p>
     </header>
@@ -172,74 +175,128 @@
     <script id="main-script">
       'use strict';
       (function() {
-        // The suite of the history, without the earlier ones that data.js still holds
-        const MAIN_SUITE = 'Comunica RML';
-        // The colours of the reference commits, in their order of first appearance in a suite
-        const REFERENCE_COLORS = [ '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647' ];
+        // The colours of the lines, in their order of first appearance in a set
+        const LINE_COLORS = [
+          '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17',
+          '#6a4ce2', '#ec4647', '#17becf', '#8c564b', '#bcbd22', '#1f3a93',
+        ];
         const REFERENCE_LINE_COLOR = '#9c9c9c';
         const RATIO_UNIT = 'ratio to reference';
-        // Entries are named "<instance> vs <reference commit>"
-        const REFERENCE_SUFFIX = / vs ([0-9a-f]{7,40})$/;
+        const OMITTED_INSTANCES = 'Omitted instances';
         const tooltip = document.getElementById('tooltip');
 
         /**
-         * Split an entry name into its instance and reference commit, which is empty if the name has none.
+         * Split an entry name, "<instance> vs <reference>", into its instance and reference, which is empty if it has none.
          */
         function splitName(name) {
-          const match = REFERENCE_SUFFIX.exec(name);
-          return match ?
-            { instance: name.slice(0, match.index), reference: match[1] } :
-            { instance: name, reference: '' };
+          const separator = name.lastIndexOf(' vs ');
+          return separator < 0 ?
+            { instance: name, reference: '' } :
+            { instance: name.slice(0, separator), reference: name.slice(separator + ' vs '.length) };
         }
 
         /**
-         * Group the benches of a suite by instance, and then by reference commit, with one point per entry of the suite,
-         * which is null on the entries where the instance has no bench against that reference.
+         * Chart a bench in the chart of its instance, on the line of its reference.
          */
-        function collectInstances(entries) {
-          const instances = new Map();
-          const references = [];
+        function chartByInstance({ instance, reference }) {
+          return { chart: instance, line: reference ? `vs ${reference}` : 'no reference' };
+        }
+
+        // The sets of the history, without the earlier ones that data.js still holds
+        const SETS = [
+          {
+            name: 'Comunica RML',
+            description: 'Each chart shows, for every commit of the main branch, the ratio of the duration of an instance ' +
+              'to that on its reference commit, measured on the same runner, so below 1 is faster than the reference. ' +
+              'Each reference commit is a segment of its own colour, which a change of reference does not connect to the previous one.',
+            split: bench => chartByInstance(splitName(bench.name)),
+            logarithmic: false,
+            // Connects the points of one reference across commits without them, never those of two references
+            spanGaps: true,
+          },
+          {
+            name: 'Comunica RML vs materialized',
+            description: 'Each chart shows, for every commit of the main branch, the ratio of the duration of each ' +
+              'GTFS-Madrid-Bench query on its virtual source to that on an ordered store that the commit loads with its ' +
+              'materialization, without and with the duration of the materialization, measured on the same runner, ' +
+              'so below 1 is faster than the store. A commit without a ratio of a query leaves a gap in its line.',
+            // Ratios are charted per reference, "materialized" or "materialization and materialized", with a line per query
+            split(bench) {
+              const name = splitName(bench.name);
+              return bench.unit === RATIO_UNIT ?
+                { chart: `Virtual vs ${name.reference}`, line: name.instance } :
+                chartByInstance(name);
+            },
+            // The ratios to a materialization are orders of magnitude smaller than those to a query on the store
+            logarithmic: true,
+            spanGaps: false,
+          },
+        ];
+
+        /**
+         * Group the benches of a set by chart, and then by line, with one point per entry of the set,
+         * which is null on the entries where the line has no bench.
+         */
+        function collectCharts(entries, split) {
+          const charts = new Map();
+          const lines = [];
           entries.forEach((entry, index) => {
             for (const bench of entry.benches) {
-              const { instance, reference } = splitName(bench.name);
-              if (!references.includes(reference)) {
-                references.push(reference);
+              const { chart, line } = split(bench);
+              if (!lines.includes(line)) {
+                lines.push(line);
               }
-              if (!instances.has(instance)) {
-                instances.set(instance, { unit: bench.unit, pointsByReference: new Map() });
+              if (!charts.has(chart)) {
+                charts.set(chart, { unit: bench.unit, pointsByLine: new Map() });
               }
-              const { pointsByReference } = instances.get(instance);
-              if (!pointsByReference.has(reference)) {
-                pointsByReference.set(reference, entries.map(() => null));
+              const { pointsByLine } = charts.get(chart);
+              if (!pointsByLine.has(line)) {
+                pointsByLine.set(line, entries.map(() => null));
               }
-              pointsByReference.get(reference)[index] = { entry, bench };
+              pointsByLine.get(line)[index] = { entry, bench };
             }
           });
           // The omitted instances last, as they summarize the others
-          const ordered = [ ...instances ].sort(([ a ], [ b ]) => (a === 'Omitted instances') - (b === 'Omitted instances'));
-          return { instances: ordered, references };
+          const ordered = [ ...charts ].sort(([ a ], [ b ]) => (a === OMITTED_INSTANCES) - (b === OMITTED_INSTANCES));
+          return { charts: ordered, lines };
         }
 
         /**
-         * Give each reference commit of a chart a colour: that of its order in the suite while the colours last,
-         * and otherwise the first that the chart does not use yet, so that no two segments of a chart share one.
+         * Give each line of a chart a colour: that of its order in the set while the colours last,
+         * and otherwise the first that the chart does not use yet, so that no two lines of a chart share one.
          */
-        function getColors(chartReferences, suiteReferences) {
+        function getColors(chartLines, setLines) {
           const colors = new Map();
           const used = new Set();
-          for (const reference of chartReferences) {
-            const color = REFERENCE_COLORS[suiteReferences.indexOf(reference)];
+          for (const line of chartLines) {
+            const color = LINE_COLORS[setLines.indexOf(line)];
             if (color && !used.has(color)) {
-              colors.set(reference, color);
+              colors.set(line, color);
               used.add(color);
             }
           }
-          for (const reference of chartReferences.filter(reference => !colors.has(reference))) {
-            const color = REFERENCE_COLORS.find(candidate => !used.has(candidate)) || REFERENCE_LINE_COLOR;
-            colors.set(reference, color);
+          for (const line of chartLines.filter(line => !colors.has(line))) {
+            const color = LINE_COLORS.find(candidate => !used.has(candidate)) || REFERENCE_LINE_COLOR;
+            colors.set(line, color);
             used.add(color);
           }
           return colors;
+        }
+
+        // Chart.js 2.9 puts a missing value at the bottom of a logarithmic axis, rather than leaving a gap as a linear axis does
+        const LogarithmicScale = window.Chart.scaleService.getScaleConstructor('logarithmic');
+        const getLogarithmicPixel = LogarithmicScale.prototype.getPixelForValue;
+        LogarithmicScale.prototype.getPixelForValue = function(value, ...rest) {
+          return Number.isNaN(+this.getRightValue(value)) ? Number.NaN : getLogarithmicPixel.call(this, value, ...rest);
+        };
+
+        /**
+         * Label the ticks of a logarithmic axis at 1, 2 and 5 times a power of ten, as Chart.js does,
+         * but in plain notation, and up to the rounding of the ticks, which Chart.js misses below 0.0001.
+         */
+        function formatLogarithmicTick(value) {
+          const leadingDigit = value / 10 ** Math.floor(Math.log10(value) + 1e-9);
+          return [ 1, 2, 5 ].some(digit => Math.abs(leadingDigit - digit) < 1e-6) ? String(Number(value.toPrecision(1))) : '';
         }
 
         function formatValue(value, unit) {
@@ -369,38 +426,42 @@
           },
         };
 
-        function renderChart(parent, instance, { unit, pointsByReference }, labels, suiteReferences) {
+        function renderChart(parent, title, { unit, pointsByLine }, labels, setLines, set) {
           const container = appendElement(parent, 'div', 'benchmark-chart');
           const canvas = appendElement(container, 'canvas');
-          const references = [ ...pointsByReference.keys() ];
-          const colors = getColors(references, suiteReferences);
-          const datasets = references.map(reference => {
-            const points = pointsByReference.get(reference);
-            const color = colors.get(reference);
+          const lines = [ ...pointsByLine.keys() ];
+          const colors = getColors(lines, setLines);
+          const datasets = lines.map(line => {
+            const points = pointsByLine.get(line);
+            const color = colors.get(line);
+            // Bounds are hollow triangles, pointing up for a ratio that is at least its value, and down for at most
+            const bounds = points.map(point => point && point.bench.range);
             return {
-              label: reference ? `vs ${reference}` : 'no reference',
+              label: line,
               points,
               data: points.map(point => point ? point.bench.value : null),
               borderColor: color,
               backgroundColor: color,
               borderWidth: 2,
-              // Hollow points are bounds
-              pointBackgroundColor: points.map(point => point && point.bench.range ? '#fff' : color),
+              pointStyle: bounds.map(bound => bound ? 'triangle' : 'circle'),
+              pointRotation: bounds.map(bound => bound && bound.startsWith('at most') ? 180 : 0),
+              pointBackgroundColor: bounds.map(bound => bound ? '#fff' : color),
               pointBorderColor: color,
               pointBorderWidth: 2,
-              pointRadius: 4,
+              pointRadius: bounds.map(bound => bound ? 5 : 4),
               pointHoverRadius: 6,
               pointHitRadius: 8,
               fill: false,
               lineTension: 0,
-              // Connects the points of one reference across commits without them, never those of two references
-              spanGaps: true,
+              spanGaps: set.spanGaps,
             };
           });
-          // Room above the highest point, and the reference line of a ratio
+          // Room above the highest point, and the reference line of a ratio,
+          // which a logarithmic axis only stretches to if it is within a power of ten of the ratios
           const values = datasets.flatMap(dataset => dataset.data.filter(value => value !== null));
           const suggestedMax = unit === RATIO_UNIT ? Math.max(1, ...values) * 1.1 : Math.max(0, ...values) + 1;
-          if (unit === RATIO_UNIT) {
+          const logarithmic = set.logarithmic && unit === RATIO_UNIT;
+          if (unit === RATIO_UNIT && (!logarithmic || (Math.min(...values) <= 10 && Math.max(...values) >= 0.1))) {
             datasets.push({
               label: 'reference',
               isReferenceLine: true,
@@ -423,7 +484,7 @@
               animation: false,
               title: {
                 display: true,
-                text: instance,
+                text: title,
                 fontSize: 14,
                 fontColor: '#4a4a4a',
               },
@@ -448,15 +509,14 @@
                 ],
                 yAxes: [
                   {
+                    type: logarithmic ? 'logarithmic' : 'linear',
                     scaleLabel: {
                       display: true,
-                      labelString: unit,
+                      labelString: logarithmic ? `${unit}, logarithmic` : unit,
                     },
-                    ticks: {
-                      beginAtZero: true,
-                      suggestedMax,
-                      precision: unit === RATIO_UNIT ? undefined : 0,
-                    },
+                    ticks: logarithmic ?
+                      { callback: formatLogarithmicTick } :
+                      { beginAtZero: true, suggestedMax, precision: unit === RATIO_UNIT ? undefined : 0 },
                   },
                 ],
               },
@@ -480,14 +540,15 @@
           canvas.addEventListener('click', () => onChartClick(chart));
         }
 
-        function renderSuite(parent, name, entries) {
-          const set = appendElement(parent, 'div', 'benchmark-set');
-          appendElement(set, 'h1', 'benchmark-title', name);
-          const graphs = appendElement(set, 'div', 'benchmark-graphs');
+        function renderSet(parent, set, entries) {
+          const container = appendElement(parent, 'div', 'benchmark-set');
+          appendElement(container, 'h1', 'benchmark-title', set.name);
+          appendElement(container, 'p', 'description small', set.description);
+          const graphs = appendElement(container, 'div', 'benchmark-graphs');
           const labels = entries.map(entry => entry.commit.id.slice(0, 7));
-          const { instances, references } = collectInstances(entries);
-          for (const [ instance, series ] of instances) {
-            renderChart(graphs, instance, series, labels, references);
+          const { charts, lines } = collectCharts(entries, set.split);
+          for (const [ title, series ] of charts) {
+            renderChart(graphs, title, series, labels, lines, set);
           }
         }
 
@@ -508,8 +569,8 @@
           a.click();
         };
 
-        if (data.entries[MAIN_SUITE]) {
-          renderSuite(document.getElementById('main'), MAIN_SUITE, data.entries[MAIN_SUITE]);
+        for (const set of SETS.filter(set => data.entries[set.name])) {
+          renderSet(document.getElementById('main'), set, data.entries[set.name]);
         }
       })();
     </script>
