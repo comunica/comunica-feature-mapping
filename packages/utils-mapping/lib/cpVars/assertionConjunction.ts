@@ -1587,13 +1587,12 @@ export function collectAssertions(
 }
 
 /**
- * Read a conjunct `sameTerm(generator, term)` as conditions on the string values of the variables and opaque parts of
- * a term generator, which is sound for a conjunct only, as a condition reads an error, of an unbound variable, as
- * false.
+ * Read a conjunct `sameTerm(generator, term)` as conditions on the string values of the variables of a term generator,
+ * which is sound for a conjunct only, as a condition reads an error, of an unbound variable, as false.
  * @param c - The transformation context
  * @param conjunct - A conjunct of a condition
- * @returns `sameTerm(STR(?v), "s")` per variable, and `sameTerm(STR(e), "s")` per opaque part `e`, `false` if no values
- * generate the term, or `undefined` for another conjunct, or a term that several values generate
+ * @returns `sameTerm(STR(?v), "s")` per variable, `false` if no values generate the term, or `undefined` for another
+ * conjunct, or a term that several values generate
  */
 function asStringValueConditions(
   c: TransformationContext,
@@ -1613,11 +1612,9 @@ function asStringValueConditions(
       }
       return solutions.length > 1 ?
         undefined :
-          [ ...solutions[0] ].map(([ part, stringValue ]) => sameTermExpression(
+          [ ...solutions[0] ].map(([ name, stringValue ]) => sameTermExpression(
             c,
-            c.AF.createOperatorExpression('str', [
-              typeof part === 'string' ? c.AF.createTermExpression(DF.variable(part)) : part.expression,
-            ]),
+            c.AF.createOperatorExpression('str', [ c.AF.createTermExpression(DF.variable(name)) ]),
             DF.literal(stringValue),
           ));
     }

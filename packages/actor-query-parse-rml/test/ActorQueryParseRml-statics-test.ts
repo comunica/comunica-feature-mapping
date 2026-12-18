@@ -30,7 +30,6 @@ import {
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
 import { optimizeExpressions } from '../lib/optimizeExpressions';
-import { createMediatorResolveMappingSource } from './mappingFactMediators';
 
 const DF = new DataFactory();
 
@@ -59,7 +58,6 @@ describe('ActorQueryParseRml', () => {
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
-      mediatorResolveMappingSource: createMediatorResolveMappingSource(),
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -72,7 +70,7 @@ describe('ActorQueryParseRml', () => {
   rml:subject <http://example.org/person> ;
   rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`;
 
-    it('should scope generated blank nodes, by the empty scope without a scope in the context', async() => {
+    it('should scope generated blank nodes, by the empty scope without a scope in the context', () => {
       // The mapping has no blank nodes itself, as their labels would change those of the static tests
       const blankNodeMapping = parseMapping(`
 @prefix rml: <http://w3id.org/rml/> .
@@ -82,15 +80,15 @@ ex:Source rml:source "people.csv" .
 ex:SubjectMap rml:template "person {id}" ; rml:termType rml:BlankNode .
 ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       // The first argument of the blank node function is the scope
-      const translateBlankNodes = async(): Promise<string> =>
-        toSparqlWithMappingSources((await actor.translateConstructs(blankNodeMapping, context))[0]);
-      await expect(translateBlankNodes()).resolves.toContain('<internal://blank> ( ""^^xsd:string ,');
+      const translateBlankNodes = (): string =>
+        toSparqlWithMappingSources(actor.translateConstructs(blankNodeMapping, context)[0]);
+      expect(translateBlankNodes()).toContain('<internal://blank> ( ""^^xsd:string ,');
       context = context.set(KeysQueryParseMapping.blankNodeScope, 'scope');
-      await expect(translateBlankNodes()).resolves.toContain('<internal://blank> ( "scope"^^xsd:string ,');
+      expect(translateBlankNodes()).toContain('<internal://blank> ( "scope"^^xsd:string ,');
     });
 
-    it('should translate a mapping into constructs per normalized triples map, with SOURCE operations', async() => {
-      const constructs = await actor.translateConstructs(parseMapping(mapping), context);
+    it('should translate a mapping into constructs per normalized triples map, with SOURCE operations', () => {
+      const constructs = actor.translateConstructs(parseMapping(mapping), context);
       // A construct for the default graph, and one for the other graphs
       const algebraFactory = new MappingAlgebraFactory(DF);
       const [ subject, predicate, object, graph ] = RmlAlgebra.QUAD_ATTRIBUTE_LIST.map(DF.variable);
@@ -104,16 +102,16 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       expect(serialized).not.toContain('scopedSource');
     });
 
-    it('should resolve source paths against the mapping directory of the context', async() => {
+    it('should resolve source paths against the mapping directory of the context', () => {
       context = context.set(KeysQueryParseMapping.mappingDirectory, 'file:///mappings/');
-      expect(JSON.stringify(await actor.translateConstructs(parseMapping(mapping), context)))
+      expect(JSON.stringify(actor.translateConstructs(parseMapping(mapping), context)))
         .toContain('"sourceUrl":"file:///mappings/people.csv"');
     });
 
     it.each(withExpectedResult(
       listStatics('valid', STATICS_MAPPING_EXTENSIONS, STATICS_DIRECTORY),
       '.sparql',
-    ))('should translate %s', async(
+    ))('should translate %s', (
       _,
       path,
       expectedPath,
@@ -121,7 +119,7 @@ ex:ObjectMap rml:predicate ex:a ; rml:object ex:b .`);
       context = context
         .set(KeysInitQuery.baseIRI, STATICS_BASE_IRI)
         .set(KeysQueryParseMapping.mappingDirectory, STATICS_MAPPING_DIRECTORY);
-      expectStaticSparql(await actor.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql`);
+      expectStaticSparql(actor.translateConstructs(parseStaticMapping(path), context), `${expectedPath}.sparql`);
     });
   });
 

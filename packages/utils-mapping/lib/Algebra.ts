@@ -74,21 +74,6 @@ export function readsSameRecords(mappingSource: MappingSource, other: MappingSou
 }
 
 /**
- * Get the SOURCE operations within an operation.
- * @param operation An operation.
- * @return Its SOURCE operations, in order.
- */
-export function getMappingSources(operation: Algebra.Operation): MappingSource[] {
-  const mappingSources: MappingSource[] = [];
-  algebraUtils.transformer.visitObject(operation, (object) => {
-    if (isMappingSource(object)) {
-      mappingSources.push(object);
-    }
-  });
-  return mappingSources;
-}
-
-/**
  * Replace the SOURCE operations within an operation.
  * @param operation An operation.
  * @param transform Gives the operation to replace a SOURCE operation with.

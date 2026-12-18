@@ -20,7 +20,7 @@ project (count)
                   project (stopTime,trip)
                     extend
                       join
-                        join-inner(hash-def)
+                        join-inner(hash-undef)
                           extend
                             mappingsource
                               mappingsource src:0

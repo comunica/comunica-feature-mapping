@@ -61,7 +61,7 @@ distinct
                                             union
                                               extend
                                                 join
-                                                  join-inner(hash-def)
+                                                  join-inner(hash-undef)
                                                     extend
                                                       mappingsource
                                                         mappingsource src:1
@@ -70,7 +70,7 @@ distinct
                                                         mappingsource src:2
                                               extend
                                                 join
-                                                  join-inner(hash-def)
+                                                  join-inner(hash-undef)
                                                     extend
                                                       mappingsource
                                                         mappingsource src:1
@@ -82,7 +82,7 @@ distinct
                                             project (trip)
                                               filter
                                                 join
-                                                  join-inner(hash-def)
+                                                  join-inner(hash-undef)
                                                     extend
                                                       mappingsource
                                                         mappingsource src:1
@@ -93,7 +93,7 @@ distinct
                                         project (stopTime,trip)
                                           extend
                                             join
-                                              join-inner(hash-def)
+                                              join-inner(hash-undef)
                                                 extend
                                                   mappingsource
                                                     mappingsource src:4
@@ -104,7 +104,7 @@ distinct
                                       project (stopTime,stop)
                                         extend
                                           join
-                                            join-inner(hash-def)
+                                            join-inner(hash-undef)
                                               extend
                                                 mappingsource
                                                   mappingsource src:4

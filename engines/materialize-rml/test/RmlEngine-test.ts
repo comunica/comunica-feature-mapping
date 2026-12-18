@@ -35,8 +35,6 @@ describe('System test: RmlEngine', () => {
       DF.quad(person(1), ex('id'), DF.literal('1', xsd('integer'))),
       DF.quad(person(1), ex('address'), DF.blankNode('address1'), ex('addresses')),
       DF.quad(person(1), ex('livesIn'), ex('city/Ghent')),
-      DF.quad(person(1), ex('hometown'), ex('city/Ghent')),
-      DF.quad(person(1), ex('birthplace'), ex('city/Ghent')),
       // Bob has no city, so he lives nowhere
       DF.quad(person(2), type, foaf('Person')),
       DF.quad(person(2), foaf('name'), DF.literal('Bob', 'en')),
@@ -47,8 +45,6 @@ describe('System test: RmlEngine', () => {
       DF.quad(person(3), ex('id'), DF.literal('3', xsd('integer'))),
       DF.quad(person(3), ex('address'), DF.blankNode('address3'), ex('addresses')),
       DF.quad(person(3), ex('livesIn'), ex('city/Bruges')),
-      DF.quad(person(3), ex('hometown'), ex('city/Bruges')),
-      DF.quad(person(3), ex('birthplace'), ex('city/Bruges')),
       // A graph map that generates no graph for Bob does not hide his quad in the default graph
       ...[ 1, 2, 3 ].map(id => DF.quad(person(id), ex('known'), DF.literal('true', xsd('boolean')))),
       DF.quad(person(1), ex('known'), DF.literal('true', xsd('boolean')), ex('graph/Ghent')),

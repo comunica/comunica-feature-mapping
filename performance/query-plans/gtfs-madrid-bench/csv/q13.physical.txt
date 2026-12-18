@@ -21,7 +21,7 @@ project (accName,name,parStation,stop)
                     project (stop,parStation)
                       extend
                         join
-                          join-inner(hash-def)
+                          join-inner(hash-undef)
                             extend
                               mappingsource
                                 mappingsource src:0

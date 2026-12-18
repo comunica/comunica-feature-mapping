@@ -8,11 +8,12 @@ WHERE {
         {
           SOURCE rml:CSV "people.csv" {
             ?a0 "id" .
+            ?a1 "id" .
           }
           BIND( rml:defaultGraph AS ?graph )
           BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
           BIND( <http://example.org/knows> AS ?predicate )
-          BIND( ?a0 AS ?a2 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a2 )
         }
         FILTER ( BOUND( ?a2 ) )
       }
@@ -43,11 +44,12 @@ WHERE {
         {
           SOURCE rml:CSV "people.csv" {
             ?a0 "id" .
+            ?a1 "id" .
           }
           BIND( rml:defaultGraph AS ?graph )
           BIND( <internal://mapping/to-iri> ( "http://base.org/"^^xsd:string , "iri"^^xsd:string , "http://example.org/person/"^^xsd:string , ?a0 ) AS ?subject )
           BIND( <http://example.org/knows> AS ?predicate )
-          BIND( ?a0 AS ?a2 )
+          BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a2 )
         }
         FILTER ( BOUND( ?a2 ) )
       }

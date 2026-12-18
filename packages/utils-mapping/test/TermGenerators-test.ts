@@ -17,8 +17,7 @@ import {
   getTermGenerator,
   getToIriPartText,
   IRI_VALUE_ENCODINGS,
-  sameTermsHaveSameParts,
-  createPartTextExpression,
+  readTermGenerator,
   solveStringValuesGeneratingTerm,
   xsd,
 } from '../lib';
@@ -40,25 +39,23 @@ function toIri(encoding: string, ...parts: MappingArgument[]): Algebra.Expressio
 }
 
 /**
- * Solve the string values of the variables and the opaque part of a term generator that generate a term.
- * @param expression The call of the term generator, with at most one opaque part.
+ * Solve the string values of the variables of a term generator that generate a term.
+ * @param expression The call of the term generator.
  * @param term The term.
- * @return The solutions, as objects, with the string value of the opaque part as `opaque`.
+ * @return The solutions, as objects.
  */
 function solve(expression: Algebra.Expression, term: RDF.Term): Record<string, string>[] {
-  return solveStringValuesGeneratingTerm(getTermGenerator(expression)!, term).map(solution => Object.fromEntries(
-    [ ...solution ].map(([ part, stringValue ]) => [ typeof part === 'string' ? part : 'opaque', stringValue ]),
-  ));
+  return solveStringValuesGeneratingTerm(getTermGenerator(expression)!, term).map(Object.fromEntries);
 }
 
 describe('TermGenerators', () => {
   describe('getTermGenerator', () => {
-    it('reads a call as its constants, and its fixed text, merged where adjacent, and variables as its parts', () => {
-      expect(getTermGenerator(toIri('iri', 'http://ex.org/', a, '/', DF.namedNode('ex:c'), ''))).toEqual({
+    it('reads a call as its constants, and its fixed text and variables as its parts', () => {
+      expect(getTermGenerator(toIri('iri', 'http://ex.org/', a, '/', DF.namedNode('ex:c')))).toEqual({
         kind: 'iri',
         baseIri: 'http://base.org/',
         encoding: IRI_VALUE_ENCODINGS.iri,
-        parts: [ 'http://ex.org/', a, '/ex:c' ],
+        parts: [ 'http://ex.org/', a, '/', 'ex:c' ],
       });
       expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, a)))
         .toEqual({ kind: 'literal', datatype: datatypeString.value, parts: [ a ]});
@@ -66,27 +63,28 @@ describe('TermGenerators', () => {
         .toEqual({ kind: 'langString', language: 'en', parts: [ 'x', a ]});
     });
 
-    it('reads any other part as an opaque part, such as a nested call or a constant without string value', () => {
+    it('reads no other expression, and no call with an argument it can not read', () => {
       const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, a);
-      const blankNode = AF.createTermExpression(DF.blankNode());
-      expect(getTermGenerator(toIri('iri', 'http://ex.org/', nested, '/', blankNode))?.parts)
-        .toEqual([ 'http://ex.org/', { expression: nested }, '/', { expression: blankNode }]);
-      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, nested))?.parts)
-        .toEqual([{ expression: nested }]);
-      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'en', nested))?.parts)
-        .toEqual([{ expression: nested }]);
-    });
-
-    it('reads no other expression, and no call whose constants are no constants', () => {
       expect(getTermGenerator(AF.createTermExpression(a))).toBeUndefined();
-      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_IRI_SAFE, a))).toBeUndefined();
+      expect(getTermGenerator(nested)).toBeUndefined();
+      expect(getTermGenerator(toIri('iri', 'http://ex.org/', nested))).toBeUndefined();
+      expect(getTermGenerator(toIri('iri', 'http://ex.org/', AF.createTermExpression(DF.blankNode())))).toBeUndefined();
       expect(getTermGenerator(toIri('constructor', a))).toBeUndefined();
       expect(getTermGenerator(toIri(<any> a, a))).toBeUndefined();
       expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_IRI, a, 'iri', a))).toBeUndefined();
-      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_IRI))).toBeUndefined();
       expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, a, a))).toBeUndefined();
+      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, nested))).toBeUndefined();
       expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, a, a))).toBeUndefined();
-      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, a, 'x'))).toBeUndefined();
+      expect(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'en', nested))).toBeUndefined();
+    });
+  });
+
+  describe('readTermGenerator', () => {
+    it('reads a part that is no constant or variable as undefined', () => {
+      const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, a);
+      expect(readTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, 'x', nested)))
+        .toEqual({ kind: 'literal', datatype: datatypeString.value, parts: [ 'x', undefined ]});
+      expect(readTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, a, 'x'))).toBeUndefined();
     });
   });
 
@@ -236,104 +234,6 @@ describe('TermGenerators', () => {
 
     it('solves no variables of a call without variable parts', () => {
       expect(solve(toIri('iri', 'http://ex.org/1'), DF.namedNode('http://ex.org/1'))).toEqual([{}]);
-    });
-
-    it('solves the string value of an opaque part, which may hold any text', () => {
-      const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, b);
-      const template = toIri('iri', 'http://ex.org/', nested, '/', a);
-      // The opaque part holds the separator that the encoding of ?a never inserts
-      expect(solve(template, DF.namedNode('http://ex.org/x/y/z'))).toEqual([{ opaque: 'x/y', a: 'z' }]);
-      expect(solve(template, DF.namedNode('http://ex.org/x'))).toEqual([]);
-      expect(solve(toIri('iri', 'http://ex.org/', a, '/', nested), DF.namedNode('http://ex.org/x/y/z')))
-        .toEqual([{ a: 'x', opaque: 'y/z' }]);
-      expect(solve(toIri('iri', 'http://ex.org/', nested, a), DF.namedNode('http://ex.org/xy'))).toHaveLength(2);
-    });
-  });
-
-  describe('sameTermsHaveSameParts', () => {
-    const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, a);
-
-    /**
-     * Check if the generators of two calls give the same term only for the same texts of their parts.
-     * @param left A call of a term generator.
-     * @param right Another call of a term generator.
-     * @return If they do.
-     */
-    function pair(left: Algebra.Expression, right: Algebra.Expression): boolean {
-      return sameTermsHaveSameParts(getTermGenerator(left)!, getTermGenerator(right)!);
-    }
-
-    it('holds for generators of the same kind, constants and skeleton, which split in one way', () => {
-      const stringOf = (...parts: (string | RDF.Term | Algebra.Expression)[]): Algebra.Expression =>
-        mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, ...parts);
-      const englishOf = (...parts: (string | RDF.Term | Algebra.Expression)[]): Algebra.Expression =>
-        mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'en', ...parts);
-      expect(pair(stringOf('stop ', a), stringOf('stop ', b))).toBe(true);
-      expect(pair(englishOf(a, '!'), englishOf(nested, '!'))).toBe(true);
-      expect(pair(toIri('iri', 'http://ex.org/stop/', a, '/', b), toIri('iri', 'http://ex.org/stop/', b, '/', a))).toBe(true);
-      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'stop/', b))).toBe(true);
-      expect(pair(stringOf('a'), stringOf('a'))).toBe(true);
-    });
-
-    it('fails for generators of other kinds or constants', () => {
-      const literal = mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, a);
-      const integer = mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeInteger, a);
-      const english = mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'en', a);
-      const iri = toIri('iri', 'stop/', a);
-      expect(pair(literal, integer)).toBe(false);
-      expect(pair(literal, english)).toBe(false);
-      expect(pair(english, mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'nl', a))).toBe(false);
-      expect(pair(english, iri)).toBe(false);
-      expect(pair(iri, literal)).toBe(false);
-      expect(pair(iri, toIri('uri', 'stop/', a))).toBe(false);
-      expect(pair(iri, mappingCall(FUNCTION_MAPPING_TO_IRI, 'http://other.org/', 'iri', 'stop/', a))).toBe(false);
-    });
-
-    it('fails for generators with other skeletons', () => {
-      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'route/', a))).toBe(false);
-      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'stop/', a, '/', b))).toBe(false);
-      expect(pair(toIri('iri', 'stop/', a, '/'), toIri('iri', 'stop/', a, b))).toBe(false);
-    });
-
-    it('fails for a value that splits in several ways', () => {
-      expect(pair(toIri('iri', 'stop/', a, '-', b), toIri('iri', 'stop/', a, '-', b))).toBe(false);
-      expect(pair(toIri('iri', 'stop/', a, b), toIri('iri', 'stop/', a, b))).toBe(false);
-      expect(pair(toIri('unencoded-iri', 'stop/', a, '/', b), toIri('unencoded-iri', 'stop/', a, '/', b)))
-        .toBe(false);
-      expect(pair(toIri('iri', 'stop/', nested, '/', b), toIri('iri', 'stop/', a, '/', b))).toBe(false);
-    });
-
-    it('fails for IRIs whose value may be the IRI or follow the base IRI', () => {
-      expect(pair(toIri('iri', 'http://base.org/', a), toIri('iri', 'http://base.org/', a))).toBe(false);
-      expect(pair(toIri('iri', a), toIri('iri', a))).toBe(false);
-    });
-  });
-
-  describe('createPartTextExpression', () => {
-    /**
-     * Create the expression of the text of the first part that is no fixed text of a call.
-     * @param expression The call of a term generator.
-     * @return The expression.
-     */
-    function textOfPart(expression: Algebra.Expression): Algebra.Expression | undefined {
-      const generator = getTermGenerator(expression)!;
-      const part = generator.parts.find(candidate => typeof candidate !== 'string')!;
-      return createPartTextExpression(generator, part, AF);
-    }
-    const variable = AF.createTermExpression(a);
-    const str = (expression: Algebra.Expression): Algebra.Expression =>
-      AF.createOperatorExpression('str', [ expression ]);
-
-    it('gives the string value of a part that is not encoded', () => {
-      const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, a);
-      expect(textOfPart(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, a))).toEqual(str(variable));
-      expect(textOfPart(toIri('unencoded-iri', a))).toEqual(str(variable));
-      expect(textOfPart(toIri('iri', nested))).toEqual(str(nested));
-    });
-
-    it('gives the iri-safe of a variable that the iri encoding encodes, and nothing for the uri encoding', () => {
-      expect(textOfPart(toIri('iri', a))).toEqual(mappingCall(FUNCTION_MAPPING_IRI_SAFE, a));
-      expect(textOfPart(toIri('uri', a))).toBeUndefined();
     });
   });
 });

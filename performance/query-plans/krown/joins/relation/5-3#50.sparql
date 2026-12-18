@@ -8,14 +8,15 @@ WHERE {
       ?a1 "p1" .
     }
     BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a0 ) AS ?subject )
-    BIND( ?a1 AS ?a4 )
+    BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a4 )
   }
   {
     SOURCE rml:CSV "data2.csv" {
       ?a2 "id" .
       ?a3 "p1" .
     }
-    BIND( ?a3 AS ?a4 )
+    BIND( <internal://mapping/to-literal> ( xsd:string , ?a3 ) AS ?a5 )
+    BIND( ?a5 AS ?a4 )
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a2 ) AS ?object )
 }

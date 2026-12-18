@@ -23,8 +23,14 @@ project (longName,route,service,serviceRule,shortName,trip)
                       distinct
                         project (service,serviceRule)
                           extend
-                            mappingsource
-                              mappingsource src:1
+                            join
+                              join-inner(hash-undef)
+                                extend
+                                  mappingsource
+                                    mappingsource src:1
+                                extend
+                                  mappingsource
+                                    mappingsource src:1
                       distinct
                         project (serviceRule)
                           extend
@@ -45,7 +51,7 @@ project (longName,route,service,serviceRule,shortName,trip)
                       union
                         extend
                           join
-                            join-inner(hash-def)
+                            join-inner(hash-undef)
                               extend
                                 mappingsource
                                   mappingsource src:3
@@ -54,7 +60,7 @@ project (longName,route,service,serviceRule,shortName,trip)
                                   mappingsource src:1
                         extend
                           join
-                            join-inner(hash-def)
+                            join-inner(hash-undef)
                               extend
                                 mappingsource
                                   mappingsource src:3
@@ -65,7 +71,7 @@ project (longName,route,service,serviceRule,shortName,trip)
                   project (trip,route)
                     extend
                       join
-                        join-inner(hash-def)
+                        join-inner(hash-undef)
                           extend
                             mappingsource
                               mappingsource src:3

@@ -32,11 +32,12 @@ WHERE {
 }
 
 CONSTRUCT {
-  ?subject <http://example.com/p1> ?a6 .
+  ?subject <http://example.com/p1> ?a7 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
     ?a6 "p1" .
+    ?a7 "p1" .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a6 ) AS ?subject )
 }
