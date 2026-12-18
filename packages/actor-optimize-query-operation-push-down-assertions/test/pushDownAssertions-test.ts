@@ -5194,6 +5194,48 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('shares a term that a rewrite uncovers only in a next pass', () => {
+      const once = `SELECT ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      VALUES ?s {
+        <ex://s2>
+      }
+      BIND( <ex://c> AS ?x )
+    }
+    OPTIONAL {
+      ?s <ex://q> ?y .
+    }
+  }
+}`;
+      expectTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { VALUES (?x ?s) { (:a :s1) (:c :s2) } OPTIONAL { ?s :q ?y } } }',
+        once,
+      );
+      expect(transform(once)).toBe(`SELECT ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      VALUES ?s {
+        <ex://s2>
+      }
+      BIND( <ex://c> AS ?x )
+    }
+    OPTIONAL {
+      {
+        <ex://s2> <ex://q> ?y .
+        BIND( <ex://s2> AS ?s )
+      }
+    }
+  }
+}`);
+    });
+
     it('asserts no term of a variable that a sub-SELECT does not project', () => {
       expectStableTransform(
         'SELECT * WHERE { { SELECT ?o WHERE { BIND(:c AS ?x) ?s :p ?o } } { ?x :q ?o } }',

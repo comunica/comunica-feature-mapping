@@ -110,6 +110,10 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * the pushdown writes such a term into a pattern, VALUES or BIND ({@link writesAssertedTerm}): a filter would only
  * repeat the join.
  *
+ * The terms are read before the inputs are rewritten, so one that a rewrite uncovers, such as the last row of a pruned
+ * VALUES, is only shared by a next pass. The pass is therefore not idempotent: a fixpoint would cost more than the few
+ * plans it improves.
+ *
  * ## The pruning
  *
  * Last, each scope empties the union branches and join operands that never join with what they are joined with
