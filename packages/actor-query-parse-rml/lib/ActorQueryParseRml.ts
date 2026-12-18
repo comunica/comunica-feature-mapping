@@ -23,6 +23,7 @@ import {
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
 import { dropStringConversionsOfStrings } from './dropStringConversionsOfStrings';
+import { equatePartsOfJoinKeys } from './equatePartsOfJoinKeys';
 import { optimizeExpressions } from './optimizeExpressions';
 import type { ReferenceDescriber } from './ReferenceDescriber';
 import { shareSingleValuedReferenceVariables } from './shareSingleValuedReferenceVariables';
@@ -99,9 +100,14 @@ export class ActorQueryParseRml extends ActorQueryParse {
       // 2. An xsd:string of one part is the STR of that part:
       //      BIND(STR(?a1) AS ?key) and BIND(STR(?a2) AS ?key)
       const withSimplifiedStrings = simplifyStringsOfOnePart(withSharedVariables, algebraFactory);
-      // 3. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
-      //      BIND(?a1 AS ?key) and BIND(?a2 AS ?key)
-      const withoutStringConversions = dropStringConversionsOfStrings(withSimplifiedStrings, describeReference);
+      // 3. A key that is still a term generator, such as to-literal(xsd:string, "city ", ?a1), is `city ` and one
+      //    part. Two such keys are the same term exactly if their parts have the same text, so both operands bind
+      //    the text of that part too:
+      //      BIND(STR(?a1) AS ?keyPart) and BIND(STR(?a2) AS ?keyPart)
+      const withEquatedParts = equatePartsOfJoinKeys(withSimplifiedStrings, algebraFactory);
+      // 4. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
+      //      BIND(?a1 AS ?key) and BIND(?a2 AS ?key), or BIND(?a1 AS ?keyPart) and BIND(?a2 AS ?keyPart)
+      const withoutStringConversions = dropStringConversionsOfStrings(withEquatedParts, describeReference);
       // The join is now on copies of ?a1 and ?a2, so an optimizer can tell that its second operand is redundant,
       // without knowing of CSV or of to-literal.
       return withoutStringConversions;

@@ -1,15 +1,17 @@
 import type * as RDF from '@rdfjs/types';
 import { RDF_LANG_STRING, WELL_FORMED_LANGUAGE_TAG } from '@traqula/algebra-rml-alpha';
+import type { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DF } from './cpVars/rdfDatatypes';
 import { isWellTyped } from './LexicalSpace';
 import {
+  FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
 } from './MappingFunctionNames';
 import type { IIriValueEncoding } from './ValueEncoding';
-import { getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueEncoding';
+import { encodeForIri, getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueEncoding';
 
 /**
  * A UTF-16 code unit of a character outside the Basic Multilingual Plane.
@@ -17,15 +19,33 @@ import { getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueE
 const SURROGATE = /[\uD800-\uDFFF]/u;
 
 /**
- * A part of the value of a term generator: fixed text, or a variable whose string value it inserts.
+ * A part of the value of a term generator that is neither fixed text nor a variable, such as a nested call.
+ * The generator inserts its string value as is, without encoding it, and nothing is known of that string value.
  */
-export type GeneratedValuePart = string | RDF.Variable;
+export interface IOpaqueValuePart {
+  expression: Algebra.Expression;
+}
+
+/**
+ * A part of the value of a term generator: fixed text, a variable whose string value it inserts, or an opaque part.
+ */
+export type GeneratedValuePart = string | RDF.Variable | IOpaqueValuePart;
+
+/**
+ * A part of the value of a term generator that is no fixed text, whose text depends on a solution.
+ */
+export type VaryingValuePart = Exclude<GeneratedValuePart, string>;
+
+/**
+ * The string values of the parts of a term generator in one solution: of each variable by its name, and of each opaque
+ * part by the part itself.
+ */
+export type PartStringValues = ReadonlyMap<string | IOpaqueValuePart, string>;
 
 /**
  * A call of `to-iri`, `to-literal` or `to-langstr`, which generates a term from the concatenation of its parts.
- * Read loosely, a part may also be undefined: an expression that is no constant or variable.
  */
-export type TermGenerator<Part extends GeneratedValuePart | undefined = GeneratedValuePart> = { parts: Part[] } & (
+export type TermGenerator = { parts: GeneratedValuePart[] } & (
   { kind: 'iri'; baseIri: string; encoding: IIriValueEncoding } |
   { kind: 'literal'; datatype: string } |
   { kind: 'langString'; language: string }
@@ -69,43 +89,49 @@ export function toLanguageTag(language: string): string {
 
 /**
  * Read a call of `to-iri`, `to-literal` or `to-langstr` as a term generator.
+ * Its parts are fixed text, merged where adjacent, variables, and opaque parts for any other argument, such as a nested
+ * call: `to-iri(base, "iri", "http://ex.org/", iri-safe(?a), "/", ?b)` has the parts `http://ex.org/`, an opaque part,
+ * `/` and `?b`.
  * @param expression An expression.
- * @return The term generator, or undefined for another expression, or for an argument that is no constant or variable.
+ * @return The term generator, or undefined for another expression, or for a base IRI, encoding, datatype or language
+ *   that is no constant.
  */
 export function getTermGenerator(expression: Algebra.Expression): TermGenerator | undefined {
-  const generator = readTermGenerator(expression);
-  return generator && areParts(generator.parts) ? { ...generator, parts: generator.parts } : undefined;
-}
-
-/**
- * Read a call of `to-iri`, `to-literal` or `to-langstr` as a term generator whose parts may be any expression.
- * @param expression An expression.
- * @return The term generator with an undefined part for each other expression, or undefined for another expression or
- *   for a call whose arguments before its parts are no known constants.
- */
-export function readTermGenerator(
-  expression: Algebra.Expression,
-): TermGenerator<GeneratedValuePart | undefined> | undefined {
   if (expression.subType !== Algebra.ExpressionTypes.NAMED) {
     return undefined;
   }
   switch (expression.name.value) {
     case FUNCTION_MAPPING_TO_IRI: {
-      const [ baseIri, encodingName, ...parts ] = readArguments(expression);
+      const [ baseIri, encodingName ] = expression.args.slice(0, 2).map(readArgument);
       const encoding = typeof encodingName === 'string' ? getIriValueEncoding(encodingName) : undefined;
-      return typeof baseIri === 'string' && encoding ? { kind: 'iri', baseIri, encoding, parts } : undefined;
+      return typeof baseIri === 'string' && encoding ?
+          { kind: 'iri', baseIri, encoding, parts: readParts(expression, 2) } :
+        undefined;
     }
     case FUNCTION_MAPPING_TO_LITERAL: {
-      const [ datatype, ...parts ] = readArguments(expression);
-      return typeof datatype === 'string' ? { kind: 'literal', datatype, parts } : undefined;
+      const datatype = readArgument(expression.args[0]);
+      return typeof datatype === 'string' ?
+          { kind: 'literal', datatype, parts: readParts(expression, 1) } :
+        undefined;
     }
     case FUNCTION_MAPPING_TO_LANGSTR: {
-      const [ language, ...parts ] = readArguments(expression);
-      return typeof language === 'string' ? { kind: 'langString', language, parts } : undefined;
+      const language = readArgument(expression.args[0]);
+      return typeof language === 'string' ?
+          { kind: 'langString', language, parts: readParts(expression, 1) } :
+        undefined;
     }
     default:
       return undefined;
   }
+}
+
+/**
+ * Check if a part of a term generator is an opaque part.
+ * @param part A part.
+ * @return If it is neither fixed text nor a variable.
+ */
+function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValuePart {
+  return typeof part === 'object' && 'expression' in part;
 }
 
 /**
@@ -114,8 +140,7 @@ export function readTermGenerator(
  * @return An IRI, or a literal of its datatype or language, or undefined where the function fails the query whatever
  *   the value.
  */
-export function getGeneratedTermKind(generator: TermGenerator<GeneratedValuePart | undefined>):
-  RDF.NamedNode | RDF.Literal | undefined {
+export function getGeneratedTermKind(generator: TermGenerator): RDF.NamedNode | RDF.Literal | undefined {
   try {
     switch (generator.kind) {
       case 'iri':
@@ -155,18 +180,14 @@ export function generateTerm(generator: TermGenerator, value: string): RDF.Term 
 }
 
 /**
- * Solve the string values that the variables of a term generator must have for it to generate a term.
+ * Solve the string values that the variables and opaque parts of a term generator must have for it to generate a term.
  * Where it would fail the query, it is taken to generate no term, as an unread BIND is dropped although it may fail.
  * @param generator The term generator.
  * @param term A term without variables.
- * @return The string value of each variable of each solution, up to two, as two show that the term does not determine
- *   them.
+ * @return The string values of each solution, up to two, as two show that the term does not determine them.
  */
-export function solveStringValuesGeneratingTerm(
-  generator: TermGenerator,
-  term: RDF.Term,
-): ReadonlyMap<string, string>[] {
-  const solutions: Map<string, string>[] = [];
+export function solveStringValuesGeneratingTerm(generator: TermGenerator, term: RDF.Term): PartStringValues[] {
+  const solutions: PartStringValues[] = [];
   for (const value of getValuesGenerating(generator, term)) {
     if (generateTerm(generator, value)?.equals(term)) {
       solveStringValues(generator, value, solutions);
@@ -203,7 +224,7 @@ export function getConstantGeneratedTerm(expression: Algebra.Expression): RDF.Te
  * @return The encoded string value, or undefined for a term without one, or a call without a known encoding.
  */
 export function getToIriPartText(call: Algebra.NamedExpression, term: RDF.Term): string | undefined {
-  const encodingName = call.args.length > 1 ? readArgument(call.args[1]) : undefined;
+  const encodingName = readArgument(call.args[1]);
   const encoding = typeof encodingName === 'string' ? getIriValueEncoding(encodingName) : undefined;
   const stringValue = getStringValue(term);
   if (!encoding || stringValue === undefined) {
@@ -213,33 +234,36 @@ export function getToIriPartText(call: Algebra.NamedExpression, term: RDF.Term):
 }
 
 /**
- * Read the arguments of a call, see {@link readArgument}.
- * @param call The call.
- * @return The arguments.
- */
-function readArguments(call: Algebra.NamedExpression): (GeneratedValuePart | undefined)[] {
-  return call.args.map(readArgument);
-}
-
-/**
  * Read an argument of a call: a constant as its string value, and a variable as itself.
- * @param argument The argument.
+ * @param argument The argument, if the call has it.
  * @return The argument, or undefined for any other expression, or a constant without a known string value.
  */
-function readArgument(argument: Algebra.Expression): GeneratedValuePart | undefined {
-  if (argument.subType !== Algebra.ExpressionTypes.TERM) {
+function readArgument(argument: Algebra.Expression | undefined): string | RDF.Variable | undefined {
+  if (argument?.subType !== Algebra.ExpressionTypes.TERM) {
     return undefined;
   }
   return argument.term.termType === 'Variable' ? argument.term : getStringValue(argument.term);
 }
 
 /**
- * Check if arguments are all parts of a term generator.
- * @param parts The arguments.
- * @return If none is undefined.
+ * Read the arguments of a call from an index on as the parts of the value of a term generator.
+ * @param call The call.
+ * @param start The index of its first part.
+ * @return The parts: an argument that {@link readArgument} reads as itself, else an opaque part, and adjacent fixed
+ *   text merged, without empty fixed text.
  */
-function areParts(parts: (GeneratedValuePart | undefined)[]): parts is GeneratedValuePart[] {
-  return parts.every(part => part !== undefined);
+function readParts(call: Algebra.NamedExpression, start: number): GeneratedValuePart[] {
+  const parts: GeneratedValuePart[] = [];
+  for (const argument of call.args.slice(start)) {
+    const part = readArgument(argument) ?? { expression: argument };
+    const previous = parts.at(-1);
+    if (typeof part === 'string' && typeof previous === 'string') {
+      parts[parts.length - 1] = previous + part;
+    } else if (part !== '') {
+      parts.push(part);
+    }
+  }
+  return parts;
 }
 
 /**
@@ -261,15 +285,14 @@ function getValuesGenerating(generator: TermGenerator, term: RDF.Term): string[]
 }
 
 /**
- * Add the string values of the variables of a term generator whose parts concatenate to a value, until there are two
- * solutions.
+ * Add the string values of the variables and opaque parts of a term generator whose parts concatenate to a value, until
+ * there are two solutions.
  * @param generator The term generator.
  * @param value The concatenation of its parts.
  * @param solutions The solutions to add to.
  */
-function solveStringValues(generator: TermGenerator, value: string, solutions: Map<string, string>[]): void {
+function solveStringValues(generator: TermGenerator, value: string, solutions: PartStringValues[]): void {
   const { parts } = generator;
-  const encode = generator.kind === 'iri' ? generator.encoding.encode : undefined;
   // The latest position each part can start at, for the fixed text after it to fit, which bounds the search
   const latestStarts: number[] = [];
   latestStarts[parts.length] = value.length;
@@ -281,13 +304,13 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
   }
 
   // The parts from an index on solve the rest of a value regardless of what came before, if they share no variable
-  const variableNames = parts.map(part => typeof part === 'string' ? undefined : part.value);
+  const variableNames = parts.map(part => typeof part === 'string' || isOpaqueValuePart(part) ? undefined : part.value);
   const solvesIndependently = variableNames.map((_, index) => variableNames.slice(index)
     .every(name => name === undefined || !variableNames.slice(0, index).includes(name)));
   // The positions at which such parts were found to solve nothing, so that the search is not exponential
   const unsolvableStates = new Set<number>();
 
-  const solveFrom = (partIndex: number, position: number, stringValues: Map<string, string>): void => {
+  const solveFrom = (partIndex: number, position: number, stringValues: PartStringValues): void => {
     const state = partIndex * (value.length + 1) + position;
     if (position > latestStarts[partIndex] || unsolvableStates.has(state)) {
       return;
@@ -298,7 +321,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
       unsolvableStates.add(state);
     }
   };
-  const solvePart = (partIndex: number, position: number, stringValues: Map<string, string>): void => {
+  const solvePart = (partIndex: number, position: number, stringValues: PartStringValues): void => {
     const part = parts[partIndex];
     if (part === undefined) {
       if (position === value.length) {
@@ -307,11 +330,13 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
     } else if (typeof part === 'string') {
       solveFixedText(partIndex, position, stringValues, part);
     } else {
-      const knownStringValue = stringValues.get(part.value);
+      // A variable is known by its name, so that one that has a string value already is fixed text
+      const partKey = isOpaqueValuePart(part) ? part : part.value;
+      const encode = getPartEncoding(generator, part);
+      const knownStringValue = stringValues.get(partKey);
       if (knownStringValue === undefined) {
-        solveVariable(partIndex, position, stringValues, part.value);
+        solveVaryingPart(partIndex, position, stringValues, partKey, encode);
       } else {
-        // A variable that has a string value already is fixed text
         solveFixedText(partIndex, position, stringValues, encode ? encode(knownStringValue) : knownStringValue);
       }
     }
@@ -319,18 +344,19 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
   const solveFixedText = (
     partIndex: number,
     position: number,
-    stringValues: Map<string, string>,
+    stringValues: PartStringValues,
     fixedText: string,
   ): void => {
     if (value.startsWith(fixedText, position)) {
       solveFrom(partIndex + 1, position + fixedText.length, stringValues);
     }
   };
-  const solveVariable = (
+  const solveVaryingPart = (
     partIndex: number,
     position: number,
-    stringValues: Map<string, string>,
-    variableName: string,
+    stringValues: PartStringValues,
+    partKey: string | IOpaqueValuePart,
+    encode: ((value: string) => string) | undefined,
   ): void => {
     const nextPart = parts[partIndex + 1];
     for (let end = nextPart === undefined ? value.length : position; end <= latestStarts[partIndex + 1]; end++) {
@@ -342,7 +368,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
         continue;
       }
       for (const stringValue of getValuesEncodedAs(value.slice(position, end), encode)) {
-        solveFrom(partIndex + 1, end, new Map(stringValues).set(variableName, stringValue));
+        solveFrom(partIndex + 1, end, new Map(stringValues).set(partKey, stringValue));
         if (solutions.length > 1) {
           return;
         }
@@ -371,4 +397,115 @@ function lastIndexEndingBy(value: string, text: string, end: number): number {
  */
 function isNeverInserted(character: string, encode: (value: string) => string): boolean {
   return character !== '%' && !SURROGATE.test(character) && encode(character) !== character;
+}
+
+/**
+ * Check if two term generators give the same term only where their parts that are no fixed text have the same texts,
+ * in order: `stop {x}` and `stop {y}` do, but `{x}-{y}` and `{x}-{y}` do not, as `a-b-c` splits in two ways.
+ * @param left A term generator.
+ * @param right Another term generator.
+ * @return If the same term implies the same text for each pair of those parts.
+ */
+export function sameTermsHaveSameParts(left: TermGenerator, right: TermGenerator): boolean {
+  return haveSameConstants(left, right) && valueDecidesTerm(left) && left.parts.length === right.parts.length &&
+    left.parts.every((_, index) => splitsAlike(left, right, index));
+}
+
+/**
+ * Create the expression of the text that a term generator inserts for a part that is no fixed text: the string value
+ * of the part, which the iri encoding of `to-iri` encodes as `iri-safe` does.
+ * @param generator The term generator.
+ * @param part One of its parts.
+ * @param algebraFactory The factory to create the expression with.
+ * @return The expression, or undefined for a variable that the uri encoding encodes, which `ENCODE_FOR_URI` does not
+ *   exactly: it raises an error on a lone surrogate, which the encoding replaces.
+ */
+export function createPartTextExpression(
+  generator: TermGenerator,
+  part: VaryingValuePart,
+  algebraFactory: AlgebraFactory,
+): Algebra.Expression | undefined {
+  const expression = isOpaqueValuePart(part) ? part.expression : algebraFactory.createTermExpression(part);
+  const encode = getPartEncoding(generator, part);
+  if (!encode) {
+    return algebraFactory.createOperatorExpression('str', [ expression ]);
+  }
+  return encode === encodeForIri ?
+    algebraFactory.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_IRI_SAFE), [ expression ]) :
+    undefined;
+}
+
+/**
+ * Get the encoding that a term generator applies to a part: `to-iri` encodes its variables, and inserts the string
+ * value of an opaque part as is.
+ * @param generator The term generator.
+ * @param part A part that is no fixed text.
+ * @return The encoding, if it encodes the part.
+ */
+function getPartEncoding(generator: TermGenerator, part: VaryingValuePart): ((value: string) => string) | undefined {
+  return generator.kind === 'iri' && !isOpaqueValuePart(part) ? generator.encoding.encode : undefined;
+}
+
+/**
+ * Check if two term generators are of the same kind, with the same constants.
+ * @param left A term generator.
+ * @param right Another term generator.
+ * @return If they have the same base IRI and encoding, datatype, or language.
+ */
+function haveSameConstants(left: TermGenerator, right: TermGenerator): boolean {
+  switch (left.kind) {
+    case 'iri':
+      return right.kind === 'iri' && left.baseIri === right.baseIri && left.encoding === right.encoding;
+    case 'literal':
+      return right.kind === 'literal' && left.datatype === right.datatype;
+    case 'langString':
+      return right.kind === 'langString' && left.language === right.language;
+  }
+}
+
+/**
+ * Check if the term of a generator comes from one value only: a literal is its value, and an IRI is its value or its
+ * base IRI followed by it, of which only one starts with the fixed start of the generator if the base IRI followed by
+ * that fixed start does not start with it, such as for `http://ex.org/stop/{id}` with base `http://ex.org/`.
+ * @param generator The term generator.
+ * @return If the same term comes from the same value only.
+ */
+function valueDecidesTerm(generator: TermGenerator): boolean {
+  if (generator.kind !== 'iri') {
+    return true;
+  }
+  const fixedStart = typeof generator.parts[0] === 'string' ? generator.parts[0] : '';
+  return !`${generator.baseIri}${fixedStart}`.startsWith(fixedStart);
+}
+
+/**
+ * Check if the same value of two term generators splits alike at a part: the same fixed text in both, or two other
+ * parts that end at the same place, as the fixed text after them holds a character that neither inserts as is.
+ * The last part that is no fixed text ends where the fixed end of the value starts.
+ * @param left A term generator.
+ * @param right Another term generator, with as many parts.
+ * @param index The index of the part.
+ * @return If the parts at the index have the same text in the same value.
+ */
+function splitsAlike(left: TermGenerator, right: TermGenerator, index: number): boolean {
+  const [ leftPart, rightPart ] = [ left.parts[index], right.parts[index] ];
+  if (typeof leftPart === 'string' || typeof rightPart === 'string') {
+    return leftPart === rightPart;
+  }
+  const separator = left.parts[index + 1];
+  const isLastVaryingPart = left.parts.slice(index + 1).every(part => typeof part === 'string');
+  return isLastVaryingPart || (typeof separator === 'string' && [ ...separator ].some(character =>
+    !mayInsert(left, leftPart, character) && !mayInsert(right, rightPart, character)));
+}
+
+/**
+ * Check if a term generator may insert a character as is for a part.
+ * @param generator The term generator.
+ * @param part A part that is no fixed text.
+ * @param character A UTF-16 code unit.
+ * @return False only for a variable that the generator encodes, of which the encoding never inserts the character.
+ */
+function mayInsert(generator: TermGenerator, part: VaryingValuePart, character: string): boolean {
+  const encode = getPartEncoding(generator, part);
+  return !encode || !isNeverInserted(character, encode);
 }

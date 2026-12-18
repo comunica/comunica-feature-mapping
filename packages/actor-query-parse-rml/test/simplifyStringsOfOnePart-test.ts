@@ -15,10 +15,10 @@ describe('simplifyStringsOfOnePart', () => {
     return AF.createExtend(AF.createValues([], []), DF.variable('key'), expression);
   }
 
-  it('should replace an xsd:string of one variable by the string value of that variable, within any expression', () => {
+  it('should replace an xsd:string of one part by the string value of that part, innermost first', () => {
     const upper = AF.createOperatorExpression('ucase', [ literalOf(XSD_STRING, x) ]);
-    expect(simplifyStringsOfOnePart(bind(upper), AF))
-      .toEqual(bind(AF.createOperatorExpression('ucase', [ str(x) ])));
+    expect(simplifyStringsOfOnePart(bind(literalOf(XSD_STRING, upper)), AF))
+      .toEqual(bind(str(AF.createOperatorExpression('ucase', [ str(x) ]))));
   });
 
   it('should keep an xsd:string of several parts or fixed text only, another datatype, and other calls', () => {

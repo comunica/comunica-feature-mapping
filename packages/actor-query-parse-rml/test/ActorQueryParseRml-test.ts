@@ -164,6 +164,22 @@ ex:CityMap rml:logicalSource ex:Source ;
       expect(query).toContain('BIND( ?a2 AS ?a5 )');
     });
 
+    it('should bind the part of a join key of a template, which determines the key', async() => {
+      const template = (property: string): string => `rml:${property} [ rml:template "city {city}" ]`;
+      const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
+      // Both operands construct the key `city {city}`, and they agree on it exactly if they agree on the city
+      expect(query.match(/"city "\^\^xsd:string , \?a\d \) AS \?a\d/gu)).toHaveLength(2);
+      // So both also bind the city, which is a copy of the value over CSV, and join on it too
+      expect(query).toContain('BIND( ?a1 AS ?keyPart0 )');
+      expect(query).toContain('BIND( ?a2 AS ?keyPart0 )');
+    });
+
+    it('should keep a join key of a template with several references, which can be equal for other values', async() => {
+      const template = (property: string): string => `rml:${property} [ rml:template "{city}-{id}" ]`;
+      const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
+      expect(query).not.toContain('keyPart');
+    });
+
     it('should rewrite a join key over JSONPath into a string value, as JSONPath declares nothing', async() => {
       const query = await translateJoin('rml:JSONPath');
       // The parent reads the query twice, as it can select several values

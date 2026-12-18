@@ -3,7 +3,7 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
-import { getGeneratedTermKind, readTermGenerator } from './TermGenerators';
+import { getGeneratedTermKind, getTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
 import { wordsMayBeEqual } from './WordEquations';
 
@@ -48,14 +48,14 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
     return getKnownBindingOfTerm(expression.term);
   }
   // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
-  const generator = readTermGenerator(<SparqlAlgebra.Expression> expression);
+  const generator = getTermGenerator(<SparqlAlgebra.Expression> expression);
   const termKind = generator && getGeneratedTermKind(generator);
   if (!generator || !termKind) {
     return undefined;
   }
-  // ASSUMPTION: each part that is no constant is a variable of its own, also where two parts reference the same value,
-  // and the encoding of a referenced value is ignored. Both only add words that the call may give, which keeps an
-  // answer of wordsMayBeEqual that they are never equal sound.
+  // ASSUMPTION: each part that is no fixed text, such as a nested call, is a variable of its own, also where two parts
+  // reference the same value, and the encoding of a referenced value is ignored. Both only add words that the call may
+  // give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
   const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
   // `to-iri` gives its value, or its base IRI followed by its value if that is no absolute IRI by itself
   return { termKind, words: generator.kind === 'iri' ? [ word, [ generator.baseIri, ...word ]] : [ word ]};
