@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1, user-scalable=yes" />
+    <!--
+      Replaces the default page of github-action-benchmark, which only writes index.html when there is none.
+      Each entry is named "<instance> vs <reference commit>", so each instance gets one chart,
+      with one segment per reference commit that it was compared with.
+    -->
+    <style>
+      html {
+        font-family: BlinkMacSystemFont,-apple-system,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,"Fira Sans","Droid Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background-color: #fff;
+        font-size: 16px;
+      }
+      body {
+        color: #4a4a4a;
+        margin: 8px;
+        font-size: 1em;
+        font-weight: 400;
+      }
+      header {
+        margin-bottom: 8px;
+        display: flex;
+        flex-direction: column;
+      }
+      main {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      a {
+        color: #3273dc;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      a:hover {
+        color: #000;
+      }
+      button {
+        color: #fff;
+        background-color: #3298dc;
+        border-color: transparent;
+        cursor: pointer;
+        text-align: center;
+      }
+      button:hover {
+        background-color: #2793da;
+        flex: none;
+      }
+      .spacer {
+        flex: auto;
+      }
+      .small {
+        font-size: 0.75rem;
+      }
+      footer {
+        margin-top: 16px;
+        display: flex;
+        align-items: center;
+      }
+      .header-label {
+        margin-right: 4px;
+      }
+      .description {
+        margin: 8px 0 0;
+        max-width: 1000px;
+        line-height: 1.4;
+      }
+      .benchmark-set {
+        margin: 8px 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      .benchmark-title {
+        font-size: 3rem;
+        font-weight: 600;
+        word-break: break-word;
+        text-align: center;
+      }
+      .benchmark-graphs {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      .benchmark-chart {
+        position: relative;
+        width: 100%;
+        max-width: 1000px;
+        margin: 8px 0;
+      }
+      #tooltip {
+        position: absolute;
+        display: none;
+        z-index: 10;
+        max-width: 440px;
+        padding: 8px 10px;
+        background-color: #fff;
+        border: 1px solid #dbdbdb;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        pointer-events: none;
+      }
+      #tooltip.pinned {
+        border-color: #3273dc;
+        pointer-events: auto;
+      }
+      .tooltip-commit {
+        font-weight: 600;
+      }
+      .tooltip-message {
+        margin-bottom: 4px;
+      }
+      .tooltip-point {
+        border-top: 1px solid #ededed;
+        margin-top: 6px;
+        padding-top: 6px;
+      }
+      .tooltip-value {
+        font-weight: 600;
+      }
+      .tooltip-extra {
+        white-space: pre-line;
+        color: #6b6b6b;
+      }
+      .swatch {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 4px;
+        border-radius: 50%;
+      }
+    </style>
+    <title>Benchmarks</title>
+  </head>
+
+  <body>
+    <header id="header">
+      <div class="header-item">
+        <strong class="header-label">Last Update:</strong>
+        <span id="last-update"></span>
+      </div>
+      <div class="header-item">
+        <strong class="header-label">Repository:</strong>
+        <a id="repository-link" rel="noopener"></a>
+      </div>
+      <p class="description small">
+        Each chart shows, for every commit of the main branch, the ratio of the duration of an instance to that on its reference commit,
+        measured on the same runner, so below 1 is faster than the reference.
+        Each reference commit is a segment of its own colour, which a change of reference does not connect to the previous one.
+        A hollow point is a bound, as a commit timed out.
+        Hover over a point for its details, and click it to keep them open.
+      </p>
+    </header>
+    <main id="main"></main>
+    <footer>
+      <button id="dl-button">Download data as JSON</button>
+      <div class="spacer"></div>
+      <div class="small">Powered by <a rel="noopener" href="https://github.com/marketplace/actions/continuous-benchmark">github-action-benchmark</a></div>
+    </footer>
+    <div id="tooltip" role="tooltip"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.2/dist/Chart.min.js"
+      integrity="sha384-HD3oWWU02oY2e4gmUXEKY8D/aII2L2qM2+yU3/o/9H/dZdfhrSd6DLhQefqosgrj" crossorigin="anonymous"></script>
+    <script src="data.js"></script>
+    <script id="main-script">
+      'use strict';
+      (function() {
+        // The suite of the history, without the earlier ones that data.js still holds
+        const MAIN_SUITE = 'Comunica RML';
+        // The colours of the reference commits, in their order of first appearance in a suite
+        const REFERENCE_COLORS = [ '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647' ];
+        const REFERENCE_LINE_COLOR = '#9c9c9c';
+        const RATIO_UNIT = 'ratio to reference';
+        // Entries are named "<instance> vs <reference commit>"
+        const REFERENCE_SUFFIX = / vs ([0-9a-f]{7,40})$/;
+        const tooltip = document.getElementById('tooltip');
+
+        /**
+         * Split an entry name into its instance and reference commit, which is empty if the name has none.
+         */
+        function splitName(name) {
+          const match = REFERENCE_SUFFIX.exec(name);
+          return match ?
+            { instance: name.slice(0, match.index), reference: match[1] } :
+            { instance: name, reference: '' };
+        }
+
+        /**
+         * Group the benches of a suite by instance, and then by reference commit, with one point per entry of the suite,
+         * which is null on the entries where the instance has no bench against that reference.
+         */
+        function collectInstances(entries) {
+          const instances = new Map();
+          const references = [];
+          entries.forEach((entry, index) => {
+            for (const bench of entry.benches) {
+              const { instance, reference } = splitName(bench.name);
+              if (!references.includes(reference)) {
+                references.push(reference);
+              }
+              if (!instances.has(instance)) {
+                instances.set(instance, { unit: bench.unit, pointsByReference: new Map() });
+              }
+              const { pointsByReference } = instances.get(instance);
+              if (!pointsByReference.has(reference)) {
+                pointsByReference.set(reference, entries.map(() => null));
+              }
+              pointsByReference.get(reference)[index] = { entry, bench };
+            }
+          });
+          // The omitted instances last, as they summarize the others
+          const ordered = [ ...instances ].sort(([ a ], [ b ]) => (a === 'Omitted instances') - (b === 'Omitted instances'));
+          return { instances: ordered, references };
+        }
+
+        /**
+         * Give each reference commit of a chart a colour: that of its order in the suite while the colours last,
+         * and otherwise the first that the chart does not use yet, so that no two segments of a chart share one.
+         */
+        function getColors(chartReferences, suiteReferences) {
+          const colors = new Map();
+          const used = new Set();
+          for (const reference of chartReferences) {
+            const color = REFERENCE_COLORS[suiteReferences.indexOf(reference)];
+            if (color && !used.has(color)) {
+              colors.set(reference, color);
+              used.add(color);
+            }
+          }
+          for (const reference of chartReferences.filter(reference => !colors.has(reference))) {
+            const color = REFERENCE_COLORS.find(candidate => !used.has(candidate)) || REFERENCE_LINE_COLOR;
+            colors.set(reference, color);
+            used.add(color);
+          }
+          return colors;
+        }
+
+        function formatValue(value, unit) {
+          return `${unit === RATIO_UNIT ? Number(value.toPrecision(4)) : value} ${unit}`;
+        }
+
+        function formatDate(timestamp) {
+          return `${new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+        }
+
+        function appendElement(parent, tag, className, text) {
+          const element = document.createElement(tag);
+          if (className) {
+            element.className = className;
+          }
+          if (text !== undefined) {
+            element.textContent = text;
+          }
+          parent.appendChild(element);
+          return element;
+        }
+
+        // The tooltip follows the latest hover, unless a click pinned it, so that its link can be followed
+        let hover;
+        let pinned = false;
+
+        function renderTooltip({ chart, model }) {
+          tooltip.textContent = '';
+          const points = model.dataPoints.map(({ datasetIndex, index }) => ({
+            dataset: chart.data.datasets[datasetIndex],
+            point: chart.data.datasets[datasetIndex].points[index],
+          }));
+          const { commit, date } = points[0].point.entry;
+          const commitLine = appendElement(tooltip, 'div');
+          const link = appendElement(commitLine, 'a', 'tooltip-commit', commit.id.slice(0, 7));
+          link.href = commit.url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          commitLine.append(` ${formatDate(commit.timestamp || date)}`);
+          appendElement(tooltip, 'div', 'tooltip-message', commit.message.split('\n')[0]);
+          for (const { dataset, point: { bench } } of points) {
+            const pointElement = appendElement(tooltip, 'div', 'tooltip-point');
+            const referenceLine = appendElement(pointElement, 'div');
+            appendElement(referenceLine, 'span', 'swatch').style.backgroundColor = dataset.borderColor;
+            referenceLine.append(dataset.label);
+            const valueLine = appendElement(pointElement, 'div');
+            appendElement(valueLine, 'span', 'tooltip-value', formatValue(bench.value, bench.unit));
+            if (bench.range) {
+              valueLine.append(` (${bench.range})`);
+            }
+            if (bench.extra) {
+              appendElement(pointElement, 'div', 'tooltip-extra', bench.extra);
+            }
+          }
+          tooltip.style.display = 'block';
+          // Measured at the left edge, where its width is not limited by its previous position
+          tooltip.style.left = '0px';
+          // Right of the point, or left of it if it would leave the window
+          const canvas = chart.canvas.getBoundingClientRect();
+          const x = window.scrollX + canvas.left + model.caretX;
+          const y = window.scrollY + canvas.top + model.caretY;
+          const left = x + 16 + tooltip.offsetWidth > window.scrollX + document.documentElement.clientWidth ?
+            x - 16 - tooltip.offsetWidth :
+            x + 16;
+          tooltip.style.left = `${Math.max(window.scrollX, left)}px`;
+          tooltip.style.top = `${Math.max(window.scrollY, y - tooltip.offsetHeight / 2)}px`;
+        }
+
+        function hideTooltip() {
+          pinned = false;
+          tooltip.classList.remove('pinned');
+          tooltip.style.display = 'none';
+        }
+
+        function onTooltip(chart, model) {
+          if (model.opacity && model.dataPoints && model.dataPoints.length > 0) {
+            hover = { chart, model };
+          } else if (hover && hover.chart === chart) {
+            hover = undefined;
+          }
+          if (!pinned) {
+            if (hover) {
+              renderTooltip(hover);
+            } else {
+              hideTooltip();
+            }
+          }
+        }
+
+        function onChartClick(chart) {
+          if (hover && hover.chart === chart) {
+            renderTooltip(hover);
+            pinned = true;
+            tooltip.classList.add('pinned');
+          } else {
+            hideTooltip();
+          }
+        }
+
+        document.addEventListener('click', event => {
+          if (pinned && !tooltip.contains(event.target) && event.target.tagName !== 'CANVAS') {
+            hideTooltip();
+          }
+        });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            hideTooltip();
+          }
+        });
+
+        // A vertical line at the hovered commit
+        const crosshair = {
+          afterDatasetsDraw(chart) {
+            const active = chart.tooltip._active;
+            if (!active || active.length === 0) {
+              return;
+            }
+            const { ctx, chartArea } = chart;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(active[0]._view.x, chartArea.top);
+            ctx.lineTo(active[0]._view.x, chartArea.bottom);
+            ctx.stroke();
+            ctx.restore();
+          },
+        };
+
+        function renderChart(parent, instance, { unit, pointsByReference }, labels, suiteReferences) {
+          const container = appendElement(parent, 'div', 'benchmark-chart');
+          const canvas = appendElement(container, 'canvas');
+          const references = [ ...pointsByReference.keys() ];
+          const colors = getColors(references, suiteReferences);
+          const datasets = references.map(reference => {
+            const points = pointsByReference.get(reference);
+            const color = colors.get(reference);
+            return {
+              label: reference ? `vs ${reference}` : 'no reference',
+              points,
+              data: points.map(point => point ? point.bench.value : null),
+              borderColor: color,
+              backgroundColor: color,
+              borderWidth: 2,
+              // Hollow points are bounds
+              pointBackgroundColor: points.map(point => point && point.bench.range ? '#fff' : color),
+              pointBorderColor: color,
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointHitRadius: 8,
+              fill: false,
+              lineTension: 0,
+              // Connects the points of one reference across commits without them, never those of two references
+              spanGaps: true,
+            };
+          });
+          // Room above the highest point, and the reference line of a ratio
+          const values = datasets.flatMap(dataset => dataset.data.filter(value => value !== null));
+          const suggestedMax = unit === RATIO_UNIT ? Math.max(1, ...values) * 1.1 : Math.max(0, ...values) + 1;
+          if (unit === RATIO_UNIT) {
+            datasets.push({
+              label: 'reference',
+              isReferenceLine: true,
+              data: labels.map(() => 1),
+              borderColor: REFERENCE_LINE_COLOR,
+              borderDash: [ 4, 4 ],
+              borderWidth: 1,
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              pointHitRadius: 0,
+              fill: false,
+            });
+          }
+          const chart = new window.Chart(canvas, {
+            type: 'line',
+            data: { labels, datasets },
+            plugins: [ crosshair ],
+            options: {
+              aspectRatio: 2.5,
+              animation: false,
+              title: {
+                display: true,
+                text: instance,
+                fontSize: 14,
+                fontColor: '#4a4a4a',
+              },
+              legend: {
+                labels: {
+                  boxWidth: 12,
+                  fontColor: '#4a4a4a',
+                  filter: item => !datasets[item.datasetIndex].isReferenceLine,
+                  // Filled boxes, rather than the default of a line chart without fill
+                  generateLabels: chart => window.Chart.defaults.global.legend.labels.generateLabels(chart)
+                    .map(item => ({ ...item, fillStyle: item.strokeStyle })),
+                },
+              },
+              scales: {
+                xAxes: [
+                  {
+                    scaleLabel: {
+                      display: true,
+                      labelString: 'commit',
+                    },
+                  },
+                ],
+                yAxes: [
+                  {
+                    scaleLabel: {
+                      display: true,
+                      labelString: unit,
+                    },
+                    ticks: {
+                      beginAtZero: true,
+                      suggestedMax,
+                      precision: unit === RATIO_UNIT ? undefined : 0,
+                    },
+                  },
+                ],
+              },
+              hover: {
+                mode: 'index',
+                intersect: false,
+              },
+              tooltips: {
+                enabled: false,
+                mode: 'index',
+                intersect: false,
+                filter: item => !datasets[item.datasetIndex].isReferenceLine &&
+                  datasets[item.datasetIndex].data[item.index] !== null,
+                // Called by the tooltip, also while the chart is constructed
+                custom(model) {
+                  onTooltip(this._chart, model);
+                },
+              },
+            },
+          });
+          canvas.addEventListener('click', () => onChartClick(chart));
+        }
+
+        function renderSuite(parent, name, entries) {
+          const set = appendElement(parent, 'div', 'benchmark-set');
+          appendElement(set, 'h1', 'benchmark-title', name);
+          const graphs = appendElement(set, 'div', 'benchmark-graphs');
+          const labels = entries.map(entry => entry.commit.id.slice(0, 7));
+          const { instances, references } = collectInstances(entries);
+          for (const [ instance, series ] of instances) {
+            renderChart(graphs, instance, series, labels, references);
+          }
+        }
+
+        const data = window.BENCHMARK_DATA;
+
+        // Render header
+        document.getElementById('last-update').textContent = new Date(data.lastUpdate).toString();
+        const repoLink = document.getElementById('repository-link');
+        repoLink.href = data.repoUrl;
+        repoLink.textContent = data.repoUrl;
+
+        // Render footer
+        document.getElementById('dl-button').onclick = () => {
+          const dataUrl = 'data:,' + JSON.stringify(data, null, 2);
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = 'benchmark_data.json';
+          a.click();
+        };
+
+        if (data.entries[MAIN_SUITE]) {
+          renderSuite(document.getElementById('main'), MAIN_SUITE, data.entries[MAIN_SUITE]);
+        }
+      })();
+    </script>
+  </body>
+</html>
