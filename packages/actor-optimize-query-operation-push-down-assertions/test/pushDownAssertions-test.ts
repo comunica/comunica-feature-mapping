@@ -649,16 +649,43 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
       );
     });
 
-    it('stops above a SERVICE', () => {
-      // Sound to push, but it has to be a replication rather than a move because of SILENT, so this
-      // pass treats it as a barrier.
-      expectTransform(
-        'SELECT * WHERE { SERVICE <ex://endpoint> { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
+    it('pushes into a SERVICE, but not what it says of the variable naming it', () => {
+      expectStableTransform(
+        'SELECT * WHERE { SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?x, :c) && sameTerm(?e, <ex://endpoint>)) }',
+        `SELECT ?e ?x ?y WHERE {
+  SERVICE ?e {
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+  FILTER ( SAMETERM( ?e , <ex://endpoint> ) )
+}`,
+      );
+    });
+
+    it('also keeps what needs a bound variable above a SILENT SERVICE, whose failure gives the empty solution', () => {
+      expectStableTransform(
+        'SELECT * WHERE { SERVICE SILENT <ex://endpoint> { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
         `SELECT ?x ?y WHERE {
-  SERVICE <ex://endpoint> {
-    ?x <ex://p> ?y .
+  SERVICE SILENT <ex://endpoint> {
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
   }
   FILTER ( SAMETERM( ?x , <ex://c> ) )
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { SERVICE SILENT <ex://endpoint> { ?x :p ?y } FILTER(!bound(?x) || sameTerm(?x, :c)) }',
+        `SELECT ?x ?y WHERE {
+  SERVICE SILENT <ex://endpoint> {
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
+  }
 }`,
       );
     });
@@ -4974,7 +5001,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
-    it('asserts no term on an operand that binds the key only below a SLICE, a SERVICE or an aggregate', () => {
+    it('asserts no term on an operand that binds the key only below a SLICE or an aggregate', () => {
       expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { SELECT * WHERE { ?x :p ?o } LIMIT 1 } }', `SELECT ?o ?x WHERE {
   {
     BIND( <ex://c> AS ?x )
@@ -4984,14 +5011,6 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       ?x <ex://p> ?o .
     }
     LIMIT 1
-  }
-}`);
-      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } SERVICE :s { ?x :p ?o } }', `SELECT ?o ?x WHERE {
-  {
-    BIND( <ex://c> AS ?x )
-  }
-  SERVICE <ex://s> {
-    ?x <ex://p> ?o .
   }
 }`);
       expectStableTransform(
@@ -5028,7 +5047,18 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
 }`);
     });
 
-    it('asserts the term on a group key, a graph name and the variable that a BIND copies', () => {
+    it('asserts the term on a group key, a graph name, a SILENT SERVICE and the variable that a BIND copies', () => {
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } SERVICE SILENT :s { ?x :p ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  SERVICE SILENT <ex://s> {
+    {
+      <ex://c> <ex://p> ?o .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+}`);
       expectStableTransform(
         'SELECT * WHERE { { BIND(:c AS ?x) } { SELECT ?x (COUNT(*) AS ?n) WHERE { ?x :p ?o } GROUP BY ?x } }',
         `SELECT ?n ?x WHERE {

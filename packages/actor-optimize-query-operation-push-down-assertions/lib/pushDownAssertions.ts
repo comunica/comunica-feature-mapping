@@ -323,6 +323,11 @@ function swapWith(
     case Algebra.Types.GRAPH: {
       return pushIntoGraph(c, op, assertions);
     }
+    case Algebra.Types.SERVICE: {
+      // A SILENT one turns endpoint failure into the empty solution, which a form implying `bound(?x)` rules out, so it
+      // keeps those above too
+      return pushIntoNamedInput(c, op, assertions, !op.silent);
+    }
     case Algebra.Types.JOIN: {
       return pushIntoJoin(c, c.AF.createJoin(op.input, true), assertions);
     }
@@ -369,10 +374,7 @@ function swapWith(
       return keep({ ...op, input: assertionFilter(c, op.input, assertions) });
     }
     default: {
-      // A barrier. SLICE and a GROUP over a non-key are genuine ones - filtering before a slice changes
-      // which rows fall in the window, filtering before an aggregation changes the aggregate - and
-      // SERVICE is one by scoping decision: pushing into it is sound, but SILENT turns endpoint failure
-      // into a single empty solution, so it has to be a replication rather than a move.
+      // A barrier, such as a SLICE: filtering before it changes which rows fall in the window.
       return keep(assertionFilter(c, op, assertions));
     }
   }
@@ -779,15 +781,33 @@ function pushIntoGraph(
   // the readings that do not go through `?g` goes down whole even when its representative is `?g`:
   // `?g ≡ ?s ≡ ?t` pushes
   // `?s ≡ ?t` and keeps one edge back to `?g` here, which is what spans the group again.
+  return pushIntoNamedInput(c, graph, assertions, true);
+}
+
+/**
+ * Pushes the assertions into the input of a GRAPH or SERVICE, but those about the variable that names it.
+ * @param c - The transformation context
+ * @param op - The GRAPH or SERVICE the filter sits on
+ * @param assertions - The conjunction to place
+ * @param connects - Whether the operation enforces on its output what its input takes
+ * @returns what the traversal should put in its place
+ */
+function pushIntoNamedInput(
+  c: AssertionFilterContext,
+  op: Algebra.Graph | Algebra.Service,
+  assertions: AssertionConjunction,
+  connects: boolean,
+): PreOrderMappingReturn {
+  const ownName = op.name.termType === 'Variable' ? op.name.value : undefined;
   const placed = placeOverTargets(assertions, [{
-    licensed: name => name !== graphVar,
-    admitsWeakened: name => name !== graphVar,
+    licensed: name => name !== ownName,
+    admitsWeakened: name => name !== ownName,
     mayBind: () => true,
-    connects: true,
+    connects,
   }]);
   return keep(assertionFilter(
     c,
-    AF.createGraph(assertionFilter(c, graph.input, AssertionConjunction.of(c, placed.intoTarget[0])), graphName),
+    withInputs(op, [ assertionFilter(c, op.input, AssertionConjunction.of(c, placed.intoTarget[0])) ]),
     AssertionConjunction.of(c, placed.kept),
   ));
 }
@@ -1056,8 +1076,9 @@ function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operati
     case Algebra.Types.DISTINCT:
     case Algebra.Types.REDUCED:
     case Algebra.Types.ORDER_BY:
+    case Algebra.Types.SERVICE:
       return getInputs(operation).some(input => writesAssertedTerm(c, input, name));
-    // A SLICE, SERVICE or another barrier keeps the assertion above it
+    // A SLICE or another barrier keeps the assertion above it
     default:
       return false;
   }
