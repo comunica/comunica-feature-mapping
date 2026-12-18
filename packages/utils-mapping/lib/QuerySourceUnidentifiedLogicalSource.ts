@@ -1,4 +1,5 @@
 import type { IQuerySourceUnidentifiedExpanded, QuerySourceUnidentifiedExpanded } from '@comunica/types';
+import type { MappingSource } from './Algebra';
 
 /**
  * The type of the query sources that are logical sources of a mapping.
@@ -34,4 +35,20 @@ export function isQuerySourceUnidentifiedLogicalSource(
     typeof querySource.value === 'string' &&
     'referenceFormulation' in querySource &&
     typeof querySource.referenceFormulation === 'string';
+}
+
+/**
+ * Get the logical source that a SOURCE operation names, to identify it as a query source.
+ * @param mappingSource A SOURCE operation.
+ * @return The unidentified logical source, with the context to read it with.
+ */
+export function getQuerySourceUnidentifiedLogicalSource(
+  mappingSource: MappingSource,
+): IQuerySourceUnidentifiedLogicalSource {
+  return {
+    type: QUERY_SOURCE_TYPE_LOGICAL_SOURCE,
+    value: mappingSource.sourceUrl,
+    referenceFormulation: mappingSource.referenceFormulation,
+    context: mappingSource.metadata?.sourceContext,
+  };
 }

@@ -2,7 +2,8 @@
   "@context": [
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source-csv/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source-jsonpath/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-rml/^0.0.0/components/context.jsonld"
   ],
   "@graph": [
@@ -22,8 +23,13 @@
       ]
     },
     {
-      "@id": "urn:comunica:default:query-source-identify/actors#logical-source",
-      "@type": "ActorQuerySourceIdentifyLogicalSource",
+      "@id": "urn:comunica:default:query-source-identify/actors#logical-source-csv",
+      "@type": "ActorQuerySourceIdentifyLogicalSourceCsv",
+      "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
+    },
+    {
+      "@id": "urn:comunica:default:query-source-identify/actors#logical-source-jsonpath",
+      "@type": "ActorQuerySourceIdentifyLogicalSourceJsonPath",
       "beforeActors": { "@id": "urn:comunica:default:query-source-identify/actors#hypermedia" }
     }
   ]

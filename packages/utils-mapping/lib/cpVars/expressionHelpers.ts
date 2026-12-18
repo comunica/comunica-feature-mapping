@@ -3,7 +3,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { MAPPING_FUNCTION_SIGNATURES } from '../MappingFunctionNames';
 import { termFalse, termTrue } from './operationhelpers';
 import { objectRange, predicateRange, subjectRange } from './RangeSet';
-import { DF, tripleTerm } from './rdfDatatypes';
+import { datatypeString, DF, tripleTerm } from './rdfDatatypes';
 import type { TransformationContext } from './transformContext';
 import { termIsStaticTerm } from './typeGuards';
 import { operationTransformer } from './utils';
@@ -421,15 +421,55 @@ export function unboundExpression(c: Pick<TransformationContext, 'AF'>, name: st
 
 /**
  * Creates `sameTerm(expression, term)`.
- * @param c - The transformation context
+ * @param c - Object containing the algebra factory
  * @param expression - One side of the equality
  * @param term - The other
  * @returns the condition
  */
 export function sameTermExpression(
-  c: TransformationContext,
+  c: Pick<TransformationContext, 'AF'>,
   expression: Algebra.Expression,
   term: RDF.Term,
 ): Algebra.Expression {
   return c.AF.createOperatorExpression('sameterm', [ expression, c.AF.createTermExpression(term) ]);
+}
+
+/**
+ * Creates `sameTerm(STR(?v), "s")`, the condition that a variable has a string value.
+ * @param c - Object containing the algebra factory
+ * @param name - The variable's name
+ * @param stringValue - The string value
+ * @returns the condition
+ */
+export function stringValueCondition(
+  c: Pick<TransformationContext, 'AF'>,
+  name: string,
+  stringValue: string,
+): Algebra.Expression {
+  const stringOfVariable = c.AF.createOperatorExpression('str', [ c.AF.createTermExpression(DF.variable(name)) ]);
+  return sameTermExpression(c, stringOfVariable, DF.literal(stringValue));
+}
+
+/**
+ * Reads a condition `sameTerm(STR(?v), "s")`, with its operands in either order.
+ * @param expression - The expression to read
+ * @returns the variable's name and string value, or `undefined` for another expression
+ */
+export function getStringValueCondition(
+  expression: Algebra.Expression,
+): { name: string; stringValue: string } | undefined {
+  if (expression.subType !== Algebra.ExpressionTypes.OPERATOR || expression.operator !== 'sameterm') {
+    return undefined;
+  }
+  const [ left, right ] = expression.args;
+  for (const [ stringOfVariable, stringValue ] of [[ left, right ], [ right, left ]]) {
+    if (stringOfVariable.subType === Algebra.ExpressionTypes.OPERATOR && stringOfVariable.operator === 'str' &&
+      stringOfVariable.args[0].subType === Algebra.ExpressionTypes.TERM &&
+      stringOfVariable.args[0].term.termType === 'Variable' &&
+      stringValue.subType === Algebra.ExpressionTypes.TERM && stringValue.term.termType === 'Literal' &&
+      stringValue.term.datatype.equals(datatypeString)) {
+      return { name: stringOfVariable.args[0].term.value, stringValue: stringValue.term.value };
+    }
+  }
+  return undefined;
 }

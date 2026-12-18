@@ -38,8 +38,9 @@ The actor works in three steps:
 2. `optimizeExpressions` rewrites the functions of the RML algebra in the constructs into functions that Comunica implements, as listed below.
 3. The constructs are combined into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
 
-A `SOURCE` operation only names its logical source, and is evaluated by
-[`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source).
+A `SOURCE` operation only names its logical source, which
+[`@comunica/actor-optimize-query-operation-assign-logical-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-assign-logical-sources)
+assigns as its query source.
 The resulting operation uses the functions of
 [`@comunica/actor-function-factory-expression-mapping-to-iri`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-expression-mapping-to-iri),
 [`@comunica/actor-function-factory-expression-mapping-to-langstr`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-expression-mapping-to-langstr),

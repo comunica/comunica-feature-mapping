@@ -9,13 +9,11 @@ project (longName,route,service,serviceRule,shortName,trip)
                 distinct
                   project (route,longName)
                     extend
-                      mappingsource
-                        mappingsource src:0 srcQuery:0
+                      mappingsource src:0 srcQuery:0
                 distinct
                   project (route,shortName)
                     extend
-                      mappingsource
-                        mappingsource src:0 srcQuery:1
+                      mappingsource src:0 srcQuery:1
               join-inner(hash-undef)
                 join-inner(hash-undef)
                   join-inner(hash-undef)
@@ -26,26 +24,21 @@ project (longName,route,service,serviceRule,shortName,trip)
                             join
                               join-inner(hash-undef)
                                 extend
-                                  mappingsource
-                                    mappingsource src:1 srcQuery:2
+                                  mappingsource src:1 srcQuery:2
                                 extend
-                                  mappingsource
-                                    mappingsource src:1 srcQuery:2
+                                  mappingsource src:1 srcQuery:3
                       distinct
                         project (serviceRule)
                           extend
-                            filter
-                              mappingsource
-                                mappingsource src:1 srcQuery:3
+                            filter src:1 srcQuery:4
+                              mappingsource delegated
                     distinct
                       project (service)
                         union
                           extend
-                            mappingsource
-                              mappingsource src:1 srcQuery:2
+                            mappingsource src:1 srcQuery:5
                           extend
-                            mappingsource
-                              mappingsource src:2 srcQuery:2
+                            mappingsource src:2 srcQuery:6
                   distinct
                     project (trip,service)
                       union
@@ -53,31 +46,25 @@ project (longName,route,service,serviceRule,shortName,trip)
                           join
                             join-inner(hash-undef)
                               extend
-                                mappingsource
-                                  mappingsource src:3 srcQuery:4
+                                mappingsource src:3 srcQuery:7
                               extend
-                                mappingsource
-                                  mappingsource src:1 srcQuery:2
+                                mappingsource src:1 srcQuery:3
                         extend
                           join
                             join-inner(hash-undef)
                               extend
-                                mappingsource
-                                  mappingsource src:3 srcQuery:4
+                                mappingsource src:3 srcQuery:8
                               extend
-                                mappingsource
-                                  mappingsource src:2 srcQuery:2
+                                mappingsource src:2 srcQuery:9
                 distinct
                   project (trip,route)
                     extend
                       join
                         join-inner(hash-undef)
                           extend
-                            mappingsource
-                              mappingsource src:3 srcQuery:5
+                            mappingsource src:3 srcQuery:10
                           extend
-                            mappingsource
-                              mappingsource src:0 srcQuery:6
+                            mappingsource src:0 srcQuery:11
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.csv)
@@ -86,10 +73,74 @@ sources:
   3: QuerySourceLogicalSource(TRIPS.csv)
 
 source queries:
-  0: references ["route_id","route_long_name"]
-  1: references ["route_id","route_short_name"]
-  2: references ["service_id"]
-  3: references ["service_id","sunday"]
-  4: references ["trip_id","service_id"]
-  5: references ["trip_id","route_id"]
-  6: references ["route_id"]
+  0: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view1 "route_id" .
+         ?view0 "route_long_name" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view1 "route_id" .
+         ?view0 "route_short_name" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:CSV "CALENDAR.csv" {
+         ?view3 "service_id" .
+         ?view1 "service_id" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:CSV "CALENDAR.csv" {
+         ?view0 "service_id" .
+         ?view5 "service_id" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:CSV "CALENDAR.csv" {
+         ?view16 "service_id" .
+         ?view15 "sunday" .
+       }
+       FILTER ( SAMETERM( STR( ?view15 ) , "true"^^xsd:string ) )
+     }
+  5: SELECT * WHERE {
+       SOURCE rml:CSV "CALENDAR.csv" {
+         ?view36 "service_id" .
+       }
+     }
+  6: SELECT * WHERE {
+       SOURCE rml:CSV "CALENDAR_DATES.csv" {
+         ?view38 "service_id" .
+       }
+     }
+  7: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view3 "trip_id" .
+         ?view1 "service_id" .
+       }
+     }
+  8: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view9 "trip_id" .
+         ?view7 "service_id" .
+       }
+     }
+  9: SELECT * WHERE {
+       SOURCE rml:CSV "CALENDAR_DATES.csv" {
+         ?view6 "service_id" .
+         ?view11 "service_id" .
+       }
+     }
+  10: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view3 "trip_id" .
+         ?view1 "route_id" .
+       }
+     }
+  11: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view0 "route_id" .
+         ?view5 "route_id" .
+       }
+     }

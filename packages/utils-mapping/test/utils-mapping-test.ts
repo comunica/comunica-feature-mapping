@@ -30,6 +30,7 @@ import {
   getKnownBindings,
   getIriValueEncoding,
   getOutermostConstructs,
+  getQuerySourceUnidentifiedLogicalSource,
   getValuesEncodedAs,
   knownBindingsMayBeEqual,
   mapMappingSources,
@@ -462,6 +463,45 @@ describe('utils-mapping', () => {
       wrapPromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables).destroy();
       await new Promise(setImmediate);
       expect(prepared.done).toBe(true);
+    });
+
+    it('should be closed if the bindings can not be prepared', async() => {
+      const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+      bindingsStream.destroy();
+      await new Promise(setImmediate);
+      expect(bindingsStream.done).toBe(true);
+    });
+
+    it('should keep reading prepared bindings of an asynchronous transform', async() => {
+      const prepared = new ArrayIterator<Bindings>(Array.from({ length: 10 }, () => bindings), { autoStart: false })
+        .transform<Bindings>({
+          autoStart: false,
+          transform(item, done, push) {
+            setImmediate(() => {
+              push(item);
+              done();
+            });
+          },
+        });
+      await expect(wrapPromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables)
+        .toArray()).resolves.toHaveLength(10);
+    });
+  });
+
+  describe('getQuerySourceUnidentifiedLogicalSource', () => {
+    it('should give the logical source of a SOURCE operation, with its context', () => {
+      const sourceContext = new ActionContext({ key: 'value' });
+      const mappingSource = <MappingSource> {
+        ...new MappingAlgebraFactory()
+          .createMappingSource({ sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' }, []),
+        metadata: { sourceContext },
+      };
+      expect(getQuerySourceUnidentifiedLogicalSource(mappingSource)).toEqual({
+        type: 'logicalSource',
+        value: 'data.csv',
+        referenceFormulation: 'ex:CSV',
+        context: sourceContext,
+      });
     });
   });
 

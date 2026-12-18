@@ -9,6 +9,7 @@ import { isSameLogicalSource, TypesMapping } from '@traqula/algebra-rml-alpha';
 export {
   createConjunctiveFilter,
   MappingAlgebraFactory,
+  toSparqlWithMappingSources,
   TypesMapping,
 } from '@traqula/algebra-rml-alpha';
 export type { MappingSourceReference } from '@traqula/algebra-rml-alpha';

@@ -11,8 +11,7 @@ project (route,sequence,stop,stopName,stopTime,trip)
                     distinct
                       project (stopTime,sequence)
                         extend
-                          mappingsource
-                            mappingsource src:0 srcQuery:0
+                          mappingsource src:0 srcQuery:0
                     join-inner(hash-undef)
                       join-inner(hash-undef)
                         join-inner(hash-undef)
@@ -23,48 +22,39 @@ project (route,sequence,stop,stopName,stopTime,trip)
                                   join
                                     join-inner(hash-undef)
                                       extend
-                                        mappingsource
-                                          mappingsource src:1 srcQuery:1
+                                        mappingsource src:1 srcQuery:1
                                       extend
-                                        mappingsource
-                                          mappingsource src:2 srcQuery:2
+                                        mappingsource src:2 srcQuery:2
                             distinct
                               project (stopTime,trip)
                                 extend
                                   join
                                     join-inner(hash-undef)
                                       extend
-                                        mappingsource
-                                          mappingsource src:0 srcQuery:3
+                                        mappingsource src:0 srcQuery:3
                                       extend
-                                        mappingsource
-                                          mappingsource src:1 srcQuery:4
+                                        mappingsource src:1 srcQuery:4
                           distinct
                             project (trip)
                               extend
-                                mappingsource
-                                  mappingsource src:1 srcQuery:4
+                                mappingsource src:1 srcQuery:5
                         distinct
                           project (stopTime,stop)
                             extend
                               join
                                 join-inner(hash-undef)
                                   extend
-                                    mappingsource
-                                      mappingsource src:0 srcQuery:3
+                                    mappingsource src:0 srcQuery:6
                                   extend
-                                    mappingsource
-                                      mappingsource src:3 srcQuery:5
+                                    mappingsource src:3 srcQuery:7
                       distinct
                         project (stop)
                           extend
-                            mappingsource
-                              mappingsource src:3 srcQuery:5
+                            mappingsource src:3 srcQuery:8
         distinct
           project (stop,stopName)
             extend
-              mappingsource
-                mappingsource src:3 srcQuery:6
+              mappingsource src:3 srcQuery:9
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.json)
@@ -73,10 +63,67 @@ sources:
   3: QuerySourceLogicalSource(STOPS.json)
 
 source queries:
-  0: iterator "$[*]" references ["$.trip_id","$.stop_id","$.arrival_time","$.stop_sequence"]
-  1: iterator "$[*]" references ["$.trip_id","$.route_id"]
-  2: iterator "$[*]" references ["$.route_id"]
-  3: iterator "$[*]" references ["$.trip_id","$.stop_id","$.arrival_time"]
-  4: iterator "$[*]" references ["$.trip_id"]
-  5: iterator "$[*]" references ["$.stop_id"]
-  6: iterator "$[*]" references ["$.stop_id","$.stop_name"]
+  0: SELECT * WHERE {
+       SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
+         ?view1 "$.trip_id" .
+         ?view2 "$.stop_id" .
+         ?view3 "$.arrival_time" .
+         ?view0 "$.stop_sequence" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+         ?view3 "$.trip_id" .
+         ?view1 "$.route_id" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+         ?view0 "$.route_id" .
+         ?view5 "$.route_id" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
+         ?view10 "$.trip_id" .
+         ?view11 "$.stop_id" .
+         ?view12 "$.arrival_time" .
+         ?view8 "$.trip_id" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+         ?view7 "$.trip_id" .
+         ?view14 "$.trip_id" .
+       }
+     }
+  5: SELECT * WHERE {
+       SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+         ?view64 "$.trip_id" .
+       }
+     }
+  6: SELECT * WHERE {
+       SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
+         ?view3 "$.trip_id" .
+         ?view4 "$.stop_id" .
+         ?view5 "$.arrival_time" .
+         ?view1 "$.stop_id" .
+       }
+     }
+  7: SELECT * WHERE {
+       SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+         ?view0 "$.stop_id" .
+         ?view7 "$.stop_id" .
+       }
+     }
+  8: SELECT * WHERE {
+       SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+         ?view43 "$.stop_id" .
+       }
+     }
+  9: SELECT * WHERE {
+       SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
+         ?view3 "$.stop_id" .
+         ?view2 "$.stop_name" .
+       }
+     }

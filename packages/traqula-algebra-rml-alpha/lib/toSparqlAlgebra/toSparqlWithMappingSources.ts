@@ -199,8 +199,26 @@ function printIri(iri: string): string {
  * @return The query.
  */
 export function toSparqlWithMappingSources(operation: Algebra.BaseOperation): string {
-  const ast = toAstWithMappingSources.algToSparql(createAstContext(), <Algebra.Operation> operation);
+  const ast = toAstWithMappingSources.algToSparql(createAstContext(), withoutMetadata(<Algebra.Operation> operation));
   return generatorWithMappingSources.queryOrUpdate(ast, completeGeneratorContext({})).trim();
+}
+
+/**
+ * Copy an operation without the metadata of its nodes, which a query does not show, and which an engine can fill with
+ * objects that are no algebra, such as query sources.
+ * @param value An operation, or a value within one.
+ * @return The copy.
+ */
+function withoutMetadata<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return <T> value.map(withoutMetadata);
+  }
+  if (typeof value !== 'object' || value === null || 'termType' in value) {
+    return value;
+  }
+  return <T> Object.fromEntries(Object.entries(value)
+    .filter(([ key ]) => key !== 'metadata')
+    .map(([ key, child ]) => [ key, withoutMetadata(child) ]));
 }
 
 /**

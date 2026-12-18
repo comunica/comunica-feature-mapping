@@ -8,31 +8,51 @@ project (count)
               distinct
                 project (stopTime,departureTime)
                   extend
-                    mappingsource
-                      mappingsource src:0 srcQuery:0
+                    mappingsource src:0 srcQuery:0
               join-inner(hash-undef)
                 distinct
                   project (trip)
                     extend
-                      mappingsource
-                        mappingsource src:1 srcQuery:1
+                      mappingsource src:1 srcQuery:1
                 distinct
                   project (stopTime,trip)
                     extend
                       join
                         join-inner(hash-undef)
                           extend
-                            mappingsource
-                              mappingsource src:0 srcQuery:2
+                            mappingsource src:0 srcQuery:2
                           extend
-                            mappingsource
-                              mappingsource src:1 srcQuery:1
+                            mappingsource src:1 srcQuery:3
 
 sources:
   0: QuerySourceLogicalSource(STOP_TIMES.csv)
   1: QuerySourceLogicalSource(TRIPS.csv)
 
 source queries:
-  0: references ["trip_id","stop_id","arrival_time","departure_time"]
-  1: references ["trip_id"]
-  2: references ["trip_id","stop_id","arrival_time"]
+  0: SELECT * WHERE {
+       SOURCE rml:CSV "STOP_TIMES.csv" {
+         ?view1 "trip_id" .
+         ?view2 "stop_id" .
+         ?view3 "arrival_time" .
+         ?view0 "departure_time" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view64 "trip_id" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:CSV "STOP_TIMES.csv" {
+         ?view10 "trip_id" .
+         ?view11 "stop_id" .
+         ?view12 "arrival_time" .
+         ?view8 "trip_id" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:CSV "TRIPS.csv" {
+         ?view7 "trip_id" .
+         ?view14 "trip_id" .
+       }
+     }

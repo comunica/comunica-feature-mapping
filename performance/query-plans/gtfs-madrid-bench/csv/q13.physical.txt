@@ -5,8 +5,7 @@ project (accName,name,parStation,stop)
         distinct
           project (parStation,name)
             extend
-              mappingsource
-                mappingsource src:0 srcQuery:0
+              mappingsource src:0 srcQuery:0
         join-inner(hash-undef)
           leftjoin
             join-optional(hash-undef-nonblocking)
@@ -15,36 +14,57 @@ project (accName,name,parStation,stop)
                   distinct
                     project (stop)
                       extend
-                        mappingsource
-                          mappingsource src:0 srcQuery:1
+                        mappingsource src:0 srcQuery:1
                   distinct
                     project (stop,parStation)
                       extend
                         join
                           join-inner(hash-undef)
                             extend
-                              mappingsource
-                                mappingsource src:0 srcQuery:2
+                              mappingsource src:0 srcQuery:2
                             extend
-                              mappingsource
-                                mappingsource src:0 srcQuery:1
+                              mappingsource src:0 srcQuery:3
               distinct
                 project (stop,accName)
                   extend
-                    mappingsource
-                      mappingsource src:0 srcQuery:0
+                    mappingsource src:0 srcQuery:0
           distinct
             project (stop)
               extend
-                filter
-                  mappingsource
-                    mappingsource src:0 srcQuery:3
+                filter src:0 srcQuery:4
+                  mappingsource delegated
 
 sources:
   0: QuerySourceLogicalSource(STOPS.csv)
 
 source queries:
-  0: references ["stop_id","stop_name"]
-  1: references ["stop_id"]
-  2: references ["stop_id","parent_station"]
-  3: references ["stop_id","location_type"]
+  0: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view3 "stop_id" .
+         ?view2 "stop_name" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view43 "stop_id" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view3 "stop_id" .
+         ?view1 "parent_station" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view0 "stop_id" .
+         ?view5 "stop_id" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:CSV "STOPS.csv" {
+         ?view53 "stop_id" .
+         ?view52 "location_type" .
+       }
+       FILTER ( SAMETERM( STR( ?view52 ) , "2"^^xsd:string ) )
+     }

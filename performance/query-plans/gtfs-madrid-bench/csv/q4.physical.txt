@@ -14,29 +14,24 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                           distinct
                             project (route)
                               extend
-                                mappingsource
-                                  mappingsource src:0 srcQuery:0
+                                mappingsource src:0 srcQuery:0
                           distinct
                             project (route,routeShortName)
                               extend
-                                mappingsource
-                                  mappingsource src:0 srcQuery:1
+                                mappingsource src:0 srcQuery:1
                       distinct
                         project (route,routeLongName)
                           extend
-                            mappingsource
-                              mappingsource src:0 srcQuery:2
+                            mappingsource src:0 srcQuery:2
                   distinct
                     project (route,routeDescription)
                       extend
-                        mappingsource
-                          mappingsource src:0 srcQuery:3
+                        mappingsource src:0 srcQuery:3
               join-inner(hash-undef)
                 distinct
                   project (agency,agencyName)
                     extend
-                      mappingsource
-                        mappingsource src:1 srcQuery:4
+                      mappingsource src:1 srcQuery:4
                 join-inner(hash-undef)
                   distinct
                     project (route,agency)
@@ -44,33 +39,73 @@ project (agency,agencyName,agencyPage,agencyPhone,route,routeDescription,routeLo
                         join
                           join-inner(hash-undef)
                             extend
-                              mappingsource
-                                mappingsource src:0 srcQuery:5
+                              mappingsource src:0 srcQuery:5
                             extend
-                              mappingsource
-                                mappingsource src:1 srcQuery:6
+                              mappingsource src:1 srcQuery:6
                   distinct
                     project (agency,agencyPage)
                       extend
-                        mappingsource
-                          mappingsource src:1 srcQuery:7
+                        mappingsource src:1 srcQuery:7
       distinct
         project (agency,agencyPhone)
           extend
-            mappingsource
-              mappingsource src:1 srcQuery:8
+            mappingsource src:1 srcQuery:8
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.csv)
   1: QuerySourceLogicalSource(AGENCY.csv)
 
 source queries:
-  0: references ["route_id"]
-  1: references ["route_id","route_short_name"]
-  2: references ["route_id","route_long_name"]
-  3: references ["route_id","route_desc"]
-  4: references ["agency_id","agency_name"]
-  5: references ["route_id","agency_id"]
-  6: references ["agency_id"]
-  7: references ["agency_id","agency_url"]
-  8: references ["agency_id","agency_phone"]
+  0: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view28 "route_id" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view1 "route_id" .
+         ?view0 "route_short_name" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view1 "route_id" .
+         ?view0 "route_long_name" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view1 "route_id" .
+         ?view0 "route_desc" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:CSV "AGENCY.csv" {
+         ?view1 "agency_id" .
+         ?view0 "agency_name" .
+       }
+     }
+  5: SELECT * WHERE {
+       SOURCE rml:CSV "ROUTES.csv" {
+         ?view3 "route_id" .
+         ?view1 "agency_id" .
+       }
+     }
+  6: SELECT * WHERE {
+       SOURCE rml:CSV "AGENCY.csv" {
+         ?view0 "agency_id" .
+         ?view5 "agency_id" .
+       }
+     }
+  7: SELECT * WHERE {
+       SOURCE rml:CSV "AGENCY.csv" {
+         ?view1 "agency_id" .
+         ?view0 "agency_url" .
+       }
+     }
+  8: SELECT * WHERE {
+       SOURCE rml:CSV "AGENCY.csv" {
+         ?view1 "agency_id" .
+         ?view0 "agency_phone" .
+       }
+     }

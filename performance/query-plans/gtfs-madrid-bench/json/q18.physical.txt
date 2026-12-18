@@ -4,48 +4,41 @@ project (longName,route,service,serviceRule,shortName,trip)
       join-inner(multi-smallest)
         join-inner(multi-smallest)
           join-inner(multi-smallest)
-            join-inner(hash-undef)
+            join-inner(nested-loop)
               union
                 distinct
                   project (route,longName)
                     extend
-                      mappingsource
-                        mappingsource src:0 srcQuery:0
+                      mappingsource src:0 srcQuery:0
                 distinct
                   project (route,shortName)
                     extend
-                      mappingsource
-                        mappingsource src:0 srcQuery:1
-              join-inner(hash-undef)
-                join-inner(hash-undef)
-                  join-inner(hash-undef)
-                    join-inner(hash-undef)
+                      mappingsource src:0 srcQuery:1
+              join-inner(nested-loop)
+                join-inner(nested-loop)
+                  join-inner(nested-loop)
+                    join-inner(nested-loop)
+                      distinct
+                        project (serviceRule)
+                          extend
+                            filter src:1 srcQuery:2
+                              mappingsource delegated
                       distinct
                         project (service,serviceRule)
                           extend
                             join
                               join-inner(hash-undef)
                                 extend
-                                  mappingsource
-                                    mappingsource src:1 srcQuery:2
+                                  mappingsource src:1 srcQuery:3
                                 extend
-                                  mappingsource
-                                    mappingsource src:1 srcQuery:2
-                      distinct
-                        project (serviceRule)
-                          extend
-                            filter
-                              mappingsource
-                                mappingsource src:1 srcQuery:3
+                                  mappingsource src:1 srcQuery:4
                     distinct
                       project (service)
                         union
                           extend
-                            mappingsource
-                              mappingsource src:1 srcQuery:2
+                            mappingsource src:1 srcQuery:5
                           extend
-                            mappingsource
-                              mappingsource src:2 srcQuery:2
+                            mappingsource src:2 srcQuery:6
                   distinct
                     project (trip,service)
                       union
@@ -53,31 +46,25 @@ project (longName,route,service,serviceRule,shortName,trip)
                           join
                             join-inner(hash-undef)
                               extend
-                                mappingsource
-                                  mappingsource src:3 srcQuery:4
+                                mappingsource src:3 srcQuery:7
                               extend
-                                mappingsource
-                                  mappingsource src:1 srcQuery:2
+                                mappingsource src:1 srcQuery:4
                         extend
                           join
                             join-inner(hash-undef)
                               extend
-                                mappingsource
-                                  mappingsource src:3 srcQuery:4
+                                mappingsource src:3 srcQuery:8
                               extend
-                                mappingsource
-                                  mappingsource src:2 srcQuery:2
+                                mappingsource src:2 srcQuery:9
                 distinct
                   project (trip,route)
                     extend
                       join
                         join-inner(hash-undef)
                           extend
-                            mappingsource
-                              mappingsource src:3 srcQuery:5
+                            mappingsource src:3 srcQuery:10
                           extend
-                            mappingsource
-                              mappingsource src:0 srcQuery:6
+                            mappingsource src:0 srcQuery:11
 
 sources:
   0: QuerySourceLogicalSource(ROUTES.json)
@@ -86,10 +73,73 @@ sources:
   3: QuerySourceLogicalSource(TRIPS.json)
 
 source queries:
-  0: iterator "$[*]" references ["$.route_id","$.route_long_name"]
-  1: iterator "$[*]" references ["$.route_id","$.route_short_name"]
-  2: iterator "$[*]" references ["$.service_id"]
-  3: iterator "$[*]" references ["$.service_id","$.sunday"]
-  4: iterator "$[*]" references ["$.trip_id","$.service_id"]
-  5: iterator "$[*]" references ["$.trip_id","$.route_id"]
-  6: iterator "$[*]" references ["$.route_id"]
+  0: SELECT * WHERE {
+       SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+         ?view1 "$.route_id" .
+         ?view0 "$.route_long_name" .
+       }
+     }
+  1: SELECT * WHERE {
+       SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+         ?view1 "$.route_id" .
+         ?view0 "$.route_short_name" .
+       }
+     }
+  2: SELECT * WHERE {
+       SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[?(@.sunday == 'true' || @.sunday == true)]" {
+         ?view16 "$.service_id" .
+         ?view15 "$.sunday" .
+       }
+     }
+  3: SELECT * WHERE {
+       SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+         ?view3 "$.service_id" .
+         ?view1 "$.service_id" .
+       }
+     }
+  4: SELECT * WHERE {
+       SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+         ?view0 "$.service_id" .
+         ?view5 "$.service_id" .
+       }
+     }
+  5: SELECT * WHERE {
+       SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
+         ?view36 "$.service_id" .
+       }
+     }
+  6: SELECT * WHERE {
+       SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
+         ?view38 "$.service_id" .
+       }
+     }
+  7: SELECT * WHERE {
+       SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+         ?view3 "$.trip_id" .
+         ?view1 "$.service_id" .
+       }
+     }
+  8: SELECT * WHERE {
+       SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+         ?view9 "$.trip_id" .
+         ?view7 "$.service_id" .
+       }
+     }
+  9: SELECT * WHERE {
+       SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
+         ?view6 "$.service_id" .
+         ?view11 "$.service_id" .
+       }
+     }
+  10: SELECT * WHERE {
+       SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
+         ?view3 "$.trip_id" .
+         ?view1 "$.route_id" .
+       }
+     }
+  11: SELECT * WHERE {
+       SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+         ?view0 "$.route_id" .
+         ?view5 "$.route_id" .
+       }
+     }

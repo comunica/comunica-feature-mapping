@@ -2,17 +2,25 @@
   "@context": [
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
-    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source/^0.0.0/components/context.jsonld"
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source-csv/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-query-source-identify-logical-source-jsonpath/^0.0.0/components/context.jsonld"
   ],
   "@id": "urn:comunica:default:Runner",
   "@type": "Runner",
   "actors": [
     {
-      "@id": "urn:comunica:default:query-source-identify/actors#logical-source",
-      "@type": "ActorQuerySourceIdentifyLogicalSource",
+      "@id": "urn:comunica:default:query-source-identify/actors#logical-source-csv",
+      "@type": "ActorQuerySourceIdentifyLogicalSourceCsv",
       "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
-      "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" },
-      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" }
+      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" },
+      "mediatorExpressionEvaluatorFactory": { "@id": "urn:comunica:default:expression-evaluator-factory/mediators#main" }
+    },
+    {
+      "@id": "urn:comunica:default:query-source-identify/actors#logical-source-jsonpath",
+      "@type": "ActorQuerySourceIdentifyLogicalSourceJsonPath",
+      "mediatorDereference": { "@id": "urn:comunica:default:dereference/mediators#main" },
+      "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" },
+      "mediatorExpressionEvaluatorFactory": { "@id": "urn:comunica:default:expression-evaluator-factory/mediators#main" }
     }
   ]
 }

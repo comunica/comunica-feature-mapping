@@ -13,6 +13,7 @@ import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import {
   getOutermostConstructs,
+  KeysMapping,
   KeysQueryParseMapping,
   MappingAlgebraFactory,
   mapMappingSources,
@@ -192,7 +193,8 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(getOutermostConstructs(operation).map(({ template }) => template)).toEqual([[ name ], [ age ]]);
     expect(optimizeContext).toEqual(parseContext
       .delete(KeysInitQuery.querySourcesUnidentified)
-      .delete(KeysQueryOperation.querySources));
+      .delete(KeysQueryOperation.querySources)
+      .set(KeysMapping.viewDefinitions, true));
     expect(view.viewDefinitions.map(({ head }) => head)).toEqual([ age ]);
   });
 
