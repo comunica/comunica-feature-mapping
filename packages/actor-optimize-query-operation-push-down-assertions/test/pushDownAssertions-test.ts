@@ -649,32 +649,31 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
       );
     });
 
-    it('pushes into a SERVICE, but not what it says of the variable naming it', () => {
+    it('pushes into a SERVICE, selecting the endpoint that its name is asserted to be', () => {
       expectStableTransform(
         'SELECT * WHERE { SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?x, :c) && sameTerm(?e, <ex://endpoint>)) }',
-        `SELECT ?e ?x ?y WHERE {
-  SERVICE ?e {
+        `SELECT ( <ex://endpoint> AS ?e ) ?x ?y WHERE {
+  SERVICE <ex://endpoint> {
     {
       <ex://c> <ex://p> ?y .
       BIND( <ex://c> AS ?x )
     }
   }
-  FILTER ( SAMETERM( ?e , <ex://endpoint> ) )
 }`,
       );
     });
 
-    it('also keeps what needs a bound variable above a SILENT SERVICE, whose failure gives the empty solution', () => {
+    it('keeps one variable bound above a SILENT SERVICE, whose failure gives the solution binding nothing', () => {
       expectStableTransform(
-        'SELECT * WHERE { SERVICE SILENT <ex://endpoint> { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
-        `SELECT ?x ?y WHERE {
+        'SELECT * WHERE { SERVICE SILENT ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>) && sameTerm(?x, :c)) }',
+        `SELECT ( <ex://endpoint> AS ?e ) ?x ?y WHERE {
   SERVICE SILENT <ex://endpoint> {
     {
       <ex://c> <ex://p> ?y .
       BIND( <ex://c> AS ?x )
     }
   }
-  FILTER ( SAMETERM( ?x , <ex://c> ) )
+  FILTER ( BOUND( ?x ) )
 }`,
       );
       expectStableTransform(
