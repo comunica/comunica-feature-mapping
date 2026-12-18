@@ -1,7 +1,3 @@
-import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
-import type * as RDF from '@rdfjs/types';
-import { FUNCTION_MAPPING_TO_IRI } from './MappingFunctionNames';
-
 /**
  * A word: a string with variables, as the concatenation of its parts.
  * A string part is itself, and an undefined part is a variable, which stands for any string, apart from the others.
@@ -77,38 +73,4 @@ function stringMatchesWord(value: string, wordStrings: string[]): boolean {
     position = found + innerString.length;
   }
   return value.length - lastString.length >= position && value.endsWith(lastString);
-}
-
-/**
- * Get the words of a term, which is one word if it is an IRI.
- * @param term A term.
- * @return The word of an IRI, or undefined for any other term.
- */
-export function getIriWordsOfTerm(term: RDF.Term): Word[] | undefined {
-  return term.termType === 'NamedNode' ? [[ term.value ]] : undefined;
-}
-
-/**
- * Get the words of which an expression only gives IRIs: an IRI itself, or a call of `to-iri`.
- * `to-iri` gives its value, or its base IRI followed by its value if the value is no valid absolute IRI by itself.
- * Each part that is not a string is a variable of its own, also if two parts reference the same value,
- * as an encoded referenced value is still some string.
- * @param expression An expression.
- * @return The words of which every IRI that the expression gives is one, or undefined if it may give another term.
- */
-export function getIriWords(expression: Algebra.Expression): Word[] | undefined {
-  if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
-    return getIriWordsOfTerm(expression.term);
-  }
-  if (!isKnownSubType(expression, Algebra.ExpressionTypes.NAMED) || expression.name.value !== FUNCTION_MAPPING_TO_IRI) {
-    return undefined;
-  }
-  // ASSUMPTION: the names of the variables are dropped, so a value that the template references twice becomes two
-  // independent variables, and the encoding of a referenced value is ignored. Both only add words that the template
-  // may give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
-  const [ base, , ...parts ] = expression.args.map(argument =>
-    isKnownSubType(argument, Algebra.ExpressionTypes.TERM) && argument.term.termType === 'Literal' ?
-      argument.term.value :
-      undefined);
-  return [ parts, [ base, ...parts ]];
 }

@@ -22,9 +22,8 @@ import {
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
-  getIriWordBindings,
-  getIriWords,
   getKnownBinding,
   getKnownBindingOfTerm,
   getKnownBindings,
@@ -48,11 +47,12 @@ import {
   wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceView, MappingSource } from '../lib';
+import type { IQuerySourceView, MappingSource, WordTerms } from '../lib';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
 const BASE_IRI = 'http://example.org/';
+const XSD_STRING = DF.namedNode('http://www.w3.org/2001/XMLSchema#string');
 
 /**
  * Create the data that a body is over: a join of a pattern per variable, which binds that variable.
@@ -65,16 +65,30 @@ function dataOf(...variables: string[]): Algebra.Operation {
 }
 
 /**
- * Create a call of to-iri, with the base IRI http://example.org/ and the iri encoding.
- * @param parts The parts of the template: a string is fixed text, a variable a referenced value.
+ * A value that a mapping function takes: a string is a literal, a variable a referenced value.
+ */
+type MappingArgument = string | RDF.Term | Algebra.Expression;
+
+/**
+ * Create a call of a mapping function.
+ * @param name The name of the function.
+ * @param args Its arguments.
  * @return The call.
  */
-function toIri(...parts: (string | RDF.Variable | Algebra.Expression)[]): Algebra.Expression {
+function mappingCall(name: string, ...args: MappingArgument[]): Algebra.Expression {
   const AF = new AlgebraFactory(DF);
-  return AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), [ BASE_IRI, 'iri', ...parts ]
-    .map(part => typeof part === 'string' ?
-      AF.createTermExpression(DF.literal(part)) :
-      'termType' in part ? AF.createTermExpression(part) : part));
+  return AF.createNamedExpression(DF.namedNode(name), args.map(argument => typeof argument === 'string' ?
+    AF.createTermExpression(DF.literal(argument)) :
+    'termType' in argument ? AF.createTermExpression(argument) : argument));
+}
+
+/**
+ * Create a call of to-iri, with the base IRI http://example.org/ and the iri encoding.
+ * @param parts The parts of the template.
+ * @return The call.
+ */
+function toIri(...parts: MappingArgument[]): Algebra.Expression {
+  return mappingCall(FUNCTION_MAPPING_TO_IRI, BASE_IRI, 'iri', ...parts);
 }
 
 /**
@@ -315,86 +329,101 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('getIriWords', () => {
+  describe('known bindings', () => {
     const AF = new AlgebraFactory(DF);
-    const base = BASE_IRI;
+    const id = DF.variable('id');
+    const xsdInteger = DF.namedNode('http://www.w3.org/2001/XMLSchema#integer');
+    const iriKind = DF.namedNode('');
+    const stops = toIri('http://example.org/stops/', id);
+    const routes = toIri('http://example.org/routes/', id);
+    const route = AF.createTermExpression(DF.namedNode('http://example.org/routes/1'));
+    const literal = AF.createTermExpression(DF.literal('1'));
+    const stopNames = mappingCall(FUNCTION_MAPPING_TO_LITERAL, XSD_STRING, 'stop ', id);
+    const routeNames = mappingCall(FUNCTION_MAPPING_TO_LITERAL, XSD_STRING, 'route ', id);
 
-    it('should give the word of an IRI', () => {
-      expect(getIriWords(AF.createTermExpression(DF.namedNode(`${base}a`)))).toEqual([[ `${base}a` ]]);
-      expect(getIriWords(AF.createTermExpression(DF.literal('a')))).toBeUndefined();
-      expect(getIriWords(AF.createTermExpression(DF.variable('a')))).toBeUndefined();
+    it('should know the word of an IRI or literal, a constant of another term type, and nothing of a variable', () => {
+      expect(getKnownBinding(route)).toEqual({ termKind: iriKind, words: [[ 'http://example.org/routes/1' ]]});
+      expect(getKnownBinding(literal)).toEqual({ termKind: DF.literal(''), words: [[ '1' ]]});
+      expect(getKnownBindingOfTerm(DF.literal('a', { language: 'en', direction: 'rtl' })))
+        .toEqual({ termKind: DF.literal('', { language: 'en', direction: 'rtl' }), words: [[ 'a' ]]});
+      expect(getKnownBindingOfTerm(DF.blankNode('b'))).toEqual({ term: DF.blankNode('b') });
+      expect(getKnownBinding(AF.createTermExpression(id))).toBeUndefined();
+      expect(getKnownBindingOfTerm(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o')))).toBeUndefined();
     });
 
-    it('should give the words of to-iri, with and without its base IRI', () => {
-      expect(getIriWords(toIri('http://example.org/stops/', DF.variable('id'))))
-        .toEqual([[ 'http://example.org/stops/', undefined ], [ base, 'http://example.org/stops/', undefined ]]);
-      // A part that is no string is some string all the same
-      const call = AF.createOperatorExpression('str', [ AF.createTermExpression(DF.variable('id')) ]);
-      expect(getIriWords(toIri('stops/', call, '.html')))
-        .toEqual([[ 'stops/', undefined, '.html' ], [ base, 'stops/', undefined, '.html' ]]);
+    it('should know the words of to-iri, with and without its base IRI', () => {
+      expect(getKnownBinding(stops)).toEqual({
+        termKind: iriKind,
+        words: [[ 'http://example.org/stops/', undefined ], [ BASE_IRI, 'http://example.org/stops/', undefined ]],
+      });
+      // A part that is no constant is some string all the same
+      const call = AF.createOperatorExpression('str', [ AF.createTermExpression(id) ]);
+      expect(getKnownBinding(toIri('stops/', call, '.html'))).toEqual({
+        termKind: iriKind,
+        words: [[ 'stops/', undefined, '.html' ], [ BASE_IRI, 'stops/', undefined, '.html' ]],
+      });
+    });
+
+    it('should know the words of to-literal and to-langstr with a constant datatype or language tag', () => {
+      expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LITERAL, xsdInteger, '1', id)))
+        .toEqual({ termKind: DF.literal('', xsdInteger), words: [[ '1', undefined ]]});
+      // The tag is lowercase, as the function generates it
+      expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'EN', id)))
+        .toEqual({ termKind: DF.literal('', 'en'), words: [[ undefined ]]});
+      expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LITERAL, id, 'a'))).toBeUndefined();
+      expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, id, 'a'))).toBeUndefined();
+      expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'not a tag', 'a'))).toBeUndefined();
     });
 
     it('should take a value that a template references twice as two variables', () => {
-      const id = DF.variable('id');
-      const [ word ] = getIriWords(toIri('http://example.org/', id, id))!;
+      const [ word ] = (<WordTerms> getKnownBinding(toIri('http://example.org/', id, id))).words;
       expect(word).toEqual([ 'http://example.org/', undefined, undefined ]);
       // So the words may be equal, although no value of ?id repeated gives the IRI: the answer only drops what never is
       expect(wordsMayBeEqual(word, [ 'http://example.org/ab' ])).toBe(true);
       expect(wordsMayBeEqual(word, [ 'http://example.com/aa' ])).toBe(false);
     });
 
-    it('should give no words of other expressions', () => {
-      expect(getIriWords(AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), [])))
-        .toBeUndefined();
-      expect(getIriWords(AF.createOperatorExpression('iri', [ AF.createTermExpression(DF.literal('a')) ])))
-        .toBeUndefined();
-    });
-  });
-
-  describe('known bindings', () => {
-    const AF = new AlgebraFactory(DF);
-    const stops = toIri('http://example.org/stops/', DF.variable('id'));
-    const routes = toIri('http://example.org/routes/', DF.variable('id'));
-    const route = AF.createTermExpression(DF.namedNode('http://example.org/routes/1'));
-    const literal = AF.createTermExpression(DF.literal('1'));
-
-    it('should know the words of an IRI or a to-iri call, a constant, and nothing of a variable', () => {
-      expect(getKnownBinding(route)).toEqual({ iriWords: [[ 'http://example.org/routes/1' ]]});
-      expect(getKnownBinding(stops)).toEqual({ iriWords: getIriWords(stops) });
-      expect(getKnownBinding(literal)).toEqual({ term: DF.literal('1') });
-      expect(getKnownBinding(AF.createTermExpression(DF.variable('id')))).toBeUndefined();
-      expect(getKnownBindingOfTerm(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o')))).toBeUndefined();
+    it('should know nothing of other expressions', () => {
+      expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_IRI_SAFE, id))).toBeUndefined();
+      expect(getKnownBinding(AF.createOperatorExpression('iri', [ literal ]))).toBeUndefined();
     });
 
     it('should know what a value is that is one of some values', () => {
       const stop1 = getKnownBindingOfTerm(DF.namedNode('http://example.org/stops/1'));
       const stop2 = getKnownBindingOfTerm(DF.namedNode('http://example.org/stops/2'));
       const one = getKnownBindingOfTerm(DF.literal('1'));
+      const blank = getKnownBindingOfTerm(DF.blankNode('b'));
       expect(unionKnownBindings([ stop1, stop1 ])).toEqual(stop1);
-      expect(unionKnownBindings([ stop1, stop2, getKnownBinding(stops) ]))
-        .toEqual({ iriWords: [[ 'http://example.org/stops/1' ], [ 'http://example.org/stops/2' ], ...getIriWords(stops)! ]});
-      expect(unionKnownBindings([ one, getKnownBindingOfTerm(DF.literal('1')) ])).toEqual(one);
-      expect(unionKnownBindings([ one, getKnownBindingOfTerm(DF.literal('2')) ])).toBeUndefined();
+      expect(unionKnownBindings([ stop1, stop2, getKnownBinding(stops) ])).toEqual({
+        termKind: iriKind,
+        words: [[ 'http://example.org/stops/1' ], [ 'http://example.org/stops/2' ], ...(<WordTerms> getKnownBinding(stops)).words ],
+      });
+      expect(unionKnownBindings([ one, getKnownBindingOfTerm(DF.literal('2')) ]))
+        .toEqual({ termKind: DF.literal(''), words: [[ '1' ], [ '2' ]]});
+      expect(unionKnownBindings([ one, getKnownBindingOfTerm(DF.literal('1', xsdInteger)) ])).toBeUndefined();
+      expect(unionKnownBindings([ blank, getKnownBindingOfTerm(DF.blankNode('b')) ])).toEqual(blank);
+      expect(unionKnownBindings([ blank, getKnownBindingOfTerm(DF.blankNode('c')) ])).toBeUndefined();
       expect(unionKnownBindings([ stop1, one ])).toBeUndefined();
-      expect(unionKnownBindings([ one, stop1 ])).toBeUndefined();
+      expect(unionKnownBindings([ stop1, blank ])).toBeUndefined();
+      expect(unionKnownBindings([ blank, stop1 ])).toBeUndefined();
       expect(unionKnownBindings([ stop1, undefined ])).toBeUndefined();
       expect(unionKnownBindings([])).toBeUndefined();
     });
 
     it('should know the term of a known binding that is one term', () => {
       const routeIri = DF.namedNode('http://example.org/routes/1');
-      expect(getTermOfKnownBinding({ iriWords: [[ routeIri.value ], [ routeIri.value ]]})).toEqual(routeIri);
-      expect(getTermOfKnownBinding({ term: DF.literal('1') })).toEqual(DF.literal('1'));
-      expect(getTermOfKnownBinding({ iriWords: [[ routeIri.value ], [ 'http://example.org/routes/2' ]]})).toBeUndefined();
-      expect(getTermOfKnownBinding({ iriWords: getIriWords(stops)! })).toBeUndefined();
-      expect(getTermOfKnownBinding({ iriWords: [[ undefined ]]})).toBeUndefined();
+      const english = DF.literal('a', { language: 'en', direction: 'ltr' });
+      expect(getTermOfKnownBinding({ termKind: iriKind, words: [[ routeIri.value ], [ 'http://example.org/', 'routes/1' ]]}))
+        .toEqual(routeIri);
+      expect(getTermOfKnownBinding(getKnownBindingOfTerm(english))).toEqual(english);
+      const integer = DF.literal('1', xsdInteger);
+      expect(getTermOfKnownBinding(getKnownBindingOfTerm(integer))).toEqual(integer);
+      expect(getTermOfKnownBinding({ term: DF.blankNode('b') })).toEqual(DF.blankNode('b'));
+      expect(getTermOfKnownBinding({ termKind: iriKind, words: [[ routeIri.value ], [ 'http://example.org/routes/2' ]]}))
+        .toBeUndefined();
+      expect(getTermOfKnownBinding(getKnownBinding(stops))).toBeUndefined();
+      expect(getTermOfKnownBinding({ termKind: iriKind, words: [[ undefined ]]})).toBeUndefined();
       expect(getTermOfKnownBinding(undefined)).toBeUndefined();
-    });
-
-    it('should know the IRIs that an operation binds its variables to', () => {
-      const literalBind = AF.createExtend(dataOf('id'), DF.variable('l'), literal);
-      expect(getKnownBindings(AF.createExtend(literalBind, DF.variable('stop'), stops)))
-        .toEqual(new Map([[ 'stop', { iriWords: getIriWords(stops) }]]));
     });
 
     it('should only tell bindings apart that are never the same term', () => {
@@ -403,57 +432,77 @@ describe('utils-mapping', () => {
       expect(knownBindingsMayBeEqual(getKnownBinding(stops), routeBinding)).toBe(false);
       expect(knownBindingsMayBeEqual(getKnownBinding(stops), getKnownBinding(routes))).toBe(false);
       expect(knownBindingsMayBeEqual(getKnownBinding(literal), routeBinding)).toBe(false);
-      expect(knownBindingsMayBeEqual(getKnownBinding(literal), { term: DF.literal('1') })).toBe(true);
+      expect(knownBindingsMayBeEqual(getKnownBinding(literal), getKnownBindingOfTerm(DF.literal('1')))).toBe(true);
       expect(knownBindingsMayBeEqual(getKnownBinding(stops), undefined)).toBe(true);
+      expect(knownBindingsMayBeEqual({ term: DF.blankNode('b') }, { term: DF.blankNode('b') })).toBe(true);
+      expect(knownBindingsMayBeEqual({ term: DF.blankNode('b') }, routeBinding)).toBe(false);
+    });
+
+    it('should tell literals apart by their words, datatype and language', () => {
+      const stopNamesBinding = getKnownBinding(stopNames);
+      const mayBeStopName = (term: RDF.Term): boolean =>
+        knownBindingsMayBeEqual(stopNamesBinding, getKnownBindingOfTerm(term));
+      expect(knownBindingsMayBeEqual(stopNamesBinding, getKnownBinding(routeNames))).toBe(false);
+      expect(mayBeStopName(DF.literal('stop 1'))).toBe(true);
+      expect(mayBeStopName(DF.literal('route 1'))).toBe(false);
+      expect(mayBeStopName(DF.literal('stop 1', xsdInteger))).toBe(false);
+      expect(mayBeStopName(DF.literal('stop 1', 'en'))).toBe(false);
+      expect(mayBeStopName(DF.namedNode('stop 1'))).toBe(false);
     });
   });
 
-  describe('getIriWordBindings', () => {
+  describe('getKnownBindings', () => {
     const AF = new AlgebraFactory(DF);
     const stops = toIri('stops/', DF.variable('id'));
-    const stopsWords = getIriWords(stops);
+    const stopsBinding = getKnownBinding(stops);
     const bindStop = (input: Algebra.Operation, variable: string): Algebra.Operation =>
       AF.createExtend(input, DF.variable(variable), stops);
     const bound = (variable: string): Algebra.Expression =>
       AF.createOperatorExpression('bound', [ AF.createTermExpression(DF.variable(variable)) ]);
 
-    it('should find the words of the IRIs that a BIND binds a variable to', () => {
-      expect(getIriWordBindings(AF.createProject(bindStop(dataOf('id'), 'stop'), [ DF.variable('stop') ])))
-        .toEqual(new Map([[ 'stop', stopsWords ]]));
+    it('should know what a BIND binds a variable to', () => {
+      expect(getKnownBindings(AF.createProject(bindStop(dataOf('id'), 'stop'), [ DF.variable('stop') ])))
+        .toEqual(new Map([[ 'stop', stopsBinding ]]));
       const literal = AF.createExtend(dataOf('id'), DF.variable('l'), AF.createTermExpression(DF.literal('l')));
-      expect(getIriWordBindings(literal)).toEqual(new Map());
+      expect(getKnownBindings(literal)).toEqual(new Map([[ 'l', getKnownBindingOfTerm(DF.literal('l')) ]]));
+      const unknown = AF.createExtend(dataOf('id'), DF.variable('l'), AF.createTermExpression(DF.variable('id')));
+      expect(getKnownBindings(unknown)).toEqual(new Map());
     });
 
     it('should look through filters, and only keep the projected variables', () => {
       const operation = bindStop(bindStop(dataOf('id'), 'stop'), 'other');
-      expect(getIriWordBindings(AF.createFilter(operation, bound('id'))))
-        .toEqual(new Map([[ 'stop', stopsWords ], [ 'other', stopsWords ]]));
-      expect(getIriWordBindings(AF.createProject(operation, [ DF.variable('id'), DF.variable('stop') ])))
-        .toEqual(new Map([[ 'stop', stopsWords ]]));
+      expect(getKnownBindings(AF.createFilter(operation, bound('id'))))
+        .toEqual(new Map([[ 'stop', stopsBinding ], [ 'other', stopsBinding ]]));
+      expect(getKnownBindings(AF.createProject(operation, [ DF.variable('id'), DF.variable('stop') ])))
+        .toEqual(new Map([[ 'stop', stopsBinding ]]));
     });
 
-    it('should unite the words of the operands of a join that bind a variable', () => {
+    it('should unite what the operands of a join bind a variable to', () => {
       const iri = AF.createExtend(dataOf('b'), DF.variable('stop'), AF.createTermExpression(DF.namedNode('ex:a')));
-      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), iri ])))
-        .toEqual(new Map([[ 'stop', [ ...stopsWords!, [ 'ex:a' ]]]]));
-      // An operand that no other operand mentions keeps its words
-      expect(getIriWordBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), dataOf('b') ])))
-        .toEqual(new Map([[ 'stop', stopsWords ]]));
+      const united = unionKnownBindings([ stopsBinding, getKnownBindingOfTerm(DF.namedNode('ex:a')) ]);
+      expect(getKnownBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), iri ])))
+        .toEqual(new Map([[ 'stop', united ]]));
+      // An operand that no other operand mentions keeps what it binds
+      expect(getKnownBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), dataOf('b') ])))
+        .toEqual(new Map([[ 'stop', stopsBinding ]]));
     });
 
     it('should leave out a variable that another operand of a join binds otherwise, or reads', () => {
       const child = bindStop(dataOf('id'), 'stop');
-      expect(getIriWordBindings(AF.createJoin([ child, dataOf('stop') ]))).toEqual(new Map());
+      expect(getKnownBindings(AF.createJoin([ child, dataOf('stop') ]))).toEqual(new Map());
       // The walk does not tell reading from binding
-      expect(getIriWordBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('stop')) ])))
+      expect(getKnownBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('stop')) ])))
         .toEqual(new Map());
+      // Nor does it unite IRIs with literals
+      const literal = AF.createExtend(dataOf('b'), DF.variable('stop'), AF.createTermExpression(DF.literal('a')));
+      expect(getKnownBindings(AF.createJoin([ child, literal ]))).toEqual(new Map());
     });
 
     it('should stop at any other operation', () => {
       const child = bindStop(dataOf('id'), 'stop');
-      expect(getIriWordBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
-      expect(getIriWordBindings(AF.createDistinct(child))).toEqual(new Map());
-      expect(getIriWordBindings(AF.createLeftJoin(child, dataOf('b')))).toEqual(new Map());
+      expect(getKnownBindings(AF.createUnion([ child, child ]))).toEqual(new Map());
+      expect(getKnownBindings(AF.createDistinct(child))).toEqual(new Map());
+      expect(getKnownBindings(AF.createLeftJoin(child, dataOf('b')))).toEqual(new Map());
     });
   });
 

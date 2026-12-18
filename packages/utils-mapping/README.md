@@ -13,13 +13,13 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renames the variables of an operation.
-* `getIriWordBindings`: Gets the words of the IRIs that an operation binds variables to, with a naive walk over its filters, projections, joins and BINDs.
-* `Word`, `wordsMayBeEqual`, `getIriWords`: Words are strings with variables, such as the IRIs that a template gives.
+* `Word`, `wordsMayBeEqual`: Words are strings with variables, such as the values that a template gives.
   `wordsMayBeEqual` solves the word equation of two words, taking a variable that occurs twice as two,
-  so that false is exact and true may not be, and `getIriWords` gives the words of an IRI or a call of `to-iri`.
+  so that false is exact and true may not be.
 * `KnownBinding`, `getKnownBindings`, `getKnownBinding`, `getKnownBindingOfTerm`, `knownBindingsMayBeEqual`:
-  What the variables of an operation, an expression or a term are known to be, IRIs of some words or a constant,
-  and whether two may be the same term.
+  What the variables of an operation, an expression or a term are known to be: IRIs or literals of some words,
+  such as those of a call of `to-iri`, `to-literal` or `to-langstr`, or another constant; and whether two may be the same term.
+  `getKnownBindings` walks the filters, projections, joins and BINDs of an operation.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:

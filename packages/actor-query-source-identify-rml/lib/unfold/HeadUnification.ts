@@ -99,9 +99,9 @@ export class HeadUnification {
     if (isTerm(value) && value.termType !== 'Variable') {
       return false;
     }
-    // A variable that the body binds to an IRI or to another constant is never a triple term
+    // A variable that the body binds to an IRI, a literal or another constant is never a triple term
     const binding = this.knownBindingOf(value);
-    if (binding && ('iriWords' in binding || binding.term.termType !== 'Quad')) {
+    if (binding && ('words' in binding || binding.term.termType !== 'Quad')) {
       return false;
     }
     // A value that may be a triple term is taken apart in the body
