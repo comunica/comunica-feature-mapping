@@ -10,26 +10,6 @@ export const termFalse = DF.literal('false', datatypeBoolean);
 export const termTrue = DF.literal('true', datatypeBoolean);
 
 /**
- * Whether an operation is the `FILTER(FALSE)` sentinel for a pattern that never matches.
- * @param c - The transformation context
- * @param op - The operation to check
- * @returns whether it is that sentinel
- */
-export function isFilterFalse(c: TransformationContext, op: Algebra.Operation): boolean {
-  return op.type === Algebra.Types.FILTER && isExpressionFalse(c, op.expression);
-}
-
-/**
- * Whether an expression is the `FALSE` term, the condition of `FILTER(FALSE)` or of a LEFT JOIN that never matches.
- * @param c - The transformation context
- * @param op - The expression to check
- * @returns whether it is the `FALSE` term
- */
-export function isExpressionFalse(c: TransformationContext, op: Algebra.Expression): boolean {
-  return op.subType === Algebra.ExpressionTypes.TERM && op.term.equals(termFalse);
-}
-
-/**
  * Creates the `FILTER(FALSE)` that represents an empty result set: in SPARQL algebra the empty multiset,
  * absorbing for JOIN and identity for UNION.
  * @param c - The transformation context

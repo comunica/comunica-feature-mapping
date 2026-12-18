@@ -40,10 +40,13 @@ import {
   unionSets,
   variablesOfTransferSource,
   variablesReadByConjunct,
+  withInputs,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { PreOrderMappingReturn } from '@traqula/core';
+import type { BranchBindingsContext, JoinPartner } from './branchBindings';
+import { getConstantBindings, getPartnersOfInputs, toJoinPartners } from './branchBindings';
 import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
 
 /**
@@ -99,13 +102,21 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * every surviving mapping - which is what lets the licences be read off the metadata of the operations
  * below without recomputing anything as they are rewritten.
  *
+ * ## What a join adds
+ *
+ * Before the traversal descends into a join, OPTIONAL or MINUS, it asserts on each input the terms its join partners
+ * bind a key to in every solution ({@link shareJoinKeys}), and then pushes those assertions as any other.
+ *
+ * ## The pruning
+ *
  * Last, each scope empties the union branches and join operands that never join with what they are joined with
  * ({@link pruneUnjoinableBranches}), now that they hold the assertions pushed into them.
  */
 
 /**
  * Pushes every assertion filter in `rootOp` as deep as possible, and into every branch that permits it -
- * for a join, that may be both sides at once. Then empties the union branches and join operands that never join
+ * for a join, that may be both sides at once. A join first asserts on its operands the terms they bind its keys to
+ * ({@link shareJoinKeys}). Then empties the union branches and join operands that never join
  * ({@link pruneUnjoinableBranches}).
  *
  * **Takes the root of a query, not a subtree of one.** Materialising a shape coins variables for the
@@ -138,14 +149,20 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
   // The conjunctions live for the pass only: they are how a filter hands its conjunction to the next `pushFilter`.
   const passContext: AssertionFilterContext = { ...c, assertionFilters: new WeakMap() };
   // The pruning comes last, so that each branch is read with the assertions pushed into it.
-  return rewriteInExistenceScopes(passContext, rootOp, (context, op) => pruneUnjoinableBranches(
-    context,
-    context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
+  return rewriteInExistenceScopes(passContext, rootOp, (scopeContext, op) => {
+    // What a branch binds depends on the solution of the EXISTS it is in, so each scope reads its branches anew
+    const context: BranchBindingsContext = { ...scopeContext, branchBindings: new WeakMap() };
+    const shareKeys = (operation: Algebra.Operation): PreOrderMappingReturn => keep(shareJoinKeys(context, operation));
+    const pushed = context.astTransformer.transformNodePreOrder<'unsafe', Algebra.Operation>(op, {
       [Algebra.Types.FILTER]: (filter: Algebra.Filter, original: Algebra.Filter) =>
-        pushFilter(context, namer, filter, original),
+        descendSharingJoinKeys(context, pushFilter(context, namer, filter, original)),
+      [Algebra.Types.JOIN]: shareKeys,
+      [Algebra.Types.LEFT_JOIN]: shareKeys,
+      [Algebra.Types.MINUS]: shareKeys,
       [Algebra.Types.EXPRESSION]: leaveExistencePatternsPreOrder,
-    }),
-  ));
+    });
+    return pruneUnjoinableBranches(context, pushed);
+  });
 }
 
 /**
@@ -929,6 +946,51 @@ function pushIntoLeftJoin(
 }
 
 /**
+ * Asserts on each input of a join, OPTIONAL or MINUS, in the weak form, the terms its join partners bind a key to.
+ * @param c - The context of the pass
+ * @param op - The operation
+ * @returns the operation with its inputs under those assertions, the same object if there are none
+ */
+function shareJoinKeys(c: BranchBindingsContext, op: Algebra.Operation): Algebra.Operation {
+  if (op.type !== Algebra.Types.JOIN && op.type !== Algebra.Types.LEFT_JOIN && op.type !== Algebra.Types.MINUS) {
+    return op;
+  }
+  const partnersOfInputs = getPartnersOfInputs(c, op);
+  return withInputs(op, op.input.map((input, index) => assertConstants(c, input, partnersOfInputs[index])));
+}
+
+/**
+ * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that a branch of it
+ * certainly binds, unless it binds them to those terms itself.
+ * @param c - The context of the pass
+ * @param operand - The operand
+ * @param partners - Its join partners
+ * @returns the operand under the assertion filter, or the operand itself if there is nothing to assert
+ */
+function assertConstants(
+  c: BranchBindingsContext,
+  operand: Algebra.Operation,
+  partners: JoinPartner[],
+): Algebra.Operation {
+  const constants = getConstantBindings(partners);
+  if (constants.length === 0) {
+    return operand;
+  }
+  const operandPartners = toJoinPartners(c, operand);
+  const own = new Map(getConstantBindings(operandPartners));
+  const assertions = new AssertionConjunction(c);
+  for (const [ name, term ] of constants) {
+    // Only a branch that certainly binds the key takes the term into a pattern, VALUES or BIND; elsewhere the assertion
+    // would stay a filter that only repeats the join
+    if (operandPartners.some(branches => branches.some(branch => branch.has(name))) && !own.get(name)?.equals(term)) {
+      // Never a contradiction: weak assertions of two terms come to the key being unbound
+      assertions.assertTerm(name, term, false);
+    }
+  }
+  return assertionFilter(c, operand, assertions);
+}
+
+/**
  * One place a conjunction can be pushed into: an operand of a join, a side of a left join, the pattern of a
  * GRAPH. Four questions, which is the whole of what those rules differ in.
  */
@@ -1138,6 +1200,21 @@ function admissibleOnMinusRhs(assertions: AssertionConjunction): AssertionConjun
     .filter(({ assertion }) => impliesBound(assertion))
     .map(conjunct => asWeakenedConjunct(conjunct))
     .filter(conjunct => conjunct !== undefined));
+}
+
+/**
+ * Lets a join, OPTIONAL or MINUS that a rule hands to the traversal to descend into share its keys first, as the
+ * traversal only maps what it is handed back.
+ * @param c - The context of the pass
+ * @param instruction - What the rule returned
+ * @returns the traversal's instruction
+ */
+function descendSharingJoinKeys(c: BranchBindingsContext, instruction: PreOrderMappingReturn): PreOrderMappingReturn {
+  if (instruction.reTransform === true || instruction.continue === false) {
+    return instruction;
+  }
+  const newValue = shareJoinKeys(c, <Algebra.Operation> instruction.newValue);
+  return newValue === instruction.newValue ? instruction : { ...instruction, newValue };
 }
 
 /**

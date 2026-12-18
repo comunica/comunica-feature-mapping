@@ -4660,14 +4660,336 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       }`, 1, termTypeData);
     });
   });
+  describe('join keys that an operand binds to a term', () => {
+    it('asserts the term on the other operands of the join', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { ?x :p ?o } { BIND(:c AS ?x) } }',
+        `SELECT ?o ?x WHERE {
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term that every union branch binds the key to', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { { BIND(:c AS ?x) } UNION { BIND(:c AS ?x) ?s :p ?o } } { ?x :q ?y } }',
+        `SELECT ?o ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    {
+      BIND( <ex://c> AS ?x )
+    }
+    ?s <ex://p> ?o .
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term that a filter of an operand asserts', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { { ?x :p ?o FILTER(sameTerm(?x, :c)) } UNION { BIND(:c AS ?x) } }
+          { ?x :q ?y FILTER(sameTerm(?x, :c)) }
+          { ?x :r ?z }
+        }`,
+        `SELECT ?o ?x ?y ?z WHERE {
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://r> ?z .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on an operand that binds the key with a template, as a condition on its reference', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { VALUES ?v { "1" "2" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://s/", ?v) AS ?x) }
+          { BIND(<ex://s/1> AS ?x) }
+        }`,
+        `SELECT ?v ?x WHERE {
+  {
+    {
+      VALUES ?v {
+        "1"
+        "2"
+      }
+      FILTER ( SAMETERM( STR( ?v ) , "1" ) )
+    }
+    BIND( <ex://s/1> AS ?x )
+  }
+  {
+    BIND( <ex://s/1> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term that an operand binds below a BIND, or in an operand of a join within it', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { { ?x :p ?o FILTER(sameTerm(?x, :c)) } BIND(1 AS ?n) } { ?x :q ?y } }',
+        `SELECT ?n ?o ?x ?y WHERE {
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+    BIND( "1"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?n )
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { { { { BIND(:c AS ?x) } { ?x :p ?o } } UNION { BIND(:c AS ?x) } } { ?x :q ?y } }',
+        `SELECT ?o ?x ?y WHERE {
+  {
+    {
+      BIND( <ex://c> AS ?x )
+    }
+    {
+      <ex://c> <ex://p> ?o .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+  UNION {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term that every row of a VALUES binds the key to', () => {
+      expectStableTransform(
+        'SELECT * WHERE { VALUES ?x { :c } ?x :p ?o }',
+        `SELECT ?o ?x WHERE {
+  VALUES ?x {
+    <ex://c>
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term of a VALUES within an EXISTS, whose rows hold no variable of its solution', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?s :p ?o FILTER EXISTS { VALUES ?y { :a } ?y :q ?s } }',
+        `SELECT ?o ?s WHERE {
+  ?s <ex://p> ?o .
+  FILTER ( EXISTS {
+    VALUES ?y {
+      <ex://a>
+    }
+    {
+      <ex://a> <ex://q> ?s .
+      BIND( <ex://a> AS ?y )
+    }
+  }
+  )
+}`,
+      );
+    });
+
+    it('asserts nothing of a key that union branches bind to different terms', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { { BIND(:a AS ?x) } UNION { BIND(:b AS ?x) } } { ?x :q ?y } }',
+        `SELECT ?x ?y WHERE {
+  {
+    BIND( <ex://a> AS ?x )
+  }
+  UNION {
+    BIND( <ex://b> AS ?x )
+  }
+  ?x <ex://q> ?y .
+}`,
+      );
+    });
+
+    it('asserts nothing on an operand that binds the key only in an OPTIONAL, which only the join would use', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { ?s :p ?o OPTIONAL { ?s :q ?x } } }',
+        `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    ?s <ex://p> ?o .
+    OPTIONAL {
+      ?s <ex://q> ?x .
+    }
+  }
+}`,
+      );
+    });
+
+    it('asserts the weak form on a union of which a branch binds the key', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { { ?x :p ?o } UNION { ?s :q ?o } } }',
+        `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    ?s <ex://q> ?o .
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on an operand whose filter equates the key with another variable, or only reads it', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { ?x :p ?y FILTER(sameTerm(?x, ?y)) } { BIND(<ex://a> AS ?x) } }',
+        `SELECT ?x ?y WHERE {
+  {
+    <ex://a> <ex://p> <ex://a> .
+    BIND( <ex://a> AS ?x )
+    BIND( <ex://a> AS ?y )
+  }
+  {
+    BIND( <ex://a> AS ?x )
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { { ?x :p ?y FILTER(?y != 1) } { BIND(<ex://a> AS ?x) } }',
+        `SELECT ?x ?y WHERE {
+  {
+    {
+      <ex://a> <ex://p> ?y .
+      BIND( <ex://a> AS ?x )
+    }
+    FILTER ( ( ?y != "1"^^<http://www.w3.org/2001/XMLSchema#integer> ) )
+  }
+  {
+    BIND( <ex://a> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('empties the operands of a join whose operands bind a key to different terms', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:a AS ?x) } { BIND(:b AS ?x) } { ?x :p ?o } }',
+        `SELECT ?o ?x WHERE {
+  {
+    {
+      BIND( <ex://a> AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+  {
+    {
+      BIND( <ex://b> AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+  {
+    ?x <ex://p> ?o .
+    FILTER ( FALSE )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term of the left operand of an OPTIONAL and MINUS on the right one, and not the other way', () => {
+      expectStableTransform(
+        'SELECT * WHERE { BIND(:c AS ?x) OPTIONAL { ?x :q ?y } MINUS { ?x :r ?z } OPTIONAL { BIND(:d AS ?w) } }',
+        `SELECT ?w ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  OPTIONAL {
+    {
+      <ex://c> <ex://q> ?y .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+  MINUS {
+    {
+      <ex://c> <ex://r> ?z .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+  OPTIONAL {
+    {
+      BIND( <ex://d> AS ?w )
+    }
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { ?x :q ?y OPTIONAL { BIND(:c AS ?x) } }',
+        `SELECT ?x ?y WHERE {
+  ?x <ex://q> ?y .
+  OPTIONAL {
+    {
+      BIND( <ex://c> AS ?x )
+    }
+  }
+}`,
+      );
+    });
+
+    it('asserts no term of a variable that a sub-SELECT does not project', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { SELECT ?o WHERE { BIND(:c AS ?x) ?s :p ?o } } { ?x :q ?o } }',
+        `SELECT ?o ?x WHERE {
+  {
+    SELECT ?o WHERE {
+      {
+        BIND( <ex://c> AS ?x )
+      }
+      ?s <ex://p> ?o .
+    }
+  }
+  ?x <ex://q> ?o .
+}`,
+      );
+    });
+  });
+
   describe('branches that never join', () => {
     it('empties a union branch that the assertions pushed into it make bind another IRI than a join operand', () => {
       expectStableTransform(
         `SELECT * WHERE {
           { { ?x :p ?o FILTER(sameTerm(?x, <ex://shapes/1>)) } UNION { ?x :q ?o } }
-          { BIND(<ex://stops/1> AS ?x) }
+          { VALUES ?v { "1" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v) AS ?x) }
         }`,
-        `SELECT ?o ?x WHERE {
+        `SELECT ?o ?v ?x WHERE {
   {
     {
       <ex://shapes/1> <ex://p> ?o .
@@ -4679,7 +5001,10 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     ?x <ex://q> ?o .
   }
   {
-    BIND( <ex://stops/1> AS ?x )
+    VALUES ?v {
+      "1"
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
   }
 }`,
       );

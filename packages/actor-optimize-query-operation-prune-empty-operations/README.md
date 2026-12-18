@@ -10,6 +10,8 @@ A union drops its empty operands, a MINUS or OPTIONAL with an empty operand or a
 and an EXISTS of an empty pattern becomes false. A GROUP and the solution modifiers of the query are kept.
 After [`@comunica/actor-optimize-query-operation-fold-static-expressions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-fold-static-expressions),
 it prunes the parts of a view whose constants do not match a pattern.
+The engines of this repository also run it before [`@comunica/actor-optimize-query-operation-pull-up-extends`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-pull-up-extends),
+so that a bind rises out of a union whose other branches [`@comunica/actor-optimize-query-operation-push-down-assertions`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-push-down-assertions) emptied.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
