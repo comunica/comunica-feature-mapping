@@ -124,6 +124,35 @@ describe('pruneUnjoinableBranches', () => {
     );
   });
 
+  it('should empty the join operands whose literal templates never give the same key', () => {
+    const bindName = (prefix: string, reference: string): string =>
+      `VALUES ?${reference} { "1" } BIND(map:to-literal(<http://www.w3.org/2001/XMLSchema#string>, "${prefix} ", ?${reference}) AS ?x)`;
+    expectPruned(
+      `SELECT * WHERE { { ${bindName('stop', 'v')} } { ${bindName('route', 'w')} } }`,
+      `SELECT ?v ?w ?x WHERE {
+  {
+    {
+      VALUES ?v {
+        "1"
+      }
+      BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , "stop " , ?v ) AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+  {
+    {
+      VALUES ?w {
+        "1"
+      }
+      BIND( <internal://mapping/to-literal> ( <http://www.w3.org/2001/XMLSchema#string> , "route " , ?w ) AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+}`,
+    );
+    expectUnchanged(`SELECT * WHERE { { ${bindName('stop', 'v')} } { ${bindName('stop', 'w')} } }`);
+  });
+
   it('should prune a union branch that binds a key to another term type than a join operand', () => {
     expectPruned(
       `SELECT * WHERE {

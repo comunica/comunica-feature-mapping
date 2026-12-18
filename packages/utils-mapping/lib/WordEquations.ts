@@ -1,8 +1,3 @@
-import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
-import type * as RDF from '@rdfjs/types';
-import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
-import { getTermGenerator } from './TermGenerators';
-
 /**
  * A word: a string with variables, as the concatenation of its parts.
  * A string part is itself, and an undefined part is a variable, which stands for any string, apart from the others.
@@ -78,38 +73,4 @@ function stringMatchesWord(value: string, wordStrings: string[]): boolean {
     position = found + innerString.length;
   }
   return value.length - lastString.length >= position && value.endsWith(lastString);
-}
-
-/**
- * Get the words of a term, which is one word if it is an IRI.
- * @param term A term.
- * @return The word of an IRI, or undefined for any other term.
- */
-export function getIriWordsOfTerm(term: RDF.Term): Word[] | undefined {
-  return term.termType === 'NamedNode' ? [[ term.value ]] : undefined;
-}
-
-/**
- * Get the words of which an expression only gives IRIs: an IRI itself, or a call of `to-iri` as a term generator.
- * `to-iri` gives its value, or its base IRI followed by its value if the value is no valid absolute IRI by itself.
- * Each part that is not fixed text is a variable of its own, also if two parts reference the same value,
- * as an encoded referenced value, or the string value of an opaque part such as a nested call, is still some string.
- * @param expression An expression.
- * @return The words of which every IRI that the expression gives is one, or undefined if it may give another term, or
- *   if its base IRI or encoding is no constant.
- */
-export function getIriWords(expression: Algebra.Expression): Word[] | undefined {
-  if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
-    return getIriWordsOfTerm(expression.term);
-  }
-  // The open expression of Comunica is read as the closed one of the algebra, as the term generators read it
-  const generator = getTermGenerator(<TraqulaAlgebra.Expression> expression);
-  if (generator?.kind !== 'iri') {
-    return undefined;
-  }
-  // ASSUMPTION: the names of the variables are dropped, so a value that the template references twice becomes two
-  // independent variables, and the encoding of a referenced value is ignored. Both only add words that the template
-  // may give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
-  const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
-  return [ word, [ generator.baseIri, ...word ]];
 }

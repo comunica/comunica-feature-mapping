@@ -129,6 +129,29 @@ export function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValu
 }
 
 /**
+ * Get a term of the kind that a term generator generates, with the empty string as value.
+ * @param generator The term generator.
+ * @return An IRI, or a literal of its datatype or language, or undefined where the function fails the query whatever
+ *   the value.
+ */
+export function getGeneratedTermKind(generator: TermGenerator):
+  RDF.NamedNode | RDF.Literal | undefined {
+  try {
+    switch (generator.kind) {
+      case 'iri':
+        return DF.namedNode('');
+      case 'literal':
+        checkLiteralDatatype(generator.datatype);
+        return DF.literal('', DF.namedNode(generator.datatype));
+      case 'langString':
+        return DF.literal('', toLanguageTag(generator.language));
+    }
+  } catch {
+    // The function fails the query on every value
+  }
+}
+
+/**
  * Generate the term of a value, as the function of a term generator does.
  * @param generator The term generator.
  * @param value The concatenation of its parts.
