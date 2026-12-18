@@ -95,11 +95,12 @@ export class QuerySourceLogicalSourceJsonPath extends QuerySourceLogicalSource {
       const stringValueCondition = getStringValueCondition(condition);
       const index = mappingSource.references.findIndex(({ variable }) => variable.value === stringValueCondition?.name);
       const referenceQuery = index < 0 ? undefined : parseJsonPath(mappingSource.references[index].reference);
-      if (!stringValueCondition || !referenceQuery) {
+      const values = stringValueCondition &&
+        QuerySourceLogicalSourceJsonPath.getJsonValuesWithStringValue(stringValueCondition.stringValue);
+      if (!values || !referenceQuery) {
         residualConditions.push(condition);
         continue;
       }
-      const values = QuerySourceLogicalSourceJsonPath.getJsonValuesWithStringValue(stringValueCondition.stringValue);
       if (endsWithWildcard(referenceQuery)) {
         const pushed = referenceFilters.get(index) ?? { referenceQuery, filters: []};
         pushed.filters.push(createEqualityFilter(null, values));
@@ -133,9 +134,13 @@ export class QuerySourceLogicalSourceJsonPath extends QuerySourceLogicalSource {
   /**
    * Get the JSON values whose literal has a given string value, such as `"2"` and `2` for `2`.
    * @param stringValue The string value.
-   * @return The string itself, and the number or boolean that has that string value, if any.
+   * @return The string, and the number or boolean with that string value, if any, or undefined for an integer that
+   *   does not fit a number, as the data holds it as a bigint, which a filter selector can not compare.
    */
-  public static getJsonValuesWithStringValue(stringValue: string): JsonValue[] {
+  public static getJsonValuesWithStringValue(stringValue: string): JsonValue[] | undefined {
+    if (INTEGER.test(stringValue) && !Number.isSafeInteger(Number(stringValue))) {
+      return undefined;
+    }
     return [ stringValue, Number(stringValue), stringValue === 'true' ]
       .filter(value => (typeof value !== 'number' || Number.isFinite(value)) &&
         QuerySourceLogicalSourceJsonPath.toLiteral(value, DF)?.value === stringValue);

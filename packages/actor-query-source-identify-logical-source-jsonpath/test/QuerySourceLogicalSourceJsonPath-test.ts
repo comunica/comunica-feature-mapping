@@ -192,6 +192,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
       [ 'an iterator without wildcard', { name: '$.name' }, '$.person', isAlice ],
       [ 'a document without iterator', { name: '$.name' }, undefined, isAlice ],
       [ 'an invalid reference', { name: '$[' }, '$[*]', isAlice ],
+      [ 'a long integer', { name: '$.name' }, '$[*]', stringValueCondition(c, 'name', '12345678901234567890') ],
     ])('should not push down %s', (_, references, iterator, condition) => {
       const mappingSource = createMappingSource(references, iterator);
       expect(source.pushDownConditions({ mappingSource, conditions: [ condition ]}))
@@ -216,7 +217,7 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
   });
 
   describe('getJsonValuesWithStringValue', () => {
-    it.each<[string, JsonValue[]]>([
+    it.each<[string, JsonValue[] | undefined]>([
       [ 'a', [ 'a' ]],
       [ '', [ '' ]],
       [ '2', [ '2', 2 ]],
@@ -228,7 +229,10 @@ describe('QuerySourceLogicalSourceJsonPath', () => {
       [ 'false', [ 'false', false ]],
       [ 'NaN', [ 'NaN' ]],
       [ 'INF', [ 'INF' ]],
-      [ '12345678901234567890', [ '12345678901234567890' ]],
+      [ '-0', [ '-0' ]],
+      [ '1E3', [ '1E3' ]],
+      [ '12345678901234567890', undefined ],
+      [ '1000000000000000000000', undefined ],
     ])('should give the JSON values of %j', (stringValue, values) => {
       expect(QuerySourceLogicalSourceJsonPath.getJsonValuesWithStringValue(stringValue)).toEqual(values);
     });
