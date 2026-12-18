@@ -44,9 +44,8 @@ import {
   canMatchZeroLength,
   createFilterFalse,
   groupProjectedBy,
-  isExpressionFalse,
-  isFilterFalse,
   projectOntoVariablesOrExistence,
+  termFalse,
   termTrue,
 } from '../../lib/cpVars/operationhelpers';
 import {
@@ -251,12 +250,9 @@ describe('expression helpers', () => {
 });
 
 describe('operation helpers', () => {
-  it('builds and recognizes FILTER(false)', () => {
-    const filterFalse = createFilterFalse(c);
-    expect(isFilterFalse(c, filterFalse)).toBe(true);
-    expect(isFilterFalse(c, createFilterFalse(c, pattern()))).toBe(true);
-    expect(isFilterFalse(c, pattern())).toBe(false);
-    expect(isExpressionFalse(c, term(termTrue))).toBe(false);
+  it('builds FILTER(false) over an empty BGP or the operation it replaces', () => {
+    expect(createFilterFalse(c)).toEqual(AF.createFilter(AF.createBgp([]), term(termFalse)));
+    expect(createFilterFalse(c, pattern())).toEqual(AF.createFilter(pattern(), term(termFalse)));
   });
 
   it('projects onto its variables, or onto a new one', () => {

@@ -27,18 +27,20 @@ distinct
                                                     filter
                                                       mappingsource
                                                         mappingsource src:0
-                                              distinct
-                                                project (route,routeShortName)
-                                                  extend
-                                                    filter
-                                                      mappingsource
-                                                        mappingsource src:0
-                                          distinct
-                                            project (route,routeDescription)
                                               extend
-                                                filter
-                                                  mappingsource
-                                                    mappingsource src:0
+                                                distinct
+                                                  project (routeShortName)
+                                                    extend
+                                                      filter
+                                                        mappingsource
+                                                          mappingsource src:0
+                                          extend
+                                            distinct
+                                              project (routeDescription)
+                                                extend
+                                                  filter
+                                                    mappingsource
+                                                      mappingsource src:0
                                       distinct
                                         project (trip)
                                           extend

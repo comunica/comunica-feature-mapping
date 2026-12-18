@@ -3,7 +3,8 @@
 CI measures the engines of this repository against an earlier commit of this repository on the same runner:
 
 * `@comunica/materialize-rml` materializes instances of the [KROWN benchmark](https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance), the performance track of the KGCW Challenge.
-* `@comunica/query-sparql-rml` answers queries of [GTFS-Madrid-Bench](https://github.com/oeg-upm/gtfs-bench), a benchmark for virtual knowledge graph access, over its mapping as a virtual source.
+* `@comunica/query-sparql-rml` answers queries of [GTFS-Madrid-Bench](https://github.com/oeg-upm/gtfs-bench), a benchmark for virtual knowledge graph access, over its mapping of CSV files as a virtual source,
+  and some of them over its mapping of JSON files, in the suite `GTFS-Madrid-Bench JSON`.
 
 Each commit is compared as follows:
 
@@ -30,12 +31,13 @@ so their engines must have the same `RmlEngine.materialize`.
 
 [`generate-gtfs-madrid-bench`](./bin/generate-gtfs-madrid-bench.ts) writes the queries that [`gtfsMadridBench.ts`](./lib/gtfsMadridBench.ts) selects
 for the [JBR](https://github.com/rubensworks/jbr.js) experiment in [`benchmark-gtfs-madrid-bench`](./benchmark-gtfs-madrid-bench), as base Comunica measures its engines.
-Their data at scale 1 is converted from the dump of the benchmark into CSV files, as its generator needs MySQL and Java,
-and its mapping of CSV files is translated into RML-Core.
+Their data at scale 1 is converted from the dump of the benchmark into a directory per format, as its generator needs MySQL and Java,
+and the mapping of each format is translated into RML-Core.
+The JSON files type their values by column, rather than as the benchmark's `csvjson` guesses them.
 The experiment sends them to the SPARQL endpoint that [`sparql-endpoint`](./bin/sparql-endpoint.ts) starts for every commit, with the engine of that commit.
 
-[`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes, per query, the query, its optimized plan as SPARQL, and its physical plan,
-with the engine of the current commit, to [`query-plans/gtfs-madrid-bench`](./query-plans/gtfs-madrid-bench).
+[`explain-gtfs-madrid-bench`](./bin/explain-gtfs-madrid-bench.ts) writes, per format and query, the query, its optimized plan as SPARQL, and its physical plan,
+with the engine of the current commit, to [`query-plans/gtfs-madrid-bench`](./query-plans/gtfs-madrid-bench)`/<format>`.
 A query that does not finish within 60 s, the timeout of the benchmark, is stopped, so its physical plan only holds the operations that started.
 [`explain-krown-instances`](./bin/explain-krown-instances.ts) writes, per KROWN instance, its mapping and the optimized CONSTRUCT queries that materialize it
 to [`query-plans/krown`](./query-plans/krown).
@@ -58,5 +60,5 @@ yarn run jbr prepare
 yarn run jbr run
 ```
 
-The JBR experiment writes the results of the current commit to `combinations/combination_0/output`, and those of the baseline to `combinations/combination_1/output`.
+The JBR experiment writes the results of each commit and format to the output directory of its combination in `combinations`.
 [`ci.yml`](../.github/workflows/ci.yml) shows how they are combined with the KROWN results for `performance-comparison`.

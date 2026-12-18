@@ -11,21 +11,12 @@ export const GTFS_MADRID_BENCH_HARNESS = {
 };
 
 /**
- * The suite that the names of the queries start with, as CI labels the results of psbr,
- * which Comunica's performance-comparison groups them by.
+ * The data of GTFS-Madrid-Bench at scale 1, as a MySQL dump, which every format is converted from.
  */
-export const GTFS_MADRID_BENCH_SUITE = 'GTFS-Madrid-Bench';
+export const GTFS_MADRID_BENCH_DUMP = 'generation/mysql_data/dump-gtfs-new.sql';
 
 /**
- * The files of GTFS-Madrid-Bench that are used: the data at scale 1, as a MySQL dump, and the mapping of its CSV files.
- */
-export const GTFS_MADRID_BENCH_FILES = {
-  dump: 'generation/mysql_data/dump-gtfs-new.sql',
-  mapping: 'mappings/gtfs-csv.rml.ttl',
-};
-
-/**
- * The files that generate-gtfs-madrid-bench writes to its output directory, besides the CSV file of each table.
+ * The files that generate-gtfs-madrid-bench writes to the directory of each format, besides one file per table.
  */
 export const GTFS_MADRID_BENCH_GENERATED_FILES = {
   mapping: 'mapping.rml.ttl',
@@ -33,28 +24,165 @@ export const GTFS_MADRID_BENCH_GENERATED_FILES = {
 };
 
 /**
- * The queries of GTFS-Madrid-Bench that CI measures, named by their file without extension: one per feature.
+ * A format of the GTFS-Madrid-Bench data that CI measures.
  */
-export const GTFS_MADRID_BENCH_QUERY_NAMES = [
-  // Two triples maps, with many solutions
-  'q1',
-  // OPTIONAL and FILTER
-  'q3',
-  // A join of two triples maps
-  'q4',
-  // FILTER on an IRI of a template, whose properties triples maps of other templates share
-  'q7',
-  // COUNT(DISTINCT), over a class next to properties of its triples map
-  'q10',
-  // Aggregation over four triples maps
-  'q12',
-  // A join of a triples map with itself
-  'q13',
-  // ORDER BY, over a class next to properties of its triples map
-  'q14',
-  // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
-  'q18',
-];
+export interface GtfsMadridBenchFormat {
+  /**
+   * The path of the mapping of this format in the harness.
+   */
+  harnessMappingPath: string;
+  /**
+   * The suite that names the results of this format, by which performance-comparison groups them.
+   */
+  suite: string;
+  /**
+   * The measured queries, named by their file without extension.
+   */
+  queryNames: string[];
+  /**
+   * Serialize a table of the dump as a file of this format.
+   * @param table The table.
+   * @return The file.
+   */
+  serializeTable: (table: MysqlTable) => string;
+}
+
+/**
+ * The measured formats of the GTFS-Madrid-Bench data, keyed by their file extension,
+ * which also names their directory and their factor in the JBR experiment.
+ */
+export const GTFS_MADRID_BENCH_FORMATS: Record<string, GtfsMadridBenchFormat> = {
+  csv: {
+    harnessMappingPath: 'mappings/gtfs-csv.rml.ttl',
+    suite: 'GTFS-Madrid-Bench',
+    // One query per feature
+    queryNames: [
+      // Two triples maps, with many solutions
+      'q1',
+      // OPTIONAL and FILTER
+      'q3',
+      // A join of two triples maps
+      'q4',
+      // FILTER on an IRI of a template, whose properties triples maps of other templates share
+      'q7',
+      // COUNT(DISTINCT), over a class next to properties of its triples map
+      'q10',
+      // Aggregation over four triples maps
+      'q12',
+      // A join of a triples map with itself
+      'q13',
+      // ORDER BY, over a class next to properties of its triples map
+      'q14',
+      // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
+      'q18',
+    ],
+    serializeTable: toCsv,
+  },
+  json: {
+    harnessMappingPath: 'mappings/gtfs-json.rml.ttl',
+    suite: 'GTFS-Madrid-Bench JSON',
+    // The queries whose solutions the JSON types change, and an ORDER BY over joins; q1 already times out on CSV
+    queryNames: [
+      // FILTER on an IRI of a template of an integer, with doubles in the solutions
+      'q3',
+      // FILTER on an IRI of a template, and a constant IRI of a template of an integer, with doubles in the solutions
+      'q7',
+      // ORDER BY integers, over joins of three triples maps
+      'q14',
+      // UNION, which the solutions reach, as JSON gives "true" rather than "1" as the boolean of Sunday
+      'q18',
+    ],
+    serializeTable: table => toJson(table, GTFS_MADRID_BENCH_JSON_COLUMN_TYPES),
+  },
+};
+
+/**
+ * The type of the values of a column in a JSON file, from which JSONPath derives the datatype of their literals.
+ */
+export type JsonColumnType = 'string' | 'number' | 'boolean';
+
+/**
+ * The JSON type of each column of the GTFS tables, as GTFS and the mapping use it rather than as its values suggest,
+ * so that identifiers such as "012" stay strings and the flags that the mapping types xsd:boolean become booleans.
+ */
+const GTFS_MADRID_BENCH_JSON_COLUMN_TYPES: Record<string, JsonColumnType> = {
+  // AGENCY
+  agency_id: 'string',
+  agency_name: 'string',
+  agency_url: 'string',
+  agency_timezone: 'string',
+  agency_lang: 'string',
+  agency_phone: 'string',
+  agency_fare_url: 'string',
+  // CALENDAR
+  service_id: 'string',
+  monday: 'boolean',
+  tuesday: 'boolean',
+  wednesday: 'boolean',
+  thursday: 'boolean',
+  friday: 'boolean',
+  saturday: 'boolean',
+  sunday: 'boolean',
+  start_date: 'string',
+  end_date: 'string',
+  // CALENDAR_DATES, whose exception types GTFS numbers from 1, but the benchmark makes a flag
+  date: 'string',
+  exception_type: 'boolean',
+  // FEED_INFO
+  feed_publisher_name: 'string',
+  feed_publisher_url: 'string',
+  feed_lang: 'string',
+  feed_start_date: 'string',
+  feed_end_date: 'string',
+  feed_version: 'string',
+  // FREQUENCIES
+  trip_id: 'string',
+  start_time: 'string',
+  end_time: 'string',
+  headway_secs: 'number',
+  exact_times: 'boolean',
+  // ROUTES
+  route_id: 'string',
+  route_short_name: 'string',
+  route_long_name: 'string',
+  route_desc: 'string',
+  route_type: 'number',
+  route_url: 'string',
+  route_color: 'string',
+  route_text_color: 'string',
+  // SHAPES
+  shape_id: 'string',
+  shape_pt_lat: 'number',
+  shape_pt_lon: 'number',
+  shape_pt_sequence: 'number',
+  shape_dist_traveled: 'number',
+  // STOPS
+  stop_id: 'string',
+  stop_code: 'string',
+  stop_name: 'string',
+  stop_desc: 'string',
+  stop_lat: 'number',
+  stop_lon: 'number',
+  zone_id: 'string',
+  stop_url: 'string',
+  location_type: 'number',
+  parent_station: 'string',
+  stop_timezone: 'string',
+  wheelchair_boarding: 'number',
+  // STOP_TIMES
+  arrival_time: 'string',
+  departure_time: 'string',
+  stop_sequence: 'number',
+  stop_headsign: 'string',
+  pickup_type: 'number',
+  drop_off_type: 'number',
+  // TRIPS, whose direction of 0 or 1 is not a flag
+  trip_headsign: 'string',
+  trip_short_name: 'string',
+  direction_id: 'number',
+  block_id: 'string',
+  wheelchair_accessible: 'number',
+};
 
 /**
  * The measured queries with parameters, which the benchmark instantiates for its original data, the data at scale 1.
@@ -80,8 +208,8 @@ const LEGACY_RML_NAMESPACES = [
 ];
 
 /**
- * Translate the mapping of GTFS-Madrid-Bench into RML-Core, whose vocabulary has the same local names,
- * with the sources that it names in the directory of its containers in the mapping directory instead.
+ * Translate a mapping of GTFS-Madrid-Bench into RML-Core, with its sources in the mapping directory.
+ * The field names of a JSONPath mapping become RFC 9535 JSONPath, as RML-Core requires.
  * @param mapping The mapping, in Turtle.
  * @return The mapping in RML-Core.
  */
@@ -90,7 +218,16 @@ export function toRmlCore(mapping: string): string {
   for (const namespace of LEGACY_RML_NAMESPACES) {
     translated = translated.replaceAll(`<${namespace}`, '<http://w3id.org/rml/');
   }
-  return translated;
+  if (!translated.includes('ql:JSONPath')) {
+    return translated;
+  }
+  return translated
+    // "$.[*]" selects the members of the root in the legacy JSONPath
+    .replaceAll(/(rml:iterator\s+")\$\.\[/gu, (_, start: string) => `${start}$[`)
+    .replaceAll(/((?:rml:reference|rr:child|rr:parent)\s+")([A-Z_a-z]\w*)"/gu, (_, start: string, field: string) =>
+      `${start}$.${field}"`)
+    .replaceAll(/(rr:template\s+")([^"]*)"/gu, (_, start: string, template: string) =>
+      `${start}${template.replaceAll(/\{([A-Z_a-z]\w*)\}/gu, (__, field: string) => `{$.${field}}`)}"`);
 }
 
 /**
@@ -103,26 +240,35 @@ export function removeBlankLines(query: string): string {
 }
 
 /**
- * Convert the tables of a MySQL dump into CSV files with a header, as GTFS-Madrid-Bench generates them,
- * with NULL as an empty value.
- * @param dump The dump, with its tables created before their rows are inserted.
- * @return The CSV file of each table, keyed by the table name.
- * @throws Error if rows are inserted into a table that the dump does not create.
+ * A table of a MySQL dump.
  */
-export function mysqlDumpToCsv(dump: string): Record<string, string> {
-  const csvLinesByTable: Record<string, string[]> = {};
+export interface MysqlTable {
+  columns: string[];
+  /**
+   * The values of each row, in the order of the columns, with null as NULL or an empty string.
+   */
+  rows: (string | null)[][];
+}
+
+/**
+ * Parse the tables of a MySQL dump.
+ * @param dump The dump, with its tables created before their rows are inserted.
+ * @return Each table, keyed by its name.
+ */
+export function parseMysqlDump(dump: string): Record<string, MysqlTable> {
+  const tables: Record<string, MysqlTable> = {};
   for (const [ , table, columns ] of dump.matchAll(/^CREATE TABLE `(\w+)` \(\n(.*?)\n\)/gmsu)) {
-    csvLinesByTable[table] = [ [ ...columns.matchAll(/^ {2}`(\w+)`/gmu) ].map(([ , column ]) => column).join(',') ];
+    tables[table] = { columns: [ ...columns.matchAll(/^ {2}`(\w+)`/gmu) ].map(([ , column ]) => column), rows: []};
   }
   for (const [ , table, rows ] of dump.matchAll(/^INSERT INTO `(\w+)` VALUES (.*);$/gmu)) {
-    if (!csvLinesByTable[table]) {
+    if (!tables[table]) {
       throw new Error(`The dump inserts rows into the table ${table}, which it does not create`);
     }
     for (const [ , row ] of rows.matchAll(/\(((?:'(?:[^'\\]|\\.)*'|[^'()])*)\)/gu)) {
-      csvLinesByTable[table].push(parseSqlRow(row).map(toCsvValue).join(','));
+      tables[table].rows.push(parseSqlRow(row));
     }
   }
-  return Object.fromEntries(Object.entries(csvLinesByTable).map(([ table, lines ]) => [ table, `${lines.join('\n')}\n` ]));
+  return tables;
 }
 
 /**
@@ -131,17 +277,28 @@ export function mysqlDumpToCsv(dump: string): Record<string, string> {
 const MYSQL_ESCAPED_CHARACTERS: Record<string, string> = { 0: '\0', n: '\n', r: '\r', t: '\t', Z: '\u001A' };
 
 /**
- * Parse the values of a row of a MySQL dump, with NULL as an empty value.
+ * Parse the values of a row of a MySQL dump, with null as NULL or an empty string, which GTFS does not tell apart.
  * @param row The values of the row, separated by commas, without parentheses.
  * @return The values, with their quoted strings unescaped.
  */
-function parseSqlRow(row: string): string[] {
+function parseSqlRow(row: string): (string | null)[] {
   return [ ...row.matchAll(/'((?:[^'\\]|\\.)*)'|([^,]+)/gu) ].map(([ , quoted, unquoted ]) => {
-    if (quoted !== undefined) {
-      return quoted.replaceAll(/\\(.)/gu, (_, character: string) => MYSQL_ESCAPED_CHARACTERS[character] ?? character);
+    if (quoted === undefined) {
+      return unquoted === 'NULL' ? null : unquoted;
     }
-    return unquoted === 'NULL' ? '' : unquoted;
+    return quoted === '' ?
+      null :
+      quoted.replaceAll(/\\(.)/gu, (_, character: string) => MYSQL_ESCAPED_CHARACTERS[character] ?? character);
   });
+}
+
+/**
+ * Serialize a table as a CSV file with a header, as GTFS-Madrid-Bench generates them.
+ * @param table The table.
+ * @return The CSV file.
+ */
+export function toCsv(table: MysqlTable): string {
+  return [ table.columns, ...table.rows ].map(values => `${values.map(value => toCsvValue(value ?? '')).join(',')}\n`).join('');
 }
 
 /**
@@ -151,6 +308,48 @@ function parseSqlRow(row: string): string[] {
  */
 function toCsvValue(value: string): string {
   return /[",\n\r]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/**
+ * Serialize a table as a JSON array of an object per row, each on a line of its own.
+ * @param table The table.
+ * @param columnTypes The JSON type of each column, keyed by the column.
+ * @return The JSON file.
+ */
+export function toJson(table: MysqlTable, columnTypes: Record<string, JsonColumnType>): string {
+  const types = table.columns.map((column) => {
+    if (!columnTypes[column]) {
+      throw new Error(`The column ${column} has no JSON type`);
+    }
+    return columnTypes[column];
+  });
+  const objects = table.rows.map(row => JSON.stringify(Object.fromEntries(row.map((value, index) =>
+    [ table.columns[index], toJsonValue(value, types[index], table.columns[index]) ]))));
+  return `[\n${objects.join(',\n')}\n]\n`;
+}
+
+/**
+ * Convert a value of a table to a JSON value of the type of its column.
+ * @param value The value, or null if it has none.
+ * @param type The type of its column.
+ * @param column The column, which errors name.
+ * @return The JSON value.
+ */
+function toJsonValue(value: string | null, type: JsonColumnType, column: string): string | number | boolean | null {
+  if (value === null || type === 'string') {
+    return value;
+  }
+  if (type === 'number') {
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) {
+      throw new TypeError(`The value "${value}" of the column ${column} is not a number`);
+    }
+    return numericValue;
+  }
+  if (value !== '0' && value !== '1') {
+    throw new TypeError(`The value "${value}" of the column ${column} is not a flag of 0 or 1`);
+  }
+  return value === '1';
 }
 
 /**

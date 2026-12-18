@@ -3,7 +3,11 @@ import { createTransformationContext } from '@comunica/utils-mapping';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
 import { pruneUnjoinableBranches } from '../lib/pruneUnjoinableBranches';
 
-const c = createTransformationContext(new AlgebraFactory());
+const c = {
+  ...createTransformationContext(new AlgebraFactory()),
+  assertionFilters: new WeakMap(),
+  branchBindings: new WeakMap(),
+};
 const prefixes = 'PREFIX : <ex://>\nPREFIX map: <internal://mapping/>\n';
 
 /**
@@ -65,6 +69,36 @@ describe('pruneUnjoinableBranches', () => {
       "1"
     }
     BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?u ) AS ?x )
+  }
+}`,
+    );
+  });
+
+  it('should prune the union branches whose template never gives an IRI of the rows of a VALUES', () => {
+    expectPruned(
+      `SELECT * WHERE {
+        VALUES ?x { <ex://stops/1> <ex://stops/2> }
+        { { ${bindIri('x', 'stops', 'v')} } UNION { ${bindIri('x', 'shapes', 'w')} } }
+      }`,
+      `SELECT ?v ?w ?x WHERE {
+  VALUES ?x {
+    <ex://stops/1>
+    <ex://stops/2>
+  }
+  {
+    VALUES ?v {
+      "1"
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
+  }
+  UNION {
+    {
+      VALUES ?w {
+        "1"
+      }
+      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://shapes/" , ?w ) AS ?x )
+    }
+    FILTER ( FALSE )
   }
 }`,
     );
@@ -333,6 +367,11 @@ describe('pruneUnjoinableBranches', () => {
   }
 }`,
     );
+  });
+
+  it('should read no term of a variable that a filter does not fix to one', () => {
+    expectUnchanged('SELECT * WHERE { { ?x :p ?y FILTER(sameTerm(?x, ?y)) } { BIND(<ex://a> AS ?x) } }');
+    expectUnchanged('SELECT * WHERE { { ?x :p ?y FILTER(?y != 1) } { BIND(<ex://a> AS ?x) } }');
   });
 
   it('should keep the pattern of a SERVICE', () => {

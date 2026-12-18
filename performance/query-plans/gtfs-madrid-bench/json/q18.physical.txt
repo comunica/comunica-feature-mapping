@@ -1,0 +1,102 @@
+project (longName,route,service,serviceRule,shortName,trip)
+  join
+    join-inner(multi-smallest)
+      join-inner(multi-smallest)
+        join-inner(multi-smallest)
+          join-inner(multi-smallest)
+            join-inner(hash-undef)
+              union
+                distinct
+                  project (route,longName)
+                    extend
+                      mappingsource
+                        mappingsource src:0
+                distinct
+                  project (route,shortName)
+                    extend
+                      mappingsource
+                        mappingsource src:0
+              join-inner(hash-undef)
+                join-inner(hash-undef)
+                  join-inner(hash-undef)
+                    join-inner(hash-undef)
+                      distinct
+                        project (service,serviceRule)
+                          extend
+                            join
+                              join-inner(hash-def)
+                                extend
+                                  filter
+                                    extend
+                                      mappingsource
+                                        mappingsource src:1
+                                extend
+                                  filter
+                                    extend
+                                      mappingsource
+                                        mappingsource src:1
+                      distinct
+                        project (serviceRule)
+                          extend
+                            filter
+                              mappingsource
+                                mappingsource src:1
+                    distinct
+                      project (service)
+                        union
+                          extend
+                            mappingsource
+                              mappingsource src:1
+                          extend
+                            mappingsource
+                              mappingsource src:2
+                  distinct
+                    project (trip,service)
+                      union
+                        extend
+                          join
+                            join-inner(hash-def)
+                              extend
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:3
+                              extend
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:1
+                        extend
+                          join
+                            join-inner(hash-def)
+                              extend
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:3
+                              extend
+                                filter
+                                  extend
+                                    mappingsource
+                                      mappingsource src:2
+                distinct
+                  project (trip,route)
+                    extend
+                      join
+                        join-inner(hash-def)
+                          extend
+                            filter
+                              extend
+                                mappingsource
+                                  mappingsource src:3
+                          extend
+                            filter
+                              extend
+                                mappingsource
+                                  mappingsource src:0
+
+sources:
+  0: QuerySourceLogicalSource(ROUTES.json)
+  1: QuerySourceLogicalSource(CALENDAR.json)
+  2: QuerySourceLogicalSource(CALENDAR_DATES.json)
+  3: QuerySourceLogicalSource(TRIPS.json)

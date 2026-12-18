@@ -28,6 +28,7 @@ import {
   getKnownBinding,
   getKnownBindingOfTerm,
   getKnownBindings,
+  getTermOfKnownBinding,
   getIriValueEncoding,
   getMappingSources,
   getOutermostConstructs,
@@ -46,6 +47,7 @@ import {
   resolveCalledFunctions,
   toAbsoluteIri,
   TypesMapping,
+  unionKnownBindings,
   wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
@@ -414,6 +416,31 @@ describe('utils-mapping', () => {
       expect(getKnownBinding(literal)).toEqual({ term: DF.literal('1') });
       expect(getKnownBinding(AF.createTermExpression(DF.variable('id')))).toBeUndefined();
       expect(getKnownBindingOfTerm(DF.quad(DF.variable('s'), DF.namedNode('ex:p'), DF.literal('o')))).toBeUndefined();
+    });
+
+    it('should know what a value is that is one of some values', () => {
+      const stop1 = getKnownBindingOfTerm(DF.namedNode('http://example.org/stops/1'));
+      const stop2 = getKnownBindingOfTerm(DF.namedNode('http://example.org/stops/2'));
+      const one = getKnownBindingOfTerm(DF.literal('1'));
+      expect(unionKnownBindings([ stop1, stop1 ])).toEqual(stop1);
+      expect(unionKnownBindings([ stop1, stop2, getKnownBinding(stops) ]))
+        .toEqual({ iriWords: [[ 'http://example.org/stops/1' ], [ 'http://example.org/stops/2' ], ...getIriWords(stops)! ]});
+      expect(unionKnownBindings([ one, getKnownBindingOfTerm(DF.literal('1')) ])).toEqual(one);
+      expect(unionKnownBindings([ one, getKnownBindingOfTerm(DF.literal('2')) ])).toBeUndefined();
+      expect(unionKnownBindings([ stop1, one ])).toBeUndefined();
+      expect(unionKnownBindings([ one, stop1 ])).toBeUndefined();
+      expect(unionKnownBindings([ stop1, undefined ])).toBeUndefined();
+      expect(unionKnownBindings([])).toBeUndefined();
+    });
+
+    it('should know the term of a known binding that is one term', () => {
+      const routeIri = DF.namedNode('http://example.org/routes/1');
+      expect(getTermOfKnownBinding({ iriWords: [[ routeIri.value ], [ routeIri.value ]]})).toEqual(routeIri);
+      expect(getTermOfKnownBinding({ term: DF.literal('1') })).toEqual(DF.literal('1'));
+      expect(getTermOfKnownBinding({ iriWords: [[ routeIri.value ], [ 'http://example.org/routes/2' ]]})).toBeUndefined();
+      expect(getTermOfKnownBinding({ iriWords: getIriWords(stops)! })).toBeUndefined();
+      expect(getTermOfKnownBinding({ iriWords: [[ undefined ]]})).toBeUndefined();
+      expect(getTermOfKnownBinding(undefined)).toBeUndefined();
     });
 
     it('should know the IRIs that an operation binds its variables to', () => {

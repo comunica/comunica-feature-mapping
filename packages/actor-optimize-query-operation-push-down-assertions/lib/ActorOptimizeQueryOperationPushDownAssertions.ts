@@ -15,7 +15,8 @@ import { pushDownAssertions } from './pushDownAssertions';
 /**
  * A comunica Push Down Assertions Optimize Query Operation Actor.
  * It pushes every filter that fixes, equates or confines the term type of variables as deep into the plan as it goes,
- * drops what the operation below it already guarantees, and empties the branches that never join.
+ * drops what the operation below it already guarantees, pushes the term a join operand binds a key to into the operands
+ * it is joined with, and empties the branches that never join.
  */
 export class ActorOptimizeQueryOperationPushDownAssertions extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {

@@ -1,6 +1,7 @@
 import type { Algebra as AlgebraTypes } from '@comunica/utils-algebra';
 import { Algebra, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
+import { DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
 import { getIriWordBindings } from './Variables';
 import type { Word } from './WordEquations';
@@ -23,6 +24,38 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
   }
   const iriWords = getIriWordsOfTerm(term);
   return iriWords ? { iriWords } : { term };
+}
+
+/**
+ * Get what a value is known to be that is one of some values: the term they all are, or else all of their IRIs.
+ * @param knownBindings What each of the values is known to be, if anything.
+ * @return What the value is known to be, or undefined if nothing is known.
+ */
+export function unionKnownBindings(knownBindings: (KnownBinding | undefined)[]): KnownBinding | undefined {
+  const [ first, ...others ] = knownBindings;
+  if (!first || others.some(other => !other || 'term' in other !== 'term' in first)) {
+    return undefined;
+  }
+  if ('term' in first) {
+    return others.every(other => (<{ term: RDF.Term }> other).term.equals(first.term)) ? first : undefined;
+  }
+  const words = knownBindings.flatMap(knownBinding => (<{ iriWords: Word[] }> knownBinding).iriWords);
+  return { iriWords: [ ...new Map(words.map(word => [ JSON.stringify(word), word ])).values() ]};
+}
+
+/**
+ * Get the one term that a known binding is, the inverse of {@link getKnownBindingOfTerm}.
+ * @param knownBinding What a value is known to be bound to, if anything.
+ * @return The term, or undefined if the binding may be several terms.
+ */
+export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): RDF.Term | undefined {
+  if (!knownBinding || 'term' in knownBinding) {
+    return knownBinding?.term;
+  }
+  // A constant IRI is one word of one string, which a join repeats for every operand that binds it
+  const iris = new Set(knownBinding.iriWords.map(word => word.length === 1 ? word[0] : undefined));
+  const [ iri ] = iris;
+  return iris.size === 1 && iri !== undefined ? DF.namedNode(iri) : undefined;
 }
 
 /**
