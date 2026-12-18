@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797605362275,
+  "lastUpdate": 1797612680265,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -3602,6 +3602,168 @@ window.BENCHMARK_DATA = {
             "value": 0.3534309752873101,
             "unit": "ratio to reference",
             "extra": "Current: 10835.99 ms, 98460e8: 30659.44 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d9f52b169d25f755347b28681a227baa93714e46",
+          "message": "Compare GTFS-Madrid-Bench queries on their virtual source with a materialized store (#69)\n\n* Compare GTFS-Madrid-Bench queries on their virtual source with a materialized store\n\nOn pull requests, CI also answers every GTFS-Madrid-Bench query of the current commit on an ordered store\nof rdf-stores that materialize-rml loads in bulk, and adds a table to the comparison with two ratios per query:\nthe virtual duration to the materialized one, without and with the materialization.\n\n- run-benchmarks measures the materialization of each format into the store, as instances that\n  generate-gtfs-madrid-bench lists. forkMeasurement passes the instance to its child as JSON.\n- sparql-endpoint serves a source materialized-rml@<mapping> as such a store, through a handler of the command line\n  in its workers, and the JBR experiment gets a sourceType factor for it.\n- A format whose materialization fails or times out is not queried on a store.\n- The duration helpers of the history move to instanceDurations.ts, which the table shares.\n\n* Version the performance history page in the repository\n\nIt is the page of the gh-pages branch as is, so that the next commit shows how it changes.\n\n* Store the ratios to the materialized stores in the history of the main branch\n\nThe main branch now also runs the materialized comparison, and stores per GTFS-Madrid-Bench query its two ratios,\n`<query> vs materialized` and `<query> vs materialization and materialized`, with a count of the missing ones, in a set\nof the history of its own, \"Comunica RML vs materialized\", without alerts.\n\n- benchmark-history writes both sets. toRatioEntry and toOmissionsEntry serve both, and divideInstanceDurations gives\n  the bounded ratio to the history and the table alike.\n- The page charts the new set per ratio, with a line per query on a logarithmic axis and gaps where a ratio is missing.\n  Bounds are hollow triangles in both sets, pointing up for at least and down for at most.\n- The history job publishes the page from the commit, as github-action-benchmark only writes its default page when\n  there is none.\n- Only the CSV files are compared, as JSONPath declares no facts of its references, so the self-join of the shapes keeps\n  the materialization of the JSON files over the timeout.\n- The materialized queries are stopped after 10 minutes, as the runner waits forever for an endpoint whose\n  materialization fails.",
+          "timestamp": "2026-12-18T17:34:23+01:00",
+          "tree_id": "a88d7b12fbe71bab25e6c6c7053543145c53962a",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/d9f52b169d25f755347b28681a227baa93714e46"
+        },
+        "date": 1797612679295,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3516405135520685,
+            "unit": "ratio to reference",
+            "extra": "Current: 246.5 ms, 61959ba: 701 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.3025814642403724,
+            "unit": "ratio to reference",
+            "extra": "Current: 357.5 ms, 61959ba: 1181.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.3851239669421488,
+            "unit": "ratio to reference",
+            "extra": "Current: 233 ms, 61959ba: 605 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.3871912934282126,
+            "unit": "ratio to reference",
+            "extra": "Current: 462.5 ms, 61959ba: 1194.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.11281070745697896,
+            "unit": "ratio to reference",
+            "extra": "Current: 59 ms, 61959ba: 523 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.04806111594623344,
+            "unit": "ratio to reference",
+            "extra": "Current: 248.5 ms, 61959ba: 5170.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04396482813749001,
+            "unit": "ratio to reference",
+            "extra": "Current: 27.5 ms, 61959ba: 625.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.1873331715603009,
+            "unit": "ratio to reference",
+            "extra": "Current: 772 ms, 6a7b2e5: 4121 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.972960372960373,
+            "unit": "ratio to reference",
+            "extra": "Current: 1043.5 ms, 6b96bb1: 1072.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 0.9939393939393939,
+            "unit": "ratio to reference",
+            "extra": "Current: 82 ms, 6b96bb1: 82.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.9146634615384616,
+            "unit": "ratio to reference",
+            "extra": "Current: 380.5 ms, 6b96bb1: 416 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 1.0571216617210681,
+            "unit": "ratio to reference",
+            "extra": "Current: 712.5 ms, 6b96bb1: 674 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3289853555203805,
+            "unit": "ratio to reference",
+            "extra": "Current: 3747.01 ms, 98460e8: 11389.59 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.23144941862740345,
+            "unit": "ratio to reference",
+            "extra": "Current: 1048.81 ms, 98460e8: 4531.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3537489724140752,
+            "unit": "ratio to reference",
+            "extra": "Current: 10881.08 ms, 98460e8: 30759.33 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4305379721916148,
+            "unit": "ratio to reference",
+            "extra": "Current: 4292.04 ms, 98460e8: 9969.02 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.44545652220678483,
+            "unit": "ratio to reference",
+            "extra": "Current: 4979.22 ms, 98460e8: 11177.8 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.3888874031329018,
+            "unit": "ratio to reference",
+            "extra": "Current: 6032.95 ms, 98460e8: 15513.35 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.36339546280848606,
+            "unit": "ratio to reference",
+            "extra": "Current: 8891.74 ms, 98460e8: 24468.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs 98460e8",
