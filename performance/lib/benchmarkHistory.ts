@@ -1,6 +1,8 @@
 import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
-import { formatTime, getRows } from '@comunica/utils-monorepo/lib/performanceComparison';
+import { getRows } from '@comunica/utils-monorepo/lib/performanceComparison';
 import type { BenchmarkEntry } from './benchmarkRunner';
+import type { InstanceDuration } from './instanceDurations';
+import { formatInstanceDuration, getInstanceDurationsByName } from './instanceDurations';
 import type { References } from './references';
 import { getReferenceByInstance } from './references';
 
@@ -9,38 +11,6 @@ import { getReferenceByInstance } from './references';
  */
 export interface GithubActionBenchmarkEntry extends IGhbenchEntry {
   range?: string;
-}
-
-/**
- * The duration of an instance: its fastest measurement, or the timeout that its measurement exceeded.
- */
-interface InstanceDuration {
-  durationMs: number;
-  timedOut: boolean;
-}
-
-/**
- * Determine the duration of an instance from its entry.
- * @param entry The entry of the instance, if it has one.
- * @return The duration, or undefined if the instance failed without timing out.
- */
-function getInstanceDuration(entry: BenchmarkEntry | undefined): InstanceDuration | undefined {
-  if (typeof entry?.value === 'number') {
-    return { durationMs: entry.value, timedOut: false };
-  }
-  if (entry?.timedOutAfterMs !== undefined) {
-    return { durationMs: entry.timedOutAfterMs, timedOut: true };
-  }
-}
-
-/**
- * Format the duration of an instance, saying if it timed out.
- * @param duration The duration.
- * @return The formatted duration.
- */
-function formatInstanceDuration(duration: InstanceDuration): string {
-  const formatted = `${formatTime(duration.durationMs)} ms`;
-  return duration.timedOut ? `timed out after ${formatted}` : formatted;
 }
 
 /**
@@ -83,8 +53,8 @@ export function toGithubActionBenchmark(
   references: References,
   machine: string,
 ): GithubActionBenchmarkEntry[] {
-  const headEntriesByName = new Map(headEntries.map(entry => [ entry.name, entry ]));
-  const referenceEntriesByName = new Map(referenceEntries.map(entry => [ entry.name, entry ]));
+  const headDurations = getInstanceDurationsByName(headEntries);
+  const referenceDurations = getInstanceDurationsByName(referenceEntries);
   const referenceByInstance = getReferenceByInstance(references);
   const omissionsByReference = new Map(Object.keys(references).map(reference => [ reference, <string[]> [] ]));
   const entries: GithubActionBenchmarkEntry[] = [];
@@ -95,8 +65,8 @@ export function toGithubActionBenchmark(
     }
     const reference = referenceSha.slice(0, 7);
     const omissions = omissionsByReference.get(referenceSha)!;
-    const headDuration = getInstanceDuration(headEntriesByName.get(name));
-    const referenceDuration = getInstanceDuration(referenceEntriesByName.get(name));
+    const headDuration = headDurations.get(name);
+    const referenceDuration = referenceDurations.get(name);
     if (!headDuration) {
       omissions.push(`${name} failed on the current commit`);
     } else if (!referenceDuration) {

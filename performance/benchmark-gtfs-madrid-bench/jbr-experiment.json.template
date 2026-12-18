@@ -21,7 +21,7 @@
       "node",
       "../bin/sparql-endpoint.js",
       "%FACTOR-repositoryDirectory%",
-      "rml@generated/%FACTOR-format%/mapping.rml.ttl",
+      "%FACTOR-sourceType%@generated/%FACTOR-format%/mapping.rml.ttl",
       "-p",
       "3001",
       "-t",

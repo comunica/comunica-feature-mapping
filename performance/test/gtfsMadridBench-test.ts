@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   addTimedOutQueries,
+  getGtfsMadridBenchMaterializationInstances,
   getHarnessQueryPath,
   GTFS_MADRID_BENCH_FORMATS,
   parseMysqlDump,
@@ -10,8 +11,20 @@ import {
   toJson,
   toRmlCore,
 } from '../lib/gtfsMadridBench';
+import { MATERIALIZED_RML_SOURCE_TYPE } from '../lib/materializedRmlSources';
 
 describe('gtfsMadridBench', () => {
+  describe('getGtfsMadridBenchMaterializationInstances', () => {
+    it('materializes the mapping of each format into an ordered store, named by its suite', () => {
+      const mappingFile = (format: string): string => join('generated', format, 'mapping.rml.ttl');
+
+      expect(getGtfsMadridBenchMaterializationInstances('generated')).toEqual([
+        { name: 'GTFS-Madrid-Bench', mappingFile: mappingFile('csv'), loadIntoOrderedStore: true },
+        { name: 'GTFS-Madrid-Bench JSON', mappingFile: mappingFile('json'), loadIntoOrderedStore: true },
+      ]);
+    });
+  });
+
   describe('GTFS_MADRID_BENCH_FORMATS', () => {
     const table = { columns: [ 'service_id', 'sunday' ], rows: [[ '4_I12', '1' ]]};
 
@@ -24,12 +37,13 @@ describe('gtfsMadridBench', () => {
         .toEqual([{ service_id: '4_I12', sunday: true }]);
     });
 
-    it('are the formats of the JBR experiment', () => {
+    it('are the formats of the JBR experiment, which queries each on its virtual source and materialized', () => {
       const combinations = JSON.parse(readFileSync(
         join(__dirname, '..', 'benchmark-gtfs-madrid-bench', 'jbr-combinations.json'),
         'utf8',
       ));
       expect(combinations.factors.format).toEqual(Object.keys(GTFS_MADRID_BENCH_FORMATS));
+      expect(combinations.factors.sourceType).toEqual([ 'rml', MATERIALIZED_RML_SOURCE_TYPE ]);
     });
 
     it('measures some of the queries of the CSV files on the JSON files', () => {

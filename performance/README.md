@@ -23,6 +23,12 @@ Each commit is compared as follows:
   as only its error says that the query timed out.
   psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.
 
+On pull requests, CI also compares each GTFS-Madrid-Bench query on its virtual source with the same query on an ordered store of [`rdf-stores`](https://github.com/rubensworks/rdf-stores)
+that `@comunica/materialize-rml` of the current commit loads in bulk, in a table under the comparison.
+It gives two ratios: one without the time of the materialization, and one with it.
+[`run-benchmarks`](./bin/run-benchmarks.ts) measures the materialization of each format into the store,
+and the endpoint answers the queries on it for a source `materialized-rml@<mapping>`, unless that materialization failed or timed out.
+
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory,
 and its blank nodes, which the generator orders at random, are canonicalized, so that each generation is the same.
