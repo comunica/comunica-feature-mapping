@@ -39,9 +39,13 @@ type BranchBindings = ReadonlyMap<string, CertainBinding>;
 type JoinPartner = BranchBindings[];
 
 /**
- * The context of the pass, with the bindings of each branch it read.
+ * The context of the pass, with the bindings of each branch it read, and whether the known bindings it compared may be
+ * equal, as word equations are costly.
  */
-type PruneContext = TransformationContext & { branchBindings: WeakMap<Algebra.Operation, JoinPartner> };
+type PruneContext = TransformationContext & {
+  branchBindings: WeakMap<Algebra.Operation, JoinPartner>;
+  knownBindingsEqualities: WeakMap<KnownBinding, WeakMap<KnownBinding, boolean>>;
+};
 
 /**
  * Replace each union branch and join operand that never joins with a join partner by FILTER(false).
@@ -50,7 +54,11 @@ type PruneContext = TransformationContext & { branchBindings: WeakMap<Algebra.Op
  * @return The operation without the branches that never join, the same object if it has none.
  */
 export function pruneUnjoinableBranches(c: TransformationContext, operation: Algebra.Operation): Algebra.Operation {
-  return pruneWithPartners({ ...c, branchBindings: new WeakMap() }, operation, []);
+  return pruneWithPartners(
+    { ...c, branchBindings: new WeakMap(), knownBindingsEqualities: new WeakMap() },
+    operation,
+    [],
+  );
 }
 
 /**
@@ -116,25 +124,54 @@ function pruneBranch(c: PruneContext, operation: Algebra.Operation, partners: Jo
     return operation;
   }
   const neverJoins = branches.every(branch =>
-    partners.some(partner => partner.every(partnerBranch => !mayBeCompatible(branch, partnerBranch))));
+    partners.some(partner => partner.every(partnerBranch => !mayBeCompatible(c, branch, partnerBranch))));
   return neverJoins ? createFilterFalse(c, operation) : pruneWithPartners(c, operation, partners);
 }
 
 /**
  * Check if a solution of one branch may be compatible with a solution of another, by the variables both certainly bind.
+ * @param c The context of the pass.
  * @param branch The bindings of a branch.
  * @param other The bindings of another branch.
  * @return False if both bind a variable to terms of other term types, or to terms that are never the same.
  */
-function mayBeCompatible(branch: BranchBindings, other: BranchBindings): boolean {
+function mayBeCompatible(c: PruneContext, branch: BranchBindings, other: BranchBindings): boolean {
   for (const [ name, binding ] of branch) {
     const otherBinding = other.get(name);
     if (otherBinding && (binding.termTypes.meet(otherBinding.termTypes).size === 0 ||
-      !knownBindingsMayBeEqual(binding.knownBinding, otherBinding.knownBinding))) {
+      !knownBindingsMayBeEqualOnce(c, binding.knownBinding, otherBinding.knownBinding))) {
       return false;
     }
   }
   return true;
+}
+
+/**
+ * Check if two values may be the same term, by what they are known to be bound to, once per pass for two bindings.
+ * @param c The context of the pass.
+ * @param left What one value is known to be bound to, if anything.
+ * @param right What another value is known to be bound to, if anything.
+ * @return False if both are known, and never the same term; true otherwise.
+ */
+function knownBindingsMayBeEqualOnce(
+  c: PruneContext,
+  left: KnownBinding | undefined,
+  right: KnownBinding | undefined,
+): boolean {
+  if (!left || !right) {
+    return true;
+  }
+  let equalities = c.knownBindingsEqualities.get(left);
+  if (!equalities) {
+    equalities = new WeakMap();
+    c.knownBindingsEqualities.set(left, equalities);
+  }
+  let mayBeEqual = equalities.get(right);
+  if (mayBeEqual === undefined) {
+    mayBeEqual = knownBindingsMayBeEqual(left, right);
+    equalities.set(right, mayBeEqual);
+  }
+  return mayBeEqual;
 }
 
 /**
