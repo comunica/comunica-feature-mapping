@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797600400072,
+  "lastUpdate": 1797605362275,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -3440,6 +3440,168 @@ window.BENCHMARK_DATA = {
             "value": 0.36304090535581074,
             "unit": "ratio to reference",
             "extra": "Current: 5563.32 ms, 98460e8: 15324.24 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "961e7de897921db2f74d8078b6b1e45fb109fa0a",
+          "message": "Share a join key's term only where the pushdown writes it (#67)\n\n* Share a join key's term only where the pushdown writes it\n\nA join asserted the term a partner binds a key to on every operand of\nwhich a branch certainly binds the key. Where that binding lies below a\nSLICE, SERVICE or aggregate, or is an end of a path that can match zero\nsteps, the assertion stayed a filter that only repeats the join.\n\nwritesAssertedTerm now decides it, crossing what swapWith crosses down\nto a pattern, VALUES or BIND. getZeroLengthEnds gives both the path rule\nand this check the ends of a path that take no term.\n\n* Simplify the check of where a shared term is written\n\n- Read a BIND's transfer source as pushIntoExtend does, with\n  asTransferSource, so an accessor or triple construction is followed too.\n- Recurse into the inputs of a union, join, filter and solution modifier\n  with getInputs, and read the metadata of an operation once.\n- Let getZeroLengthEnds always give a set, and keep the rationale of the\n  rule there rather than in swapWith too.\n- Check the operand's own term before walking it.\n- Share the pattern helper of the tests, and drop a sub-SELECT that took\n  the same path as another.\n\n* Follow where an OPTIONAL and MINUS put a shared term\n\nThe right side of an OPTIONAL or MINUS whose left side certainly binds\nthe key takes the term too, as main wrote it there. An OPTIONAL whose left\nside may leave the key unbound keeps the weak form above it where its\nright side may bind the key, so nothing is shared there.\n\n* Document that a share a rewrite uncovers waits for a next pass\n\nThe terms of a join are read before its inputs are rewritten, so a term\nthat a rewrite uncovers, such as the last row of a pruned VALUES, is only\nshared by a next pass. A fixpoint would cost more than the few plans it\nimproves, so the pass is documented as not idempotent, and a test pins it.\n\n* Push assertions into a SERVICE\n\nA SERVICE was a barrier, as SILENT turns endpoint failure into the empty\nsolution. Only the forms that need a variable bound are ruled out by that,\nso the pushdown now moves every assertion into a SERVICE but those about\nthe variable naming it, and a SILENT one also keeps those forms above it.\npushIntoNamedInput does this for a GRAPH and a SERVICE alike.\n\nA join key's term is therefore shared into a SERVICE too, and the pruning\nnow also empties the union branches within one.\n\n* Select the endpoint of a SERVICE, and keep only bound above a SILENT one\n\npushIntoGraph becomes pushIntoNamedOperation, for a GRAPH and a SERVICE\nalike: an assertion fixing the name of a SERVICE now selects that endpoint\nand binds the name back, as it does the graph of a GRAPH.\n\nAbove a SILENT SERVICE, the assertions it takes were restated. They hold\nof every solution but the one its failure gives, which binds nothing, so\nbound(?x) of one variable they need bound now rules that out instead.",
+          "timestamp": "2026-12-18T15:32:03+01:00",
+          "tree_id": "635a56f333319a1e057c2916d66a66279a32b19d",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/961e7de897921db2f74d8078b6b1e45fb109fa0a"
+        },
+        "date": 1797605361381,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3702989392478303,
+            "unit": "ratio to reference",
+            "extra": "Current: 384 ms, 61959ba: 1037 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.3155993431855501,
+            "unit": "ratio to reference",
+            "extra": "Current: 480.5 ms, 61959ba: 1522.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.4040660736975858,
+            "unit": "ratio to reference",
+            "extra": "Current: 318 ms, 61959ba: 787 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4164989939637827,
+            "unit": "ratio to reference",
+            "extra": "Current: 621 ms, 61959ba: 1491 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.11482558139534883,
+            "unit": "ratio to reference",
+            "extra": "Current: 79 ms, 61959ba: 688 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.04980842911877394,
+            "unit": "ratio to reference",
+            "extra": "Current: 338 ms, 61959ba: 6786 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.044707429322813935,
+            "unit": "ratio to reference",
+            "extra": "Current: 34 ms, 61959ba: 760.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.1945459657014338,
+            "unit": "ratio to reference",
+            "extra": "Current: 1038 ms, 6a7b2e5: 5335.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 1.0177087097940007,
+            "unit": "ratio to reference",
+            "extra": "Current: 1408 ms, 6b96bb1: 1383.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.0098522167487685,
+            "unit": "ratio to reference",
+            "extra": "Current: 102.5 ms, 6b96bb1: 101.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 1.000952380952381,
+            "unit": "ratio to reference",
+            "extra": "Current: 525.5 ms, 6b96bb1: 525 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 1.048498845265589,
+            "unit": "ratio to reference",
+            "extra": "Current: 908 ms, 6b96bb1: 866 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3367739127364573,
+            "unit": "ratio to reference",
+            "extra": "Current: 4551.89 ms, 98460e8: 13516.17 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.21845473054187983,
+            "unit": "ratio to reference",
+            "extra": "Current: 1327.06 ms, 98460e8: 6074.76 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.33177868081013545,
+            "unit": "ratio to reference",
+            "extra": "Current: 13097.61 ms, 98460e8: 39476.95 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.45023763145457735,
+            "unit": "ratio to reference",
+            "extra": "Current: 5580.7 ms, 98460e8: 12395.01 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.43764490169874676,
+            "unit": "ratio to reference",
+            "extra": "Current: 6199.52 ms, 98460e8: 14165.64 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.39572275502223997,
+            "unit": "ratio to reference",
+            "extra": "Current: 7464.53 ms, 98460e8: 18863.03 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3534309752873101,
+            "unit": "ratio to reference",
+            "extra": "Current: 10835.99 ms, 98460e8: 30659.44 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
