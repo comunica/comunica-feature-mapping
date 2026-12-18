@@ -13,8 +13,8 @@ Each commit is compared as follows:
   and the instances of a reference are measured together, with one build of it.
   The ratios are stored in the [history](https://comunica.github.io/comunica-feature-mapping/benchmarks/) on the `gh-pages` branch,
   as they vary less between runners than durations. Changing the reference of an instance starts a new series of it only.
-  Its page shows one chart per instance, with a segment per reference;
-  github-action-benchmark only writes a default page when there is none.
+  Its page, [`history/index.html`](./history/index.html), shows one chart per instance, with a segment per reference;
+  CI publishes it there, as github-action-benchmark only writes a default page when there is none.
   An instance that a pull request adds takes the base commit of the pull request as its reference,
   or a later commit if that one cannot answer it, as a ratio to a timeout only bounds the duration.
   A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
@@ -23,11 +23,13 @@ Each commit is compared as follows:
   as only its error says that the query timed out.
   psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.
 
-On pull requests, CI also compares each GTFS-Madrid-Bench query on its virtual source with the same query on an ordered store of [`rdf-stores`](https://github.com/rubensworks/rdf-stores)
-that `@comunica/materialize-rml` of the current commit loads in bulk, in a table under the comparison.
-It gives two ratios: one without the time of the materialization, and one with it.
+CI also compares each GTFS-Madrid-Bench query on its virtual source with the same query on an ordered store of [`rdf-stores`](https://github.com/rubensworks/rdf-stores)
+that `@comunica/materialize-rml` of the current commit loads in bulk, by two ratios: one without the time of the materialization, and one with it.
+A pull request shows them in a table under the comparison, and the main branch stores them in a set of the history of their own, without alerts,
+which its page charts per ratio with a line per query.
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures the materialization of each format into the store,
 and the endpoint answers the queries on it for a source `materialized-rml@<mapping>`, unless that materialization failed or timed out.
+Only the CSV files are compared, as the self-join of the shapes keeps the materialization of the JSON files over the timeout.
 
 [`generate-krown-instances`](./bin/generate-krown-instances.ts) generates the instances that [`krownInstances.ts`](./lib/krownInstances.ts) selects with the official generator.
 Its source paths, which name the directory of the KROWN containers, are made relative to the mapping directory,

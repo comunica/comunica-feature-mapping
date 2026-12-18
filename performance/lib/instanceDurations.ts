@@ -10,6 +10,14 @@ export interface InstanceDuration {
 }
 
 /**
+ * The ratio of two durations, which is a bound if one of them timed out.
+ */
+export interface DurationRatio {
+  value: number;
+  bound?: 'at least' | 'at most';
+}
+
+/**
  * Determine the duration of an instance from its entry.
  * @param entry The entry of the instance.
  * @return The duration, or undefined if the instance failed without timing out.
@@ -53,4 +61,24 @@ export function formatInstanceDuration(duration: InstanceDuration): string {
  */
 export function addInstanceDurations(left: InstanceDuration, right: InstanceDuration): InstanceDuration {
   return { durationMs: left.durationMs + right.durationMs, timedOut: left.timedOut || right.timedOut };
+}
+
+/**
+ * Divide two durations, counting a timeout as a duration of the timeout, so that the ratio is a bound.
+ * @param numerator The duration to divide.
+ * @param denominator The duration to divide by.
+ * @return The ratio, or undefined if both timed out, which bounds it in neither direction.
+ */
+export function divideInstanceDurations(
+  numerator: InstanceDuration,
+  denominator: InstanceDuration,
+): DurationRatio | undefined {
+  if (numerator.timedOut && denominator.timedOut) {
+    return;
+  }
+  const value = numerator.durationMs / denominator.durationMs;
+  if (numerator.timedOut) {
+    return { value, bound: 'at least' };
+  }
+  return denominator.timedOut ? { value, bound: 'at most' } : { value };
 }

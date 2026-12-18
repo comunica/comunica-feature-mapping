@@ -15,12 +15,11 @@ import { MATERIALIZED_RML_SOURCE_TYPE } from '../lib/materializedRmlSources';
 
 describe('gtfsMadridBench', () => {
   describe('getGtfsMadridBenchMaterializationInstances', () => {
-    it('materializes the mapping of each format into an ordered store, named by its suite', () => {
-      const mappingFile = (format: string): string => join('generated', format, 'mapping.rml.ttl');
+    it('materializes the mapping of each format compared with a materialized store into an ordered store', () => {
+      const mappingFile = join('generated', 'csv', 'mapping.rml.ttl');
 
       expect(getGtfsMadridBenchMaterializationInstances('generated')).toEqual([
-        { name: 'GTFS-Madrid-Bench', mappingFile: mappingFile('csv'), loadIntoOrderedStore: true },
-        { name: 'GTFS-Madrid-Bench JSON', mappingFile: mappingFile('json'), loadIntoOrderedStore: true },
+        { name: 'GTFS-Madrid-Bench', mappingFile, loadIntoOrderedStore: true },
       ]);
     });
   });
