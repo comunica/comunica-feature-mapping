@@ -4964,6 +4964,144 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       );
     });
 
+    it('asserts no term on an operand that binds the key only below a SLICE, a SERVICE or an aggregate', () => {
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { SELECT * WHERE { ?x :p ?o } LIMIT 1 } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT ?o ?x WHERE {
+      ?x <ex://p> ?o .
+    }
+    LIMIT 1
+  }
+}`);
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } SERVICE :s { ?x :p ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  SERVICE <ex://s> {
+    ?x <ex://p> ?o .
+  }
+}`);
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(1 AS ?n) } { SELECT ?x (COUNT(*) AS ?n) WHERE { ?x :p ?o } GROUP BY ?x } }',
+        `SELECT ?n ?x WHERE {
+  {
+    BIND( "1"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?n )
+  }
+  {
+    SELECT ?x ( COUNT( * ) AS ?n ) WHERE {
+      ?x <ex://p> ?o .
+    }
+    GROUP BY ?x
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on a path only where it writes the term into its ends', () => {
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { ?x :p* ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  ?x (<ex://p>*) ?o .
+}`);
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { ?x :p+ ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> (<ex://p>+) ?o .
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+    });
+
+    it('asserts the term on a group key, a graph name and the variable that a BIND copies', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { SELECT ?x (COUNT(*) AS ?n) WHERE { ?x :p ?o } GROUP BY ?x } }',
+        `SELECT ?n ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT ?x ( COUNT( * ) AS ?n ) WHERE {
+      <ex://c> <ex://p> ?o .
+    }
+    GROUP BY ( <ex://c> AS ?x )
+  }
+}`,
+      );
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } GRAPH ?x { ?s :p ?o } }', `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    GRAPH <ex://c> {
+      ?s <ex://p> ?o .
+    }
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { ?s :p ?o BIND(?s AS ?x) } }', `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?s )
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+    });
+
+    it('asserts the term through the solution modifiers of a sub-SELECT', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { BIND(:c AS ?x) }
+          { SELECT DISTINCT ?x ?o WHERE { ?x :p ?o } ORDER BY ?o }
+          { SELECT REDUCED ?x ?z WHERE { ?x :q ?z } }
+        }`,
+        `SELECT ?o ?x ?z WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT DISTINCT ( <ex://c> AS ?x ) ?o WHERE {
+      <ex://c> <ex://p> ?o .
+    }
+    ORDER BY ASC ( ?o )
+  }
+  {
+    SELECT REDUCED ( <ex://c> AS ?x ) ?z WHERE {
+      <ex://c> <ex://q> ?z .
+    }
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on the patterns that a BGP holds per source', () => {
+      const pattern = (predicate: string): AlgebraTypes.Pattern =>
+        AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
+      const bind = AF.createExtend(AF.createBgp([]), DF.variable('x'), AF.createTermExpression(DF.namedNode('ex://c')));
+      const join = AF.createJoin([ bind, AF.createUnion([ pattern('ex://p'), pattern('ex://q') ]) ]);
+      expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), join))).toBe(`SELECT ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+    });
+
     it('asserts no term of a variable that a sub-SELECT does not project', () => {
       expectStableTransform(
         'SELECT * WHERE { { SELECT ?o WHERE { BIND(:c AS ?x) ?s :p ?o } } { ?x :q ?o } }',

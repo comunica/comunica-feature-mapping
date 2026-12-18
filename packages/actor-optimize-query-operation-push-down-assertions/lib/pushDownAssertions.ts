@@ -105,7 +105,9 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * ## What a join adds
  *
  * Before the traversal descends into a join, OPTIONAL or MINUS, it asserts on each input the terms its join partners
- * bind a key to in every solution ({@link shareJoinKeys}), and then pushes those assertions as any other.
+ * bind a key to in every solution ({@link shareJoinKeys}), and then pushes those assertions as any other. Only where
+ * the pushdown writes such a term into a pattern, VALUES or BIND ({@link writesAssertedTerm}): a filter would only
+ * repeat the join.
  *
  * ## The pruning
  *
@@ -276,18 +278,12 @@ function swapWith(
       ));
     }
     case Algebra.Types.PATH: {
-      // Paths containing only vars are completely grounded in D and should remain so.
-      const { subject, object } = op;
-      const variableOnlyNames =
-        [ subject, object ].every(x => x.termType === 'Variable') && canMatchZeroLength(op.predicate) ?
-          new Set([ subject.value, object.value ]) :
-          undefined;
       return keep(rewritePattern(
         c,
         assertions,
         namer,
         substitution => substituteIntoPath(c, op, substitution),
-        variableOnlyNames,
+        getZeroLengthEnds(op),
       ));
     }
     // The one leaf where all of the forms do real work, since a VALUES column may be UNDEF.
@@ -404,6 +400,19 @@ function substituteIntoPatterns(
     substituted.push(replacement);
   }
   return c.AF.createBgp(substituted);
+}
+
+/**
+ * Get the ends of a path that can match zero steps between two variables, which take no term: from a fixed term, that
+ * match yields the term even where the graph lacks it.
+ * @param path - The path
+ * @returns the names of both ends, or undefined if the path writes a term into its ends
+ */
+function getZeroLengthEnds(path: Algebra.Path): ReadonlySet<string> | undefined {
+  const { subject, object } = path;
+  return subject.termType === 'Variable' && object.termType === 'Variable' && canMatchZeroLength(path.predicate) ?
+    new Set([ subject.value, object.value ]) :
+    undefined;
 }
 
 /**
@@ -960,8 +969,8 @@ function shareJoinKeys(c: BranchBindingsContext, op: Algebra.Operation): Algebra
 }
 
 /**
- * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that a branch of it
- * certainly binds, unless it binds them to those terms itself.
+ * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that the pushdown writes
+ * into it, unless it binds them to those terms itself.
  * @param c - The context of the pass
  * @param operand - The operand
  * @param partners - Its join partners
@@ -976,18 +985,70 @@ function assertConstants(
   if (constants.length === 0) {
     return operand;
   }
-  const operandPartners = toJoinPartners(c, operand);
-  const own = new Map(getConstantBindings(operandPartners));
+  const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
   const assertions = new AssertionConjunction(c);
   for (const [ name, term ] of constants) {
-    // Only a branch that certainly binds the key takes the term into a pattern, VALUES or BIND; elsewhere the assertion
-    // would stay a filter that only repeats the join
-    if (operandPartners.some(branches => branches.some(branch => branch.has(name))) && !own.get(name)?.equals(term)) {
+    // Where the pushdown writes no term, the assertion would stay a filter that only repeats the join
+    if (writesAssertedTerm(c, operand, name) && !own.get(name)?.equals(term)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
     }
   }
   return assertionFilter(c, operand, assertions);
+}
+
+/**
+ * Whether the pushdown writes a term asserted of a variable into a pattern, VALUES or BIND of an operation that binds
+ * it, in some branch, crossing what {@link swapWith} crosses.
+ * @param c - The transformation context
+ * @param operation - The operation the assertion is pushed into
+ * @param name - The name of the variable
+ * @returns whether the term is written somewhere
+ */
+function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operation, name: string): boolean {
+  if (!cpMetaOf(c, operation).vRanges.canBind(name)) {
+    return false;
+  }
+  switch (operation.type) {
+    case Algebra.Types.BGP:
+    case Algebra.Types.PATTERN:
+    case Algebra.Types.VALUES:
+      return true;
+    case Algebra.Types.PATH:
+      return getZeroLengthEnds(operation)?.has(name) !== true;
+    case Algebra.Types.EXTEND: {
+      if (operation.variable.value !== name) {
+        return writesAssertedTerm(c, operation.input, name);
+      }
+      // Only the strong form crosses a BIND, into its expression or onto the variable it binds
+      const { expression } = operation;
+      const source = expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'Variable' ?
+        expression.term.value :
+        undefined;
+      return cpMetaOf(c, operation).cVars.has(name) &&
+        (source === undefined || writesAssertedTerm(c, operation.input, source));
+    }
+    case Algebra.Types.GRAPH:
+      return operation.name.equals(DF.variable(name)) || writesAssertedTerm(c, operation.input, name);
+    case Algebra.Types.GROUP:
+      return operation.variables.some(variable => variable.value === name) &&
+        writesAssertedTerm(c, operation.input, name);
+    case Algebra.Types.UNION:
+    case Algebra.Types.JOIN:
+      return operation.input.some(input => writesAssertedTerm(c, input, name));
+    case Algebra.Types.LEFT_JOIN:
+    case Algebra.Types.MINUS:
+      return writesAssertedTerm(c, operation.input[0], name);
+    case Algebra.Types.FILTER:
+    case Algebra.Types.PROJECT:
+    case Algebra.Types.DISTINCT:
+    case Algebra.Types.REDUCED:
+    case Algebra.Types.ORDER_BY:
+      return writesAssertedTerm(c, operation.input, name);
+    // A SLICE, SERVICE or another barrier keeps the assertion above it
+    default:
+      return false;
+  }
 }
 
 /**
