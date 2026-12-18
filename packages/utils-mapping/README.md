@@ -34,7 +34,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   gets an encoding by name, and decodes an encoded referenced value.
 * `TermGenerator`, `getTermGenerator`, `generateTerm`, `solveStringValuesGeneratingTerm`: Reads a call of `to-iri`, `to-literal` or `to-langstr`
   as fixed text, variable parts and opaque parts, gives the kind of term it generates (`getGeneratedTermKind`),
-  generates its term as the function does, and solves the string values its variables must have for a term,
+  generates its term as the function does, and solves the string values its variables and opaque parts must have for a term,
   such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
   An opaque part (`IOpaqueValuePart`, `isOpaqueValuePart`) is any other argument, such as a nested call, whose string value is inserted as is.
   `sameTermsHaveSameParts` checks if two generators give the same term only where their parts have the same texts,

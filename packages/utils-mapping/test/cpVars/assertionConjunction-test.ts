@@ -1554,11 +1554,13 @@ describe('assertionConjunction', () => {
         .toEqual(expressionOf(`!sameTerm(${stops}, <ex://routes/1>)`));
     });
 
-    it('keeps a template with an opaque part asserted to an IRI, unless no values generate the IRI', () => {
-      // The nested call must give `a` too, which no condition on ?v says
+    it('reads a template with an opaque part asserted to an IRI as the string value of that part too', () => {
       const nested = '<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v, "/", UCASE(?w))';
       expect(collectedFrom(`sameTerm(${nested}, <ex://stops/1/a>)`)?.residual)
-        .toEqual(expressionOf(`sameTerm(${nested}, <ex://stops/1/a>)`));
+        .toEqual(expressionOf('sameTerm(STR(?v), "1") && sameTerm(STR(UCASE(?w)), "a")'));
+      // The opaque part may hold the `/`, which ?v can not
+      expect(collectedFrom(`sameTerm(${nested}, <ex://stops/1/a/b>)`)?.residual)
+        .toEqual(expressionOf('sameTerm(STR(?v), "1") && sameTerm(STR(UCASE(?w)), "a/b")'));
       expect(collectedFrom(`sameTerm(${nested}, <ex://stops/1>) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
     });
 

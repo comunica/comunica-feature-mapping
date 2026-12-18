@@ -41,13 +41,15 @@ function toIri(encoding: string, ...parts: MappingArgument[]): Algebra.Expressio
 }
 
 /**
- * Solve the string values of the variables of a term generator that generate a term.
- * @param expression The call of the term generator.
+ * Solve the string values of the variables and the opaque part of a term generator that generate a term.
+ * @param expression The call of the term generator, with at most one opaque part.
  * @param term The term.
- * @return The solutions, as objects.
+ * @return The solutions, as objects, with the string value of the opaque part as `opaque`.
  */
 function solve(expression: Algebra.Expression, term: RDF.Term): Record<string, string>[] {
-  return solveStringValuesGeneratingTerm(getTermGenerator(expression)!, term).map(Object.fromEntries);
+  return solveStringValuesGeneratingTerm(getTermGenerator(expression)!, term).map(solution => Object.fromEntries(
+    [ ...solution ].map(([ part, stringValue ]) => [ typeof part === 'string' ? part : 'opaque', stringValue ]),
+  ));
 }
 
 describe('TermGenerators', () => {
@@ -242,16 +244,15 @@ describe('TermGenerators', () => {
       expect(solve(toIri('iri', 'http://ex.org/1'), DF.namedNode('http://ex.org/1'))).toEqual([{}]);
     });
 
-    it('fills an opaque part with any text, which a solution does not give', () => {
+    it('solves the string value of an opaque part, which may hold any text', () => {
       const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, b);
       const template = toIri('iri', 'http://ex.org/', nested, '/', a);
-      expect(solve(template, DF.namedNode('http://ex.org/x/y/z'))).toEqual([{ a: 'z' }]);
+      // The opaque part holds the separator that the encoding of ?a never inserts
+      expect(solve(template, DF.namedNode('http://ex.org/x/y/z'))).toEqual([{ opaque: 'x/y', a: 'z' }]);
       expect(solve(template, DF.namedNode('http://ex.org/x'))).toEqual([]);
-      // Each way to fill the opaque part is a solution, also where the variables have the same values in both
-      expect(solve(toIri('iri', 'http://ex.org/', nested, a), DF.namedNode('http://ex.org/xy'))).toHaveLength(2);
-      // The opaque part may hold the separator that the encoding of ?a never inserts
       expect(solve(toIri('iri', 'http://ex.org/', a, '/', nested), DF.namedNode('http://ex.org/x/y/z')))
-        .toEqual([{ a: 'x' }]);
+        .toEqual([{ a: 'x', opaque: 'y/z' }]);
+      expect(solve(toIri('iri', 'http://ex.org/', nested, a), DF.namedNode('http://ex.org/xy'))).toHaveLength(2);
     });
   });
 

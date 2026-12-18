@@ -37,6 +37,12 @@ export type GeneratedValuePart = string | RDF.Variable | IOpaqueValuePart;
 export type VaryingValuePart = Exclude<GeneratedValuePart, string>;
 
 /**
+ * The string values of the parts of a term generator in one solution: of each variable by its name, and of each opaque
+ * part by the part itself.
+ */
+export type PartStringValues = ReadonlyMap<string | IOpaqueValuePart, string>;
+
+/**
  * A call of `to-iri`, `to-literal` or `to-langstr`, which generates a term from the concatenation of its parts.
  */
 export type TermGenerator = { parts: GeneratedValuePart[] } & (
@@ -175,20 +181,14 @@ export function generateTerm(generator: TermGenerator, value: string): RDF.Term 
 }
 
 /**
- * Solve the string values that the variables of a term generator must have for it to generate a term.
+ * Solve the string values that the variables and opaque parts of a term generator must have for it to generate a term.
  * Where it would fail the query, it is taken to generate no term, as an unread BIND is dropped although it may fail.
- * An opaque part may hold any text, which a solution does not give: each way to fill the opaque parts is a solution of
- * its own, so that one solution also determines them, but does not say what they must be.
  * @param generator The term generator.
  * @param term A term without variables.
- * @return The string value of each variable of each solution, up to two, as two show that the term does not determine
- *   them.
+ * @return The string values of each solution, up to two, as two show that the term does not determine them.
  */
-export function solveStringValuesGeneratingTerm(
-  generator: TermGenerator,
-  term: RDF.Term,
-): ReadonlyMap<string, string>[] {
-  const solutions: Map<string, string>[] = [];
+export function solveStringValuesGeneratingTerm(generator: TermGenerator, term: RDF.Term): PartStringValues[] {
+  const solutions: PartStringValues[] = [];
   for (const value of getValuesGenerating(generator, term)) {
     if (generateTerm(generator, value)?.equals(term)) {
       solveStringValues(generator, value, solutions);
@@ -286,13 +286,13 @@ function getValuesGenerating(generator: TermGenerator, term: RDF.Term): string[]
 }
 
 /**
- * Add the string values of the variables of a term generator whose parts concatenate to a value, until there are two
- * solutions.
+ * Add the string values of the variables and opaque parts of a term generator whose parts concatenate to a value, until
+ * there are two solutions.
  * @param generator The term generator.
  * @param value The concatenation of its parts.
  * @param solutions The solutions to add to.
  */
-function solveStringValues(generator: TermGenerator, value: string, solutions: Map<string, string>[]): void {
+function solveStringValues(generator: TermGenerator, value: string, solutions: PartStringValues[]): void {
   const { parts } = generator;
   const encode = getPartEncoding(generator);
   // The latest position each part can start at, for the fixed text after it to fit, which bounds the search
@@ -312,7 +312,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
   // The positions at which such parts were found to solve nothing, so that the search is not exponential
   const unsolvableStates = new Set<number>();
 
-  const solveFrom = (partIndex: number, position: number, stringValues: Map<string, string>): void => {
+  const solveFrom = (partIndex: number, position: number, stringValues: PartStringValues): void => {
     const state = partIndex * (value.length + 1) + position;
     if (position > latestStarts[partIndex] || unsolvableStates.has(state)) {
       return;
@@ -323,7 +323,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
       unsolvableStates.add(state);
     }
   };
-  const solvePart = (partIndex: number, position: number, stringValues: Map<string, string>): void => {
+  const solvePart = (partIndex: number, position: number, stringValues: PartStringValues): void => {
     const part = parts[partIndex];
     if (part === undefined) {
       if (position === value.length) {
@@ -333,7 +333,8 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
       solveFixedText(partIndex, position, stringValues, part);
     } else if (isOpaqueValuePart(part)) {
       // Its text is inserted as is, and may be anything
-      solveText(partIndex, position, undefined, (_, end) => solveFrom(partIndex + 1, end, stringValues));
+      solveText(partIndex, position, undefined, (text, end) =>
+        solveFrom(partIndex + 1, end, new Map(stringValues).set(part, text)));
     } else {
       const knownStringValue = stringValues.get(part.value);
       if (knownStringValue === undefined) {
@@ -347,7 +348,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
   const solveFixedText = (
     partIndex: number,
     position: number,
-    stringValues: Map<string, string>,
+    stringValues: PartStringValues,
     fixedText: string,
   ): void => {
     if (value.startsWith(fixedText, position)) {
@@ -378,7 +379,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: M
   const solveVariable = (
     partIndex: number,
     position: number,
-    stringValues: Map<string, string>,
+    stringValues: PartStringValues,
     variableName: string,
   ): void => {
     solveText(partIndex, position, encode, (text, end) => {
