@@ -369,6 +369,11 @@ describe('pruneUnjoinableBranches', () => {
     );
   });
 
+  it('should read no term of a variable that a filter does not fix to one', () => {
+    expectUnchanged('SELECT * WHERE { { ?x :p ?y FILTER(sameTerm(?x, ?y)) } { BIND(<ex://a> AS ?x) } }');
+    expectUnchanged('SELECT * WHERE { { ?x :p ?y FILTER(?y != 1) } { BIND(<ex://a> AS ?x) } }');
+  });
+
   it('should keep the pattern of a SERVICE', () => {
     expectUnchanged(`SELECT * WHERE {
       SERVICE <ex://endpoint> { { { BIND(<ex://stops/1> AS ?x) } UNION { BIND(<ex://shapes/1> AS ?x) } } }
