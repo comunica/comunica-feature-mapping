@@ -344,6 +344,15 @@ export function asksBoundOfVariable(expression: Algebra.Expression, name: string
     isVariableExpression(argument) && argument.term.value === name));
 }
 
+/**
+ * Whether an expression is a variable, as a term expression.
+ * @param expression - The expression to check
+ * @returns whether it is a term expression holding a variable
+ */
+export function isVariableExpression(expression: Algebra.Expression): expression is Algebra.TermExpression {
+  return expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'Variable';
+}
+
 /** The term types each position of a triple term admits, in the order `TRIPLE()` takes its arguments. */
 const triplePositionRanges = [ subjectRange, predicateRange, objectRange ];
 
@@ -388,29 +397,6 @@ export function constructedTermOf(expression: Algebra.Expression): RDF.Term | un
 export function isIriExpression(expression: Algebra.Expression):
     expression is Algebra.Expression & { term: { termType: 'NamedNode' }} {
   return expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'NamedNode';
-}
-
-/**
- * Whether an expression is a variable spelled out as a term.
- * @param expression - The expression to check
- * @returns whether it is a term expression holding a Variable
- */
-export function isVariableExpression(expression: Algebra.Expression):
-    expression is Algebra.TermExpression & { term: RDF.Variable } {
-  return expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'Variable';
-}
-
-/**
- * The variable of a `bound(?x)` expression, if that is what it is.
- * @param expression - The expression to check
- * @returns the name of the variable, or undefined for another expression
- */
-export function variableOfBound(expression: Algebra.Expression): string | undefined {
-  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.operator === 'bound' &&
-    expression.args.length === 1 && isVariableExpression(expression.args[0])) {
-    return expression.args[0].term.value;
-  }
-  return undefined;
 }
 
 /**

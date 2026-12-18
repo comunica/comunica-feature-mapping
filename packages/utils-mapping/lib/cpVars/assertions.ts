@@ -4,13 +4,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { Access } from './accesses';
 import { asAccess } from './accesses';
 import { termVars } from './certainlyBoundVars';
-import {
-  boundExpression,
-  disjunctionOf,
-  splitDisjunction,
-  unboundExpression,
-  variableOfBound,
-} from './expressionHelpers';
+import { boundExpression, disjunctionOf, splitDisjunction, unboundExpression } from './expressionHelpers';
 import {
   asAssertableTermType,
   assertableTermTypes,
@@ -537,6 +531,18 @@ export function asAssertionConjuncts(expression: Algebra.Expression): AssertionC
   }
   const bound = variableOfBound(expression);
   return bound === undefined ? undefined : [{ access: access(bound), assertion: assertBound() }];
+}
+
+/** The variable of a `bound(?x)` expression, if that is what it is. */
+function variableOfBound(expression: Algebra.Expression): string | undefined {
+  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.operator === 'bound' &&
+    expression.args.length === 1) {
+    const [ argument ] = expression.args;
+    if (argument.subType === Algebra.ExpressionTypes.TERM && argument.term.termType === 'Variable') {
+      return argument.term.value;
+    }
+  }
+  return undefined;
 }
 
 /** The variable of a `!bound(?x)` expression, if that is what it is. */

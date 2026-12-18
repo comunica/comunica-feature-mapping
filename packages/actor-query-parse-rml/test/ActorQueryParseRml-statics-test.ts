@@ -30,7 +30,7 @@ import {
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
 import { optimizeExpressions } from '../lib/optimizeExpressions';
-import { createMediatorFunctionFactory, createMediatorResolveMappingSource } from './mappingFactMediators';
+import { createMediatorResolveMappingSource } from './mappingFactMediators';
 
 const DF = new DataFactory();
 
@@ -60,7 +60,6 @@ describe('ActorQueryParseRml', () => {
       bus: new Bus({ name: 'bus' }),
       mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
       mediatorResolveMappingSource: createMediatorResolveMappingSource(),
-      mediatorFunctionFactory: createMediatorFunctionFactory(),
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });

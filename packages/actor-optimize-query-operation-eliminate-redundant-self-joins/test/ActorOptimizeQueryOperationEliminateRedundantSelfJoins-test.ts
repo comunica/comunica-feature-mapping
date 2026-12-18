@@ -148,16 +148,6 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(isIRI(?s)) } } ?s a :C }');
   });
 
-  it('should drop a condition that a variable is bound that the operand binds in every solution', async() => {
-    await expectEliminated(
-      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(bound(?s)) } } ?s a :C }',
-      `SELECT ?s WHERE {
-  ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
-}`,
-    );
-    await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(!bound(?s)) } } ?s a :C }');
-  });
-
   describe('within a DISTINCT or REDUCED', () => {
     it('should drop an operand that is no DISTINCT', async() => {
       await expectEliminated(

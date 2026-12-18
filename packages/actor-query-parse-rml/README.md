@@ -48,15 +48,11 @@ The resulting operation uses the functions of
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-term-internal-blank-node) and
 [`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
 
-## The simplifications by declared facts
+## The simplifications by facts
 
-The actor knows nothing about a reference formulation or a function itself. It asks their owners:
-
-* the resolver of a reference formulation, from the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source),
-  for what holds for every value of a reference;
-* a function, from the [Function Factory bus](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory),
-  for simpler expressions of calls of itself (`ISimplifiableExpressionFunction` of `@comunica/utils-mapping`).
-
+The actor knows nothing about a reference formulation itself.
+It asks the resolver of a reference formulation, from the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source),
+for what holds for every value of a reference.
 The term generators `to-iri`, `to-literal` and `to-langstr` share their rules with `@comunica/utils-mapping`,
 which reads their calls as a `TermGenerator`: fixed text and the parts that a solution fills.
 
@@ -67,11 +63,11 @@ Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string,
       SOURCE[people.csv](?a2 ← city, ?a3 ← city) BIND(to-literal(xsd:string, ?a3) AS ?key) )
 ```
 
-| Step | Fact | Declared by | Result |
+| Step | Fact | Owner | Result |
 |---|---|---|---|
 | `shareSingleValuedReferenceVariables` | A record has at most one value for the reference, so variables that read it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
-| `simplifyFunctionCalls` | An `xsd:string` of one part is the string value of that part. | the function: `to-literal(xsd:string, ?x)` is `STR(?x)` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
-| `equatePartsOfJoinKeys` | Two join keys of term generators with the same fixed text, whose value splits in one way, are equal exactly if their parts are. | `TermGenerator`, which the functions share | nothing here, see below |
+| `simplifyStringsOfOnePart` | An `xsd:string` of one part is the string value of that part: `to-literal(xsd:string, ?x)` is `STR(?x)`. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
+| `equatePartsOfJoinKeys` | Two join keys of term generators with the same fixed text, whose value splits in one way, are equal exactly if their parts are. | `TermGenerator` | nothing here, see below |
 | `dropStringConversionsOfStrings` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `valueDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
 
 The join keys are then copies of the joined values, so
@@ -174,8 +170,7 @@ After installing, this package can be added to your engine's configuration as fo
       "@id": "urn:comunica:default:query-parse/actors#rml",
       "@type": "ActorQueryParseRml",
       "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" },
-      "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" },
-      "mediatorFunctionFactory": { "@id": "urn:comunica:default:function-factory/mediators#main" }
+      "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" }
     }
   ]
 }
@@ -185,4 +180,3 @@ After installing, this package can be added to your engine's configuration as fo
 
 * `mediatorRdfParse`: A mediator over the [RDF Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-rdf-parse).
 * `mediatorResolveMappingSource`: A mediator over the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source), to ask reference formulations for what they declare.
-* `mediatorFunctionFactory`: A mediator over the [Function Factory bus](https://github.com/comunica/comunica/tree/master/packages/bus-function-factory), to ask functions for what they declare.

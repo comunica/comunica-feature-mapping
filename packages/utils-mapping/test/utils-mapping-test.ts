@@ -38,13 +38,11 @@ import {
   isMappingSource,
   IRI_VALUE_ENCODINGS,
   isQuerySourceView,
-  isSimplifiableExpressionFunction,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
   QuerySourceBindingsOnly,
   readsSameRecords,
-  resolveCalledFunctions,
   toAbsoluteIri,
   TypesMapping,
   unionKnownBindings,
@@ -155,36 +153,6 @@ describe('utils-mapping', () => {
       const pattern = RAF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
       expect(getMappingSources(RAF.createJoin([ RAF.createProject(people, []), pattern, cities ])))
         .toEqual([ people, cities ]);
-    });
-  });
-
-  describe('isSimplifiableExpressionFunction', () => {
-    it('should accept an expression function with a simplifyCall method only', () => {
-      expect(isSimplifiableExpressionFunction({ simplifyCall: () => undefined })).toBe(true);
-      expect(isSimplifiableExpressionFunction({ simplifyCall: true })).toBe(false);
-      expect(isSimplifiableExpressionFunction({})).toBe(false);
-    });
-  });
-
-  describe('resolveCalledFunctions', () => {
-    const AF = new AlgebraFactory(DF);
-    const call = (name: string, args: Algebra.Expression[] = []): Algebra.Expression =>
-      AF.createNamedExpression(DF.namedNode(name), args);
-    const declaring = { declares: true };
-    const resolveFunction = jest.fn(async(functionName: string) =>
-      ({ 'ex:declaring': declaring, 'ex:silent': {}})[functionName]);
-
-    it('should give the functions that operations call and that declare the fact', async() => {
-      const operations = [
-        AF.createExtend(AF.createJoin([]), DF.variable('x'), call('ex:silent', [ call('ex:declaring') ])),
-        AF.createFilter(AF.createJoin([]), AF.createOperatorExpression('!', [ call('ex:declaring') ])),
-        AF.createFilter(AF.createJoin([]), call('ex:unknown')),
-      ];
-      const declaresFact = (expressionFunction: object): expressionFunction is typeof declaring =>
-        'declares' in expressionFunction;
-      await expect(resolveCalledFunctions(operations, resolveFunction, declaresFact))
-        .resolves.toEqual(new Map([[ 'ex:declaring', declaring ]]));
-      expect(resolveFunction).toHaveBeenCalledTimes(3);
     });
   });
 

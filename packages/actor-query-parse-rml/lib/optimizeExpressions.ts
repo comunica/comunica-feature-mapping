@@ -134,6 +134,6 @@ function createExpressionRewrites(context: IRmlOptimizeContext): Record<string, 
  * @param expression The expression.
  * @return If it is a term expression of a variable.
  */
-export function isVariableExpression(expression: Algebra.Expression): expression is Algebra.TermExpression {
+function isVariableExpression(expression: Algebra.Expression): boolean {
   return isKnownSubType(expression, AlgebraTypes.ExpressionTypes.TERM) && expression.term.termType === 'Variable';
 }

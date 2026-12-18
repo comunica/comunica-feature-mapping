@@ -1,8 +1,7 @@
 import type { Algebra } from '@comunica/utils-algebra';
-import { Algebra as AlgebraTypes, algebraUtils } from '@comunica/utils-algebra';
+import { Algebra as AlgebraTypes, algebraUtils, isKnownSubType } from '@comunica/utils-algebra';
 import { getMappingSources } from '@comunica/utils-mapping';
 import { XSD_STRING } from '@traqula/algebra-rml-alpha';
-import { isVariableExpression } from './optimizeExpressions';
 import type { ReferenceDescriber } from './ReferenceDescriber';
 
 /**
@@ -29,7 +28,8 @@ export function dropStringConversionsOfStrings<T extends Algebra.Operation>(
         transform(call) {
           const [ argument ] = call.args;
           const isStringConversionOfString = call.operator === 'str' &&
-            isVariableExpression(argument) && stringVariableNames.has(argument.term.value);
+            isKnownSubType(argument, AlgebraTypes.ExpressionTypes.TERM) &&
+            argument.term.termType === 'Variable' && stringVariableNames.has(argument.term.value);
           return isStringConversionOfString ? argument : call;
         },
       },

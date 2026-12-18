@@ -10,7 +10,6 @@ import {
   operationTransformer,
   renameVariables,
   splitConjunction,
-  variableOfBound,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -63,17 +62,13 @@ export function toConjunctiveQuery(
         return conjoin(current.input.map(flatten));
       case Algebra.Types.BGP:
         return conjoin(current.patterns.map(flatten));
-      case Algebra.Types.FILTER: {
-        const { cVars } = cpMetaOf(c, current.input);
-        // A condition that a variable of the input is bound always holds
-        const conditions = splitConjunction(current.expression).filter((condition) => {
-          const boundName = variableOfBound(condition);
-          return boundName === undefined || !cVars.has(boundName);
-        });
+      case Algebra.Types.FILTER:
         return readsOnlyVariablesInScope(c, current) ?
-          conjoin([ flatten(current.input), { atoms: [], binds: [], conditions }]) :
+          conjoin([
+            flatten(current.input),
+            { atoms: [], binds: [], conditions: splitConjunction(current.expression) },
+          ]) :
           undefined;
-      }
       case Algebra.Types.EXTEND: {
         const { variable, expression } = current;
         return readsOnlyVariablesInScope(c, current) ?

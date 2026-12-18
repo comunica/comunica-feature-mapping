@@ -26,9 +26,6 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   The names of the functions that the expressions of a mapping call.
   They start with `FUNCTION_MAPPING_PREFIX`, which is `internal://mapping/`, except for the blank node function, `internal://blank`.
   `MAPPING_FUNCTION_SIGNATURES` gives the term types each of them takes and gives.
-* `ISimplifiableExpressionFunction`, `isSimplifiableExpressionFunction`: A function that declares simpler expressions for calls of itself,
-  so that whoever rewrites its calls hard-codes nothing about it.
-* `resolveCalledFunctions`: Resolves the functions that operations call and that declare a given fact.
 * `concatenateMappingArguments`: Concatenates the string values of the arguments of such a function, which are the parts of a template or reference.
 * `encodeForIri`, `encodeForUri`: The encodings of referenced values in `rml:IRI` and `rml:URI` templates.
 * `IRI_VALUE_ENCODINGS`, `IriValueEncoding`: The encodings that `<internal://mapping/to-iri>` takes, by name:
@@ -46,7 +43,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   `getToIriPartText` gives the text `to-iri` inserts for a term written in place of a part it encodes,
   and `getConstantGeneratedTerm` the term of a call of fixed text only, with which `substituteInExpression` folds it.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,
-  with the term types and term shapes each can be bound to, and the helpers of the passes that rewrite operations by it,
+  with the term types each can be bound to, and the helpers of the passes that rewrite operations by it,
   like `peelExtends`, `substituteTermInExpression` and `rewriteExistenceExpressionsOf`.
 
 ## Install

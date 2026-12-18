@@ -9,7 +9,7 @@ import type {
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
-import { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
+import { Algebra } from '@comunica/utils-algebra';
 import { getOutermostConstructs, KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { toSparqlWithMappingSources } from '@traqula/algebra-rml-alpha';
 import arrayifyStream from 'arrayify-stream';
@@ -17,7 +17,7 @@ import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
-import { createMediatorFunctionFactory, createMediatorResolveMappingSource } from './mappingFactMediators';
+import { createMediatorResolveMappingSource } from './mappingFactMediators';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -56,7 +56,6 @@ describe('ActorQueryParseRml', () => {
       bus: new Bus({ name: 'bus' }),
       mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
       mediatorResolveMappingSource: createMediatorResolveMappingSource(),
-      mediatorFunctionFactory: createMediatorFunctionFactory(),
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -195,17 +194,6 @@ ex:CityMap rml:logicalSource ex:Source ;
       const query = await translateJoin('<http://example.org/Unknown>');
       expect(query.match(/"city" \./gu)).toHaveLength(3);
       expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
-    });
-
-    it('should keep the calls of functions that declare nothing, or that no actor provides', async() => {
-      const algebraFactory = new AlgebraFactory(DF);
-      const x = algebraFactory.createTermExpression(DF.variable('x'));
-      const calls = [ 'http://example.org/opaque', 'http://example.org/unknown' ]
-        .map(name => algebraFactory.createNamedExpression(DF.namedNode(name), [ x ]));
-      const operations = calls
-        .map(call => algebraFactory.createExtend(algebraFactory.createBgp([]), DF.variable('y'), call));
-      const simplifyFunctionCall = await actor.createFunctionCallSimplifier(operations, context, algebraFactory);
-      expect(calls.map(call => simplifyFunctionCall(call.name.value, call.args))).toEqual([ undefined, undefined ]);
     });
 
     it('should reject a mapping that is not valid', async() => {

@@ -1,5 +1,4 @@
 export * from './Algebra';
-export * from './CalledFunctions';
 export * from './KeysQueryParseMapping';
 export * from './KnownBindings';
 export * from './LexicalSpace';
@@ -9,7 +8,6 @@ export * from './PromisedBindingsStream';
 export * from './QuerySourceBindingsOnly';
 export * from './QuerySourceUnidentifiedLogicalSource';
 export * from './QuerySourceView';
-export * from './SimplifiableExpressionFunction';
 export * from './TermGenerators';
 export * from './ValueEncoding';
 export * from './Variables';
