@@ -1,4 +1,5 @@
-import type { BenchmarkEntry } from './benchmarkRunner';
+import { join } from 'node:path';
+import type { BenchmarkEntry, BenchmarkInstance } from './benchmarkRunner';
 
 /**
  * GTFS-Madrid-Bench, a benchmark for virtual knowledge graph access, at the commit of its branch whose files are used.
@@ -40,6 +41,10 @@ export interface GtfsMadridBenchFormat {
    */
   queryNames: string[];
   /**
+   * If CI also answers the queries on a store of the materialization of this format.
+   */
+  compareWithMaterializedStore: boolean;
+  /**
    * Serialize a table of the dump as a file of this format.
    * @param table The table.
    * @return The file.
@@ -76,6 +81,7 @@ export const GTFS_MADRID_BENCH_FORMATS: Record<string, GtfsMadridBenchFormat> = 
       // UNION, which no solution reaches, as the mapping generates "1" rather than "true" as the boolean of Sunday
       'q18',
     ],
+    compareWithMaterializedStore: true,
     serializeTable: toCsv,
   },
   json: {
@@ -92,9 +98,34 @@ export const GTFS_MADRID_BENCH_FORMATS: Record<string, GtfsMadridBenchFormat> = 
       // UNION, which the solutions reach, as JSON gives "true" rather than "1" as the boolean of Sunday
       'q18',
     ],
+    // As JSONPath declares no facts of its references, the self-join of the shapes keeps its materialization over the
+    // timeout of run-benchmarks
+    compareWithMaterializedStore: false,
     serializeTable: table => toJson(table, GTFS_MADRID_BENCH_JSON_COLUMN_TYPES),
   },
 };
+
+/**
+ * The file that generate-gtfs-madrid-bench lists the instances of getGtfsMadridBenchMaterializationInstances in,
+ * in its output directory.
+ */
+export const GTFS_MADRID_BENCH_MATERIALIZATION_INSTANCES = 'materialization-instances.json';
+
+/**
+ * Get the instances that measure the materialization of each format that CI compares with a materialized store,
+ * into an ordered store, named by its suite.
+ * @param generatedDirectory The directory that generate-gtfs-madrid-bench wrote the formats to.
+ * @return The instances.
+ */
+export function getGtfsMadridBenchMaterializationInstances(generatedDirectory: string): BenchmarkInstance[] {
+  return Object.entries(GTFS_MADRID_BENCH_FORMATS)
+    .filter(([ , { compareWithMaterializedStore }]) => compareWithMaterializedStore)
+    .map(([ format, { suite }]) => ({
+      name: suite,
+      mappingFile: join(generatedDirectory, format, GTFS_MADRID_BENCH_GENERATED_FILES.mapping),
+      loadIntoOrderedStore: true,
+    }));
+}
 
 /**
  * The type of the values of a column in a JSON file, from which JSONPath derives the datatype of their literals.

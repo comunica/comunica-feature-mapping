@@ -5,6 +5,8 @@ import {
   GTFS_MADRID_BENCH_FORMATS,
   GTFS_MADRID_BENCH_GENERATED_FILES,
   GTFS_MADRID_BENCH_HARNESS,
+  GTFS_MADRID_BENCH_MATERIALIZATION_INSTANCES,
+  getGtfsMadridBenchMaterializationInstances,
   getHarnessQueryPath,
   parseMysqlDump,
   removeBlankLines,
@@ -13,7 +15,8 @@ import {
 
 // Usage: generate-gtfs-madrid-bench <output directory>
 // Writes the data of GTFS-Madrid-Bench at scale 1 in each format to <output directory>/<format>, as a file per table,
-// with its mapping in RML-Core and its queries, as the JBR experiment of GTFS-Madrid-Bench reads them.
+// with its mapping in RML-Core and its queries, as the JBR experiment of GTFS-Madrid-Bench reads them,
+// and lists the materialization of each format for run-benchmarks in <output directory>/materialization-instances.json.
 const outputDirectory = resolve(process.argv[2]);
 
 async function fetchHarnessFile(path: string): Promise<string> {
@@ -47,6 +50,10 @@ async function generate(): Promise<void> {
       writeFileSync(join(formatDirectory, queries, `${name}.rq`), removeBlankLines(harnessFiles[getHarnessQueryPath(name)]));
     }
   }
+  writeFileSync(
+    join(outputDirectory, GTFS_MADRID_BENCH_MATERIALIZATION_INSTANCES),
+    JSON.stringify(getGtfsMadridBenchMaterializationInstances(outputDirectory), null, 2),
+  );
 }
 
 generate().catch((error: Error) => {
