@@ -47,6 +47,15 @@ describe('pushDownAssertions', () => {
   }
 
   /**
+   * The pattern `?x predicate ?y`, as a source assignment leaves it in a BGP.
+   * @param predicate - The IRI of its predicate
+   * @returns the pattern
+   */
+  function patternFromXToY(predicate: string): AlgebraTypes.Pattern {
+    return AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
+  }
+
+  /**
    * Checks that a second run of the pass changes nothing, over the algebra the first one left and over the query it
    * prints.
    * @param query - The query to transform
@@ -640,16 +649,42 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
       );
     });
 
-    it('stops above a SERVICE', () => {
-      // Sound to push, but it has to be a replication rather than a move because of SILENT, so this
-      // pass treats it as a barrier.
-      expectTransform(
-        'SELECT * WHERE { SERVICE <ex://endpoint> { ?x :p ?y } FILTER(sameTerm(?x, :c)) }',
-        `SELECT ?x ?y WHERE {
+    it('pushes into a SERVICE, selecting the endpoint that its name is asserted to be', () => {
+      expectStableTransform(
+        'SELECT * WHERE { SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?x, :c) && sameTerm(?e, <ex://endpoint>)) }',
+        `SELECT ( <ex://endpoint> AS ?e ) ?x ?y WHERE {
   SERVICE <ex://endpoint> {
-    ?x <ex://p> ?y .
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
   }
-  FILTER ( SAMETERM( ?x , <ex://c> ) )
+}`,
+      );
+    });
+
+    it('keeps one variable bound above a SILENT SERVICE, whose failure gives the solution binding nothing', () => {
+      expectStableTransform(
+        'SELECT * WHERE { SERVICE SILENT ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>) && sameTerm(?x, :c)) }',
+        `SELECT ( <ex://endpoint> AS ?e ) ?x ?y WHERE {
+  SERVICE SILENT <ex://endpoint> {
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+  FILTER ( BOUND( ?x ) )
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { SERVICE SILENT <ex://endpoint> { ?x :p ?y } FILTER(!bound(?x) || sameTerm(?x, :c)) }',
+        `SELECT ?x ?y WHERE {
+  SERVICE SILENT <ex://endpoint> {
+    {
+      <ex://c> <ex://p> ?y .
+      BIND( <ex://c> AS ?x )
+    }
+  }
 }`,
       );
     });
@@ -3889,9 +3924,10 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
 
     it('joins the union of a pattern per source that a BGP holds', () => {
-      const pattern = (predicate: string): AlgebraTypes.Pattern =>
-        AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
-      const bgp = AF.createBgp([ <any> AF.createUnion([ pattern('ex://p'), pattern('ex://q') ]), pattern('ex://r') ]);
+      const bgp = AF.createBgp([
+        <any> AF.createUnion([ patternFromXToY('ex://p'), patternFromXToY('ex://q') ]),
+        patternFromXToY('ex://r'),
+      ]);
       expect(generateValidQuery(AF.createProject(
         pushDownAssertions(createTransformationContext(AF), filterOnX(bgp, DF.namedNode('ex://c'))),
         [ DF.variable('y') ],
@@ -4962,6 +4998,271 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   }
 }`,
       );
+    });
+
+    it('asserts no term on an operand that binds the key only below a SLICE or an aggregate', () => {
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { SELECT * WHERE { ?x :p ?o } LIMIT 1 } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT ?o ?x WHERE {
+      ?x <ex://p> ?o .
+    }
+    LIMIT 1
+  }
+}`);
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(1 AS ?n) } { SELECT ?x (COUNT(*) AS ?n) WHERE { ?x :p ?o } GROUP BY ?x } }',
+        `SELECT ?n ?x WHERE {
+  {
+    BIND( "1"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?n )
+  }
+  {
+    SELECT ?x ( COUNT( * ) AS ?n ) WHERE {
+      ?x <ex://p> ?o .
+    }
+    GROUP BY ?x
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on a path only where it writes the term into its ends', () => {
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { ?x :p* ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  ?x (<ex://p>*) ?o .
+}`);
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { ?x :p+ ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> (<ex://p>+) ?o .
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+    });
+
+    it('asserts the term on a group key, a graph name, a SILENT SERVICE and the variable that a BIND copies', () => {
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } SERVICE SILENT :s { ?x :p ?o } }', `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  SERVICE SILENT <ex://s> {
+    {
+      <ex://c> <ex://p> ?o .
+      BIND( <ex://c> AS ?x )
+    }
+  }
+}`);
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { SELECT ?x (COUNT(*) AS ?n) WHERE { ?x :p ?o } GROUP BY ?x } }',
+        `SELECT ?n ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT ?x ( COUNT( * ) AS ?n ) WHERE {
+      <ex://c> <ex://p> ?o .
+    }
+    GROUP BY ( <ex://c> AS ?x )
+  }
+}`,
+      );
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } GRAPH ?x { ?s :p ?o } }', `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    GRAPH <ex://c> {
+      ?s <ex://p> ?o .
+    }
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+      expectStableTransform('SELECT * WHERE { { BIND(:c AS ?x) } { ?s :p ?o BIND(?s AS ?x) } }', `SELECT ?o ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?s )
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+    });
+
+    it('asserts the term through the solution modifiers of a sub-SELECT', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { SELECT DISTINCT ?x ?o WHERE { ?x :p ?o } ORDER BY ?o } }',
+        `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    SELECT DISTINCT ( <ex://c> AS ?x ) ?o WHERE {
+      <ex://c> <ex://p> ?o .
+    }
+    ORDER BY ASC ( ?o )
+  }
+}`,
+      );
+    });
+
+    it('asserts the term on the patterns that a BGP holds per source', () => {
+      const bind = AF.createExtend(AF.createBgp([]), DF.variable('x'), AF.createTermExpression(DF.namedNode('ex://c')));
+      const join = AF.createJoin([ bind, AF.createUnion([ patternFromXToY('ex://p'), patternFromXToY('ex://q') ]) ]);
+      expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), join))).toBe(`SELECT ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+  UNION {
+    <ex://c> <ex://q> ?y .
+    BIND( <ex://c> AS ?x )
+  }
+}`);
+    });
+
+    it('asserts the term on the right side of an OPTIONAL or MINUS whose left side certainly binds the key', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { { SELECT ?x ?o WHERE { ?x :p ?o } LIMIT 1 } OPTIONAL { ?x :q ?z } } }',
+        `SELECT ?o ?x ?z WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      {
+        SELECT ?x ?o WHERE {
+          ?x <ex://p> ?o .
+        }
+        LIMIT 1
+      }
+      FILTER ( SAMETERM( ?x , <ex://c> ) )
+    }
+    OPTIONAL {
+      {
+        <ex://c> <ex://q> ?z .
+        BIND( <ex://c> AS ?x )
+      }
+    }
+  }
+}`,
+      );
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { { SELECT ?x ?o WHERE { ?x :p ?o } LIMIT 1 } MINUS { ?x :q ?z } } }',
+        `SELECT ?o ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      {
+        SELECT ?x ?o WHERE {
+          ?x <ex://p> ?o .
+        }
+        LIMIT 1
+      }
+      FILTER ( SAMETERM( ?x , <ex://c> ) )
+    }
+    MINUS {
+      {
+        <ex://c> <ex://q> ?z .
+        BIND( <ex://c> AS ?x )
+      }
+    }
+  }
+}`,
+      );
+    });
+
+    it('asserts nothing on an OPTIONAL whose right side may bind a key that its left side may leave unbound', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { VALUES (?x ?s) { (:a :s1) (UNDEF :s2) } OPTIONAL { ?s :q ?x } } }',
+        `SELECT ?s ?x WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    VALUES( ?x ?s ){
+      ( <ex://a> <ex://s1> )
+      ( UNDEF <ex://s2> )
+    }
+    OPTIONAL {
+      ?s <ex://q> ?x .
+    }
+  }
+}`,
+      );
+      expectStableTransform(
+        `SELECT * WHERE {
+          { BIND(:c AS ?x) }
+          { VALUES (?x ?s) { (:a :s1) (UNDEF :s2) (UNDEF :s3) } OPTIONAL { ?s :q ?y } }
+        }`,
+        `SELECT ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    VALUES( ?x ?s ){
+      ( UNDEF <ex://s2> )
+      ( UNDEF <ex://s3> )
+    }
+    OPTIONAL {
+      ?s <ex://q> ?y .
+    }
+  }
+}`,
+      );
+    });
+
+    it('shares a term that a rewrite uncovers only in a next pass', () => {
+      const once = `SELECT ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      VALUES ?s {
+        <ex://s2>
+      }
+      BIND( <ex://c> AS ?x )
+    }
+    OPTIONAL {
+      ?s <ex://q> ?y .
+    }
+  }
+}`;
+      expectTransform(
+        'SELECT * WHERE { { BIND(:c AS ?x) } { VALUES (?x ?s) { (:a :s1) (:c :s2) } OPTIONAL { ?s :q ?y } } }',
+        once,
+      );
+      expect(transform(once)).toBe(`SELECT ?s ?x ?y WHERE {
+  {
+    BIND( <ex://c> AS ?x )
+  }
+  {
+    {
+      VALUES ?s {
+        <ex://s2>
+      }
+      BIND( <ex://c> AS ?x )
+    }
+    OPTIONAL {
+      {
+        <ex://s2> <ex://q> ?y .
+        BIND( <ex://s2> AS ?s )
+      }
+    }
+  }
+}`);
     });
 
     it('asserts no term of a variable that a sub-SELECT does not project', () => {

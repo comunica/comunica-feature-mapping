@@ -25,6 +25,7 @@ import {
   createFilterFalse,
   derivedVarNamer,
   DF,
+  getInputs,
   entailedByReading,
   hasTarget,
   impliesBound,
@@ -105,7 +106,13 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * ## What a join adds
  *
  * Before the traversal descends into a join, OPTIONAL or MINUS, it asserts on each input the terms its join partners
- * bind a key to in every solution ({@link shareJoinKeys}), and then pushes those assertions as any other.
+ * bind a key to in every solution ({@link shareJoinKeys}), and then pushes those assertions as any other. Only where
+ * the pushdown writes such a term into a pattern, VALUES or BIND ({@link writesAssertedTerm}): a filter would only
+ * repeat the join.
+ *
+ * The terms are read before the inputs are rewritten, so one that a rewrite uncovers, such as the last row of a pruned
+ * VALUES, is only shared by a next pass. The pass is therefore not idempotent: a fixpoint would cost more than the few
+ * plans it improves.
  *
  * ## The pruning
  *
@@ -238,7 +245,7 @@ function pushAssertions(
  * Wherever the weak form is licensed, an assertion that cannot travel strongly is *demoted* rather than
  * left behind - that is the difference between reaching a BGP and stopping at the join above it. The
  * unbound and bound forms have nothing to demote to, and neither has a clique edge, so they either pass as
- * themselves or stay.
+ * themselves or stay. {@link writesAssertedTerm} follows what this crosses.
  * @param c - The transformation context
  * @param namer - Coins the variables a materialised shape needs
  * @param assertions - The conjunction to place
@@ -254,12 +261,11 @@ function swapWith(
   const { AF } = c;
   switch (op.type) {
     // A BGP and a path bind all of their variables, so normalisation has made every assertion reaching
-    // them strong, and a clique is substituted to its representative. A path that can match zero steps
-    // between two variables takes no term at its ends: from a fixed term, that match yields the term even
-    // where the graph lacks it, where from a variable it ranges over the nodes of the graph. Every leaf is
-    // handed the *same* conjunction; what differs is what each can pay off with the rewrite it makes, and
-    // so what has to be restated over it. A pattern settles what a pattern can state - a term, an equality, a shape -
-    // and no more, `isIRI(?x)` staying; a VALUES row settles everything at once ({@link pruneValues}).
+    // them strong, and a clique is substituted to its representative, except at the ends of a path that
+    // {@link getZeroLengthEnds} names. Every leaf is handed the *same* conjunction; what differs is what each
+    // can pay off with the rewrite it makes, and so what has to be restated over it. A pattern settles what a
+    // pattern can state - a term, an equality, a shape - and no more, `isIRI(?x)` staying; a VALUES row settles
+    // everything at once ({@link pruneValues}).
     case Algebra.Types.BGP: {
       // Assigning several sources leaves a union of a pattern per source in the BGP, which joins its entries.
       if ((<Algebra.Operation[]> op.patterns).some(pattern => pattern.type !== Algebra.Types.PATTERN)) {
@@ -276,18 +282,12 @@ function swapWith(
       ));
     }
     case Algebra.Types.PATH: {
-      // Paths containing only vars are completely grounded in D and should remain so.
-      const { subject, object } = op;
-      const variableOnlyNames =
-        [ subject, object ].every(x => x.termType === 'Variable') && canMatchZeroLength(op.predicate) ?
-          new Set([ subject.value, object.value ]) :
-          undefined;
       return keep(rewritePattern(
         c,
         assertions,
         namer,
         substitution => substituteIntoPath(c, op, substitution),
-        variableOnlyNames,
+        getZeroLengthEnds(op),
       ));
     }
     // The one leaf where all of the forms do real work, since a VALUES column may be UNDEF.
@@ -320,8 +320,9 @@ function swapWith(
     case Algebra.Types.EXTEND: {
       return pushIntoExtend(c, op, assertions);
     }
-    case Algebra.Types.GRAPH: {
-      return pushIntoGraph(c, op, assertions);
+    case Algebra.Types.GRAPH:
+    case Algebra.Types.SERVICE: {
+      return keep(pushIntoNamedOperation(c, op, assertions));
     }
     case Algebra.Types.JOIN: {
       return pushIntoJoin(c, c.AF.createJoin(op.input, true), assertions);
@@ -369,10 +370,7 @@ function swapWith(
       return keep({ ...op, input: assertionFilter(c, op.input, assertions) });
     }
     default: {
-      // A barrier. SLICE and a GROUP over a non-key are genuine ones - filtering before a slice changes
-      // which rows fall in the window, filtering before an aggregation changes the aggregate - and
-      // SERVICE is one by scoping decision: pushing into it is sound, but SILENT turns endpoint failure
-      // into a single empty solution, so it has to be a replication rather than a move.
+      // A barrier, such as a SLICE: filtering before it changes which rows fall in the window.
       return keep(assertionFilter(c, op, assertions));
     }
   }
@@ -407,12 +405,25 @@ function substituteIntoPatterns(
 }
 
 /**
+ * Get the ends of a path that can match zero steps between two variables, which take no term: from a fixed term, that
+ * match yields the term even where the graph lacks it.
+ * @param path - The path
+ * @returns the names of both ends, or none if the path takes a term at its ends
+ */
+function getZeroLengthEnds(path: Algebra.Path): ReadonlySet<string> {
+  const { subject, object } = path;
+  return subject.termType === 'Variable' && object.termType === 'Variable' && canMatchZeroLength(path.predicate) ?
+    new Set([ subject.value, object.value ]) :
+    new Set();
+}
+
+/**
  * Substitutes the assertions into a property path, {@link rewritePattern} putting back what that takes out.
  *
  * Unlike a BGP a path may legitimately have a literal in its subject slot (`?lit ^:p ?s`), so only the
  * graph position is checked. Paths are not duplicate-free, but substituting only restricts the set of
  * start nodes and leaves the witness count of every surviving pair untouched - provided no term is written
- * into the variable ends of a path that can match zero steps ({@link swapWith}).
+ * into the variable ends of a path that can match zero steps ({@link getZeroLengthEnds}).
  * @param c - The transformation context
  * @param path - The path to substitute into
  * @param assertions - The substitution to write in
@@ -687,96 +698,101 @@ function pushIntoExtend(
 }
 
 /**
- * Pushes the assertions through a GRAPH, which is transparent rather than a barrier.
+ * Pushes the assertions through a GRAPH or SERVICE, which is transparent rather than a barrier.
  *
- * SPARQL evaluates it as a union over the named graphs, each joined with the binding of the graph variable
- * (section 18.5): `Graph(?g,P) == union over (u_i, G_i) of ( [[P]]_{G_i} join {?g -> u_i} )`. An assertion
- * on a variable other than `?g` distributes over that union by (FUPush) and into each join by (FJPush), so
- * it travels into `P` whole. An assertion fixing `?g` to a term selects the single named graph, which needs
- * both halves put back: `P` gets the assertion in the *weak* form, since it need not bind `?g` itself, and
- * `{?g -> c}` is joined back on so that `?g` does not leave `pVars`.
+ * SPARQL evaluates a GRAPH as a union over the named graphs, each joined with the binding of the graph variable
+ * (section 18.5): `Graph(?g,P) == union over (u_i, G_i) of ( [[P]]_{G_i} join {?g -> u_i} )`, and a SERVICE likewise
+ * over the endpoints its variable is bound to. An assertion on a variable other than `?g` distributes over that union
+ * by (FUPush) and into each join by (FJPush), so it travels into `P` whole. An assertion fixing `?g` to a term selects
+ * the single graph or endpoint, which needs both halves put back: `P` gets the assertion in the *weak* form, since it
+ * need not bind `?g` itself, and `{?g -> c}` is joined back on so that `?g` does not leave `pVars`.
+ * What a SILENT SERVICE takes holds of every solution but the one its failure gives, which binds nothing: one
+ * variable that the assertions need bound rules that out above it.
  * @param c - The transformation context
- * @param graph - The GRAPH the filter sits on
+ * @param op - The GRAPH or SERVICE the filter sits on
  * @param assertions - The conjunction to place
- * @returns what the traversal should put in its place
+ * @returns the operation under what stays above it
  */
-function pushIntoGraph(
+function pushIntoNamedOperation(
   c: AssertionFilterContext,
-  graph: Algebra.Graph,
+  op: Algebra.Graph | Algebra.Service,
   assertions: AssertionConjunction,
-): PreOrderMappingReturn {
+): Algebra.Operation {
   const { AF } = c;
-  const graphName = graph.name;
-  const graphVar = graphName.termType === 'Variable' ? graphName.value : undefined;
-
-  // The name is already a single graph, so every assertion simply travels into the pattern.
-  if (graphVar === undefined) {
-    return keep(AF.createGraph(assertionFilter(c, graph.input, assertions), graphName));
+  const nameVar = op.name.termType === 'Variable' ? op.name.value : undefined;
+  const boundName = op.type === Algebra.Types.SERVICE && op.silent ?
+      [ ...assertions.boundImpliedBy() ].find(name => name !== nameVar) :
+    undefined;
+  const failureBound = new AssertionConjunction(c);
+  if (boundName !== undefined) {
+    failureBound.assertBound(boundName);
   }
-  const assertedGraphName = assertions.get(graphVar);
+  const rebuild = (name: RDF.Variable | RDF.NamedNode, inputAssertions: AssertionConjunction): Algebra.Operation =>
+    assertionFilter(c, { ...op, name, input: assertionFilter(c, op.input, inputAssertions) }, failureBound);
 
-  if (assertedGraphName?.subType === 'strong' && !targetIsAccess(assertedGraphName.term) &&
-    isAssertableTerm(assertedGraphName.term) &&
+  // The name is already a single graph or endpoint, so every assertion simply travels into the pattern.
+  if (nameVar === undefined) {
+    return rebuild(op.name, assertions);
+  }
+  const assertedName = assertions.get(nameVar);
+
+  if (assertedName?.subType === 'strong' && !targetIsAccess(assertedName.term) &&
+    isAssertableTerm(assertedName.term) &&
     // A term outside `?g`'s range has already emptied the plan in `normalisedFor`, so what can still be
     // asserted here is a graph name: a NamedNode, or the BlankNode a dataset may equally name a graph by.
-    // Only the first can be written back - `createGraph` names a graph by a Variable or a NamedNode - so
+    // Only the first can be written back - an operation is named by a Variable or a NamedNode - so
     // the second falls through to the general path below rather than being treated as an emptiness.
-    assertedGraphName.term.termType === 'NamedNode') {
+    assertedName.term.termType === 'NamedNode') {
     // Read before the rewrite, which preserves the scope exactly and never shrinks `cVars`.
-    const { cVars, vRanges } = cpMetaOf(c, graph.input);
+    const { cVars, vRanges } = cpMetaOf(c, op.input);
     // `?g` travels on into the pattern, in the *weak* form: `P` need not bind it at all, and the join
     // with `{?g ↦ c}` is what would have dropped the solutions binding it to anything else.
-    const graphIndependentAssertions = assertions.split(name => name !== graphVar).inside;
+    const nameIndependentAssertions = assertions.split(name => name !== nameVar).inside;
     // The split kept back every conjunct reading `?g`, so nothing in there constrains it and the pin lands
     // on a group of its own, which it cannot contradict.
-    graphIndependentAssertions.assertTerm(graphVar, assertedGraphName.term, false);
-    const selected = AF.createGraph(
-      assertionFilter(c, graph.input, graphIndependentAssertions),
-      assertedGraphName.term,
-    );
+    nameIndependentAssertions.assertTerm(nameVar, assertedName.term, false);
+    const selected = rebuild(assertedName.term, nameIndependentAssertions);
 
-    const graphBinding = new Map([[ graphVar, assertedGraphName.term ]]);
-    if (cVars.has(graphVar)) {
+    const nameBinding = new Map([[ nameVar, assertedName.term ]]);
+    if (cVars.has(nameVar)) {
       // Every solution of `P` binds `?g` - and the weak assertion, promoted to the strong one down there,
       // has already fixed it to `c` - so joining `{?g ↦ c}` back on would change nothing.
-      return keep(selected);
+      return selected;
     }
-    if (vRanges.canBind(graphVar)) {
+    if (vRanges.canBind(nameVar)) {
       // `P` binds `?g` in some solutions and not others, so the join has to stay one: an EXTEND raises an
       // error on a variable that is already bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
       // Read as `canBind` rather than as scope: `?g` may be *declared* below and bindable by nothing
       // there, and then no solution of `P` can be the one the EXTEND would raise on.
       // This JOIN is required because we DO NOT CHANGE pVars/ cVars.
       // TODO(future): we could provide a transformation that recognizes a BIND/VALUES join with a cVar join
-      return keep(AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), graphBinding) ], false));
+      return AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), nameBinding) ], false);
     }
     // `P` never binds `?g`, so the join only ever adds the binding, which is what an EXTEND does.
-    return keep(bindAssertedTerms(c, selected, graphBinding));
+    return bindAssertedTerms(c, selected, nameBinding);
   }
 
-  // Only a term that can *name* a graph in the algebra selects one. Everything else - nothing asserted, a
+  // Only a term that can *name* a graph or endpoint in the algebra selects one. Everything else - nothing asserted, a
   // clique over `?g`, or a BlankNode graph name - travels into the pattern except for what mentions `?g`,
-  // which stays above. Since `?g ∈ cVars(Graph)`, the weak and
-  // bound forms cannot be what is asserted here: normalisation has already promoted or dropped them.
+  // which stays above.
   //
   // The pattern is the one target, licensed for every variable but `?g` and *connecting* what it takes:
   // a condition not mentioning `?g` moves through `⋃ᵢ (⟦P⟧_uᵢ ⋈ {?g ↦ uᵢ})` untouched, so it still holds
   // of every solution up here. It may bind `?g` whatever it is told, the GRAPH binding it in every
   // solution, so a conjunct about `?g` stays - and a group is split by its *edges*, so the sub-group over
   // the readings that do not go through `?g` goes down whole even when its representative is `?g`:
-  // `?g ≡ ?s ≡ ?t` pushes
-  // `?s ≡ ?t` and keeps one edge back to `?g` here, which is what spans the group again.
+  // `?g ≡ ?s ≡ ?t` pushes `?s ≡ ?t` and keeps one edge back to `?g` here, which is what spans the group again.
   const placed = placeOverTargets(assertions, [{
-    licensed: name => name !== graphVar,
-    admitsWeakened: name => name !== graphVar,
+    licensed: name => name !== nameVar,
+    admitsWeakened: name => name !== nameVar,
     mayBind: () => true,
     connects: true,
   }]);
-  return keep(assertionFilter(
+  return assertionFilter(
     c,
-    AF.createGraph(assertionFilter(c, graph.input, AssertionConjunction.of(c, placed.intoTarget[0])), graphName),
+    rebuild(op.name, AssertionConjunction.of(c, placed.intoTarget[0])),
     AssertionConjunction.of(c, placed.kept),
-  ));
+  );
 }
 
 /**
@@ -960,8 +976,8 @@ function shareJoinKeys(c: BranchBindingsContext, op: Algebra.Operation): Algebra
 }
 
 /**
- * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that a branch of it
- * certainly binds, unless it binds them to those terms itself.
+ * Asserts on an operand, in the weak form, the terms that its join partners bind the keys to that the pushdown writes
+ * into it, unless it binds them to those terms itself.
  * @param c - The context of the pass
  * @param operand - The operand
  * @param partners - Its join partners
@@ -976,18 +992,79 @@ function assertConstants(
   if (constants.length === 0) {
     return operand;
   }
-  const operandPartners = toJoinPartners(c, operand);
-  const own = new Map(getConstantBindings(operandPartners));
+  const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
   const assertions = new AssertionConjunction(c);
   for (const [ name, term ] of constants) {
-    // Only a branch that certainly binds the key takes the term into a pattern, VALUES or BIND; elsewhere the assertion
-    // would stay a filter that only repeats the join
-    if (operandPartners.some(branches => branches.some(branch => branch.has(name))) && !own.get(name)?.equals(term)) {
+    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
     }
   }
   return assertionFilter(c, operand, assertions);
+}
+
+/**
+ * Whether the pushdown writes a term asserted of a variable into a pattern, VALUES or BIND of an operation that binds
+ * it, in some branch, crossing what {@link swapWith} crosses.
+ * @param c - The transformation context
+ * @param operation - The operation the assertion is pushed into
+ * @param name - The name of the variable
+ * @returns whether the term is written somewhere
+ */
+function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operation, name: string): boolean {
+  const { cVars, vRanges } = cpMetaOf(c, operation);
+  if (!vRanges.canBind(name)) {
+    return false;
+  }
+  switch (operation.type) {
+    case Algebra.Types.BGP:
+    case Algebra.Types.PATTERN:
+    case Algebra.Types.VALUES:
+      return true;
+    case Algebra.Types.PATH:
+      return !getZeroLengthEnds(operation).has(name);
+    case Algebra.Types.EXTEND: {
+      if (operation.variable.value !== name) {
+        return writesAssertedTerm(c, operation.input, name);
+      }
+      // Only the strong form crosses a BIND, onto the variables of what it transfers to ({@link pushIntoExtend})
+      const source = asTransferSource(operation.expression);
+      const sourceVariables = source === undefined ? [] : [ ...variablesOfTransferSource(source) ];
+      return cVars.has(name) && (sourceVariables.length === 0 ||
+        sourceVariables.some(variable => writesAssertedTerm(c, operation.input, variable)));
+    }
+    case Algebra.Types.GRAPH:
+      return operation.name.equals(DF.variable(name)) || writesAssertedTerm(c, operation.input, name);
+    case Algebra.Types.GROUP:
+      return operation.variables.some(variable => variable.value === name) &&
+        writesAssertedTerm(c, operation.input, name);
+    case Algebra.Types.LEFT_JOIN: {
+      const [ left, right ] = operation.input;
+      const rightMeta = cpMetaOf(c, right);
+      // Unless the left side certainly binds the key, a right side that may bind it keeps the weak form above both
+      if (!cVars.has(name)) {
+        return !rightMeta.vRanges.canBind(name) && writesAssertedTerm(c, left, name);
+      }
+      return writesAssertedTerm(c, left, name) || (rightMeta.cVars.has(name) && writesAssertedTerm(c, right, name));
+    }
+    case Algebra.Types.MINUS: {
+      // The right side takes the weak form of what the left side asserts strongly
+      const [ left, right ] = operation.input;
+      return writesAssertedTerm(c, left, name) || (cVars.has(name) && writesAssertedTerm(c, right, name));
+    }
+    case Algebra.Types.UNION:
+    case Algebra.Types.JOIN:
+    case Algebra.Types.FILTER:
+    case Algebra.Types.PROJECT:
+    case Algebra.Types.DISTINCT:
+    case Algebra.Types.REDUCED:
+    case Algebra.Types.ORDER_BY:
+    case Algebra.Types.SERVICE:
+      return getInputs(operation).some(input => writesAssertedTerm(c, input, name));
+    // A SLICE or another barrier keeps the assertion above it
+    default:
+      return false;
+  }
 }
 
 /**
