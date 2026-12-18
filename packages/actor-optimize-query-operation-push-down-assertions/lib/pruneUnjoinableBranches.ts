@@ -46,10 +46,8 @@ export function pruneUnjoinableBranches(
     case Algebra.Types.DISTINCT:
     case Algebra.Types.REDUCED:
     case Algebra.Types.ORDER_BY:
-      return withInputs(operation, [ pruneUnjoinableBranches(c, operation.input, partners) ]);
-    // A SERVICE sends its pattern to its endpoint as it is
     case Algebra.Types.SERVICE:
-      return operation;
+      return withInputs(operation, [ pruneUnjoinableBranches(c, operation.input, partners) ]);
     default:
       // The solutions of a SLICE or GROUP depend on all those of its input, which therefore has no join partners
       return 'input' in operation ?
