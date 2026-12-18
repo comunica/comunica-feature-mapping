@@ -73,7 +73,6 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
     expect(querySource.source).toBeInstanceOf(QuerySourceLogicalSource);
     expect(querySource.source).toMatchObject({
       referenceValue: 'data.csv',
-      referenceFormulation: 'ex:CSV',
       mappingSourceResolver,
     });
     expect(querySource.context).toBe(querySourceUnidentified.context);

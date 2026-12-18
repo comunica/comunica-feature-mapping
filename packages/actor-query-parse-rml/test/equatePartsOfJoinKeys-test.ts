@@ -1,26 +1,15 @@
 import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory } from '@comunica/utils-algebra';
-import {
-  FUNCTION_MAPPING_IRI_SAFE,
-  FUNCTION_MAPPING_TO_IRI,
-  FUNCTION_MAPPING_TO_LITERAL,
-} from '@comunica/utils-mapping';
+import { FUNCTION_MAPPING_IRI_SAFE, FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { XSD_STRING } from '@traqula/algebra-rml-alpha';
-import { DataFactory } from 'rdf-data-factory';
 import { equatePartsOfJoinKeys } from '../lib/equatePartsOfJoinKeys';
-
-const DF = new DataFactory();
-const AF = new AlgebraFactory(DF);
+import { AF, DF, literalOf, str, termOf, text } from './expressionBuilders';
 
 describe('equatePartsOfJoinKeys', () => {
   const [ x, y, z, key, otherKey, copy ] = [ 'x', 'y', 'z', 'key', 'otherKey', 'copy' ].map(name => DF.variable(name));
   const part = DF.variable('keyPart0');
 
-  const variable = (term: RDF.Variable): Algebra.Expression => AF.createTermExpression(term);
-  const text = (value: string): Algebra.Expression => AF.createTermExpression(DF.literal(value));
-  const str = (expression: Algebra.Expression): Algebra.Expression =>
-    AF.createOperatorExpression('str', [ expression ]);
+  const variable = termOf;
 
   /**
    * Create a call of to-literal for an xsd:string.
@@ -28,10 +17,7 @@ describe('equatePartsOfJoinKeys', () => {
    * @return The call.
    */
   function stringOf(...parts: Algebra.Expression[]): Algebra.Expression {
-    return AF.createNamedExpression(
-      DF.namedNode(FUNCTION_MAPPING_TO_LITERAL),
-      [ AF.createTermExpression(DF.namedNode(XSD_STRING)), ...parts ],
-    );
+    return literalOf(XSD_STRING, ...parts);
   }
 
   /**

@@ -26,7 +26,6 @@ import { dropStringConversionsOfStrings } from './dropStringConversionsOfStrings
 import { equatePartsOfJoinKeys } from './equatePartsOfJoinKeys';
 import { optimizeExpressions } from './optimizeExpressions';
 import type { ReferenceDescriber } from './ReferenceDescriber';
-import { NO_REFERENCE_FACTS } from './ReferenceDescriber';
 import { shareSingleValuedReferenceVariables } from './shareSingleValuedReferenceVariables';
 import { simplifyStringsOfOnePart } from './simplifyStringsOfOnePart';
 
@@ -122,7 +121,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
    * @return Gives what a reference formulation declares about a reference, which is nothing if it has no resolver:
    *   reading its data fails later, with the message of the bus.
    */
-  public async createReferenceDescriber(
+  private async createReferenceDescriber(
     operations: Algebra.Operation[],
     context: IActionContext,
   ): Promise<ReferenceDescriber> {
@@ -134,7 +133,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
       }
     }
     return ({ referenceFormulation }, reference) =>
-      mappingSourceResolvers.get(referenceFormulation)?.describeReference(reference) ?? NO_REFERENCE_FACTS;
+      mappingSourceResolvers.get(referenceFormulation)?.describeReference(reference) ?? {};
   }
 
   /**

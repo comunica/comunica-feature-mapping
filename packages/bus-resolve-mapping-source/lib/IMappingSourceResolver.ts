@@ -30,7 +30,7 @@ export interface IMappingReferenceFacts {
    * If a record has at most one value for the reference.
    * @example true for a CSV column, false for the JSONPath `$.tags[*]`.
    */
-  isSingleValued: boolean;
+  isSingleValued?: boolean;
   /**
    * The IRI of the datatype of every value of the reference, if all of them are literals of that datatype.
    * @example xsd:string for a CSV column, none for a JSONPath, which selects strings as well as numbers.

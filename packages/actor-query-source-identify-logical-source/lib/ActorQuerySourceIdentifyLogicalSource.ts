@@ -52,7 +52,6 @@ export class ActorQuerySourceIdentifyLogicalSource
       querySource: {
         source: new QuerySourceLogicalSource(
           value,
-          referenceFormulation,
           mappingSourceResolver,
           this.mediatorDereference,
           this.mediatorMergeBindingsContext,

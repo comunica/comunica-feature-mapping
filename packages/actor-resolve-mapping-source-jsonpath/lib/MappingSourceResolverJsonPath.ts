@@ -31,14 +31,13 @@ export type JsonPathEvaluator = (json: unknown) => unknown[];
  */
 export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
   /**
-   * What holds for every JSONPath query: it can select several values, such as `$.tags[*]`, and {@link toLiteral}
-   * gives them the datatype of their JSON type, so not one datatype.
-   * A singular query of RFC 9535, such as `$.name`, selects at most one value, which is not recognized yet.
+   * Declare nothing of a JSONPath query: it can select several values, such as `$.tags[*]`, of the datatypes of their
+   * JSON types. A singular query of RFC 9535, such as `$.name`, selects at most one value, which is not recognized yet.
+   * @param _reference A JSONPath query.
+   * @return No facts.
    */
-  public static readonly QUERY_FACTS: IMappingReferenceFacts = { isSingleValued: false };
-
   public describeReference(_reference: string): IMappingReferenceFacts {
-    return MappingSourceResolverJsonPath.QUERY_FACTS;
+    return {};
   }
 
   public async resolveRecords(mappingSourceData: IMappingSourceData): Promise<IMappingSourceRecords> {

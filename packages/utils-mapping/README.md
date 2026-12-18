@@ -36,8 +36,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   as fixed text, variable parts and opaque parts, generates its term as the function does, and solves the string values its variables must have for a term,
   such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
   An opaque part (`IOpaqueValuePart`, `isOpaqueValuePart`) is any other argument, such as a nested call, whose string value is inserted as is.
-  `pairPartsOfSameTerms` pairs the parts of two generators that give the same term only where each pair has the same text,
-  and `createPartTextExpression` gives the expression of that text.
+  `sameTermsHaveSameParts` checks if two generators give the same term only where their parts have the same texts,
+  and `createPartTextExpression` gives the expression of such a text.
   `checkLiteralDatatype`, `checkLiteralLexicalForm` (by `isWellTyped`) and `toLanguageTag` are the checks the functions and `generateTerm` share.
   `getStringValue` reads the string value of a term as they and STR do.
   `getToIriPartText` gives the text `to-iri` inserts for a term written in place of a part it encodes,

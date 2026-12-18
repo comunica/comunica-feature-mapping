@@ -2,12 +2,12 @@ import type { IMappingReferenceFacts } from '@comunica/bus-resolve-mapping-sourc
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
 import type { RmlAlgebra } from '@traqula/algebra-rml-alpha';
 import { XSD_STRING } from '@traqula/algebra-rml-alpha';
 import { DataFactory } from 'rdf-data-factory';
-import { dropStringConversionsOfStrings, getStringVariableNames } from '../lib/dropStringConversionsOfStrings';
+import { dropStringConversionsOfStrings } from '../lib/dropStringConversionsOfStrings';
 import type { ReferenceDescriber } from '../lib/ReferenceDescriber';
-import { NO_REFERENCE_FACTS } from '../lib/ReferenceDescriber';
 import { shareSingleValuedReferenceVariables } from '../lib/shareSingleValuedReferenceVariables';
 
 const DF = new DataFactory();
@@ -28,14 +28,14 @@ describe('the rewrites by what a reference formulation declares', () => {
    * Describe the references of ex:Strings as single xsd:string values, and declare nothing about any other.
    */
   const describeReference: ReferenceDescriber = ({ referenceFormulation }): IMappingReferenceFacts =>
-    referenceFormulation === 'ex:Strings' ? { isSingleValued: true, valueDatatype: XSD_STRING } : NO_REFERENCE_FACTS;
+    referenceFormulation === 'ex:Strings' ? { isSingleValued: true, valueDatatype: XSD_STRING } : {};
 
   /**
    * Create the STR of a variable.
    * @param variable The variable.
    * @return The expression.
    */
-  function str(variable: ReturnType<typeof DF.variable>): Algebra.Expression {
+  function str(variable: RDF.Variable): Algebra.Expression {
     return AF.createOperatorExpression('str', [ AF.createTermExpression(variable) ]);
   }
 
@@ -101,13 +101,14 @@ describe('the rewrites by what a reference formulation declares', () => {
     });
   });
 
-  describe('getStringVariableNames', () => {
-    it('should get the variables that SOURCE operations only bind to xsd:string values', () => {
-      const operation = AF.createJoin([
-        MAF.createMappingSource(strings, references, record),
-        MAF.createMappingSource(lists, [{ variable: DF.variable('d'), reference: '$.id' }, references[1] ]),
-      ]);
-      expect(getStringVariableNames(operation, describeReference)).toEqual(new Set([ 'a', 'c' ]));
-    });
+  it('should keep the STR of a variable that a SOURCE operation also binds to other values, or of a record', () => {
+    const join = AF.createJoin([
+      MAF.createMappingSource(strings, references, record),
+      MAF.createMappingSource(lists, [ references[1] ]),
+    ]);
+    const readAll = (stringOfA: Algebra.Expression): Algebra.Operation => AF.createExtend(join, key, AF
+      .createOperatorExpression('concat', [ stringOfA, str(b), str(record) ]));
+    expect(dropStringConversionsOfStrings(readAll(str(a)), describeReference))
+      .toEqual(readAll(AF.createTermExpression(a)));
   });
 });

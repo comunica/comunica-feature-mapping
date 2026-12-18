@@ -32,11 +32,20 @@ export abstract class ActorResolveMappingSource<TS = undefined>
    */
   public abstract readonly referenceFormulation: string;
 
+  /**
+   * The resolver of that reference formulation.
+   */
+  public abstract readonly mappingSourceResolver: IMappingSourceResolver;
+
   public async test(action: IActionResolveMappingSource): Promise<TestResult<IActorTest, TS>> {
     if (action.referenceFormulation !== this.referenceFormulation) {
       return failTest(`${this.name} only supports the reference formulation ${this.referenceFormulation}`);
     }
     return <TestResult<IActorTest, TS>> passTestVoid();
+  }
+
+  public async run(_action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
+    return { mappingSourceResolver: this.mappingSourceResolver };
   }
 }
 

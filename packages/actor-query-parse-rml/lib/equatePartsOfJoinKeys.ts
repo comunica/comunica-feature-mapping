@@ -1,6 +1,6 @@
 import type { Algebra as OpenAlgebra, AlgebraFactory } from '@comunica/utils-algebra';
 import { algebraUtils } from '@comunica/utils-algebra';
-import type { TermGenerator, TransformationContext } from '@comunica/utils-mapping';
+import type { TermGenerator, TransformationContext, VaryingValuePart } from '@comunica/utils-mapping';
 import {
   collectVariableNames,
   cpMetaOf,
@@ -10,7 +10,8 @@ import {
   getTermGenerator,
   isVariableExpression,
   operationTransformer,
-  pairPartsOfSameTerms,
+  sameTermsHaveSameParts,
+  withInputs,
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 
@@ -54,7 +55,7 @@ export function equatePartsOfJoinKeys<T extends OpenAlgebra.Operation>(
         );
       }
     }
-    return operands.every((operand, index) => operand === join.input[index]) ? join : { ...join, input: operands };
+    return withInputs(join, operands);
   };
 
   return <T> algebraUtils.mapOperation(operation, {
@@ -81,8 +82,7 @@ function getJoinKeyNames(bindingContext: TransformationContext, operands: Algebr
 
 /**
  * Get the texts of the parts of the generator of a join key per operand, for the operands that agree on the key exactly
- * if they agree on those texts: the first operand that generates the key, and the others whose generators give the
- * same term only for the same texts of their parts.
+ * if they agree on those texts: those whose generators give the same term only for the same texts as the first one.
  * @param bindingContext The context of the binding analysis.
  * @param algebraFactory The factory to create the expressions of the texts with.
  * @param operands The operands of the join.
@@ -102,43 +102,25 @@ function getEqualPartTexts(
       undefined;
     return expression && getTermGenerator(expression);
   });
-  const firstIndex = generators.findIndex(Boolean);
-  const firstGenerator = generators[firstIndex];
-  const partTexts = generators.map((generator, index) => generator && firstGenerator && index !== firstIndex ?
-    getTextsOfEqualParts(algebraFactory, firstGenerator, generator) :
+  const firstGenerator = generators.find(Boolean);
+  const partTexts = generators.map(generator => generator && firstGenerator &&
+    sameTermsHaveSameParts(firstGenerator, generator) ?
+    getPartTexts(algebraFactory, generator) :
     undefined);
-  // The texts of the first operand are those of its own parts, whichever other generator they are paired with
-  const firstPartTexts = partTexts.find(Boolean)?.map(([ firstText ]) => firstText);
-  return partTexts.map((operandPartTexts, index) => index === firstIndex ?
-    firstPartTexts :
-    operandPartTexts?.map(([ , operandText ]) => operandText));
+  return partTexts.filter(Boolean).length > 1 ? partTexts : [];
 }
 
 /**
- * Pair the parts of two generators of a key that give the same term only for the same texts of those parts, and get
- * the expressions of those texts.
+ * Get the expressions of the texts of the parts of a term generator that are no fixed text.
  * @param algebraFactory The factory to create the expressions with.
- * @param left The generator of a key.
- * @param right The generator of the key in another operand.
- * @return The texts of each pair of parts, or undefined if the same term does not imply the same texts, if there are no
- *   such parts, or if a text has no expression.
+ * @param generator The term generator.
+ * @return The expressions in order, or undefined if it has no such parts, or one of them has no expression.
  */
-function getTextsOfEqualParts(
-  algebraFactory: AlgebraFactory,
-  left: TermGenerator,
-  right: TermGenerator,
-): [left: Algebra.Expression, right: Algebra.Expression][] | undefined {
-  const partPairs = pairPartsOfSameTerms(left, right);
-  if (!partPairs || partPairs.length === 0) {
-    return undefined;
-  }
-  const partTexts = partPairs.map(([ leftPart, rightPart ]) => [
-    createPartTextExpression(left, leftPart, algebraFactory),
-    createPartTextExpression(right, rightPart, algebraFactory),
-  ]);
-  return partTexts.every(texts => texts.every(Boolean)) ?
-    <[Algebra.Expression, Algebra.Expression][]> partTexts :
-    undefined;
+function getPartTexts(algebraFactory: AlgebraFactory, generator: TermGenerator): Algebra.Expression[] | undefined {
+  const partTexts = generator.parts
+    .filter((part): part is VaryingValuePart => typeof part !== 'string')
+    .map(part => createPartTextExpression(generator, part, algebraFactory));
+  return partTexts.length > 0 && partTexts.every(Boolean) ? <Algebra.Expression[]> partTexts : undefined;
 }
 
 /**

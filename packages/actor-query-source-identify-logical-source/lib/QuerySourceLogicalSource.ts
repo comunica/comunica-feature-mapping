@@ -34,14 +34,12 @@ const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * @param referenceValue The URL or path of the data.
-   * @param referenceFormulation The IRI of the language that iterators and references are written in.
    * @param mappingSourceResolver The resolver that evaluates iterators and references on the data.
    * @param mediatorDereference The mediator to fetch the data with.
    * @param mediatorMergeBindingsContext The mediator to create bindings factories with.
    */
   public constructor(
     public readonly referenceValue: string,
-    public readonly referenceFormulation: string,
     private readonly mappingSourceResolver: IMappingSourceResolver,
     private readonly mediatorDereference: MediatorDereference,
     private readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext,

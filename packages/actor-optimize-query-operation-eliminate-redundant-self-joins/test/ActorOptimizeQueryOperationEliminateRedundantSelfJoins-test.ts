@@ -236,6 +236,29 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
+    it('should write a term into a computed bind as an expression takes it, or keep the operand', async() => {
+      // The to-iri function inserts the text of a term in place of a part that it encodes
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name "a b" BIND("a b" AS ?key)
+          { SELECT ?key ?iri WHERE {
+            ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://p/", ?n) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://p/" , "a%20b" ) AS ?iri ) ?key ?s WHERE {
+  ?s <ex://name> "a b" .
+  BIND( "a b" AS ?key )
+}`,
+      );
+      // The to-iri function of an unknown encoding has no text for a term in place of a part it encodes
+      await expectKept(`SELECT DISTINCT * WHERE {
+        ?s :name "a b" BIND("a b" AS ?key)
+        { SELECT ?key ?iri WHERE {
+          ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
+        } }
+      }`);
+    });
+
     it('should map a copy onto the term that the variable it copies maps onto', async() => {
       // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
       await expectEliminated(

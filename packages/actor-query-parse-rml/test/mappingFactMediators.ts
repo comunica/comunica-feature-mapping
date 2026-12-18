@@ -21,9 +21,9 @@ const MAPPING_SOURCE_RESOLVERS: Record<string, IMappingSourceResolver> = {
  */
 export function createMediatorResolveMappingSource(): MediatorResolveMappingSource {
   return <MediatorResolveMappingSource> <unknown> {
-    mediateTestable: jest.fn(async({ referenceFormulation }: { referenceFormulation: string }) =>
+    mediateTestable: async({ referenceFormulation }: { referenceFormulation: string }) =>
       referenceFormulation in MAPPING_SOURCE_RESOLVERS ?
         passTest({ mappingSourceResolver: MAPPING_SOURCE_RESOLVERS[referenceFormulation] }) :
-        failTest(`no resolver of ${referenceFormulation}`)),
+        failTest(`no resolver of ${referenceFormulation}`),
   };
 }

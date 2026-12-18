@@ -58,7 +58,7 @@ describe('MappingSourceResolverJsonPath', () => {
 
   describe('describeReference', () => {
     it('should declare nothing about a query, which can select several values of several datatypes', () => {
-      expect(mappingSourceResolver.describeReference('$.tags[*]')).toEqual({ isSingleValued: false });
+      expect(mappingSourceResolver.describeReference('$.tags[*]')).toEqual({});
     });
   });
 

@@ -392,25 +392,15 @@ function isNeverInserted(character: string, encode: (value: string) => string): 
 }
 
 /**
- * Pair the parts of two term generators that give the same term only where each pair of parts has the same text:
- * generators of the same kind and constants, with the same fixed text between their other parts, whose value splits
- * into those parts in one way only. `to-literal(xsd:string, "stop ", ?x)` and `to-literal(xsd:string, "stop ", ?y)`
- * give the same literal only where ?x and ?y have the same string value. The value of `?x · "-" · ?y` does not split in
- * one way, as `a-b-c` is `a` and `b-c`, or `a-b` and `c`.
+ * Check if two term generators give the same term only where their parts that are no fixed text have the same texts,
+ * in order: `stop {x}` and `stop {y}` do, but `{x}-{y}` and `{x}-{y}` do not, as `a-b-c` splits in two ways.
  * @param left A term generator.
  * @param right Another term generator.
- * @return The pairs of the parts that are no fixed text, in order, or undefined if the same term does not imply that
- *   each pair has the same text.
+ * @return If the same term implies the same text for each pair of those parts.
  */
-export function pairPartsOfSameTerms(
-  left: TermGenerator,
-  right: TermGenerator,
-): [left: VaryingValuePart, right: VaryingValuePart][] | undefined {
-  if (!haveSameConstants(left, right) || !valueDecidesTerm(left)) {
-    return undefined;
-  }
-  const partPairs = pairPartsOfEqualSkeletons(left, right);
-  return partPairs && splitsInOneWay(left, right) ? partPairs : undefined;
+export function sameTermsHaveSameParts(left: TermGenerator, right: TermGenerator): boolean {
+  return haveSameConstants(left, right) && valueDecidesTerm(left) && left.parts.length === right.parts.length &&
+    left.parts.every((_, index) => splitsAlike(left, right, index));
 }
 
 /**
@@ -469,10 +459,9 @@ function haveSameConstants(left: TermGenerator, right: TermGenerator): boolean {
 }
 
 /**
- * Check if the term of a generator determines its value. A literal is its value. An IRI is its value, or its base IRI
- * followed by its value, so that the same IRI comes from two values where one of them is the base IRI followed by the
- * other. Both values start with the fixed start of the generator, so that only happens where the base IRI followed by
- * that fixed start also starts with it: never for `http://ex.org/stop/{id}` or `stop/{id}` with base `http://ex.org/`.
+ * Check if the term of a generator comes from one value only: a literal is its value, and an IRI is its value or its
+ * base IRI followed by it, of which only one starts with the fixed start of the generator if the base IRI followed by
+ * that fixed start does not start with it, such as for `http://ex.org/stop/{id}` with base `http://ex.org/`.
  * @param generator The term generator.
  * @return If the same term comes from the same value only.
  */
@@ -485,52 +474,23 @@ function valueDecidesTerm(generator: TermGenerator): boolean {
 }
 
 /**
- * Pair the parts of two term generators with the same skeleton: the same fixed text, between the same number of other
- * parts.
+ * Check if the same value of two term generators splits alike at a part: the same fixed text in both, or two other
+ * parts that end at the same place, as the fixed text after them holds a character that neither inserts as is.
+ * The last part that is no fixed text ends where the fixed end of the value starts.
  * @param left A term generator.
- * @param right Another term generator.
- * @return The pairs of the parts that are no fixed text, in order, or undefined if the skeletons differ.
+ * @param right Another term generator, with as many parts.
+ * @param index The index of the part.
+ * @return If the parts at the index have the same text in the same value.
  */
-function pairPartsOfEqualSkeletons(
-  left: TermGenerator,
-  right: TermGenerator,
-): [VaryingValuePart, VaryingValuePart][] | undefined {
-  if (left.parts.length !== right.parts.length) {
-    return undefined;
+function splitsAlike(left: TermGenerator, right: TermGenerator, index: number): boolean {
+  const [ leftPart, rightPart ] = [ left.parts[index], right.parts[index] ];
+  if (typeof leftPart === 'string' || typeof rightPart === 'string') {
+    return leftPart === rightPart;
   }
-  const partPairs: [VaryingValuePart, VaryingValuePart][] = [];
-  for (const [ index, leftPart ] of left.parts.entries()) {
-    const rightPart = right.parts[index];
-    if (typeof leftPart !== 'string' && typeof rightPart !== 'string') {
-      partPairs.push([ leftPart, rightPart ]);
-    } else if (leftPart !== rightPart) {
-      return undefined;
-    }
-  }
-  return partPairs;
-}
-
-/**
- * Check if the same value of two term generators with the same skeleton splits into their parts in one way only, so
- * that each pair of parts has the same text. Every part but the last that is no fixed text must be followed by fixed
- * text with a character that neither that part nor its counterpart inserts as is: the first such character after the
- * part then belongs to that fixed text in both, so that the part ends at the same place in both. The last such part
- * ends where the fixed end of the value starts.
- * @param left A term generator.
- * @param right Another term generator, with the same skeleton.
- * @return If the same value has the same text for each pair of parts.
- */
-function splitsInOneWay(left: TermGenerator, right: TermGenerator): boolean {
-  const lastVaryingIndex = left.parts.findLastIndex(part => typeof part !== 'string');
-  return left.parts.every((leftPart, index) => {
-    if (typeof leftPart === 'string' || index === lastVaryingIndex) {
-      return true;
-    }
-    const rightPart = <VaryingValuePart> right.parts[index];
-    const separator = left.parts[index + 1];
-    return typeof separator === 'string' && [ ...separator ].some(character =>
-      !mayInsert(left, leftPart, character) && !mayInsert(right, rightPart, character));
-  });
+  const separator = left.parts[index + 1];
+  const isLastVaryingPart = left.parts.slice(index + 1).every(part => typeof part === 'string');
+  return isLastVaryingPart || (typeof separator === 'string' && [ ...separator ].some(character =>
+    !mayInsert(left, leftPart, character) && !mayInsert(right, rightPart, character)));
 }
 
 /**

@@ -6,8 +6,3 @@ import type { MappingSource } from '@comunica/utils-mapping';
  * The resolver of the reference formulation owns these facts, so no rewrite names a reference formulation.
  */
 export type ReferenceDescriber = (mappingSource: MappingSource, reference: string) => IMappingReferenceFacts;
-
-/**
- * The facts of a reference of which nothing is known, which allow no rewrite.
- */
-export const NO_REFERENCE_FACTS: IMappingReferenceFacts = { isSingleValued: false };

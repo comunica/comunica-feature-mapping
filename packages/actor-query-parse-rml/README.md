@@ -86,10 +86,10 @@ Join( SOURCE(?a0 ← id, ?a1 ← city) BIND(to-literal(xsd:string, "city ", ?a1)
 ```
 
 `dropStringConversionsOfStrings` then makes `?keyPart` a copy over CSV, so that the second operand is dropped as before.
-The equation is solved by `pairPartsOfSameTerms` of `@comunica/utils-mapping`, which only answers when the answer is plain:
+The equation is solved by `sameTermsHaveSameParts` of `@comunica/utils-mapping`, which only answers when the answer is plain:
 a key of the template `{city}-{id}` is kept, as `a-b-c` is `a` and `b-c`, or `a-b` and `c`.
-A part of an `rml:IRI` template is bound as its encoded text, `iri-safe(?a1)`, which `/` and other reserved characters separate.
-A part that is no reference, such as a nested call, is an opaque part, bound as its string value.
+The join keys of a referencing object map are always `xsd:string` concatenations, so only a key of one reference splits in one way.
+The check itself holds for any term generator: two `rml:IRI` templates `stop/{a}/{b}` split in one way, as their encoded parts never hold `/`.
 
 A fact that is not declared only costs a simplification.
 JSONPath declares neither fact of a reference, so only the second step applies to it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.

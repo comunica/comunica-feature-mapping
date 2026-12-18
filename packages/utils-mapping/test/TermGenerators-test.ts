@@ -17,7 +17,7 @@ import {
   getToIriPartText,
   IRI_VALUE_ENCODINGS,
   isOpaqueValuePart,
-  pairPartsOfSameTerms,
+  sameTermsHaveSameParts,
   createPartTextExpression,
   solveStringValuesGeneratingTerm,
   xsd,
@@ -248,63 +248,62 @@ describe('TermGenerators', () => {
     });
   });
 
-  describe('pairPartsOfSameTerms', () => {
+  describe('sameTermsHaveSameParts', () => {
     const nested = call(FUNCTION_MAPPING_IRI_SAFE, a);
 
     /**
-     * Pair the parts of the generators of two calls.
+     * Check if the generators of two calls give the same term only for the same texts of their parts.
      * @param left A call of a term generator.
      * @param right Another call of a term generator.
-     * @return The pairs of parts, or undefined.
+     * @return If they do.
      */
-    function pair(left: Algebra.Expression, right: Algebra.Expression): unknown {
-      return pairPartsOfSameTerms(getTermGenerator(left)!, getTermGenerator(right)!);
+    function pair(left: Algebra.Expression, right: Algebra.Expression): boolean {
+      return sameTermsHaveSameParts(getTermGenerator(left)!, getTermGenerator(right)!);
     }
 
-    it('pairs the parts of generators of the same kind, constants and skeleton', () => {
+    it('holds for generators of the same kind, constants and skeleton, which split in one way', () => {
       const stringOf = (...parts: (string | RDF.Term | Algebra.Expression)[]): Algebra.Expression =>
         call(FUNCTION_MAPPING_TO_LITERAL, datatypeString, ...parts);
       const englishOf = (...parts: (string | RDF.Term | Algebra.Expression)[]): Algebra.Expression =>
         call(FUNCTION_MAPPING_TO_LANGSTR, 'en', ...parts);
-      expect(pair(stringOf('stop ', a), stringOf('stop ', b))).toEqual([[ a, b ]]);
-      expect(pair(englishOf(a, '!'), englishOf(nested, '!'))).toEqual([[ a, { expression: nested }]]);
-      expect(pair(toIri('iri', 'http://ex.org/stop/', a, '/', b), toIri('iri', 'http://ex.org/stop/', b, '/', a)))
-        .toEqual([[ a, b ], [ b, a ]]);
-      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'stop/', b))).toEqual([[ a, b ]]);
-      expect(pair(stringOf('a'), stringOf('a'))).toEqual([]);
+      expect(pair(stringOf('stop ', a), stringOf('stop ', b))).toBe(true);
+      expect(pair(englishOf(a, '!'), englishOf(nested, '!'))).toBe(true);
+      expect(pair(toIri('iri', 'http://ex.org/stop/', a, '/', b), toIri('iri', 'http://ex.org/stop/', b, '/', a))).toBe(true);
+      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'stop/', b))).toBe(true);
+      expect(pair(stringOf('a'), stringOf('a'))).toBe(true);
     });
 
-    it('pairs no parts of generators of other kinds or constants', () => {
+    it('fails for generators of other kinds or constants', () => {
       const literal = call(FUNCTION_MAPPING_TO_LITERAL, datatypeString, a);
       const integer = call(FUNCTION_MAPPING_TO_LITERAL, datatypeInteger, a);
       const english = call(FUNCTION_MAPPING_TO_LANGSTR, 'en', a);
       const iri = toIri('iri', 'stop/', a);
-      expect(pair(literal, integer)).toBeUndefined();
-      expect(pair(literal, english)).toBeUndefined();
-      expect(pair(english, call(FUNCTION_MAPPING_TO_LANGSTR, 'nl', a))).toBeUndefined();
-      expect(pair(english, iri)).toBeUndefined();
-      expect(pair(iri, literal)).toBeUndefined();
-      expect(pair(iri, toIri('uri', 'stop/', a))).toBeUndefined();
-      expect(pair(iri, call(FUNCTION_MAPPING_TO_IRI, 'http://other.org/', 'iri', 'stop/', a))).toBeUndefined();
+      expect(pair(literal, integer)).toBe(false);
+      expect(pair(literal, english)).toBe(false);
+      expect(pair(english, call(FUNCTION_MAPPING_TO_LANGSTR, 'nl', a))).toBe(false);
+      expect(pair(english, iri)).toBe(false);
+      expect(pair(iri, literal)).toBe(false);
+      expect(pair(iri, toIri('uri', 'stop/', a))).toBe(false);
+      expect(pair(iri, call(FUNCTION_MAPPING_TO_IRI, 'http://other.org/', 'iri', 'stop/', a))).toBe(false);
     });
 
-    it('pairs no parts of generators with other skeletons', () => {
-      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'route/', a))).toBeUndefined();
-      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'stop/', a, '/', b))).toBeUndefined();
-      expect(pair(toIri('iri', 'stop/', a, '/'), toIri('iri', 'stop/', a, b))).toBeUndefined();
+    it('fails for generators with other skeletons', () => {
+      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'route/', a))).toBe(false);
+      expect(pair(toIri('iri', 'stop/', a), toIri('iri', 'stop/', a, '/', b))).toBe(false);
+      expect(pair(toIri('iri', 'stop/', a, '/'), toIri('iri', 'stop/', a, b))).toBe(false);
     });
 
-    it('pairs no parts of a value that splits in several ways', () => {
-      expect(pair(toIri('iri', 'stop/', a, '-', b), toIri('iri', 'stop/', a, '-', b))).toBeUndefined();
-      expect(pair(toIri('iri', 'stop/', a, b), toIri('iri', 'stop/', a, b))).toBeUndefined();
+    it('fails for a value that splits in several ways', () => {
+      expect(pair(toIri('iri', 'stop/', a, '-', b), toIri('iri', 'stop/', a, '-', b))).toBe(false);
+      expect(pair(toIri('iri', 'stop/', a, b), toIri('iri', 'stop/', a, b))).toBe(false);
       expect(pair(toIri('unencoded-iri', 'stop/', a, '/', b), toIri('unencoded-iri', 'stop/', a, '/', b)))
-        .toBeUndefined();
-      expect(pair(toIri('iri', 'stop/', nested, '/', b), toIri('iri', 'stop/', a, '/', b))).toBeUndefined();
+        .toBe(false);
+      expect(pair(toIri('iri', 'stop/', nested, '/', b), toIri('iri', 'stop/', a, '/', b))).toBe(false);
     });
 
-    it('pairs no parts of IRIs whose value may be the IRI or follow the base IRI', () => {
-      expect(pair(toIri('iri', 'http://base.org/', a), toIri('iri', 'http://base.org/', a))).toBeUndefined();
-      expect(pair(toIri('iri', a), toIri('iri', a))).toBeUndefined();
+    it('fails for IRIs whose value may be the IRI or follow the base IRI', () => {
+      expect(pair(toIri('iri', 'http://base.org/', a), toIri('iri', 'http://base.org/', a))).toBe(false);
+      expect(pair(toIri('iri', a), toIri('iri', a))).toBe(false);
     });
   });
 

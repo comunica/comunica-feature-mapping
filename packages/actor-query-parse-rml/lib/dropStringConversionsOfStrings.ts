@@ -44,7 +44,7 @@ export function dropStringConversionsOfStrings<T extends Algebra.Operation>(
  * @return The variables of references whose values are all xsd:string literals, without those that a SOURCE operation
  *   also binds to other values.
  */
-export function getStringVariableNames(operation: Algebra.Operation, describeReference: ReferenceDescriber):
+function getStringVariableNames(operation: Algebra.Operation, describeReference: ReferenceDescriber):
 Set<string> {
   const stringVariableNames = new Set<string>();
   const otherVariableNames = new Set<string>();

@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IActionDereference, IActorDereferenceOutput, MediatorDereference } from '@comunica/bus-dereference';
 import type {
-  IMappingReferenceFacts,
   IMappingSourceData,
   IMappingSourceRecords,
   IMappingSourceResolver,
@@ -25,36 +24,23 @@ const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
 const BF = new BindingsFactory(DF);
 
-/**
- * A resolver of which the records are given.
- */
-class MappingSourceResolverRecords implements IMappingSourceResolver {
-  public records!: IMappingSourceRecords;
-
-  public describeReference(): IMappingReferenceFacts {
-    return { isSingleValued: false };
-  }
-
-  public async resolveRecords(_mappingSourceData: IMappingSourceData): Promise<IMappingSourceRecords> {
-    return this.records;
-  }
-}
-
 describe('QuerySourceLogicalSource', () => {
   const logicalSource = { sourceUrl: 'data.csv', referenceFormulation: 'ex:CSV' };
   let source: QuerySourceLogicalSource;
   let context: IActionContext;
   let data: Readable;
   let mediateDereference: jest.Mock<Promise<IActorDereferenceOutput>, [IActionDereference]>;
-  let mappingSourceResolver: MappingSourceResolverRecords;
+  let records: IMappingSourceRecords;
+  let mappingSourceResolver: IMappingSourceResolver;
 
   beforeEach(() => {
     data = Readable.from([]);
     mediateDereference = jest.fn<Promise<IActorDereferenceOutput>, [IActionDereference]>(async() =>
       ({ data, url: 'http://example.org/data.csv', exists: true, requestTime: 0, status: 200 }));
     const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
-    mappingSourceResolver = new MappingSourceResolverRecords();
-    mappingSourceResolver.records = {
+    // A resolver of which the records are given
+    mappingSourceResolver = { describeReference: () => ({}), resolveRecords: async() => records };
+    records = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([
         { id: [ DF.literal('1') ], tag: [ DF.literal('a'), DF.literal('b') ]},
         { id: [ DF.literal('2') ]},
@@ -63,7 +49,6 @@ describe('QuerySourceLogicalSource', () => {
     };
     source = new QuerySourceLogicalSource(
       'data.csv',
-      'ex:CSV',
       mappingSourceResolver,
       <MediatorDereference> mediatorDereference,
       getMockMediatorMergeBindingsContext(),
@@ -187,7 +172,7 @@ describe('QuerySourceLogicalSource', () => {
   });
 
   it('should take the cardinality from the number of records', async() => {
-    mappingSourceResolver.records = {
+    records = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([], { autoStart: false }),
       recordCount: { type: 'exact', value: 12 },
     };

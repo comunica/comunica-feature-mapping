@@ -1,8 +1,4 @@
-import type {
-  IActionResolveMappingSource,
-  IActorResolveMappingSourceArgs,
-  IActorResolveMappingSourceOutput,
-} from '@comunica/bus-resolve-mapping-source';
+import type { IActorResolveMappingSourceArgs } from '@comunica/bus-resolve-mapping-source';
 import { ActorResolveMappingSource, RML_REFERENCE_FORMULATION_CSV } from '@comunica/bus-resolve-mapping-source';
 import { MappingSourceResolverCsv } from './MappingSourceResolverCsv';
 
@@ -11,15 +7,11 @@ import { MappingSourceResolverCsv } from './MappingSourceResolverCsv';
  */
 export class ActorResolveMappingSourceCsv extends ActorResolveMappingSource {
   public readonly referenceFormulation = RML_REFERENCE_FORMULATION_CSV;
-  private readonly mappingSourceResolver: MappingSourceResolverCsv;
+  public readonly mappingSourceResolver: MappingSourceResolverCsv;
 
   public constructor(args: IActorResolveMappingSourceCsvArgs) {
     super(args);
     this.mappingSourceResolver = new MappingSourceResolverCsv(args.estimatedBytesPerRecord);
-  }
-
-  public async run(_action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
-    return { mappingSourceResolver: this.mappingSourceResolver };
   }
 }
 
