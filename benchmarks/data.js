@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797591224296,
+  "lastUpdate": 1797592823893,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -3116,6 +3116,168 @@ window.BENCHMARK_DATA = {
             "value": 0.3535040415602811,
             "unit": "ratio to reference",
             "extra": "Current: 10899.13 ms, 98460e8: 30831.7 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7cc78c192502abeaea2a3988a461ea4fcceac6c0",
+          "message": "Share the term a join operand binds a key to, and prune empty operations before pull-up-extends (#63)\n\n* Share the term that a join operand binds a key to with the other operands\n\nEvery join, OPTIONAL and MINUS that the assertion pushdown descends into\nfirst asserts, in the weak form, the term that one operand binds a key to\nin every solution on the operands it is joined with, which the traversal\nthen pushes into them: the term is written into their patterns, and a\nbranch that binds the key to another term is emptied. The right operand of\nan OPTIONAL or MINUS only takes what its left operand binds.\n\nThe bindings of the branches move from the pruning into a module of their\nown, which the sharing reads too, through one cache for the pass. An empty\noperation is a join partner without branches, whatever its input binds.\ngetTermOfKnownBinding in utils-mapping gives the term of a known binding.\n\n* Prune the empty operations before pull-up-extends too\n\nBoth engines now also run prune-empty-operations between\npush-down-assertions and pull-up-extends, so that the pull-up sees the\nunions without the branches that the pushdown emptied, and floats a bind\nthat the remaining branches share out of them.\n\n* Simplify the sharing of join keys\n\n- Share the keys of a join in a wrapper of the traversal callbacks rather\n  than in keep, which no longer takes the context.\n- Read the partners of the operands of a join with one helper,\n  getPartnersOfOperands, in both the sharing and the pruning, and read the\n  constants of the right operand of an OPTIONAL or MINUS, and of an operand\n  itself, only when its partners bind a key to a term.\n- Let getTermOfKnownBinding take an unknown binding, inline the wrapper of\n  the pruning, and stop comparing the terms of the branches at the first\n  that differs.\n\n* Read the terms a filter asserts, and the branches per existence scope\n\n- A filter is read as the terms its condition asserts bound in every branch,\n  besides what its input binds, and as no branches if its condition is\n  contradictory. A join thus shares the term of a filter in an operand on\n  the first run of the pass, rather than only once that filter became a BIND,\n  which kept the pass from being idempotent.\n- Each existence scope reads the bindings of its branches anew, as they\n  depend on the solution of the EXISTS.\n\n* Update the plan of q7, whose OPTIONALs now bind the constant route above their projection\n\n* Test the term a join shares on an operand that binds the key with a template\n\n* Simplify the reading of join partners and filters\n\n- Give the inputs of a join, OPTIONAL or MINUS their join partners with one\n  helper, getPartnersOfInputs, so that sharing takes no switch.\n- Read the terms a filter asserts off rebuildingSubstitution, cache them\n  with the branches of the filter, which is a join partner itself, and keep\n  the branches of a filter that asserts nothing as they are.\n- Drop the scope test of a known binding into one helper, merge\n  getConstantBindings with its helper, and leave a FILTER instruction as it\n  is when its operation shares nothing.\n- Remove isFilterFalse and isExpressionFalse, which nothing uses any more.\n\n* Read the bindings below a BIND, and the terms an operand of a join fixes\n\nA BIND is read as the branches of its input with its own binding, so that\na filter below it is read before it is pushed. A join within a branch takes\nthe term that one of its operands binds a variable to in every solution,\nwhich the words of its IRIs drop once another operand may bind it too.\nBoth kept the pass from sharing such a key until a second run.\n\n* Read the terms of the rows of a VALUES as known bindings\n\nA VALUES binds each of its variables to one of the terms its rows hold: the\nterm every row holds, which a join now shares with its other operands, or\nelse the words of their IRIs, by which the pruning drops the branches whose\ntemplate never gives one of them. getKnownBindingOfTerms in utils-mapping\ngives what a value is known to be that is one of some terms.\n\nThe plan of q7 on the JSON files changes as on the CSV files.\n\n* Read what a join binds from its join partners\n\nA join within a branch now takes what one of its operands binds a variable\nto from the bindings of their branches, which are read and cached anyway,\npreferring one term, rather than from a second walk of its subtree that\nreads no VALUES, filter or union. unionKnownBindings in utils-mapping gives\nwhat a value is known to be that is one of some values, which also reads\nthe rows of a VALUES and the branches of a join partner, and takes the\nplace of getKnownBindingOfTerms. The push-down no longer uses\ngetKnownBindings.\n\n- A FILTER and a BIND add their bindings to those of their input with one\n  helper, and readBranchBindings is one switch.\n\n* Read no row of a VALUES for a variable of the solution of an EXISTS\n\nWithin an EXISTS, a VALUES also certainly binds the variables of the solution\nit is evaluated for, which its rows do not hold, so reading them took a term\nof no row and failed.\n\n* Bind the constant columns of a VALUES, and share only where a branch binds the key\n\n- pull-up-extends writes a column of a VALUES that holds the same term in\n  every row as a bind of that term, which floats as any other. A VALUES whose\n  term a join shares thus goes away with the identical bind written into the\n  other operand, as the query engine test pins.\n- A join only asserts a term on an operand of which a branch certainly binds\n  the key, where a pattern, VALUES or BIND takes it. On an operand that binds\n  the key only in an OPTIONAL, the assertion stayed a filter that only\n  repeated the join.\n- The test of a filter that fixes no term of a key runs the whole pass,\n  where the term the join shares is written into its operand.\n\n* Keep a VALUES without columns under the binds of its constant columns\n\nA VALUES of one row whose columns all leave as binds now becomes a VALUES\nwithout columns rather than an empty BGP, which the materialization engine\ncannot evaluate, as RMLTC0032d showed. A join drops such an operand once a\nbind leaves it, as it is the one empty solution.\n\n* reinstate test",
+          "timestamp": "2026-12-18T12:04:18+01:00",
+          "tree_id": "cb35c04c6e86cdaaef293a02ce25fdaced4596d8",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/7cc78c192502abeaea2a3988a461ea4fcceac6c0"
+        },
+        "date": 1797592822971,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.42198778456413105,
+            "unit": "ratio to reference",
+            "extra": "Current: 380 ms, 61959ba: 900.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.3205574912891986,
+            "unit": "ratio to reference",
+            "extra": "Current: 460 ms, 61959ba: 1435 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.4049039098740888,
+            "unit": "ratio to reference",
+            "extra": "Current: 305.5 ms, 61959ba: 754.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.39792503346720215,
+            "unit": "ratio to reference",
+            "extra": "Current: 594.5 ms, 61959ba: 1494 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.11880409126671912,
+            "unit": "ratio to reference",
+            "extra": "Current: 75.5 ms, 61959ba: 635.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.048346444665088216,
+            "unit": "ratio to reference",
+            "extra": "Current: 316.5 ms, 61959ba: 6546.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04288631722260041,
+            "unit": "ratio to reference",
+            "extra": "Current: 31.5 ms, 61959ba: 734.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.19573093116616078,
+            "unit": "ratio to reference",
+            "extra": "Current: 999.5 ms, 6a7b2e5: 5106.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 1,
+            "unit": "ratio to reference",
+            "extra": "Current: 1347 ms, 6b96bb1: 1347 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.0247524752475248,
+            "unit": "ratio to reference",
+            "extra": "Current: 103.5 ms, 6b96bb1: 101 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 1.0009803921568627,
+            "unit": "ratio to reference",
+            "extra": "Current: 510.5 ms, 6b96bb1: 510 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 1.0141259564449676,
+            "unit": "ratio to reference",
+            "extra": "Current: 861.5 ms, 6b96bb1: 849.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3452535627120172,
+            "unit": "ratio to reference",
+            "extra": "Current: 4478.42 ms, 98460e8: 12971.39 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2197708912693328,
+            "unit": "ratio to reference",
+            "extra": "Current: 1337.86 ms, 98460e8: 6087.51 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.34703104485560593,
+            "unit": "ratio to reference",
+            "extra": "Current: 12819.6 ms, 98460e8: 36940.8 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4407281467391406,
+            "unit": "ratio to reference",
+            "extra": "Current: 5387.66 ms, 98460e8: 12224.44 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.43879598106576806,
+            "unit": "ratio to reference",
+            "extra": "Current: 6157.75 ms, 98460e8: 14033.29 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.38635127265507335,
+            "unit": "ratio to reference",
+            "extra": "Current: 7434.26 ms, 98460e8: 19242.24 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.3642457167051643,
+            "unit": "ratio to reference",
+            "extra": "Current: 10413.06 ms, 98460e8: 28588 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
