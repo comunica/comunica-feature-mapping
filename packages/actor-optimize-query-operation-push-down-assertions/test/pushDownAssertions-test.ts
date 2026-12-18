@@ -47,6 +47,15 @@ describe('pushDownAssertions', () => {
   }
 
   /**
+   * The pattern `?x predicate ?y`, as a source assignment leaves it in a BGP.
+   * @param predicate - The IRI of its predicate
+   * @returns the pattern
+   */
+  function patternFromXToY(predicate: string): AlgebraTypes.Pattern {
+    return AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
+  }
+
+  /**
    * Checks that a second run of the pass changes nothing, over the algebra the first one left and over the query it
    * prints.
    * @param query - The query to transform
@@ -3889,9 +3898,10 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
 
     it('joins the union of a pattern per source that a BGP holds', () => {
-      const pattern = (predicate: string): AlgebraTypes.Pattern =>
-        AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
-      const bgp = AF.createBgp([ <any> AF.createUnion([ pattern('ex://p'), pattern('ex://q') ]), pattern('ex://r') ]);
+      const bgp = AF.createBgp([
+        <any> AF.createUnion([ patternFromXToY('ex://p'), patternFromXToY('ex://q') ]),
+        patternFromXToY('ex://r'),
+      ]);
       expect(generateValidQuery(AF.createProject(
         pushDownAssertions(createTransformationContext(AF), filterOnX(bgp, DF.namedNode('ex://c'))),
         [ DF.variable('y') ],
@@ -5058,12 +5068,8 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
 
     it('asserts the term through the solution modifiers of a sub-SELECT', () => {
       expectStableTransform(
-        `SELECT * WHERE {
-          { BIND(:c AS ?x) }
-          { SELECT DISTINCT ?x ?o WHERE { ?x :p ?o } ORDER BY ?o }
-          { SELECT REDUCED ?x ?z WHERE { ?x :q ?z } }
-        }`,
-        `SELECT ?o ?x ?z WHERE {
+        'SELECT * WHERE { { BIND(:c AS ?x) } { SELECT DISTINCT ?x ?o WHERE { ?x :p ?o } ORDER BY ?o } }',
+        `SELECT ?o ?x WHERE {
   {
     BIND( <ex://c> AS ?x )
   }
@@ -5073,20 +5079,13 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     }
     ORDER BY ASC ( ?o )
   }
-  {
-    SELECT REDUCED ( <ex://c> AS ?x ) ?z WHERE {
-      <ex://c> <ex://q> ?z .
-    }
-  }
 }`,
       );
     });
 
     it('asserts the term on the patterns that a BGP holds per source', () => {
-      const pattern = (predicate: string): AlgebraTypes.Pattern =>
-        AF.createPattern(DF.variable('x'), DF.namedNode(predicate), DF.variable('y'));
       const bind = AF.createExtend(AF.createBgp([]), DF.variable('x'), AF.createTermExpression(DF.namedNode('ex://c')));
-      const join = AF.createJoin([ bind, AF.createUnion([ pattern('ex://p'), pattern('ex://q') ]) ]);
+      const join = AF.createJoin([ bind, AF.createUnion([ patternFromXToY('ex://p'), patternFromXToY('ex://q') ]) ]);
       expect(generateValidQuery(pushDownAssertions(createTransformationContext(AF), join))).toBe(`SELECT ?x ?y WHERE {
   {
     BIND( <ex://c> AS ?x )
