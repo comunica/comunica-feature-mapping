@@ -1,6 +1,6 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
+import { datatypeString, FUNCTION_MAPPING_TO_IRI, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
 import type { IUnfoldPatternOptions } from '../lib/unfold/unfoldPattern';
@@ -67,17 +67,33 @@ function bind(input: Algebra.Operation, variable: string, value: Value): Algebra
 }
 
 /**
+ * Create a call of a mapping function.
+ * @param name The name of the function.
+ * @param args Its arguments.
+ * @return The call.
+ */
+function mappingCall(name: string, ...args: Value[]): Algebra.Expression {
+  return AF.createNamedExpression(DF.namedNode(name), args.map(toExpression));
+}
+
+/**
  * Create a call of to-iri, as a lowered mapping binds the IRIs of a template.
  * @param prefix The fixed text of the template before its reference.
  * @param reference The variable of the referenced value.
  * @return The call, with the base IRI http://example.org/ and the iri encoding.
  */
 function toIri(prefix: string, reference: string): Algebra.Expression {
-  return AF.createNamedExpression(
-    DF.namedNode(FUNCTION_MAPPING_TO_IRI),
-    [ DF.literal('http://example.org/'), DF.literal('iri'), DF.literal(prefix), toVariable(reference) ]
-      .map(term => AF.createTermExpression(term)),
-  );
+  return mappingCall(FUNCTION_MAPPING_TO_IRI, DF.literal('http://example.org/'), DF.literal('iri'), DF.literal(prefix), reference);
+}
+
+/**
+ * Create a call of to-literal, as a lowered mapping binds the literals of a template.
+ * @param prefix The fixed text of the template before its reference.
+ * @param reference The variable of the referenced value.
+ * @return The call, with the datatype xsd:string.
+ */
+function toLiteral(prefix: string, reference: string): Algebra.Expression {
+  return mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, DF.literal(prefix), reference);
 }
 
 /**
@@ -298,6 +314,22 @@ describe('unfoldPattern', () => {
         .toEqual(EMPTY);
       expect(unfold(quad('?s', 'of', tripleTerm('?a', 'q', '?b')), [ named('http://example.org/person/', ofHead) ]))
         .toEqual(EMPTY);
+    });
+  });
+
+  describe('matching literal templates of the body', () => {
+    // A lowered mapping binds the literal of a template with to-literal, such as the object of a predicate-object map
+    const labelled = (prefix: string): Algebra.Construct =>
+      AF.createConstruct(bind(BODY, '?l', toLiteral(prefix, '?y')), [ quad('?x', 'label', '?l') ]);
+
+    it('should match a literal that the template may give', () => {
+      expect(unfold(quad('?s', 'label', DF.literal('stop 1')), [ labelled('stop ') ])).not.toEqual(EMPTY);
+    });
+
+    it('should not unfold a view definition whose template gives none of the term of the pattern', () => {
+      expect(unfold(quad('?s', 'label', DF.literal('route 1')), [ labelled('stop ') ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'label', DF.literal('stop 1', 'en')), [ labelled('stop ') ])).toEqual(EMPTY);
+      expect(unfold(quad('?s', 'label', 'stop 1'), [ labelled('stop ') ])).toEqual(EMPTY);
     });
   });
 

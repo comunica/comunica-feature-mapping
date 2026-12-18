@@ -23,8 +23,9 @@ export type GeneratedValuePart = string | RDF.Variable;
 
 /**
  * A call of `to-iri`, `to-literal` or `to-langstr`, which generates a term from the concatenation of its parts.
+ * Read loosely, a part may also be undefined: an expression that is no constant or variable.
  */
-export type TermGenerator = { parts: GeneratedValuePart[] } & (
+export type TermGenerator<Part extends GeneratedValuePart | undefined = GeneratedValuePart> = { parts: Part[] } & (
   { kind: 'iri'; baseIri: string; encoding: IIriValueEncoding } |
   { kind: 'literal'; datatype: string } |
   { kind: 'langString'; language: string }
@@ -72,6 +73,19 @@ export function toLanguageTag(language: string): string {
  * @return The term generator, or undefined for another expression, or for an argument that is no constant or variable.
  */
 export function getTermGenerator(expression: Algebra.Expression): TermGenerator | undefined {
+  const generator = readTermGenerator(expression);
+  return generator && areParts(generator.parts) ? { ...generator, parts: generator.parts } : undefined;
+}
+
+/**
+ * Read a call of `to-iri`, `to-literal` or `to-langstr` as a term generator whose parts may be any expression.
+ * @param expression An expression.
+ * @return The term generator with an undefined part for each other expression, or undefined for another expression or
+ *   for a call whose arguments before its parts are no known constants.
+ */
+export function readTermGenerator(
+  expression: Algebra.Expression,
+): TermGenerator<GeneratedValuePart | undefined> | undefined {
   if (expression.subType !== Algebra.ExpressionTypes.NAMED) {
     return undefined;
   }
@@ -79,20 +93,41 @@ export function getTermGenerator(expression: Algebra.Expression): TermGenerator 
     case FUNCTION_MAPPING_TO_IRI: {
       const [ baseIri, encodingName, ...parts ] = readArguments(expression);
       const encoding = typeof encodingName === 'string' ? getIriValueEncoding(encodingName) : undefined;
-      return typeof baseIri === 'string' && encoding && areParts(parts) ?
-          { kind: 'iri', baseIri, encoding, parts } :
-        undefined;
+      return typeof baseIri === 'string' && encoding ? { kind: 'iri', baseIri, encoding, parts } : undefined;
     }
     case FUNCTION_MAPPING_TO_LITERAL: {
       const [ datatype, ...parts ] = readArguments(expression);
-      return typeof datatype === 'string' && areParts(parts) ? { kind: 'literal', datatype, parts } : undefined;
+      return typeof datatype === 'string' ? { kind: 'literal', datatype, parts } : undefined;
     }
     case FUNCTION_MAPPING_TO_LANGSTR: {
       const [ language, ...parts ] = readArguments(expression);
-      return typeof language === 'string' && areParts(parts) ? { kind: 'langString', language, parts } : undefined;
+      return typeof language === 'string' ? { kind: 'langString', language, parts } : undefined;
     }
     default:
       return undefined;
+  }
+}
+
+/**
+ * Get a term of the kind that a term generator generates, with the empty string as value.
+ * @param generator The term generator.
+ * @return An IRI, or a literal of its datatype or language, or undefined where the function fails the query whatever
+ *   the value.
+ */
+export function getGeneratedTermKind(generator: TermGenerator<GeneratedValuePart | undefined>):
+  RDF.NamedNode | RDF.Literal | undefined {
+  try {
+    switch (generator.kind) {
+      case 'iri':
+        return DF.namedNode('');
+      case 'literal':
+        checkLiteralDatatype(generator.datatype);
+        return DF.literal('', DF.namedNode(generator.datatype));
+      case 'langString':
+        return DF.literal('', toLanguageTag(generator.language));
+    }
+  } catch {
+    // The function fails the query on every value
   }
 }
 
