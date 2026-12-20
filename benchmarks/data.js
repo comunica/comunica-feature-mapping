@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797612682095,
+  "lastUpdate": 1797794231073,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -3764,6 +3764,168 @@ window.BENCHMARK_DATA = {
             "value": 0.36339546280848606,
             "unit": "ratio to reference",
             "extra": "Current: 8891.74 ms, 98460e8: 24468.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "95b2e26a2381923a795058a9344d5474dbbdcff7",
+          "message": "Eliminate self-joins whose other variables the shared ones determine (#44)\n\n* Eliminate self-joins whose other variables the shared ones determine\n\n- Drop a join operand that another one implies also when its other\n  variables are determined by the shared ones, binding them to their\n  images, and also when it is no DISTINCT but the join is within a\n  DISTINCT or REDUCED.\n- Give each column of a CSV SOURCE one variable, and drop the string\n  conversion of a CSV value, so a referencing object map over the same\n  CSV file joins on one variable.\n- Add the actor to the materialization engine.\n\n* Check each operand once, and reuse the helpers for BOUND, variables and subsets\n\n* Compute the binds that the other operand has no equal of, and keep joins within fresh terms\n\n- A bind of a dropped operand that the other operand has no equal of\n  is computed over the images of its variables, so either side of a\n  referencing object map within one logical source can be dropped.\n- Only variables shared with other operands need to be bound in every\n  solution of the dropped operand.\n- The search goes on past a homomorphism whose images the other\n  operand may leave unbound.\n- A join is not within a set under an operation that mints a fresh\n  term per solution, such as BNODE() or RAND(), or a construct\n  template with blank nodes.\n\n* Explain the GTFS-Madrid-Bench queries with the timeout of the benchmark\n\nq1 now finishes in about 9 s, close to the cap of 10 s, so whether its\nphysical plan was cut off depended on the runner.\n\n* Determine a dropped side up to the string values that its readers read\n\nThe soundness of dropping one side of a join on a key does not need the\nvalue of a column to be an xsd:string: it needs the key to determine\nwhat the dropped side outputs.\n\n- Mark the mapping functions that read their arguments only through\n  their string values, and those whose result keeps the string value of\n  its only part, next to MAPPING_FUNCTION_RANGES.\n- Determine variables up to their terms, or up to their string values\n  through such a function of a join key.\n- Bind a variable of which only the string value is determined to its\n  image if the join only matters as a set and nothing within the\n  operand or above the join reads more than its string value.\n- Map a bind through the copies of either operand.\n\nThe CSV concat rewrite is no longer needed to drop the self-joins of\nGTFS-Madrid-Bench q1 and q18. It is kept for speed alone: the KROWN\njoin instances take 0.77-0.90 of the time with it.\n\n* Revert \"Determine a dropped side up to the string values that its readers read\"\n\nThis reverts commit a3219e1d2c268a93e786d3908b302c9c5f89aba9.\n\nNo tracked query plan changed with it, as the CSV concat rewrite already\nturns the join keys into copies. It is recorded as future work in #3,\nfor reference formulations whose values are not all xsd:string literals.\n\n* Give each reference formulation a resolver that declares what its references give\n\nThe resolve-mapping-source bus becomes a factory: an actor gives the\nresolver of its reference formulation, which evaluates references on\ndata, and declares what holds for every value of a reference, without\ndata.\n\n- CSV declares that a column has at most one value per record, which is\n  an xsd:string literal.\n- JSONPath declares nothing: a query can select several values, of\n  several datatypes.\n- The logical source holds a resolver instead of an actor, so it no\n  longer mediates with an empty stream to find that actor.\n\nThe facts are in the object that creates the values, so they can not\ndrift from them, and a fact only depends on the reference formulation\nand the reference of a SOURCE operation, so it needs no identified\nsource.\n\n* Simplify lowered mappings by declared facts, one fact per step\n\nThe RML parse actor no longer knows of CSV, or of what to-literal gives.\nIt asks their owners, and rewrites by one fact per step:\n\n  Join( SOURCE(?a0 <- id, ?a1 <- city)   BIND(to-literal(xsd:string, ?a1) AS ?key),\n        SOURCE(?a2 <- city, ?a3 <- city) BIND(to-literal(xsd:string, ?a3) AS ?key) )\n  1. shareSingleValuedReferenceVariables: the resolver of CSV declares\n     one value per column and record, so ?a3 is ?a2\n       SOURCE(?a2 <- city) BIND(to-literal(xsd:string, ?a2) AS ?key)\n  2. simplifyFunctionCalls: to-literal declares its xsd:string of one\n     part to be the STR of that part\n       BIND(STR(?a1) AS ?key) and BIND(STR(?a2) AS ?key)\n  3. dropStringConversionsOfStrings: the resolver of CSV declares its\n     values to be xsd:string literals, so sameTerm(?x, STR(?x))\n       BIND(?a1 AS ?key) and BIND(?a2 AS ?key)\n\nThe join keys are then copies, so the eliminate-redundant-self-joins\nactor drops the second operand, as before.\n\n- A function declares simpler expressions for calls of itself as an\n  ISimplifiableExpressionFunction of utils-mapping, which the parse\n  actor reads through the function factory mediator.\n- to-literal only declares the STR for one part: with several parts,\n  equal results do not have equal parts.\n- A fact that is not declared only costs a simplification. JSONPath\n  declares neither fact of a reference, so its join keys become STR(?x)\n  and stay that.\n\nThis replaces shareCsvColumnVariables and the rewrite of a concat of one\nCSV value, which did the three steps at once for rml:CSV by name. The\ntranslated static mappings are the same.\n\n* Let mapping functions declare the shape of their terms, and solve equations between shapes\n\nA shape is a term type, a datatype or language, and a text of fixed text and holes.\nsolveTermShapeEquation answers the word equation between two shapes where the answer is plain:\nnever the same term, or the same term exactly if the holes are pairwise equal.\nThe binding analysis keeps the shapes in its ranges, so that a variable that is certainly bound\nto terms of shapes that are never the same term has an empty range.\n\n* Prune joins and conditions on terms of shapes that are never the same term\n\nThe prune actor asks the functions that an operation calls for the shapes they declare.\nA join of IRIs of the templates stop/{id} and route/{id}, or a sameTerm of one with a constant\nthat it does not fit, is a word equation without solutions, so no source is read for it.\n\n* Equate the holes of join keys that templates construct, so their self-joins are dropped\n\nTwo join keys of the template 'city {city}' are equal exactly if their holes are.\nequateHolesOfJoinKeys writes that solution of the word equation into the plan, as a bind of the\nhole next to the key in both operands, by the shapes that the functions declare.\nThe self-join actor now maps a bind that copies a variable onto the image of that variable,\nso that it drops the second operand of such a join over one logical source.\n\n* Drop what main now covers: function facts, BOUND conditions and its own features' tests\n\n- The rewrite of to-literal(xsd:string, ?x) into STR(?x) follows from the term generator of\n  main, so the parse actor no longer asks functions for it through the function factory:\n  ISimplifiableExpressionFunction, resolveCalledFunctions and the mediator go, and\n  simplifyFunctionCalls becomes simplifyStringsOfOnePart.\n- The assertion pushdown of main drops a BOUND test of a variable that is bound in every\n  solution before the self-join elimination, so the conjunctive queries no longer do; no plan\n  changes.\n- The system tests of pruning by subject templates test main, so they go.\n\n* Simplify the self-join elimination, the join-key step and the resolvers\n\n- The self-join elimination plans how an operand binds its other variables once, before it\n  tries the other operands, and checks the cheap conditions before it flattens an operand.\n  A computed bind takes a term as substituteTermInExpression writes it, so to-iri gets the\n  encoded text of a term in place of a part it encodes, and the operand is kept where an\n  expression admits no term. Its substitutes are binds.\n- sameTermsHaveSameParts checks in one walk over the parts what pairPartsOfSameTerms paired,\n  and equatePartsOfJoinKeys takes the texts of each generator's own parts, with withInputs.\n- A reference fact is optional, so declaring nothing is {}; the base class of the bus gives\n  the resolver of an actor; the logical source no longer keeps the reference formulation.\n- The tests of the parse actor share their expression builders.\n\n* Only take an image that the other operand binds as available\n\nA dropped operand took an image as available if its name was one of the variables that the\ndropped operand computes. The other operand names its hidden variables like ?hidden0 in its\nconjunctive query, so a dropped operand that computes a variable ?hidden0 could be replaced\nby binds that read a variable that is never bound. An image now has to be a term that the\nother operand binds in every solution, and only a variable that the homomorphism does not map\nmay be an earlier substitute.\n\n* Read a sameTerm of a term generator as conditions on its opaque parts too\n\nThe solver walked every text of an opaque part, such as a nested call, but dropped it, so a\ngenerator with an opaque part was left as it was. A solution now gives the text of each\nopaque part as well, and the rewrite adds sameTerm(STR(e), \"text\") for it, as the generator\ninserts the string value of such a part as is:\n\n  sameTerm(to-iri(\"ex://\", \"iri\", \"ex://stops/\", ?v, \"/\", UCASE(?w)), <ex://stops/1/a>)\n  → sameTerm(STR(?v), \"1\") && sameTerm(STR(UCASE(?w)), \"a\")\n\n* Map binds and conditions up to the copies of the operand that implies another\n\nA copy only mapped on the operand that is dropped, onto the image of the variable it copies,\nwhich is where the lowering of a referencing object map puts it. A copy chain on the operand\nthat stays was missed:\n\n  { ?s :city ?c BIND(STR(?c) AS ?k0) BIND(?k0 AS ?key) }\n  { SELECT ?key WHERE { ?t :city ?city BIND(STR(?city) AS ?key) } }\n\nThe homomorphism search now compares binds and conditions up to the copies of the operand it\nmaps into: a variable that binds copy from another one is the first of that chain, and a bind\nthat is such a variable has the expression of the bind of that variable. Both give the same\nvalue in every solution, so the second operand above is dropped.\n\n* Read copies as the variable they copy, on either operand of a self-join\n\nThe search for a homomorphism handled copies by three rules: the copies of the target were\nresolved before comparing, a copy of the dropped operand mapped onto the image of what it\ncopies, and other binds were compared as written. Whether a self-join was dropped still\ndepended on which operand held a copy:\n\n  { ?s :city ?c BIND(?c AS ?key) } { SELECT ?key WHERE { ?t :city ?key } }\n\nwas kept, while its mirror was dropped. Now toConjunctiveQuery lets each copy read the first\nvariable of its chain, and every other bind and condition read that variable. A kept variable\nmaps from what it copies onto what it copies in the target, the search maps the other binds,\nand each copy then takes the image of what it copies. Both operands above are now dropped,\nand so is an operand that reaches a variable through a copy of one that a projection hides.\n\nAlso from /simplify:\n- The binds of a dropped operand are written by substituteInExpression and replantExtends of\n  utils-mapping, which fold what becomes constant, such as to-iri of fixed text only.\n- The solver of term generators takes an opaque part as a variable without encoding, and\n  getPartEncoding says once that to-iri inserts an opaque part as is.\n\n* Keep the self-join elimination here, and move the rest to two stacked PRs\n\nThis PR now holds the generalized self-join elimination only: a dropped operand's other\nvariables bound to their images or computed by its binds, set semantics within a DISTINCT or\nREDUCED, a copy read as the variable it copies on either operand, and the actor in the\nmaterializer. On its own, it changes no tracked plan.\n\nThe facts of reference formulations and the parse-time steps follow on the branch\nclaude/rml-reference-facts, and the term generators with opaque parts and the parts of join\nkeys on claude/term-generator-parts, each stacked on the one before.\n\n* Name the self-join concepts as main does\n\nEach bind and condition reads the representative of the group of variables\nthat copies make equal, and a bind of a constant fixes its variable to a term\nrather than giving it a representative. The homomorphism keeps its\ndistinguished variables, the binds that replace a dropped operand are no\nsubstitution, and the joins whose duplicates are ignored are found through\nduplicate-insensitive operations, which REDUCED allows as dropping an\noperand never raises a multiplicity.",
+          "timestamp": "2026-12-20T19:58:53+01:00",
+          "tree_id": "462045d2bc5f98a15d6dd46df8ebac77f5861182",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/95b2e26a2381923a795058a9344d5474dbbdcff7"
+        },
+        "date": 1797794229936,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3774176685833769,
+            "unit": "ratio to reference",
+            "extra": "Current: 361 ms, 61959ba: 956.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.3091163115612993,
+            "unit": "ratio to reference",
+            "extra": "Current: 442.5 ms, 61959ba: 1431.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.37433862433862436,
+            "unit": "ratio to reference",
+            "extra": "Current: 283 ms, 61959ba: 756 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.39832285115303984,
+            "unit": "ratio to reference",
+            "extra": "Current: 570 ms, 61959ba: 1431 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.10867924528301887,
+            "unit": "ratio to reference",
+            "extra": "Current: 72 ms, 61959ba: 662.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.04696731732854686,
+            "unit": "ratio to reference",
+            "extra": "Current: 314 ms, 61959ba: 6685.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04679972470750172,
+            "unit": "ratio to reference",
+            "extra": "Current: 34 ms, 61959ba: 726.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.19102104140405313,
+            "unit": "ratio to reference",
+            "extra": "Current: 985 ms, 6a7b2e5: 5156.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 1.0162782093969662,
+            "unit": "ratio to reference",
+            "extra": "Current: 1373.5 ms, 6b96bb1: 1351.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.0402010050251256,
+            "unit": "ratio to reference",
+            "extra": "Current: 103.5 ms, 6b96bb1: 99.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.9960707269155207,
+            "unit": "ratio to reference",
+            "extra": "Current: 507 ms, 6b96bb1: 509 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.9934289127837514,
+            "unit": "ratio to reference",
+            "extra": "Current: 831.5 ms, 6b96bb1: 837 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.34540085228959116,
+            "unit": "ratio to reference",
+            "extra": "Current: 4434.77 ms, 98460e8: 12839.48 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.22413537803788502,
+            "unit": "ratio to reference",
+            "extra": "Current: 1310.09 ms, 98460e8: 5845.07 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3428276936515954,
+            "unit": "ratio to reference",
+            "extra": "Current: 12533.04 ms, 98460e8: 36557.84 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4380879289822343,
+            "unit": "ratio to reference",
+            "extra": "Current: 5268.56 ms, 98460e8: 12026.26 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.43739944900253114,
+            "unit": "ratio to reference",
+            "extra": "Current: 6062.73 ms, 98460e8: 13860.85 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.38691655179416495,
+            "unit": "ratio to reference",
+            "extra": "Current: 7311.02 ms, 98460e8: 18895.6 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.36425467258918537,
+            "unit": "ratio to reference",
+            "extra": "Current: 10061.71 ms, 98460e8: 27622.73 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
