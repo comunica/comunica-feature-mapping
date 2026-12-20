@@ -67,7 +67,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
   });
 
-  it('should return an operation without DISTINCT as it is', async() => {
+  it('should return an operation without DISTINCT or REDUCED as it is', async() => {
     const operation = parseQuery(`${prefixes}SELECT * WHERE { ?s a :C ; :name ?n }`);
     await expect(eliminate(operation)).resolves.toBe(operation);
   });
@@ -236,7 +236,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
         } }
         { ?s :city ?c BIND(?c AS ?key) }
       }`);
-      // A copy reads the first variable of its chain, so a copy of a variable that a projection hides is computed too
+      // A copy reads the representative of its group, so a copy of a variable that a projection hides is computed too
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
@@ -304,7 +304,8 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   FILTER ( BOUND( ?key ) )
 }`,
       );
-      // A kept variable that one operand copies and the other binds by an atom, or that both copy the other way
+      // A shared variable that one operand binds by a copy and the other by an atom, or that both bind by copies the
+      // other way around
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c BIND(?c AS ?key) }
@@ -325,7 +326,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   BIND( ?a AS ?b )
 }`,
       );
-      // And its condition reads the copied variable, where the dropped operand reads the copy
+      // And its condition reads the representative, where the dropped operand reads the variable of a copy
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c BIND(?c AS ?k0) BIND(?k0 AS ?key) FILTER(?k0 != "x") }
@@ -362,7 +363,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
-    it('should map a copy onto the term that the variable it copies maps onto', async() => {
+    it('should map a copy onto the image of its representative', async() => {
       // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
@@ -379,7 +380,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   FILTER ( BOUND( ?key ) )
 }`,
       );
-      // Where the other operand has no bind of the copied term, the copy maps onto that term itself
+      // Where the representative maps onto a variable of an atom, the copy maps onto that variable too
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c FILTER(?c != "x") }
