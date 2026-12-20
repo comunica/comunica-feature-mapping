@@ -37,6 +37,7 @@ Its source paths, which name the directory of the KROWN containers, are made rel
 and its blank nodes, which the generator orders at random, are canonicalized, so that each generation is the same.
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures every commit with the scripts of the current one,
 so their engines must have the same `RmlEngine.materialize`.
+The scripts load `rdf-stores` only to create a store, as an engine that shares packages with them runs faster than other engines.
 
 [`generate-gtfs-madrid-bench`](./bin/generate-gtfs-madrid-bench.ts) writes the queries that [`gtfsMadridBench.ts`](./lib/gtfsMadridBench.ts) selects
 for the [JBR](https://github.com/rubensworks/jbr.js) experiment in [`benchmark-gtfs-madrid-bench`](./benchmark-gtfs-madrid-bench), as base Comunica measures its engines.

@@ -1,5 +1,5 @@
 import type { ICliArgsHandler } from '@comunica/types';
-import { RdfStore } from 'rdf-stores';
+import type { RdfStore } from 'rdf-stores';
 import { measureMaterialization } from './benchmarkRunner';
 
 /**
@@ -9,9 +9,11 @@ export const MATERIALIZED_RML_SOURCE_TYPE = 'materialized-rml';
 
 /**
  * Create the store that a materialization is loaded into in bulk, which keeps its quads sorted, as merge joins need.
+ * It loads rdf-stores only then, as an engine that shares packages with the scripts runs faster than other engines.
  * @return An empty ordered store.
  */
-export function createMaterializedRmlStore(): RdfStore {
+export async function createMaterializedRmlStore(): Promise<RdfStore> {
+  const { RdfStore } = await import('rdf-stores');
   return RdfStore.createOrdered();
 }
 
@@ -33,7 +35,7 @@ export function createMaterializedRmlSourcesHandler(
         if (source.type !== MATERIALIZED_RML_SOURCE_TYPE) {
           return source;
         }
-        const store = createMaterializedRmlStore();
+        const store = await createMaterializedRmlStore();
         const { durationMs, quadCount } = await measureMaterialization(repositoryDirectory, source.value, store);
         log(`Materialized ${quadCount} quads of ${source.value} in ${Math.round(durationMs)} ms`);
         return store;
