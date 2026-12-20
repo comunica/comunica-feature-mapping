@@ -5,6 +5,7 @@ import {
   expressionsEqual,
   isMappingSource,
   isRdfVar,
+  isVariableExpression,
   operationTransformer,
   readsSameRecords,
 } from '@comunica/utils-mapping';
@@ -15,9 +16,9 @@ import { QUAD_TERM_NAMES } from 'rdf-terms';
 import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
- * The term of one conjunctive query that each variable of another one maps to.
+ * The term of one conjunctive query that each variable of another one maps to: its image.
  */
-type Homomorphism = ReadonlyMap<string, RDF.Term>;
+export type Homomorphism = ReadonlyMap<string, RDF.Term>;
 
 /**
  * Gives every extension of a homomorphism that maps an element onto a target.
@@ -25,67 +26,191 @@ type Homomorphism = ReadonlyMap<string, RDF.Term>;
 type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
 
 /**
- * The most extensions that one containment check tries, as the search is exponential in the atoms: past it, the check
- * finds no homomorphism.
+ * Gives every extension of a homomorphism that maps an element.
+ */
+type MapElement<T> = (element: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
+
+/**
+ * The most extensions that one search for a homomorphism tries, as the search is exponential in the atoms: past it, the
+ * search finds none.
  */
 const MAX_EXTENSIONS = 1_000;
 
 /**
- * Check if every solution of a conjunctive query is a solution of another one, both restricted to some variables:
- * a homomorphism that keeps those variables maps the atoms, binds and conditions of the other one into it.
- * @param containedQuery The conjunctive query whose solutions are checked.
- * @param containingQuery The conjunctive query that should have them.
- * @param distinguishedVariables The variables that the solutions are restricted to.
- * @return If such a homomorphism exists.
+ * Find a homomorphism that maps the atoms, conditions and the binds they read of a conjunctive query into another one,
+ * and keeps some variables. Each solution of the other one then gives a solution of the conjunctive query.
+ * @param query The conjunctive query to map.
+ * @param target The conjunctive query to map it into.
+ * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
+ * @param isAccepted Checks a homomorphism that the search found, which otherwise searches on.
+ * @return The homomorphism, or undefined if the search finds none.
  */
-export function isContainedIn(
-  containedQuery: ConjunctiveQuery,
-  containingQuery: ConjunctiveQuery,
+export function findHomomorphism(
+  query: ConjunctiveQuery,
+  target: ConjunctiveQuery,
   distinguishedVariables: RDF.Variable[],
-): boolean {
+  isAccepted: (homomorphism: Homomorphism) => boolean,
+): Homomorphism | undefined {
   // Manage budget
   let remainingExtensions = MAX_EXTENSIONS;
   const withinBudget = <T>(mapOne: MapOne<T>): MapOne<T> =>
-    (element, target, homomorphism) =>
-      remainingExtensions-- > 0 ? mapOne(element, target, homomorphism) : [];
+    (element, targetElement, homomorphism) =>
+      remainingExtensions-- > 0 ? mapOne(element, targetElement, homomorphism) : [];
 
-  const identity: Homomorphism = new Map(distinguishedVariables.map(variable => [ variable.value, variable ]));
+  // A copy reads the representative of its group in both conjunctive queries, so the search maps the other binds, and
+  // a distinguished variable maps through the term it is fixed to
+  const distinguishedMapping = mapDistinguishedVariables(query, target, distinguishedVariables);
+  if (!distinguishedMapping) {
+    return;
+  }
 
-  const binds = bindsReadFor(containingQuery, distinguishedVariables);
-  for (const atomMapping of mapEach(containingQuery.atoms, containedQuery.atoms, withinBudget(mapAtom), identity)) {
-    for (const mapping of mapEach(binds, containedQuery.binds, withinBudget(mapBind), atomMapping)) {
-      if (containingQuery.conditions.every(condition => isEntailed(condition, mapping, containedQuery.conditions))) {
-        return true;
+  /**
+   * Check if a homomorphism maps a condition onto one of the target, or onto true.
+   * @param condition The condition.
+   * @param homomorphism The homomorphism.
+   * @return If the target entails the mapped condition.
+   */
+  const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
+    const mapped = substitute(condition, homomorphism);
+    return booleanConstantOf(mapped) === true ||
+      target.conditions.some(targetCondition => expressionsEqual(mapped, targetCondition));
+  };
+  const targetBinds = target.binds.filter(bind => !isCopy(bind));
+
+  /**
+   * Extend a homomorphism to map a bind onto each bind of the target with the same expression, once its variables are
+   * mapped.
+   * @param bind The bind, which is no copy.
+   * @param homomorphism The homomorphism to extend.
+   * @return Every extension, lazily.
+   */
+  function* mapBindOntoTargetBind(bind: Bind, homomorphism: Homomorphism): Generator<Homomorphism> {
+    const mapped = substitute(bind.expression, homomorphism);
+    for (const targetBind of targetBinds) {
+      if (remainingExtensions-- > 0 && expressionsEqual(mapped, targetBind.expression)) {
+        yield* definedOnly(extend(homomorphism, bind.variable, targetBind.variable));
       }
     }
   }
-  return false;
+
+  const binds = bindsReadFor(query, distinguishedVariables).filter(bind => !isCopy(bind));
+  const mapAtomOntoTargetAtom = ontoAnyOf(target.atoms, withinBudget(mapAtom));
+  for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, distinguishedMapping)) {
+    for (const mapping of mapEach(binds, mapBindOntoTargetBind, atomMapping)) {
+      if (query.conditions.every(condition => isEntailed(condition, mapping))) {
+        const homomorphism = withCopiesAndDistinguishedVariables(query, mapping, distinguishedVariables);
+        if (isAccepted(homomorphism)) {
+          return homomorphism;
+        }
+      }
+    }
+  }
 }
 
 /**
- * Extend a homomorphism so that it maps each of some elements onto one of some targets.
+ * Check if a bind is a copy: a bind of a variable.
+ * @param bind The bind.
+ * @return If its expression is a variable.
+ */
+function isCopy(bind: Bind): boolean {
+  return isVariableExpression(bind.expression);
+}
+
+/**
+ * Map the term that a bind fixes each distinguished variable to in a conjunctive query, or else the variable itself,
+ * onto that in another one. A variable fixed to a constant, which pins its group, has to be fixed to the same constant
+ * in the other one.
+ * @param query The conjunctive query.
+ * @param target The other conjunctive query.
+ * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
+ * @return The homomorphism, or undefined if a distinguished variable is fixed to constants that differ.
+ */
+function mapDistinguishedVariables(
+  query: ConjunctiveQuery,
+  target: ConjunctiveQuery,
+  distinguishedVariables: RDF.Variable[],
+): Homomorphism | undefined {
+  const [ queryFixedTerms, targetFixedTerms ] = [ query, target ].map(getFixedTerms);
+  let homomorphism: Homomorphism | undefined = new Map();
+  for (const variable of distinguishedVariables) {
+    const term = queryFixedTerms.get(variable.value) ?? variable;
+    const targetTerm = targetFixedTerms.get(variable.value) ?? variable;
+    if (term.termType === 'Variable') {
+      homomorphism = homomorphism && extend(homomorphism, term, targetTerm);
+    } else if (!term.equals(targetTerm)) {
+      return undefined;
+    }
+  }
+  return homomorphism;
+}
+
+/**
+ * Get the term that each bind of a term fixes its variable to: the representative that a copy reads, or a constant.
+ * @param query The conjunctive query.
+ * @return The term of each such bind, by the name of its variable.
+ */
+function getFixedTerms(query: ConjunctiveQuery): Map<string, RDF.Term> {
+  return new Map(query.binds.flatMap(({ variable, expression }) => expression.subType === Algebra.ExpressionTypes.TERM ?
+      [[ variable.value, expression.term ]] :
+      []));
+}
+
+/**
+ * Complete a homomorphism that the search found: the variable of each copy maps onto the image of its representative,
+ * and each distinguished variable onto itself.
+ * @param query The conjunctive query that it maps.
+ * @param mapping The homomorphism of its atoms and the binds that are no copies.
+ * @param distinguishedVariables The variables that the homomorphism maps onto themselves.
+ * @return The homomorphism.
+ */
+function withCopiesAndDistinguishedVariables(
+  query: ConjunctiveQuery,
+  mapping: Homomorphism,
+  distinguishedVariables: RDF.Variable[],
+): Homomorphism {
+  const homomorphism = new Map(mapping);
+  for (const { variable, expression } of query.binds) {
+    const image = isVariableExpression(expression) ? mapping.get(expression.term.value) : undefined;
+    if (image) {
+      homomorphism.set(variable.value, image);
+    }
+  }
+  for (const variable of distinguishedVariables) {
+    homomorphism.set(variable.value, variable);
+  }
+  return homomorphism;
+}
+
+/**
+ * Extend a homomorphism so that it maps each of some elements.
  * @param elements The elements to map.
- * @param targets The elements to map onto.
- * @param mapOne Gives every extension of a homomorphism that maps an element onto a target.
+ * @param mapElement Gives every extension of a homomorphism that maps an element.
  * @param homomorphism The homomorphism to extend.
  * @return Every extension, lazily.
  */
-function* mapEach<T>(
-  elements: T[],
-  targets: T[],
-  mapOne: MapOne<T>,
-  homomorphism: Homomorphism,
-): Generator<Homomorphism> {
+function* mapEach<T>(elements: T[], mapElement: MapElement<T>, homomorphism: Homomorphism): Generator<Homomorphism> {
   if (elements.length === 0) {
     yield homomorphism;
     return;
   }
   const [ element, ...rest ] = elements;
-  for (const target of targets) {
-    for (const extended of mapOne(element, target, homomorphism)) {
-      yield* mapEach(rest, targets, mapOne, extended);
-    }
+  for (const extended of mapElement(element, homomorphism)) {
+    yield* mapEach(rest, mapElement, extended);
   }
+}
+
+/**
+ * Map an element onto any of some targets.
+ * @param targets The elements to map onto.
+ * @param mapOne Gives every extension of a homomorphism that maps an element onto a target.
+ * @return Gives every extension of a homomorphism that maps an element onto one of the targets, lazily.
+ */
+function ontoAnyOf<T>(targets: T[], mapOne: MapOne<T>): MapElement<T> {
+  return function* (element, homomorphism) {
+    for (const target of targets) {
+      yield* mapOne(element, target, homomorphism);
+    }
+  };
 }
 
 /**
@@ -132,38 +257,12 @@ function mapReferences(
   }
   return mapEach(
     mappingSource.references,
-    target.references,
-    ({ variable, reference }, targetReference, partial) => reference === targetReference.reference ?
-      definedOnly(extend(partial, variable, targetReference.variable)) :
-        [],
+    ontoAnyOf(target.references, ({ variable, reference }, targetReference, partial) =>
+      reference === targetReference.reference ?
+        definedOnly(extend(partial, variable, targetReference.variable)) :
+          []),
     withRecord,
   );
-}
-
-/**
- * Give the extension of a homomorphism that maps a bind onto another one with the same expression, as mapped.
- * @param bind The bind to map.
- * @param target The bind to map it onto.
- * @param homomorphism The homomorphism to extend, which maps the variables of the expression already.
- * @return The extension, if any.
- */
-function mapBind(bind: Bind, target: Bind, homomorphism: Homomorphism): Iterable<Homomorphism> {
-  return expressionsEqual(substitute(bind.expression, homomorphism), target.expression) ?
-    definedOnly(extend(homomorphism, bind.variable, target.variable)) :
-      [];
-}
-
-/**
- * Check if the conditions of a conjunctive query entail a condition of another one.
- * @param condition The condition.
- * @param homomorphism Maps the variables of the condition into the conjunctive query.
- * @param conditions The conditions of the conjunctive query.
- * @return If the condition is true, or one of the conditions once mapped.
- */
-function isEntailed(condition: Algebra.Expression, homomorphism: Homomorphism, conditions: Algebra.Expression[]):
-boolean {
-  const mapped = substitute(condition, homomorphism);
-  return booleanConstantOf(mapped) === true || conditions.some(other => expressionsEqual(mapped, other));
 }
 
 /**
@@ -173,7 +272,7 @@ boolean {
  * @param distinguishedVariables The variables its solutions are restricted to.
  * @return The binds, in evaluation order.
  */
-function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
+export function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
   const readNames = new Set([
     ...distinguishedVariables.map(variable => variable.value),
     ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
@@ -195,14 +294,15 @@ function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Varia
 
 /**
  * Write the terms that a homomorphism maps variables to into an expression.
- * @param expression The expression of a bind or condition, whose variables the atoms and earlier binds map.
+ * @param expression The expression of a bind or condition, which reads the variables of atoms and of binds that are no
+ *   copies only, all of which the homomorphism maps.
  * @param homomorphism The homomorphism.
  * @return The mapped expression.
  */
 function substitute(expression: Algebra.Expression, homomorphism: Homomorphism): Algebra.Expression {
   return <Algebra.Expression> operationTransformer.transformObject(
     expression,
-    object => isRdfVar(object) ? <RDF.Term> homomorphism.get(object.value) : object,
+    object => isRdfVar(object) ? homomorphism.get(object.value)! : object,
   );
 }
 

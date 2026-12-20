@@ -1,10 +1,13 @@
-import type { MappingSource, TransformationContext } from '@comunica/utils-mapping';
+import type { ChainBind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
 import {
   collectVariableNames,
   cpMetaOf,
   freshVarGenerator,
   isMappingSource,
   isStableExpression,
+  isSubsetOf,
+  isVariableExpression,
+  operationTransformer,
   renameVariables,
   splitConjunction,
 } from '@comunica/utils-mapping';
@@ -21,7 +24,7 @@ export type Atom = Algebra.Pattern | MappingSource;
 /**
  * A BIND, without its input.
  */
-export type Bind = Pick<Algebra.Extend, 'variable' | 'expression'>;
+export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
 
 /**
  * An operation as a conjunctive query: atoms, binds that compute variables from them, and conditions on both, all in
@@ -30,7 +33,8 @@ export type Bind = Pick<Algebra.Extend, 'variable' | 'expression'>;
 export interface ConjunctiveQuery {
   atoms: Atom[];
   /**
-   * The binds in evaluation order: a bind only reads the variables of atoms and of earlier binds.
+   * The binds in evaluation order: a bind only reads the variables of atoms and of earlier binds. A copy, a bind of a
+   * variable, groups two variables that are equal, and each bind and condition reads the representative of a group.
    */
   binds: Bind[];
   /**
@@ -95,8 +99,53 @@ export function toConjunctiveQuery(
     return renameVariables(c, query, renames);
   }
 
+  /**
+   * Let each bind and condition read the representative of the group of variables that copies make equal, rather than
+   * another member: `BIND(?a AS ?b) BIND(?b AS ?c) FILTER(?c != 1)` becomes `BIND(?a AS ?b) BIND(?a AS ?c)
+   * FILTER(?a != 1)`. The representative is the member that no copy binds, which is bound before the others.
+   * @param query The conjunctive query.
+   * @return The conjunctive query that reads representatives only.
+   */
+  function readRepresentatives(query: ConjunctiveQuery): ConjunctiveQuery {
+    const representativeNames = new Map<string, string>();
+    const binds = query.binds.map(({ variable, expression }) => {
+      const read = renameVariables(c, expression, representativeNames);
+      if (isVariableExpression(read)) {
+        representativeNames.set(variable.value, read.term.value);
+      }
+      return { variable, expression: read };
+    });
+    const conditions = query.conditions.map(condition => renameVariables(c, condition, representativeNames));
+    return { atoms: query.atoms, binds, conditions };
+  }
+
   const query = flatten(operation);
-  return query && bindsOnlyUnboundVariables(c, query) ? query : undefined;
+  return query && bindsOnlyUnboundVariables(c, query) ? readRepresentatives(query) : undefined;
+}
+
+/**
+ * Get the variables whose values some given ones determine in a conjunctive query: those of binds that read only
+ * determined variables, and the representative that the copy of a determined variable reads.
+ * @param query The conjunctive query.
+ * @param givenNames The variables whose values are given.
+ * @return The determined variables, the given ones included.
+ */
+export function getDeterminedVariableNames(query: ConjunctiveQuery, givenNames: Iterable<string>): Set<string> {
+  const determinedNames = new Set(givenNames);
+  const binds = query.binds.map(({ variable, expression }) =>
+    ({ variable, expression, reads: collectVariableNames(operationTransformer, expression) }));
+  let previousSize: number;
+  do {
+    previousSize = determinedNames.size;
+    for (const { variable, expression, reads } of binds) {
+      if (isSubsetOf(reads, determinedNames)) {
+        determinedNames.add(variable.value);
+      } else if (determinedNames.has(variable.value) && isVariableExpression(expression)) {
+        determinedNames.add(expression.term.value);
+      }
+    }
+  } while (determinedNames.size > previousSize);
+  return determinedNames;
 }
 
 /**

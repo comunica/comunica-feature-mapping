@@ -67,7 +67,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
   });
 
-  it('should return an operation without DISTINCT as it is', async() => {
+  it('should return an operation without DISTINCT or REDUCED as it is', async() => {
     const operation = parseQuery(`${prefixes}SELECT * WHERE { ?s a :C ; :name ?n }`);
     await expect(eliminate(operation)).resolves.toBe(operation);
   });
@@ -146,6 +146,334 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
 }`,
     );
     await expectKept('SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s a :C FILTER(isIRI(?s)) } } ?s a :C }');
+  });
+
+  describe('within a DISTINCT or REDUCED', () => {
+    it('should drop an operand that is no DISTINCT', async() => {
+      await expectEliminated(
+        'SELECT DISTINCT * WHERE { { SELECT ?s WHERE { ?s a :C } } ?s a :C ; :name ?n }',
+        `SELECT DISTINCT ?n ?s WHERE {
+  ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+  ?s <ex://name> ?n .
+}`,
+      );
+      await expectEliminated(
+        'SELECT REDUCED * WHERE { { { SELECT ?s WHERE { ?s a :C } } ?s a :C ; :name ?n } UNION { ?s a :D } }',
+        `SELECT REDUCED ?n ?s WHERE {
+  {
+    ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://C> .
+    ?s <ex://name> ?n .
+  }
+  UNION {
+    ?s <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <ex://D> .
+  }
+}`,
+      );
+    });
+
+    it('should keep an operand that is no DISTINCT within an operation that counts solutions', async() => {
+      await expectKept('SELECT DISTINCT * WHERE { { SELECT * WHERE { ?s a :C . ?s a :C ; :name ?n } LIMIT 1 } }');
+      await expectKept(`SELECT DISTINCT ?s ?count WHERE {
+        { SELECT ?s (COUNT(*) AS ?count) WHERE { ?s a :C . ?s a :C ; :name ?n } GROUP BY ?s }
+      }`);
+    });
+
+    it('should bind the variables of a dropped operand that its shared variables determine', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?city WHERE {
+          ?s :city ?c BIND(?c AS ?key)
+          { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        }`,
+        `SELECT DISTINCT ?s ( ?c AS ?city ) WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?city WHERE {
+          ?s :city :Ghent BIND(:Ghent AS ?key)
+          { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        }`,
+        `SELECT DISTINCT ?s ( <ex://Ghent> AS ?city ) WHERE {
+  ?s <ex://city> <ex://Ghent> .
+  BIND( <ex://Ghent> AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT ?s ?name ?type WHERE {
+          ?s :name ?name BIND(:Person AS ?t)
+          { SELECT ?s ?type WHERE { ?s :name ?n BIND(:Person AS ?type) } }
+        }`,
+        `SELECT DISTINCT ?s ?name ( <ex://Person> AS ?type ) WHERE {
+  ?s <ex://name> ?name .
+  BIND( <ex://Person> AS ?t )
+}`,
+      );
+    });
+
+    it('should compute the binds of a dropped operand that the other operand has no equal of', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?a ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?a) BIND(?a AS ?b) } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( ?c AS ?a ) ( ?c AS ?b ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name ?name { SELECT ?s ?string WHERE { ?s :name ?n BIND(STR(?s) AS ?string) } }
+        }`,
+        `SELECT DISTINCT ?name ?s ( STR( ?s ) AS ?string ) WHERE {
+  ?s <ex://name> ?name .
+}`,
+      );
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?key ?b WHERE {
+          ?t :city ?city BIND(?city AS ?key) BIND(STR(?city) AS ?hidden) BIND(UCASE(?hidden) AS ?b)
+        } }
+        { ?s :city ?c BIND(?c AS ?key) }
+      }`);
+      // A copy reads the representative of its group, so a copy of a variable that a projection hides is computed too
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( ?c AS ?b ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+    });
+
+    it('should write a term into a computed bind as an expression takes it, or keep the operand', async() => {
+      // The to-iri function inserts the text of a term in place of a part that it encodes, which then folds
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name "a b" BIND("a b" AS ?key)
+          { SELECT ?key ?iri WHERE {
+            ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://p/", ?n) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( <ex://p/a%20b> AS ?iri ) ?key ?s WHERE {
+  ?s <ex://name> "a b" .
+  BIND( "a b" AS ?key )
+}`,
+      );
+      // The to-iri function of an unknown encoding has no text for a term in place of a part it encodes
+      await expectKept(`SELECT DISTINCT * WHERE {
+        ?s :name "a b" BIND("a b" AS ?key)
+        { SELECT ?key ?iri WHERE {
+          ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
+        } }
+      }`);
+    });
+
+    it('should not take a variable that the other operand hides for one that the dropped operand computes', async() => {
+      // ?x maps onto the hidden ?q of the other operand, which its conjunctive query names like ?hidden0 here, so the
+      // first operand stays, and implies the second one instead
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?t ?x ?hidden0 WHERE { ?s :p ?x BIND(?x AS ?t) BIND(STR(?s) AS ?hidden0) } }
+          { SELECT ?s ?t WHERE { ?s :p ?q BIND(?q AS ?t) } }
+        }`,
+        `SELECT DISTINCT ?hidden0 ?s ?t ?x WHERE {
+  SELECT ?s ( ?x AS ?t ) ?x ( STR( ?s ) AS ?hidden0 ) WHERE {
+    ?s <ex://p> ?x .
+  }
+}`,
+      );
+    });
+
+    it('should map binds and conditions onto those of the other operand up to its copies', async() => {
+      // The other operand reaches ?key through a copy, which the dropped operand computes directly
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(STR(?c) AS ?k0) BIND(?k0 AS ?key) FILTER(BOUND(?key)) }
+          { SELECT ?key WHERE { ?t :city ?city BIND(STR(?city) AS ?key) FILTER(BOUND(?key)) } }
+        }`,
+        `SELECT DISTINCT ?c ?k0 ?key ?s WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( STR( ?c ) AS ?k0 )
+    BIND( ?k0 AS ?key )
+  }
+  FILTER ( BOUND( ?key ) )
+}`,
+      );
+      // A shared variable that one operand binds by a copy and the other by an atom, or that both bind by copies the
+      // other way around
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(?c AS ?key) }
+          { SELECT ?key WHERE { ?t :city ?key } }
+        }`,
+        `SELECT DISTINCT ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?a BIND(?a AS ?b) }
+          { SELECT ?a ?b WHERE { ?t :city ?b BIND(?b AS ?a) } }
+        }`,
+        `SELECT DISTINCT ?a ?b ?s WHERE {
+  ?s <ex://city> ?a .
+  BIND( ?a AS ?b )
+}`,
+      );
+      // And its condition reads the representative, where the dropped operand reads the variable of a copy
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(?c AS ?k0) BIND(?k0 AS ?key) FILTER(?k0 != "x") }
+          { SELECT ?key WHERE { ?t :city ?city BIND(?city AS ?key) FILTER(?key != "x") } }
+        }`,
+        `SELECT DISTINCT ?c ?k0 ?key ?s WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( ?c AS ?k0 )
+    BIND( ?k0 AS ?key )
+  }
+  FILTER ( ( ?k0 != "x" ) )
+}`,
+      );
+    });
+
+    it('should write the image of a variable into an access of a triple term as the variable itself', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?o BIND(?o AS ?key) }
+          { SELECT ?key ?subject WHERE { ?t :p ?q BIND(?q AS ?key) BIND(SUBJECT(?q) AS ?subject) } }
+        }`,
+        `SELECT DISTINCT ?key ?o ?s ( SUBJECT( ?o ) AS ?subject ) WHERE {
+  ?s <ex://p> ?o .
+  BIND( ?o AS ?key )
+}`,
+      );
+    });
+
+    it('should keep an operand that binds a shared variable to another constant', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { ?s :p ?o BIND(:a AS ?key) }
+        { SELECT ?key WHERE { ?t :p ?u BIND(:b AS ?key) } }
+      }`);
+    });
+
+    it('should map a copy onto the image of its representative', async() => {
+      // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(STR(?c) AS ?key) FILTER(BOUND(?key)) }
+          { SELECT ?key ?name WHERE {
+            ?t :city ?city BIND(STR(?city) AS ?name) BIND(?name AS ?key) FILTER(BOUND(?key))
+          } }
+        }`,
+        `SELECT DISTINCT ?c ?key ( ?key AS ?name ) ?s WHERE {
+  {
+    ?s <ex://city> ?c .
+    BIND( STR( ?c ) AS ?key )
+  }
+  FILTER ( BOUND( ?key ) )
+}`,
+      );
+      // Where the representative maps onto a variable of an atom, the copy maps onto that variable too
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c FILTER(?c != "x") }
+          { SELECT ?s WHERE { ?s :city ?city BIND(?city AS ?copy) FILTER(?copy != "x") } }
+        }`,
+        `SELECT DISTINCT ?c ?s WHERE {
+  ?s <ex://city> ?c .
+  FILTER ( ( ?c != "x" ) )
+}`,
+      );
+    });
+
+    it('should search on past a homomorphism onto a variable that the other operand hides', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?v WHERE { ?t :p ?key BIND(:c AS ?v) FILTER(?v = :c) } }
+          { SELECT ?key ?w WHERE { ?s :p ?key BIND(:c AS ?h) BIND(:c AS ?w) FILTER(?h = :c) FILTER(?w = :c) } }
+        }`,
+        `SELECT DISTINCT ?key ( ?w AS ?v ) ?w WHERE {
+  SELECT ?key ?w WHERE {
+    {
+      ?s <ex://p> ?key .
+      BIND( <ex://c> AS ?h )
+      BIND( <ex://c> AS ?w )
+    }
+    FILTER ( ( ( ?h = <ex://c> ) && ( ?w = <ex://c> ) ) )
+  }
+}`,
+      );
+    });
+
+    it('should drop several operands, binding the variables of a later one first', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?a WHERE { ?t :city ?a BIND(?a AS ?key) } }
+          { SELECT ?key ?b WHERE { ?u :city ?b BIND(?b AS ?key) } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( ?c AS ?b ) ( ?b AS ?a ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+    });
+
+    it('should keep an operand within an operation with a fresh term per solution', async() => {
+      await expectKept(`SELECT DISTINCT ?s ?b WHERE {
+        ?s a :C ; :name ?m . { SELECT ?s WHERE { ?s a :C ; :name ?n } } BIND(BNODE() AS ?b)
+      }`);
+      await expectKept(`SELECT DISTINCT ?s WHERE {
+        ?s a :C ; :name ?m . { SELECT ?s WHERE { ?s a :C ; :name ?n } } FILTER(RAND() < 0.5)
+      }`);
+      const [ s, n ] = [ 's', 'n' ].map(name => DF.variable(name));
+      const join = AF.createJoin([
+        AF.createPattern(s, DF.namedNode('ex:name'), n),
+        AF.createProject(AF.createPattern(s, DF.namedNode('ex:name'), DF.variable('m')), [ s ]),
+      ]);
+      const constructOf = (object: RDF.Term): Algebra.Operation =>
+        AF.createDistinct(AF.createConstruct(join, [ AF.createPattern(s, DF.namedNode('ex:p'), object) ]));
+      await expectUnchanged(constructOf(DF.blankNode('b')));
+      await expect(eliminate(constructOf(n))).resolves.toEqual(AF.createDistinct(AF.createConstruct(
+        AF.createJoin([ join.input[0] ]),
+        [ AF.createPattern(s, DF.namedNode('ex:p'), n) ],
+      )));
+    });
+
+    it('should keep an operand that may leave a shared variable unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?s ?label WHERE { ?s a :C BIND(STR(?s) AS ?label) } } ?s a :C ; :label ?label
+      }`);
+    });
+
+    it('should keep an operand with variables that its shared variables do not determine', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        ?s :city ?c BIND(?c AS ?key)
+        { SELECT ?t ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+      }`);
+    });
+
+    it('should keep an operand with variables that map onto variables the other operand may leave unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?s ?key WHERE { ?s :city ?c BIND(?c AS ?key) } }
+        { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+      }`);
+    });
+
+    it('should keep an operand that shares variables with a third one that the other may leave unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        ?s :city ?c BIND(?c AS ?key)
+        { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        ?city :name ?name
+      }`);
+    });
   });
 
   it('should keep an operand with an expression that reads a variable out of scope, or is unstable', async() => {

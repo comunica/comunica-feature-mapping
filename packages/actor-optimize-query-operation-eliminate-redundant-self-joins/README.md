@@ -3,14 +3,20 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-optimize-query-operation-eliminate-redundant-self-joins.svg)](https://www.npmjs.com/package/@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins)
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
-that drops each `DISTINCT` operand of a join that another operand implies, so the sources it reads are read once less.
+that drops each operand of a join that another operand implies, so the sources it reads are read once less.
 After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources),
 the class pattern of `?s a ex:Stop ; ex:name ?name` no longer reads the logical source of the triples map a second time.
+Neither does a referencing object map whose parent and child triples maps share a logical source, if the joined columns determine one side.
 
 An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
 over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
-its `SOURCE` operations onto ones over the same logical source with its references, and its binds and conditions onto equal ones,
-while keeping its variables, which both operands bind in every solution.
+its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones
+(where each variable, on either operand, is read as the representative of the group that copies make equal),
+while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
+The shared variables have to determine its other variables, through binds and copies.
+Those are bound to their images, or computed by their binds over those images.
+The operand has to be a `DISTINCT`, or the duplicates of the join have to be ignored: it is within a `DISTINCT` or `REDUCED`, through operations whose solutions as a set only depend on those of their inputs.
+Dropping the operand keeps the solutions of the join and never raises their multiplicities, which a `REDUCED` allows as well, as it may give each solution any multiplicity from one to the one it has without it.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
