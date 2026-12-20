@@ -10,7 +10,7 @@ import { failTest, passTest } from '@comunica/core';
 /**
  * The resolvers of the engines, by reference formulation.
  */
-const MAPPING_SOURCE_RESOLVERS: Record<string, IMappingSourceResolver> = {
+const RESOLVERS_BY_REFERENCE_FORMULATION: Record<string, IMappingSourceResolver> = {
   [RML_REFERENCE_FORMULATION_CSV]: new MappingSourceResolverCsv(100),
   [RML_REFERENCE_FORMULATION_JSONPATH]: new MappingSourceResolverJsonPath(),
 };
@@ -22,8 +22,8 @@ const MAPPING_SOURCE_RESOLVERS: Record<string, IMappingSourceResolver> = {
 export function createMediatorResolveMappingSource(): MediatorResolveMappingSource {
   return <MediatorResolveMappingSource> <unknown> {
     mediateTestable: async({ referenceFormulation }: { referenceFormulation: string }) =>
-      referenceFormulation in MAPPING_SOURCE_RESOLVERS ?
-        passTest({ mappingSourceResolver: MAPPING_SOURCE_RESOLVERS[referenceFormulation] }) :
+      referenceFormulation in RESOLVERS_BY_REFERENCE_FORMULATION ?
+        passTest({ mappingSourceResolver: RESOLVERS_BY_REFERENCE_FORMULATION[referenceFormulation] }) :
         failTest(`no resolver of ${referenceFormulation}`),
   };
 }

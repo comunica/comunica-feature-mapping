@@ -6,15 +6,15 @@ import type * as RDF from '@rdfjs/types';
 import type { RmlAlgebra } from '@traqula/algebra-rml-alpha';
 import { XSD_STRING } from '@traqula/algebra-rml-alpha';
 import { DataFactory } from 'rdf-data-factory';
-import { dropStringConversionsOfStrings } from '../lib/dropStringConversionsOfStrings';
-import type { ReferenceDescriber } from '../lib/ReferenceDescriber';
-import { shareSingleValuedReferenceVariables } from '../lib/shareSingleValuedReferenceVariables';
+import { dropStrOfStringLiterals } from '../lib/dropStrOfStringLiterals';
+import { mergeVariablesOfSingleValuedReferences } from '../lib/mergeVariablesOfSingleValuedReferences';
+import type { ReferenceFactsGetter } from '../lib/ReferenceFactsGetter';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
 const MAF = new MappingAlgebraFactory(DF);
 
-describe('the rewrites by what a reference formulation declares', () => {
+describe('the simplifications by what a reference formulation declares', () => {
   const [ a, b, c, record, key ] = [ 'a', 'b', 'c', 'record', 'key' ].map(name => DF.variable(name));
   const strings: RmlAlgebra.LogicalSource = { sourceUrl: 'people.csv', referenceFormulation: 'ex:Strings' };
   const lists: RmlAlgebra.LogicalSource = { sourceUrl: 'people.json', referenceFormulation: 'ex:Lists' };
@@ -25,10 +25,10 @@ describe('the rewrites by what a reference formulation declares', () => {
   ];
 
   /**
-   * Describe the references of ex:Strings as single xsd:string values, and declare nothing about any other.
+   * Declare the references of ex:Strings to be single-valued, of xsd:string literals, and nothing about any other.
    */
-  const describeReference: ReferenceDescriber = ({ referenceFormulation }): IMappingReferenceFacts =>
-    referenceFormulation === 'ex:Strings' ? { isSingleValued: true, valueDatatype: XSD_STRING } : {};
+  const getReferenceFacts: ReferenceFactsGetter = ({ referenceFormulation }): IMappingReferenceFacts =>
+    referenceFormulation === 'ex:Strings' ? { isSingleValued: true, naturalDatatype: XSD_STRING } : {};
 
   /**
    * Create the STR of a variable.
@@ -54,12 +54,12 @@ describe('the rewrites by what a reference formulation declares', () => {
     return AF.createExtend(MAF.createMappingSource(logicalSource, sourceReferences, record), key, expression);
   }
 
-  describe('shareSingleValuedReferenceVariables', () => {
+  describe('mergeVariablesOfSingleValuedReferences', () => {
     const readBothIds = AF
       .createOperatorExpression('concat', [ AF.createTermExpression(a), AF.createTermExpression(c) ]);
 
-    it('should rename the other variables of a single-valued reference to its first one', () => {
-      expect(shareSingleValuedReferenceVariables(bindKey(strings, references, readBothIds), describeReference))
+    it('should rename the variables of a single-valued reference to their representative, the first one', () => {
+      expect(mergeVariablesOfSingleValuedReferences(bindKey(strings, references, readBothIds), getReferenceFacts))
         .toEqual(bindKey(
           strings,
           references.slice(0, 2),
@@ -69,27 +69,27 @@ describe('the rewrites by what a reference formulation declares', () => {
 
     it('should keep the variables of a reference that can have several values', () => {
       const operation = bindKey(lists, references, readBothIds);
-      expect(shareSingleValuedReferenceVariables(operation, describeReference)).toBe(operation);
+      expect(mergeVariablesOfSingleValuedReferences(operation, getReferenceFacts)).toBe(operation);
     });
   });
 
-  describe('dropStringConversionsOfStrings', () => {
+  describe('dropStrOfStringLiterals', () => {
     it('should replace the STR of a variable of xsd:string values by the variable', () => {
-      expect(dropStringConversionsOfStrings(bindKey(strings, references, str(a)), describeReference))
+      expect(dropStrOfStringLiterals(bindKey(strings, references, str(a)), getReferenceFacts))
         .toEqual(bindKey(strings, references, AF.createTermExpression(a)));
     });
 
     it('should keep the STR of a variable of other values', () => {
       const ofOtherDatatype = bindKey(lists, references, str(a));
-      expect(dropStringConversionsOfStrings(ofOtherDatatype, describeReference)).toBe(ofOtherDatatype);
+      expect(dropStrOfStringLiterals(ofOtherDatatype, getReferenceFacts)).toBe(ofOtherDatatype);
       // The position of a record is an xsd:integer
       const ofRecord = bindKey(strings, references, str(record));
-      expect(dropStringConversionsOfStrings(ofRecord, describeReference)).toEqual(ofRecord);
+      expect(dropStrOfStringLiterals(ofRecord, getReferenceFacts)).toEqual(ofRecord);
     });
 
-    it('should replace nested conversions too, innermost first', () => {
+    it('should replace nested STR calls too, innermost first', () => {
       const nested = bindKey(strings, references, AF.createOperatorExpression('str', [ str(a) ]));
-      expect(dropStringConversionsOfStrings(nested, describeReference))
+      expect(dropStrOfStringLiterals(nested, getReferenceFacts))
         .toEqual(bindKey(strings, references, AF.createTermExpression(a)));
     });
 
@@ -97,18 +97,18 @@ describe('the rewrites by what a reference formulation declares', () => {
       const otherOperator = bindKey(strings, references, AF.createOperatorExpression('ucase', [
         AF.createTermExpression(a),
       ]));
-      expect(dropStringConversionsOfStrings(otherOperator, describeReference)).toEqual(otherOperator);
+      expect(dropStrOfStringLiterals(otherOperator, getReferenceFacts)).toEqual(otherOperator);
     });
   });
 
-  it('should keep the STR of a variable that a SOURCE operation also binds to other values, or of a record', () => {
+  it('should keep the STR of a variable also bound to other values, or of a record variable', () => {
     const join = AF.createJoin([
       MAF.createMappingSource(strings, references, record),
       MAF.createMappingSource(lists, [ references[1] ]),
     ]);
     const readAll = (stringOfA: Algebra.Expression): Algebra.Operation => AF.createExtend(join, key, AF
       .createOperatorExpression('concat', [ stringOfA, str(b), str(record) ]));
-    expect(dropStringConversionsOfStrings(readAll(str(a)), describeReference))
+    expect(dropStrOfStringLiterals(readAll(str(a)), getReferenceFacts))
       .toEqual(readAll(AF.createTermExpression(a)));
   });
 });

@@ -39,7 +39,7 @@ describe('QuerySourceLogicalSource', () => {
       ({ data, url: 'http://example.org/data.csv', exists: true, requestTime: 0, status: 200 }));
     const mediatorDereference: Pick<MediatorDereference, 'mediate'> = { mediate: mediateDereference };
     // A resolver of which the records are given
-    mappingSourceResolver = { describeReference: () => ({}), resolveRecords: async() => records };
+    mappingSourceResolver = { getReferenceFacts: () => ({}), resolveRecords: async() => records };
     records = {
       referencedValues: new ArrayIterator<MappingReferencedValues>([
         { id: [ DF.literal('1') ], tag: [ DF.literal('a'), DF.literal('b') ]},

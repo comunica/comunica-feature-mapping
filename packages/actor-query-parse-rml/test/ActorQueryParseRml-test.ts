@@ -17,7 +17,7 @@ import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
-import { createMediatorResolveMappingSource } from './mappingFactMediators';
+import { createMediatorResolveMappingSource } from './resolverMediators';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -155,7 +155,7 @@ ex:CityMap rml:logicalSource ex:Source ;
       expect(serialized).not.toContain('scopedSource');
     });
 
-    it('should rewrite a join key over CSV into a copy, by what CSV and to-literal declare', async() => {
+    it('should simplify a join key over CSV into a copy, by what CSV declares and to-literal gives', async() => {
       const query = await translateJoin('rml:CSV');
       // The parent reads the column once, for its subject and for its join key
       expect(query.match(/"city" \./gu)).toHaveLength(2);
@@ -164,17 +164,17 @@ ex:CityMap rml:logicalSource ex:Source ;
       expect(query).toContain('BIND( ?a2 AS ?a5 )');
     });
 
-    it('should rewrite a join key over JSONPath into a string value, as JSONPath declares nothing', async() => {
+    it('should simplify a join key over JSONPath into a string value, as JSONPath declares nothing', async() => {
       const query = await translateJoin('rml:JSONPath');
       // The parent reads the query twice, as it can select several values
       expect(query.match(/"city" \./gu)).toHaveLength(3);
-      // The to-literal function still declares its xsd:string of one part to be a STR, which is kept for values
-      // that are not all xsd:string literals
+      // An xsd:string literal of one variable is still the STR of that variable, which is kept for values that are
+      // not all xsd:string literals
       expect(query).toContain('BIND( STR( ?a1 ) AS ?a4 )');
       expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
     });
 
-    it('should not rewrite by a reference formulation without resolver, which declares nothing', async() => {
+    it('should not simplify by a reference formulation without resolver, which declares nothing', async() => {
       const query = await translateJoin('<http://example.org/Unknown>');
       expect(query.match(/"city" \./gu)).toHaveLength(3);
       expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');

@@ -20,17 +20,17 @@ const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
  */
 export class MappingSourceResolverCsv implements IMappingSourceResolver {
   /**
-   * What holds for every column: a row has one cell per column, which {@link getReferencedValues} gives as an
-   * xsd:string literal.
+   * What the resolver declares about every column: a row has one cell per column, which {@link getReferencedValues}
+   * gives as an xsd:string literal.
    */
-  public static readonly COLUMN_FACTS: IMappingReferenceFacts = { isSingleValued: true, valueDatatype: XSD_STRING };
+  public static readonly COLUMN_FACTS: IMappingReferenceFacts = { isSingleValued: true, naturalDatatype: XSD_STRING };
 
   /**
    * @param estimatedBytesPerRecord The assumed average size of a CSV record in bytes.
    */
   public constructor(public readonly estimatedBytesPerRecord: number) {}
 
-  public describeReference(_reference: string): IMappingReferenceFacts {
+  public getReferenceFacts(_reference: string): IMappingReferenceFacts {
     return MappingSourceResolverCsv.COLUMN_FACTS;
   }
 

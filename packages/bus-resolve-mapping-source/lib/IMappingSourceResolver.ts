@@ -8,11 +8,12 @@ import type { AsyncIterator } from 'asynciterator';
  */
 export interface IMappingSourceResolver {
   /**
-   * Describe the values that a reference gives in any record of any data, without reading data.
+   * Get what the reference formulation declares about the values of a reference in any record of any data, without
+   * reading data.
    * @param reference An expression of the reference formulation that selects values within a record.
-   * @return What holds for every value of the reference.
+   * @return The facts it declares about every value of the reference.
    */
-  describeReference: (reference: string) => IMappingReferenceFacts;
+  getReferenceFacts: (reference: string) => IMappingReferenceFacts;
   /**
    * Split data into records, and evaluate references on each record.
    * @param mappingSourceData The data of a logical source, and the iterator and references to evaluate on it.
@@ -22,20 +23,20 @@ export interface IMappingSourceResolver {
 }
 
 /**
- * What a reference formulation guarantees about the values of a reference, whatever the data.
- * Each fact allows a rewrite of the operations that read the reference, so a fact that is left out only costs speed.
+ * What a reference formulation declares about the values of a reference, whatever the data.
+ * Each fact allows a simplification of the operations over the reference, so leaving a fact out only costs that one.
  */
 export interface IMappingReferenceFacts {
   /**
    * If a record has at most one value for the reference.
-   * @example true for a CSV column, false for the JSONPath `$.tags[*]`.
+   * @example true for a CSV column; JSONPath declares nothing, as `$.tags[*]` selects several.
    */
   isSingleValued?: boolean;
   /**
-   * The IRI of the datatype of every value of the reference, if all of them are literals of that datatype.
-   * @example xsd:string for a CSV column, none for a JSONPath, which selects strings as well as numbers.
+   * The IRI of the natural datatype of every value of the reference, if all of them share one.
+   * @example xsd:string for a CSV column; JSONPath declares nothing, as it selects strings as well as numbers.
    */
-  valueDatatype?: string;
+  naturalDatatype?: string;
 }
 
 /**
@@ -47,6 +48,9 @@ export interface IMappingReferenceFacts {
  */
 export type MappingReferencedValues = Record<string, RDF.Literal[]>;
 
+/**
+ * The data of a logical source, and the iterator and references to evaluate on it.
+ */
 export interface IMappingSourceData {
   /**
    * The raw data of the logical source, such as the bytes of a CSV file.
@@ -72,6 +76,9 @@ export interface IMappingSourceData {
   context: IActionContext;
 }
 
+/**
+ * The records of the data of a logical source, with the referenced values of each.
+ */
 export interface IMappingSourceRecords {
   /**
    * A stream with the referenced values of each record, also one without values, in the same order every time for the

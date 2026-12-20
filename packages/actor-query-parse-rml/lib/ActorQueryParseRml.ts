@@ -22,11 +22,11 @@ import {
 } from '@traqula/algebra-rml-alpha';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import { dropStringConversionsOfStrings } from './dropStringConversionsOfStrings';
+import { dropStrOfStringLiterals } from './dropStrOfStringLiterals';
+import { mergeVariablesOfSingleValuedReferences } from './mergeVariablesOfSingleValuedReferences';
 import { optimizeExpressions } from './optimizeExpressions';
-import type { ReferenceDescriber } from './ReferenceDescriber';
-import { shareSingleValuedReferenceVariables } from './shareSingleValuedReferenceVariables';
-import { simplifyStringsOfOnePart } from './simplifyStringsOfOnePart';
+import type { ReferenceFactsGetter } from './ReferenceFactsGetter';
+import { simplifyStringLiteralGeneratorsOfOneVariable } from './simplifyStringLiteralGeneratorsOfOneVariable';
 
 /**
  * A comunica RML Query Parse Actor.
@@ -87,24 +87,25 @@ export class ActorQueryParseRml extends ActorQueryParse {
       .map(construct => optimizeExpressions(construct, loweringContext));
 
     const algebraFactory = new AlgebraFactory(dataFactory);
-    const describeReference = await this.createReferenceDescriber(constructs, context);
-    // Each step rewrites by one fact. As an example, a referencing object map that joins a CSV file with itself on the
-    // column `city` is lowered into:
+    const getReferenceFacts = await this.createReferenceFactsGetter(constructs, context);
+    // Each step simplifies by one fact. As an example, a referencing object map that joins a CSV file with itself on
+    // the column `city` is lowered into:
     //   Join( SOURCE(?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string, ?a1) AS ?key),
     //         SOURCE(?a2 ← city, ?a3 ← city) BIND(to-literal(xsd:string, ?a3) AS ?key) )
     return constructs.map((construct) => {
       // 1. CSV declares one value per column and record, so ?a3 is ?a2:
       //      SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)
-      const withSharedVariables = shareSingleValuedReferenceVariables(construct, describeReference);
-      // 2. An xsd:string of one part is the STR of that part:
+      const withMergedVariables = mergeVariablesOfSingleValuedReferences(construct, getReferenceFacts);
+      // 2. An xsd:string literal of one variable is the STR of that variable:
       //      BIND(STR(?a1) AS ?key) and BIND(STR(?a2) AS ?key)
-      const withSimplifiedStrings = simplifyStringsOfOnePart(withSharedVariables, algebraFactory);
+      const withSimplifiedGenerators =
+        simplifyStringLiteralGeneratorsOfOneVariable(withMergedVariables, algebraFactory);
       // 3. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
       //      BIND(?a1 AS ?key) and BIND(?a2 AS ?key)
-      const withoutStringConversions = dropStringConversionsOfStrings(withSimplifiedStrings, describeReference);
+      const withoutStrOfStringLiterals = dropStrOfStringLiterals(withSimplifiedGenerators, getReferenceFacts);
       // The join is now on copies of ?a1 and ?a2, so an optimizer can tell that its second operand is redundant,
       // without knowing of CSV or of to-literal.
-      return withoutStringConversions;
+      return withoutStrOfStringLiterals;
     });
   }
 
@@ -115,19 +116,19 @@ export class ActorQueryParseRml extends ActorQueryParse {
    * @return Gives what a reference formulation declares about a reference, which is nothing if it has no resolver:
    *   reading its data fails later, with the message of the bus.
    */
-  private async createReferenceDescriber(
+  private async createReferenceFactsGetter(
     operations: Algebra.Operation[],
     context: IActionContext,
-  ): Promise<ReferenceDescriber> {
-    const mappingSourceResolvers = new Map<string, IMappingSourceResolver | undefined>();
+  ): Promise<ReferenceFactsGetter> {
+    const resolversByReferenceFormulation = new Map<string, IMappingSourceResolver | undefined>();
     for (const { referenceFormulation } of operations.flatMap(getMappingSources)) {
-      if (!mappingSourceResolvers.has(referenceFormulation)) {
+      if (!resolversByReferenceFormulation.has(referenceFormulation)) {
         const output = await this.mediatorResolveMappingSource.mediateTestable({ referenceFormulation, context });
-        mappingSourceResolvers.set(referenceFormulation, output.get()?.mappingSourceResolver);
+        resolversByReferenceFormulation.set(referenceFormulation, output.get()?.mappingSourceResolver);
       }
     }
     return ({ referenceFormulation }, reference) =>
-      mappingSourceResolvers.get(referenceFormulation)?.describeReference(reference) ?? {};
+      resolversByReferenceFormulation.get(referenceFormulation)?.getReferenceFacts(reference) ?? {};
   }
 
   /**

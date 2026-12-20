@@ -59,19 +59,19 @@ describe('MappingSourceResolverCsv', () => {
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
-  describe('describeReference', () => {
+  describe('getReferenceFacts', () => {
     it('should declare a column to have at most one value per row, which is an xsd:string', () => {
-      expect(mappingSourceResolver.describeReference('id'))
-        .toEqual({ isSingleValued: true, valueDatatype: 'http://www.w3.org/2001/XMLSchema#string' });
+      expect(mappingSourceResolver.getReferenceFacts('id'))
+        .toEqual({ isSingleValued: true, naturalDatatype: 'http://www.w3.org/2001/XMLSchema#string' });
     });
 
     it('should give the values that it declares', async() => {
       const { referencedValues } = await mappingSourceResolver
         .resolveRecords({ data: Readable.from([ 'id\n1\n' ]), references: [ 'id' ], context });
       const [{ id }] = await referencedValues.toArray();
-      const { isSingleValued, valueDatatype } = mappingSourceResolver.describeReference('id');
+      const { isSingleValued, naturalDatatype } = mappingSourceResolver.getReferenceFacts('id');
       expect(isSingleValued).toBe(true);
-      expect(id.map(value => value.datatype.value)).toEqual([ valueDatatype ]);
+      expect(id.map(value => value.datatype.value)).toEqual([ naturalDatatype ]);
     });
   });
 
