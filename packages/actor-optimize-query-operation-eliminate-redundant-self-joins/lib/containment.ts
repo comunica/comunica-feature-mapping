@@ -16,7 +16,7 @@ import { QUAD_TERM_NAMES } from 'rdf-terms';
 import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
- * The term of one conjunctive query that each variable of another one maps to.
+ * The term of one conjunctive query that each variable of another one maps to: its image.
  */
 export type Homomorphism = ReadonlyMap<string, RDF.Term>;
 
@@ -41,14 +41,14 @@ const MAX_EXTENSIONS = 1_000;
  * and keeps some variables. Each solution of the other one then gives a solution of the conjunctive query.
  * @param query The conjunctive query to map.
  * @param target The conjunctive query to map it into.
- * @param keptVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
+ * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
  * @param isAccepted Checks a homomorphism that the search found, which otherwise searches on.
  * @return The homomorphism, or undefined if the search finds none.
  */
 export function findHomomorphism(
   query: ConjunctiveQuery,
   target: ConjunctiveQuery,
-  keptVariables: RDF.Variable[],
+  distinguishedVariables: RDF.Variable[],
   isAccepted: (homomorphism: Homomorphism) => boolean,
 ): Homomorphism | undefined {
   // Manage budget
@@ -57,19 +57,33 @@ export function findHomomorphism(
     (element, targetElement, homomorphism) =>
       remainingExtensions-- > 0 ? mapOne(element, targetElement, homomorphism) : [];
 
-  // A copy reads the first variable of its chain in both conjunctive queries, so the search maps the other binds, and
-  // a kept variable maps through what it copies
-  const keptMapping = mapKeptVariables(query, target, keptVariables);
-  if (!keptMapping) {
+  // A copy reads the representative of its group in both conjunctive queries, so the search maps the other binds, and
+  // a distinguished variable maps through the term it is fixed to
+  const distinguishedMapping = mapDistinguishedVariables(query, target, distinguishedVariables);
+  if (!distinguishedMapping) {
     return;
   }
+
+  /**
+   * Check if a homomorphism maps a condition onto one of the target, or onto true.
+   * @param condition The condition.
+   * @param homomorphism The homomorphism.
+   * @return If the target entails the mapped condition.
+   */
   const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
     const mapped = substitute(condition, homomorphism);
     return booleanConstantOf(mapped) === true ||
       target.conditions.some(targetCondition => expressionsEqual(mapped, targetCondition));
   };
-  // A bind maps onto a bind of the target with the same expression, once its variables are mapped
   const targetBinds = target.binds.filter(bind => !isCopy(bind));
+
+  /**
+   * Extend a homomorphism to map a bind onto each bind of the target with the same expression, once its variables are
+   * mapped.
+   * @param bind The bind, which is no copy.
+   * @param homomorphism The homomorphism to extend.
+   * @return Every extension, lazily.
+   */
   function* mapBindOntoTargetBind(bind: Bind, homomorphism: Homomorphism): Generator<Homomorphism> {
     const mapped = substitute(bind.expression, homomorphism);
     for (const targetBind of targetBinds) {
@@ -79,11 +93,12 @@ export function findHomomorphism(
     }
   }
 
-  const binds = bindsReadFor(query, keptVariables).filter(bind => !isCopy(bind));
-  for (const atomMapping of mapEach(query.atoms, ontoAnyOf(target.atoms, withinBudget(mapAtom)), keptMapping)) {
+  const binds = bindsReadFor(query, distinguishedVariables).filter(bind => !isCopy(bind));
+  const mapAtomOntoTargetAtom = ontoAnyOf(target.atoms, withinBudget(mapAtom));
+  for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, distinguishedMapping)) {
     for (const mapping of mapEach(binds, mapBindOntoTargetBind, atomMapping)) {
       if (query.conditions.every(condition => isEntailed(condition, mapping))) {
-        const homomorphism = withCopiesAndKeptVariables(query, mapping, keptVariables);
+        const homomorphism = withCopiesAndDistinguishedVariables(query, mapping, distinguishedVariables);
         if (isAccepted(homomorphism)) {
           return homomorphism;
         }
@@ -102,27 +117,27 @@ function isCopy(bind: Bind): boolean {
 }
 
 /**
- * Map what each kept variable copies in a conjunctive query, or else the variable itself, onto what it copies in
- * another one, or else itself. A bind of a constant counts as a copy here: a kept variable bound to a constant in the
- * conjunctive query is the same in the other one only if that binds it to the same constant.
+ * Map the term that a bind fixes each distinguished variable to in a conjunctive query, or else the variable itself,
+ * onto that in another one. A variable fixed to a constant, which pins its group, has to be fixed to the same constant
+ * in the other one.
  * @param query The conjunctive query.
  * @param target The other conjunctive query.
- * @param keptVariables The variables that both bind to the same terms.
- * @return The homomorphism, or undefined if a kept variable is bound to constants that differ.
+ * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
+ * @return The homomorphism, or undefined if a distinguished variable is fixed to constants that differ.
  */
-function mapKeptVariables(
+function mapDistinguishedVariables(
   query: ConjunctiveQuery,
   target: ConjunctiveQuery,
-  keptVariables: RDF.Variable[],
+  distinguishedVariables: RDF.Variable[],
 ): Homomorphism | undefined {
-  const [ queryCopied, targetCopied ] = [ query, target ].map(getCopiedTerms);
+  const [ queryFixedTerms, targetFixedTerms ] = [ query, target ].map(getFixedTerms);
   let homomorphism: Homomorphism | undefined = new Map();
-  for (const variable of keptVariables) {
-    const copied = queryCopied.get(variable.value) ?? variable;
-    const targetTerm = targetCopied.get(variable.value) ?? variable;
-    if (copied.termType === 'Variable') {
-      homomorphism = homomorphism && extend(homomorphism, copied, targetTerm);
-    } else if (!copied.equals(targetTerm)) {
+  for (const variable of distinguishedVariables) {
+    const term = queryFixedTerms.get(variable.value) ?? variable;
+    const targetTerm = targetFixedTerms.get(variable.value) ?? variable;
+    if (term.termType === 'Variable') {
+      homomorphism = homomorphism && extend(homomorphism, term, targetTerm);
+    } else if (!term.equals(targetTerm)) {
       return undefined;
     }
   }
@@ -130,28 +145,28 @@ function mapKeptVariables(
 }
 
 /**
- * Get the term that each bind of a term binds its variable to: the variable that a copy copies, or a constant.
+ * Get the term that each bind of a term fixes its variable to: the representative that a copy reads, or a constant.
  * @param query The conjunctive query.
  * @return The term of each such bind, by the name of its variable.
  */
-function getCopiedTerms(query: ConjunctiveQuery): Map<string, RDF.Term> {
+function getFixedTerms(query: ConjunctiveQuery): Map<string, RDF.Term> {
   return new Map(query.binds.flatMap(({ variable, expression }) => expression.subType === Algebra.ExpressionTypes.TERM ?
       [[ variable.value, expression.term ]] :
       []));
 }
 
 /**
- * Complete a homomorphism that the search found: each copy maps onto the image of the variable it copies, and each
- * kept variable onto itself.
+ * Complete a homomorphism that the search found: the variable of each copy maps onto the image of its representative,
+ * and each distinguished variable onto itself.
  * @param query The conjunctive query that it maps.
  * @param mapping The homomorphism of its atoms and the binds that are no copies.
- * @param keptVariables The kept variables.
+ * @param distinguishedVariables The variables that the homomorphism maps onto themselves.
  * @return The homomorphism.
  */
-function withCopiesAndKeptVariables(
+function withCopiesAndDistinguishedVariables(
   query: ConjunctiveQuery,
   mapping: Homomorphism,
-  keptVariables: RDF.Variable[],
+  distinguishedVariables: RDF.Variable[],
 ): Homomorphism {
   const homomorphism = new Map(mapping);
   for (const { variable, expression } of query.binds) {
@@ -160,7 +175,7 @@ function withCopiesAndKeptVariables(
       homomorphism.set(variable.value, image);
     }
   }
-  for (const variable of keptVariables) {
+  for (const variable of distinguishedVariables) {
     homomorphism.set(variable.value, variable);
   }
   return homomorphism;
