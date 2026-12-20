@@ -1,9 +1,9 @@
 import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
-import type { MappingSource } from './Algebra';
-import { isMappingSource } from './Algebra';
-import { DF } from './cpVars/rdfDatatypes';
+import { getReferenceFacts, isMappingSource } from './Algebra';
+import { isVariableExpression } from './cpVars/expressionHelpers';
+import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
 import { getGeneratedTermKind, readTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
@@ -40,14 +40,21 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
 }
 
 /**
- * Get what an expression is known to give: the term without variables that it is, or the terms of a call of `to-iri`,
- * `to-literal` or `to-langstr`.
+ * Get what an expression is known to give: the term without variables that it is, the terms of a call of `to-iri`,
+ * `to-literal` or `to-langstr`, or the xsd:string literals of a STR.
  * @param expression An expression.
  * @return What it gives, or undefined if nothing is known.
  */
 export function getKnownBinding(expression: Algebra.Expression): KnownBinding | undefined {
   if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
     return getKnownBindingOfTerm(expression.term);
+  }
+  if (isKnownSubType(expression, Algebra.ExpressionTypes.OPERATOR) && expression.operator === 'str') {
+    // The string value of an IRI or literal has the words of that term
+    const ofArgument = getKnownBinding(expression.args[0]);
+    return { termKind: DF.literal('', datatypeString), words: ofArgument && 'words' in ofArgument ?
+      ofArgument.words :
+        [[ undefined ]]};
   }
   // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
   const generator = readTermGenerator(<SparqlAlgebra.Expression> expression);
@@ -100,52 +107,44 @@ export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): R
 }
 
 /**
- * Gives what the values of a reference of a SOURCE operation are known to be, such as literals of a natural datatype
- * that its reference formulation declares.
- */
-export type ReferenceKnownBindingGetter = (mappingSource: MappingSource, reference: string) => KnownBinding | undefined;
-
-/**
  * Get what an operation binds its variables to, as far as a naive walk over filters, projections, joins, BINDs and
  * SOURCE operations finds, the operations with which a lowered mapping binds the terms of its term maps.
  * @param operation An operation.
- * @param getReferenceKnownBinding Gives what the values of a reference of a SOURCE operation are known to be.
  * @return What it binds each of those variables to, if it binds them at all.
  */
-export function getKnownBindings(
-  operation: Algebra.Operation,
-  getReferenceKnownBinding?: ReferenceKnownBindingGetter,
-): Map<string, KnownBinding> {
+export function getKnownBindings(operation: Algebra.Operation): Map<string, KnownBinding> {
   if (isKnownOperation(operation, Algebra.Types.FILTER)) {
     // A filter only drops solutions
-    return getKnownBindings(operation.input, getReferenceKnownBinding);
+    return getKnownBindings(operation.input);
   }
   if (isKnownOperation(operation, Algebra.Types.PROJECT)) {
     const projected = new Set(operation.variables.map(variable => variable.value));
-    return new Map([ ...getKnownBindings(operation.input, getReferenceKnownBinding) ]
-      .filter(([ name ]) => projected.has(name)));
+    return new Map([ ...getKnownBindings(operation.input) ].filter(([ name ]) => projected.has(name)));
   }
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
     // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise, and a copy binds
     // it to what the copied variable is bound to
-    const knownBindings = getKnownBindings(operation.input, getReferenceKnownBinding);
-    const { expression } = operation;
-    const knownBinding = isKnownSubType(expression, Algebra.ExpressionTypes.TERM) &&
-      expression.term.termType === 'Variable' ?
+    const knownBindings = getKnownBindings(operation.input);
+    // Comunica types its expressions more loosely than the SPARQL algebra
+    const expression = <SparqlAlgebra.Expression> operation.expression;
+    const knownBinding = isVariableExpression(expression) ?
       knownBindings.get(expression.term.value) :
-      getKnownBinding(expression);
+      getKnownBinding(operation.expression);
     if (knownBinding) {
       knownBindings.set(operation.variable.value, knownBinding);
     }
     return knownBindings;
   }
   if (isKnownOperation(operation, Algebra.Types.JOIN)) {
-    return getJoinKnownBindings(operation.input, getReferenceKnownBinding);
+    return getJoinKnownBindings(operation.input);
   }
   if (isMappingSource(operation)) {
+    // The values of a reference are literals of its natural datatype, if its reference formulation declares one
     return new Map(operation.references.flatMap(({ variable, reference }) => {
-      const knownBinding = getReferenceKnownBinding?.(operation, reference);
-      return knownBinding ? [[ variable.value, knownBinding ]] : [];
+      const { naturalDatatype } = getReferenceFacts(operation, reference);
+      return naturalDatatype === undefined ?
+          [] :
+          [[ variable.value, { termKind: DF.literal('', DF.namedNode(naturalDatatype)), words: [[ undefined ]]}]];
     }));
   }
   return new Map();
@@ -155,14 +154,13 @@ export function getKnownBindings(
  * Get what a join binds its variables to: a solution of the join takes the binding of each variable from an operand
  * that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
  * @param operands The operands of the join.
- * @param getReferenceKnownBinding Gives what the values of a reference of a SOURCE operation are known to be.
  * @return For each variable that is kept, the union of what the operands bind it to.
  */
-function getJoinKnownBindings(
-  operands: Algebra.Operation[],
-  getReferenceKnownBinding: ReferenceKnownBindingGetter | undefined,
-): Map<string, KnownBinding> {
-  const knownBindingsPerOperand = operands.map(operand => getKnownBindings(operand, getReferenceKnownBinding));
+function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownBinding> {
+  const knownBindingsPerOperand = operands.map(getKnownBindings);
+  if (knownBindingsPerOperand.every(knownBindings => knownBindings.size === 0)) {
+    return new Map();
+  }
   const variablesPerOperand = operands.map(operand => algebraUtils.getVariableNames(operand));
   const knownBindings = new Map<string, KnownBinding>();
   for (const name of new Set(knownBindingsPerOperand.flatMap(operandBindings => [ ...operandBindings.keys() ]))) {

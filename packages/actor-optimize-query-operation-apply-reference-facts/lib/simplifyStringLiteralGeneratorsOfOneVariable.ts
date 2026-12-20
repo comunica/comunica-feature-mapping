@@ -1,12 +1,11 @@
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils } from '@comunica/utils-algebra';
-import { getTermGenerator } from '@comunica/utils-mapping';
-import { XSD_STRING } from '@traqula/algebra-rml-alpha';
+import { datatypeString, getTermGenerator } from '@comunica/utils-mapping';
 import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 
 /**
- * Replace each `to-literal` of xsd:string of one variable by the STR of that variable, as a `to-literal` of xsd:string
- * is STR: `to-literal(xsd:string, ?x)` is `STR(?x)`, which a later step drops for a reference of xsd:string literals.
+ * Replace each `to-literal(xsd:string, ?x)` by `STR(?x)`, as a `to-literal` of xsd:string is STR, for
+ * `dropStrOfStringLiterals` to drop where ?x is an xsd:string literal.
  * @param operation An operation.
  * @param algebraFactory The factory to create the STR with.
  * @return The operation with those generators replaced.
@@ -20,7 +19,8 @@ export function simplifyStringLiteralGeneratorsOfOneVariable<T extends Algebra.O
       [AlgebraTypes.ExpressionTypes.NAMED]: {
         transform(call) {
           const generator = getTermGenerator(<TraqulaAlgebra.Expression> call);
-          if (generator?.kind !== 'literal' || generator.datatype !== XSD_STRING || generator.parts.length !== 1) {
+          if (generator?.kind !== 'literal' || generator.datatype !== datatypeString.value ||
+            generator.parts.length !== 1) {
             return call;
           }
           const [ part ] = generator.parts;

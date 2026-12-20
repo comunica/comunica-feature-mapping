@@ -33,6 +33,7 @@ import {
   getIriValueEncoding,
   getMappingSources,
   getOutermostConstructs,
+  getReferenceFacts,
   getValuesEncodedAs,
   knownBindingsMayBeEqual,
   mapMappingSources,
@@ -362,6 +363,15 @@ describe('utils-mapping', () => {
       expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'en', id)))
         .toEqual({ termKind: DF.literal('', 'en'), words: [[ undefined ]]});
       expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LITERAL, id, 'a'))).toBeUndefined();
+      // The STR of a known term keeps its words, and that of anything else is an xsd:string literal of any word
+      const stringKind = DF.literal('', datatypeString);
+      const strOf = (argument: Algebra.Expression): Algebra.Expression =>
+        AF.createOperatorExpression('str', [ argument ]);
+      expect(getKnownBinding(strOf(stopNames))).toEqual({ termKind: stringKind, words: [[ 'stop ', undefined ]]});
+      expect(getKnownBinding(strOf(AF.createTermExpression(id))))
+        .toEqual({ termKind: stringKind, words: [[ undefined ]]});
+      expect(getKnownBinding(strOf(AF.createTermExpression(DF.blankNode('b')))))
+        .toEqual({ termKind: stringKind, words: [[ undefined ]]});
       expect(getKnownBinding(mappingCall(FUNCTION_MAPPING_TO_LANGSTR, 'not a tag', 'a'))).toBeUndefined();
     });
 
@@ -465,15 +475,22 @@ describe('utils-mapping', () => {
       expect(getKnownBindings(copy)).toEqual(new Map([[ 'stop', stopsBinding ], [ 'copy', stopsBinding ]]));
     });
 
-    it('should know what a SOURCE operation binds the variables of its references to, as far as it is given', () => {
-      const mappingSource = RAF.createMappingSource({ sourceUrl: 'people.csv', referenceFormulation: 'ex:CSV' }, [
+    it('should know what a SOURCE operation binds the variables of its references to, by the facts it carries', () => {
+      const references = [
         { variable: DF.variable('name'), reference: 'name' },
         { variable: DF.variable('age'), reference: 'age' },
-      ]);
-      const names: WordTerms = { termKind: DF.literal(''), words: [[ undefined ]]};
-      expect(getKnownBindings(mappingSource, (_, reference) => reference === 'name' ? names : undefined))
-        .toEqual(new Map([[ 'name', names ]]));
+      ];
+      const mappingSource = <MappingSource> RAF
+        .createMappingSource({ sourceUrl: 'people.csv', referenceFormulation: 'ex:CSV' }, references);
       expect(getKnownBindings(mappingSource)).toEqual(new Map());
+      const referenceFacts = { name: { naturalDatatype: datatypeString.value }};
+      const withFacts = { ...mappingSource, metadata: { referenceFacts }};
+      const names = { termKind: DF.literal('', datatypeString), words: [[ undefined ]]};
+      expect(getKnownBindings(withFacts)).toEqual(new Map([[ 'name', names ]]));
+      expect(getReferenceFacts(withFacts, 'age')).toEqual({});
+      // So does a copy of such a variable, as the head of a view over a CSV column becomes
+      const copy = AF.createExtend(withFacts, DF.variable('o'), AF.createTermExpression(DF.variable('name')));
+      expect(getKnownBindings(copy).get('o')).toEqual(names);
     });
 
     it('should look through filters, and only keep the projected variables', () => {
