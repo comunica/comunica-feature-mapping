@@ -77,7 +77,7 @@ export function mappingDirectoryUrl(mappingFile: string): string {
 
 /**
  * Materialize a mapping with the engine of a repository, measuring from the start of the materialization,
- * after the engine is built, until its last quad is counted and, if a store is given, loaded into it.
+ * after the engine is built, until its last quad is counted or, if a store is given, loaded into it.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
  * @param mappingFile The mapping, whose sources are relative to its directory.
  * @param store The store to load the quads into, if any, which deduplicates them instead of the engine.
@@ -98,16 +98,14 @@ export async function measureMaterialization(
     allowDuplicates: store !== undefined,
   });
   let quadCount = 0;
-  quads.on('data', () => quadCount++);
   // The store has loaded the quads once its import ends
-  const loading = store?.import(quads) ?? quads;
+  const loading = store ? store.import(quads) : quads.on('data', () => quadCount++);
   await new Promise((onEnd, onError) => {
     // Kept, as a stream may emit more than one error
     quads.on('error', onError);
     loading.on('error', onError);
     loading.on('end', onEnd);
   });
-  // The quads of the store, as the stream into it holds duplicates
   return { durationMs: performance.now() - start, quadCount: store?.size ?? quadCount };
 }
 

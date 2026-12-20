@@ -51,8 +51,7 @@ export class RmlEngineBase {
   /**
    * Generate the quads of an RML mapping.
    * @param mapping The RML mapping, in Turtle unless another media type is given.
-   * @param options The IRIs to resolve relative IRIs and paths against, if duplicates are allowed, and additional
-   *   context entries.
+   * @param options The options of the materialization.
    * @return A stream of the generated quads, without duplicates unless allowed, which emits an error if a source can
    *   not be read.
    */
@@ -69,7 +68,7 @@ export class RmlEngineBase {
   /**
    * Translate an RML mapping into the optimized constructs that {@link materialize} evaluates, without evaluating them.
    * @param mapping The RML mapping, in Turtle unless another media type is given.
-   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
+   * @param options The options of the materialization.
    * @return The constructs, whose distinct quads are those of the mapping.
    */
   public async explainConstructs(mapping: string, options: IRmlMaterializeOptions = {}): Promise<Algebra.Construct[]> {
@@ -79,7 +78,7 @@ export class RmlEngineBase {
   /**
    * Translate an RML mapping into an operation, and optimize it.
    * @param mapping The RML mapping, in Turtle unless another media type is given.
-   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
+   * @param options The options of the materialization.
    * @return The optimized operation, with the context to evaluate it in.
    */
   protected async translateAndOptimize(

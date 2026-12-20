@@ -93,14 +93,13 @@ describe('ActorInitRml', () => {
     });
 
     it('should evaluate the DISTINCT of the optimized operation, unless duplicates are allowed', async() => {
-      const construct = AF.createConstruct(AF.createValues([], [{}]), []);
-      mediatorOptimizeQueryOperation.mediate.mockImplementation(async({ context }: any) =>
-        ({ operation: AF.createDistinct(construct), context }));
+      const distinct = AF.createDistinct(AF.createConstruct(AF.createValues([], [{}]), []));
+      mediatorOptimizeQueryOperation.mediate.mockResolvedValue({ operation: distinct });
 
       await engine.materialize('mapping');
-      expect(mediatorQueryOperation.mediate.mock.calls[0][0].operation).toEqual(AF.createDistinct(construct));
+      expect(mediatorQueryOperation.mediate.mock.calls[0][0].operation).toBe(distinct);
       await engine.materialize('mapping', { allowDuplicates: true });
-      expect(mediatorQueryOperation.mediate.mock.calls[1][0].operation).toBe(construct);
+      expect(mediatorQueryOperation.mediate.mock.calls[1][0].operation).toBe(distinct.input);
     });
 
     it('should evaluate an optimized operation without DISTINCT as is if duplicates are allowed', async() => {
