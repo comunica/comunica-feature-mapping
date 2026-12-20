@@ -1,7 +1,13 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils } from '@comunica/utils-algebra';
 import type { KnownBinding } from '@comunica/utils-mapping';
-import { datatypeString, DF, getKnownBindings, isVariableExpression } from '@comunica/utils-mapping';
+import {
+  datatypeString,
+  DF,
+  getKnownBindings,
+  isVariableExpression,
+  leaveExistencePatterns,
+} from '@comunica/utils-mapping';
 import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 
 /**
@@ -36,6 +42,8 @@ export function dropStrOfStringLiterals<T extends Algebra.Operation>(operation: 
               call;
           },
         },
+        // The pattern of an EXISTS binds its variables otherwise, and its BINDs and FILTERs read their own inputs
+        [AlgebraTypes.ExpressionTypes.EXISTENCE]: leaveExistencePatterns,
       },
     });
   };

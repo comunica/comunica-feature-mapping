@@ -92,6 +92,19 @@ describe('the simplifications by facts', () => {
       }
     });
 
+    it('should read the STR of a variable within an EXISTS by what the pattern of the EXISTS binds', () => {
+      const readsString = (value: Algebra.Expression): Algebra.Expression =>
+        AF.createOperatorExpression('sameterm', [ value, termOf(DF.literal('ex:o')) ]);
+      const withinExists = (pattern: Algebra.Operation): Algebra.Operation => AF.createFilter(strings, AF
+        .createExistenceExpression(false, AF.createFilter(pattern, readsString(str(termOf(a))))));
+      // A pattern of the EXISTS that binds ?a otherwise keeps the STR, also where the outer ?a is an xsd:string literal
+      const otherwise = withinExists(AF.createPattern(b, DF.namedNode('ex:p'), a));
+      expect(dropStrOfStringLiterals(otherwise)).toEqual(otherwise);
+      const ofStrings = AF.createFilter(strings, readsString(termOf(a)));
+      expect(dropStrOfStringLiterals(withinExists(strings)))
+        .toEqual(AF.createFilter(strings, AF.createExistenceExpression(false, ofStrings)));
+    });
+
     it('should keep the STR of a variable that another operand of a join binds to other values', () => {
       const join = AF.createJoin([ strings, mappingSourceOf('ex:Lists', [ references[1] ], {}) ]);
       const readBoth = (stringOfA: Algebra.Expression): Algebra.Operation =>
