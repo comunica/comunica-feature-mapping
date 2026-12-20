@@ -22,7 +22,7 @@ runBenchmarks(instances, repositoryDirectories, Number(rounds), async(repository
     const measurement = await forkMeasurement(
       join(__dirname, 'materialize-instance.js'),
       repositoryDirectory,
-      instance.mappingFile,
+      instance,
       TIMEOUT_MS,
     );
     process.stderr.write(

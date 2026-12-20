@@ -1,10 +1,14 @@
+import type { BenchmarkInstance } from '../lib/benchmarkRunner';
 import { measureMaterialization } from '../lib/benchmarkRunner';
+import { createMaterializedRmlStore } from '../lib/materializedRmlSources';
 
-// Usage, forked by run-benchmarks: materialize-instance <repository directory> <mapping file>
+// Usage, forked by run-benchmarks: materialize-instance <repository directory> <instance as JSON>
 // Sends the measurement, or the error message, to the parent process.
-const [ repositoryDirectory, mappingFile ] = process.argv.slice(2);
+const [ repositoryDirectory, instance ] = process.argv.slice(2);
+const { mappingFile, loadIntoOrderedStore } = <BenchmarkInstance> JSON.parse(instance);
+const store = loadIntoOrderedStore ? createMaterializedRmlStore() : undefined;
 // eslint-disable-next-line ts/no-floating-promises
-measureMaterialization(repositoryDirectory, mappingFile)
+measureMaterialization(repositoryDirectory, mappingFile, store)
   .catch((error: unknown) => {
     const failure = error instanceof Error ? error : new Error(String(error));
     process.stderr.write(`${failure.stack}\n`);

@@ -6,6 +6,7 @@ import {
   MeasurementTimeoutError,
   runBenchmarks,
 } from '../lib/benchmarkRunner';
+import { createMaterializedRmlStore } from '../lib/materializedRmlSources';
 
 // Relative, as CI passes the directories of its checkouts
 const repositoryDirectory = relative(process.cwd(), resolve(__dirname, '..', '..'));
@@ -23,6 +24,17 @@ describe('benchmarkRunner', () => {
       expect(measurement.durationMs).toBeGreaterThan(0);
     });
 
+    it('loads the quads into a store', async() => {
+      const store = createMaterializedRmlStore();
+
+      await expect(measureMaterialization(
+        repositoryDirectory,
+        join(assetsDirectory, 'people', 'mapping.rml.ttl'),
+        store,
+      )).resolves.toMatchObject({ quadCount: 2 });
+      expect(store.size).toBe(2);
+    });
+
     it('rejects if a source can not be read', async() => {
       await expect(measureMaterialization(
         repositoryDirectory,
@@ -33,31 +45,39 @@ describe('benchmarkRunner', () => {
 
   describe('forkMeasurement', () => {
     const childScript = join(assetsDirectory, 'measurement-child.cjs');
+    const instance: BenchmarkInstance = { name: 'KROWN - a', mappingFile: 'mapping.ttl' };
 
     it('resolves to the measurement that the process sends', async() => {
-      await expect(forkMeasurement(childScript, 'measure', 'mapping.ttl', 10_000))
+      await expect(forkMeasurement(childScript, 'measure', instance, 10_000))
         .resolves.toEqual({ durationMs: 1, quadCount: 2 });
     });
 
     it('runs the process in the directory of the mapping', async() => {
       const mappingFile = relative(process.cwd(), join(assetsDirectory, 'people', 'mapping.rml.ttl'));
 
-      await expect(forkMeasurement(childScript, 'measure-in-mapping-directory', mappingFile, 10_000))
+      await expect(forkMeasurement(childScript, 'measure-in-mapping-directory', { ...instance, mappingFile }, 10_000))
         .resolves.toEqual({ durationMs: 1, quadCount: 2 });
     });
 
+    it('passes the instance to the process, with its mapping file resolved', async() => {
+      const orderedInstance = { ...instance, loadIntoOrderedStore: true };
+
+      await expect(forkMeasurement(childScript, 'echo-instance', orderedInstance, 10_000))
+        .rejects.toThrow(JSON.stringify({ ...orderedInstance, mappingFile: resolve('mapping.ttl') }));
+    });
+
     it('rejects with the error that the process sends', async() => {
-      await expect(forkMeasurement(childScript, 'fail', 'mapping.ttl', 10_000))
+      await expect(forkMeasurement(childScript, 'fail', instance, 10_000))
         .rejects.toThrow('Failed to materialize');
     });
 
     it('rejects if the process exits without a measurement', async() => {
-      await expect(forkMeasurement(childScript, 'crash', 'mapping.ttl', 10_000))
+      await expect(forkMeasurement(childScript, 'crash', instance, 10_000))
         .rejects.toThrow('Exited without a measurement, with code 3');
     });
 
     it('rejects with a timeout error and kills the process if it times out', async() => {
-      const measurement = forkMeasurement(childScript, 'hang', 'mapping.ttl', 100);
+      const measurement = forkMeasurement(childScript, 'hang', instance, 100);
 
       await expect(measurement).rejects.toThrow(MeasurementTimeoutError);
       await expect(measurement).rejects.toMatchObject({ message: 'Timed out after 0.1 s', timeoutMs: 100 });
