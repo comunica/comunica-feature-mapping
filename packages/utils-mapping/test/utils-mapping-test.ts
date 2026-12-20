@@ -459,6 +459,23 @@ describe('utils-mapping', () => {
       expect(getKnownBindings(unknown)).toEqual(new Map());
     });
 
+    it('should know that a copy binds a variable to what the copied variable is bound to', () => {
+      const copy = AF.createExtend(bindStop(dataOf('id'), 'stop'), DF.variable('copy'), AF
+        .createTermExpression(DF.variable('stop')));
+      expect(getKnownBindings(copy)).toEqual(new Map([[ 'stop', stopsBinding ], [ 'copy', stopsBinding ]]));
+    });
+
+    it('should know what a SOURCE operation binds the variables of its references to, as far as it is given', () => {
+      const mappingSource = RAF.createMappingSource({ sourceUrl: 'people.csv', referenceFormulation: 'ex:CSV' }, [
+        { variable: DF.variable('name'), reference: 'name' },
+        { variable: DF.variable('age'), reference: 'age' },
+      ]);
+      const names: WordTerms = { termKind: DF.literal(''), words: [[ undefined ]]};
+      expect(getKnownBindings(mappingSource, (_, reference) => reference === 'name' ? names : undefined))
+        .toEqual(new Map([[ 'name', names ]]));
+      expect(getKnownBindings(mappingSource)).toEqual(new Map());
+    });
+
     it('should look through filters, and only keep the projected variables', () => {
       const operation = bindStop(bindStop(dataOf('id'), 'stop'), 'other');
       expect(getKnownBindings(AF.createFilter(operation, bound('id'))))

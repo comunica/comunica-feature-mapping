@@ -17,13 +17,13 @@ const RESOLVERS_BY_REFERENCE_FORMULATION: Record<string, IMappingSourceResolver>
 
 /**
  * Create a mediator that gives the resolvers of the engines, and fails for another reference formulation.
- * @return The mediator, of which only mediateTestable is implemented.
+ * @return The mediator, of which only mediateTestable is implemented, as a mock.
  */
 export function createMediatorResolveMappingSource(): MediatorResolveMappingSource {
   return <MediatorResolveMappingSource> <unknown> {
-    mediateTestable: async({ referenceFormulation }: { referenceFormulation: string }) =>
+    mediateTestable: jest.fn(async({ referenceFormulation }: { referenceFormulation: string }) =>
       referenceFormulation in RESOLVERS_BY_REFERENCE_FORMULATION ?
         passTest({ mappingSourceResolver: RESOLVERS_BY_REFERENCE_FORMULATION[referenceFormulation] }) :
-        failTest(`no resolver of ${referenceFormulation}`),
+        failTest(`no resolver of ${referenceFormulation}`)),
   };
 }

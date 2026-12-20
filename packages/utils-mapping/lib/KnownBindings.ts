@@ -1,6 +1,8 @@
 import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
+import type { MappingSource } from './Algebra';
+import { isMappingSource } from './Algebra';
 import { DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
 import { getGeneratedTermKind, readTermGenerator } from './TermGenerators';
@@ -98,31 +100,53 @@ export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): R
 }
 
 /**
- * Get what an operation binds its variables to, as far as a naive walk over filters, projections, joins and BINDs
- * finds, the operations with which a lowered mapping binds the terms of its term maps.
+ * Gives what the values of a reference of a SOURCE operation are known to be, such as literals of a natural datatype
+ * that its reference formulation declares.
+ */
+export type ReferenceKnownBindingGetter = (mappingSource: MappingSource, reference: string) => KnownBinding | undefined;
+
+/**
+ * Get what an operation binds its variables to, as far as a naive walk over filters, projections, joins, BINDs and
+ * SOURCE operations finds, the operations with which a lowered mapping binds the terms of its term maps.
  * @param operation An operation.
+ * @param getReferenceKnownBinding Gives what the values of a reference of a SOURCE operation are known to be.
  * @return What it binds each of those variables to, if it binds them at all.
  */
-export function getKnownBindings(operation: Algebra.Operation): Map<string, KnownBinding> {
+export function getKnownBindings(
+  operation: Algebra.Operation,
+  getReferenceKnownBinding?: ReferenceKnownBindingGetter,
+): Map<string, KnownBinding> {
   if (isKnownOperation(operation, Algebra.Types.FILTER)) {
     // A filter only drops solutions
-    return getKnownBindings(operation.input);
+    return getKnownBindings(operation.input, getReferenceKnownBinding);
   }
   if (isKnownOperation(operation, Algebra.Types.PROJECT)) {
     const projected = new Set(operation.variables.map(variable => variable.value));
-    return new Map([ ...getKnownBindings(operation.input) ].filter(([ name ]) => projected.has(name)));
+    return new Map([ ...getKnownBindings(operation.input, getReferenceKnownBinding) ]
+      .filter(([ name ]) => projected.has(name)));
   }
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
-    // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise
-    const knownBindings = getKnownBindings(operation.input);
-    const knownBinding = getKnownBinding(operation.expression);
+    // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise, and a copy binds
+    // it to what the copied variable is bound to
+    const knownBindings = getKnownBindings(operation.input, getReferenceKnownBinding);
+    const { expression } = operation;
+    const knownBinding = isKnownSubType(expression, Algebra.ExpressionTypes.TERM) &&
+      expression.term.termType === 'Variable' ?
+      knownBindings.get(expression.term.value) :
+      getKnownBinding(expression);
     if (knownBinding) {
       knownBindings.set(operation.variable.value, knownBinding);
     }
     return knownBindings;
   }
   if (isKnownOperation(operation, Algebra.Types.JOIN)) {
-    return getJoinKnownBindings(operation.input);
+    return getJoinKnownBindings(operation.input, getReferenceKnownBinding);
+  }
+  if (isMappingSource(operation)) {
+    return new Map(operation.references.flatMap(({ variable, reference }) => {
+      const knownBinding = getReferenceKnownBinding?.(operation, reference);
+      return knownBinding ? [[ variable.value, knownBinding ]] : [];
+    }));
   }
   return new Map();
 }
@@ -131,10 +155,14 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
  * Get what a join binds its variables to: a solution of the join takes the binding of each variable from an operand
  * that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
  * @param operands The operands of the join.
+ * @param getReferenceKnownBinding Gives what the values of a reference of a SOURCE operation are known to be.
  * @return For each variable that is kept, the union of what the operands bind it to.
  */
-function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownBinding> {
-  const knownBindingsPerOperand = operands.map(getKnownBindings);
+function getJoinKnownBindings(
+  operands: Algebra.Operation[],
+  getReferenceKnownBinding: ReferenceKnownBindingGetter | undefined,
+): Map<string, KnownBinding> {
+  const knownBindingsPerOperand = operands.map(operand => getKnownBindings(operand, getReferenceKnownBinding));
   const variablesPerOperand = operands.map(operand => algebraUtils.getVariableNames(operand));
   const knownBindings = new Map<string, KnownBinding>();
   for (const name of new Set(knownBindingsPerOperand.flatMap(operandBindings => [ ...operandBindings.keys() ]))) {

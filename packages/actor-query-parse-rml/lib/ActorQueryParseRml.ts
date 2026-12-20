@@ -1,18 +1,13 @@
 import type { IActionQueryParse, IActorQueryParseArgs, IActorQueryParseOutput } from '@comunica/bus-query-parse';
 import { ActorQueryParse } from '@comunica/bus-query-parse';
 import type { MediatorRdfParseHandle } from '@comunica/bus-rdf-parse';
-import type { IMappingSourceResolver, MediatorResolveMappingSource } from '@comunica/bus-resolve-mapping-source';
 import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import {
-  createDistinctQuads,
-  getMappingSources,
-  KeysQueryParseMapping,
-} from '@comunica/utils-mapping';
+import { createDistinctQuads, KeysQueryParseMapping } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import {
   createRmlAlgebraContext,
@@ -22,23 +17,16 @@ import {
 } from '@traqula/algebra-rml-alpha';
 import arrayifyStream from 'arrayify-stream';
 import { Readable } from 'readable-stream';
-import { dropStrOfStringLiterals } from './dropStrOfStringLiterals';
-import { mergeVariablesOfSingleValuedReferences } from './mergeVariablesOfSingleValuedReferences';
 import { optimizeExpressions } from './optimizeExpressions';
-import type { ReferenceFactsGetter } from './ReferenceFactsGetter';
-import { simplifyStringLiteralGeneratorsOfOneVariable } from './simplifyStringLiteralGeneratorsOfOneVariable';
 
 /**
  * A comunica RML Query Parse Actor.
  * It parses an RML mapping in any RDF serialization (Turtle by default), translates it into the RML algebra, and
  * lowers that into an operation that constructs the quads the mapping generates, with SOURCE operations that name
  * their logical source.
- * It then simplifies that operation by what the reference formulations declare about their references, and by what
- * the term generators of a mapping give, one fact per step.
  */
 export class ActorQueryParseRml extends ActorQueryParse {
   public readonly mediatorRdfParse: MediatorRdfParseHandle;
-  public readonly mediatorResolveMappingSource: MediatorResolveMappingSource;
   /**
    * The translator into the RML algebra, which is safe to share as a translation runs synchronously.
    */
@@ -47,7 +35,6 @@ export class ActorQueryParseRml extends ActorQueryParse {
   public constructor(args: IActorQueryParseRmlArgs) {
     super(args);
     this.mediatorRdfParse = args.mediatorRdfParse;
-    this.mediatorResolveMappingSource = args.mediatorResolveMappingSource;
   }
 
   public async test(action: IActionQueryParse): Promise<TestResult<IActorTest>> {
@@ -58,19 +45,19 @@ export class ActorQueryParseRml extends ActorQueryParse {
   }
 
   public async run(action: IActionQueryParse): Promise<IActorQueryParseOutput> {
-    const constructs = await this.translateConstructs(await this.parseMapping(action), action.context);
+    const constructs = this.translateConstructs(await this.parseMapping(action), action.context);
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
     return { operation: createDistinctQuads(constructs, algebraFactory) };
   }
 
   /**
-   * Translate the quads of a mapping into the RML algebra, lower that into constructs that together give the
-   * quads of the mapping, and simplify those.
+   * Translate the quads of a mapping into the RML algebra, and lower that into constructs that together give the
+   * quads of the mapping.
    * @param mappingQuads The quads of the mapping.
    * @param context The context, with the base IRI and the entries of KeysQueryParseMapping.
    * @return A construct per normalized triples map and kind of graph, with SOURCE operations that are not assigned.
    */
-  public async translateConstructs(mappingQuads: RDF.Quad[], context: IActionContext): Promise<Algebra.Construct[]> {
+  public translateConstructs(mappingQuads: RDF.Quad[], context: IActionContext): Algebra.Construct[] {
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const rmlAlgebra = this.translator.readAndTranslateMapping(createRmlAlgebraContext({
       mappingQuads,
@@ -83,52 +70,8 @@ export class ActorQueryParseRml extends ActorQueryParse {
       algebraFactory: new MappingAlgebraFactory(dataFactory),
       blankNodeScope: context.get(KeysQueryParseMapping.blankNodeScope) ?? '',
     };
-    const constructs = lowerRmlDataset(rmlAlgebra, loweringContext)
+    return lowerRmlDataset(rmlAlgebra, loweringContext)
       .map(construct => optimizeExpressions(construct, loweringContext));
-
-    const algebraFactory = new AlgebraFactory(dataFactory);
-    const getReferenceFacts = await this.createReferenceFactsGetter(constructs, context);
-    // Each step simplifies by one fact. As an example, a referencing object map that joins a CSV file with itself on
-    // the column `city` is lowered into:
-    //   Join( SOURCE(?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string, ?a1) AS ?key),
-    //         SOURCE(?a2 ← city, ?a3 ← city) BIND(to-literal(xsd:string, ?a3) AS ?key) )
-    return constructs.map((construct) => {
-      // 1. CSV declares one value per column and record, so ?a3 is ?a2:
-      //      SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)
-      const withMergedVariables = mergeVariablesOfSingleValuedReferences(construct, getReferenceFacts);
-      // 2. A to-literal of xsd:string is STR:
-      //      BIND(STR(?a1) AS ?key) and BIND(STR(?a2) AS ?key)
-      const withSimplifiedGenerators =
-        simplifyStringLiteralGeneratorsOfOneVariable(withMergedVariables, algebraFactory);
-      // 3. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
-      //      BIND(?a1 AS ?key) and BIND(?a2 AS ?key)
-      const withoutStrOfStringLiterals = dropStrOfStringLiterals(withSimplifiedGenerators, getReferenceFacts);
-      // The join is now on copies of ?a1 and ?a2, so an optimizer can tell that its second operand is redundant,
-      // without knowing of CSV or of to-literal.
-      return withoutStrOfStringLiterals;
-    });
-  }
-
-  /**
-   * Ask the resolver of each reference formulation that the SOURCE operations name for what it declares.
-   * @param operations The lowered operations.
-   * @param context The context to mediate with.
-   * @return Gives what a reference formulation declares about a reference, which is nothing if it has no resolver:
-   *   reading its data fails later, with the message of the bus.
-   */
-  private async createReferenceFactsGetter(
-    operations: Algebra.Operation[],
-    context: IActionContext,
-  ): Promise<ReferenceFactsGetter> {
-    const resolversByReferenceFormulation = new Map<string, IMappingSourceResolver | undefined>();
-    for (const { referenceFormulation } of operations.flatMap(getMappingSources)) {
-      if (!resolversByReferenceFormulation.has(referenceFormulation)) {
-        const output = await this.mediatorResolveMappingSource.mediateTestable({ referenceFormulation, context });
-        resolversByReferenceFormulation.set(referenceFormulation, output.get()?.mappingSourceResolver);
-      }
-    }
-    return ({ referenceFormulation }, reference) =>
-      resolversByReferenceFormulation.get(referenceFormulation)?.getReferenceFacts(reference) ?? {};
   }
 
   /**
@@ -157,8 +100,4 @@ export interface IActorQueryParseRmlArgs extends IActorQueryParseArgs {
    * The mediator to parse the RML mapping with.
    */
   mediatorRdfParse: MediatorRdfParseHandle;
-  /**
-   * The mediator to get the resolver of a reference formulation with, which declares what its references give.
-   */
-  mediatorResolveMappingSource: MediatorResolveMappingSource;
 }
