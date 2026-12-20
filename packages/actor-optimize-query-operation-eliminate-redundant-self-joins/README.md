@@ -11,11 +11,12 @@ Neither does a referencing object map whose parent and child triples maps share 
 An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
 over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
 its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones
-(where a copy, on either operand, is read as the variable it copies),
+(where each variable, on either operand, is read as the representative of the group that copies make equal),
 while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
 The shared variables have to determine its other variables, through binds and copies.
 Those are bound to their images, or computed by their binds over those images.
-The operand has to be a `DISTINCT`, or the join has to be within a `DISTINCT` or `REDUCED`, through operations without fresh terms per solution, so that the number of its solutions does not matter.
+The operand has to be a `DISTINCT`, or the duplicates of the join have to be ignored: it is within a `DISTINCT` or `REDUCED`, through operations whose solutions as a set only depend on those of their inputs.
+Dropping the operand keeps the solutions of the join and never raises their multiplicities, which a `REDUCED` allows as well, as it may give each solution any multiplicity from one to the one it has without it.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
