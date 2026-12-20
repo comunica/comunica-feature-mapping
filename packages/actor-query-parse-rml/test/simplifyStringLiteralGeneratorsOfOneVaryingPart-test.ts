@@ -17,7 +17,7 @@ describe('simplifyStringLiteralGeneratorsOfOneVaryingPart', () => {
     return AF.createExtend(AF.createValues([], []), DF.variable('key'), expression);
   }
 
-  it('should replace an xsd:string literal of one varying part by the STR of that part, innermost first', () => {
+  it('should replace a to-literal of xsd:string of one varying part by the STR of that part, innermost first', () => {
     const upper = AF.createOperatorExpression('ucase', [ literalOf(XSD_STRING, x) ]);
     expect(simplifyStringLiteralGeneratorsOfOneVaryingPart(bind(literalOf(XSD_STRING, upper)), AF))
       .toEqual(bind(str(AF.createOperatorExpression('ucase', [ str(x) ]))));

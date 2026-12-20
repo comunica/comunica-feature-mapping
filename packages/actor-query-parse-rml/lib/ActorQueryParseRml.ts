@@ -97,7 +97,7 @@ export class ActorQueryParseRml extends ActorQueryParse {
       // 1. CSV declares one value per column and record, so ?a3 is ?a2:
       //      SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)
       const withMergedVariables = mergeVariablesOfSingleValuedReferences(construct, getReferenceFacts);
-      // 2. An xsd:string literal of one varying part is the STR of that part:
+      // 2. A to-literal of xsd:string is STR:
       //      BIND(STR(?a1) AS ?key) and BIND(STR(?a2) AS ?key)
       const withSimplifiedGenerators =
         simplifyStringLiteralGeneratorsOfOneVaryingPart(withMergedVariables, algebraFactory);

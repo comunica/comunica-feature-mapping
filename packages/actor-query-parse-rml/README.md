@@ -66,7 +66,7 @@ Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string,
 | Step | Fact | Owner | Result |
 |---|---|---|---|
 | `mergeVariablesOfSingleValuedReferences` | A record has at most one value for the reference, so the variables that a `SOURCE` operation binds to it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
-| `simplifyStringLiteralGeneratorsOfOneVaryingPart` | An `xsd:string` literal of one varying part is the string value of that part: `to-literal(xsd:string, ?x)` is `STR(?x)`. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
+| `simplifyStringLiteralGeneratorsOfOneVaryingPart` | A `to-literal` of `xsd:string` is `STR`: `to-literal(xsd:string, ?x)` is `STR(?x)`. Only a call of one varying part, a variable or an opaque part, is replaced: one of more parts stays a term generator, whose parts the next step reads. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
 | `equatePartsOfJoinKeys` | Two join keys of term generators with the same fixed text, whose value splits in one way, are equal exactly if their parts are. | `TermGenerator` | nothing here, see below |
 | `dropStrOfStringLiterals` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `naturalDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
 
