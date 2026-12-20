@@ -66,7 +66,7 @@ Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string,
 | Step | Fact | Owner | Result |
 |---|---|---|---|
 | `mergeVariablesOfSingleValuedReferences` | A record has at most one value for the reference, so the variables that a `SOURCE` operation binds to it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
-| `simplifyStringLiteralGeneratorsOfOneVariable` | An `xsd:string` literal of one variable is the string value of that variable: `to-literal(xsd:string, ?x)` is `STR(?x)`. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
+| `simplifyStringLiteralGeneratorsOfOneVariable` | A `to-literal` of `xsd:string` is `STR`: `to-literal(xsd:string, ?x)` is `STR(?x)`. Only a call of one variable is replaced, as only that `STR` can be dropped by the next step. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
 | `dropStrOfStringLiterals` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `naturalDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
 
 The join keys are then bound by copies of the variables of `city`, so

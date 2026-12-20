@@ -15,7 +15,7 @@ describe('simplifyStringLiteralGeneratorsOfOneVariable', () => {
     return AF.createExtend(AF.createValues([], []), DF.variable('key'), expression);
   }
 
-  it('should replace an xsd:string of one variable by the string value of that variable, within any expression', () => {
+  it('should replace a to-literal of xsd:string of one variable by the STR of that variable, in any expression', () => {
     const upper = AF.createOperatorExpression('ucase', [ literalOf(XSD_STRING, x) ]);
     expect(simplifyStringLiteralGeneratorsOfOneVariable(bind(upper), AF))
       .toEqual(bind(AF.createOperatorExpression('ucase', [ str(x) ])));

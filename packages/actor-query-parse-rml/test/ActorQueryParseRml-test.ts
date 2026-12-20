@@ -168,8 +168,7 @@ ex:CityMap rml:logicalSource ex:Source ;
       const query = await translateJoin('rml:JSONPath');
       // The parent reads the query twice, as it can select several values
       expect(query.match(/"city" \./gu)).toHaveLength(3);
-      // An xsd:string literal of one variable is still the STR of that variable, which is kept for values that are
-      // not all xsd:string literals
+      // A to-literal of xsd:string is still STR, which is kept for values that are not all xsd:string literals
       expect(query).toContain('BIND( STR( ?a1 ) AS ?a4 )');
       expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
     });

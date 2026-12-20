@@ -5,9 +5,8 @@ import { XSD_STRING } from '@traqula/algebra-rml-alpha';
 import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 
 /**
- * Replace each term generator of an xsd:string literal of one variable by the string value of that variable, which
- * gives the same term: `to-literal(xsd:string, ?x)` is `STR(?x)`, the string value of a reference that a join key
- * compares.
+ * Replace each `to-literal` of xsd:string of one variable by the STR of that variable, as a `to-literal` of xsd:string
+ * is STR: `to-literal(xsd:string, ?x)` is `STR(?x)`, which a later step drops for a reference of xsd:string literals.
  * @param operation An operation.
  * @param algebraFactory The factory to create the STR with.
  * @return The operation with those generators replaced.
