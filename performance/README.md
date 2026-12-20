@@ -28,6 +28,7 @@ that `@comunica/materialize-rml` of the current commit loads in bulk, by two rat
 A pull request shows them in a table under the comparison, and the main branch stores them in a set of the history of their own, without alerts,
 which its page charts per ratio with a line per query.
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures the materialization of each format into the store,
+which the engine leaves to deduplicate the quads, as a store does,
 and the endpoint answers the queries on it for a source `materialized-rml@<mapping>`, unless that materialization failed or timed out.
 Only the CSV files are compared, as the self-join of the shapes keeps the materialization of the JSON files over the timeout.
 

@@ -2,7 +2,7 @@ import type { IActorOptimizeQueryOperationOutput } from '@comunica/bus-optimize-
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { FunctionArgumentsCache, IActionContext } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
+import { Algebra, isKnownOperation } from '@comunica/utils-algebra';
 import { getOutermostConstructs, KeysQueryParseMapping } from '@comunica/utils-mapping';
 import { getSafeQuads } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
@@ -30,6 +30,11 @@ export interface IRmlMaterializeOptions {
    */
   mappingMediaType?: string;
   /**
+   * If the quads may contain duplicates, which saves deduplicating them for a consumer that does so itself, such as a
+   * store.
+   */
+  allowDuplicates?: boolean;
+  /**
    * Additional context entries, such as a logger.
    */
   context?: IActionContext;
@@ -46,12 +51,19 @@ export class RmlEngineBase {
   /**
    * Generate the quads of an RML mapping.
    * @param mapping The RML mapping, in Turtle unless another media type is given.
-   * @param options The IRIs to resolve relative IRIs and paths against, and additional context entries.
-   * @return A stream of the generated quads, without duplicates, which emits an error if a source can not be read.
+   * @param options The IRIs to resolve relative IRIs and paths against, if duplicates are allowed, and additional
+   *   context entries.
+   * @return A stream of the generated quads, without duplicates unless allowed, which emits an error if a source can
+   *   not be read.
    */
   public async materialize(mapping: string, options: IRmlMaterializeOptions = {}): Promise<AsyncIterator<RDF.Quad>> {
-    const optimized = await this.translateAndOptimize(mapping, options);
-    return getSafeQuads(await this.actorInitRml.mediatorQueryOperation.mediate(optimized)).quadStream;
+    const { operation, context } = await this.translateAndOptimize(mapping, options);
+    // Only the evaluation of the DISTINCT is skipped, as optimizers such as the self-join elimination rely on it
+    const evaluatedOperation = options.allowDuplicates && isKnownOperation(operation, Algebra.Types.DISTINCT) ?
+      operation.input :
+      operation;
+    const output = await this.actorInitRml.mediatorQueryOperation.mediate({ operation: evaluatedOperation, context });
+    return getSafeQuads(output).quadStream;
   }
 
   /**
