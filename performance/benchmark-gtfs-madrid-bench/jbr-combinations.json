@@ -13,6 +13,10 @@
     "format": [
       "csv",
       "json"
+    ],
+    "sourceType": [
+      "rml",
+      "materialized-rml"
     ]
   }
 }

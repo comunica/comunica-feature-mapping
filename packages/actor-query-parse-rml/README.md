@@ -52,9 +52,9 @@ The resulting operation uses the functions of
 
 The actor knows nothing about a reference formulation itself.
 It asks the resolver of a reference formulation, from the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source),
-for what holds for every value of a reference.
+for what it declares about every value of a reference.
 The term generators `to-iri`, `to-literal` and `to-langstr` share their rules with `@comunica/utils-mapping`,
-which reads their calls as a `TermGenerator`: fixed text and the parts that a solution fills.
+which reads their calls as a `TermGenerator`: fixed text, and variables whose string values it inserts.
 
 Each step uses one fact. A referencing object map that joins `people.csv` with itself on the column `city` is lowered into:
 
@@ -65,12 +65,12 @@ Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string,
 
 | Step | Fact | Owner | Result |
 |---|---|---|---|
-| `shareSingleValuedReferenceVariables` | A record has at most one value for the reference, so variables that read it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
-| `simplifyStringsOfOnePart` | An `xsd:string` of one part is the string value of that part: `to-literal(xsd:string, ?x)` is `STR(?x)`. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
+| `mergeVariablesOfSingleValuedReferences` | A record has at most one value for the reference, so the variables that a `SOURCE` operation binds to it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
+| `simplifyStringLiteralGeneratorsOfOneVaryingPart` | An `xsd:string` literal of one varying part is the string value of that part: `to-literal(xsd:string, ?x)` is `STR(?x)`. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
 | `equatePartsOfJoinKeys` | Two join keys of term generators with the same fixed text, whose value splits in one way, are equal exactly if their parts are. | `TermGenerator` | nothing here, see below |
-| `dropStringConversionsOfStrings` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `valueDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
+| `dropStrOfStringLiterals` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `naturalDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
 
-The join keys are then copies of the joined values, so
+The join keys are then bound by copies of the variables of `city`, so
 [`@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-eliminate-redundant-self-joins)
 can drop the second operand, without knowing of CSV or of `to-literal`.
 
@@ -85,13 +85,13 @@ Join( SOURCE(?a0 ← id, ?a1 ← city) BIND(to-literal(xsd:string, "city ", ?a1)
       SOURCE(?a2 ← city)           BIND(to-literal(xsd:string, "city ", ?a2) AS ?key) BIND(STR(?a2) AS ?keyPart) )
 ```
 
-`dropStringConversionsOfStrings` then makes `?keyPart` a copy over CSV, so that the second operand is dropped as before.
+`dropStrOfStringLiterals` then makes `?keyPart` a copy over CSV, so that the second operand is dropped as before.
 The equation is solved by `sameTermsHaveSameParts` of `@comunica/utils-mapping`, which only answers when the answer is plain:
 a key of the template `{city}-{id}` is kept, as `a-b-c` is `a` and `b-c`, or `a-b` and `c`.
 The join keys of a referencing object map are always `xsd:string` concatenations, so only a key of one reference splits in one way.
 The check itself holds for any term generator: two `rml:IRI` templates `stop/{a}/{b}` split in one way, as their encoded parts never hold `/`.
 
-A fact that is not declared only costs a simplification.
+A fact that is not declared only costs its simplification.
 JSONPath declares neither fact of a reference, so only the second step applies to it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.
 A reference formulation that no actor supports declares nothing, and fails when its data is read.
 

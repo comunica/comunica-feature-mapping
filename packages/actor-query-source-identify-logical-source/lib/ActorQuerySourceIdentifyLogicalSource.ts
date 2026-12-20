@@ -69,7 +69,8 @@ export interface IActorQuerySourceIdentifyLogicalSourceArgs
    */
   mediatorDereference: MediatorDereference;
   /**
-   * The mediator to evaluate the iterator and references of a logical source with.
+   * The mediator to get the resolver of a reference formulation with, which evaluates the iterator and references of
+   * a logical source.
    */
   mediatorResolveMappingSource: MediatorResolveMappingSource;
   /**

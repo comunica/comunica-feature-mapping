@@ -30,7 +30,7 @@ import {
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
 import type { IRmlOptimizeContext } from '../lib/optimizeExpressions';
 import { optimizeExpressions } from '../lib/optimizeExpressions';
-import { createMediatorResolveMappingSource } from './mappingFactMediators';
+import { createMediatorResolveMappingSource } from './resolverMediators';
 
 const DF = new DataFactory();
 

@@ -6,7 +6,7 @@ A comunica bus for the resolvers of reference formulations, such as CSV or JSONP
 
 An actor gets the IRI of a reference formulation, and gives its resolver (`IMappingSourceResolver`), which does two things:
 
-* `describeReference` declares what holds for every value of a reference, without reading data.
+* `getReferenceFacts` gives what it declares about every value of a reference, without reading data.
 * `resolveRecords` evaluates the iterator and references of a logical source on its data.
 
 `resolveRecords` gets the data as a stream, the iterator and the references.
@@ -27,12 +27,12 @@ The resolver creates the values, so it is the one to say (`IMappingReferenceFact
 
 | Fact | Meaning | CSV | JSONPath |
 |---|---|---|---|
-| `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | no: `$.tags[*]` selects several |
-| `valueDatatype` | Every value is a literal of this datatype. | `xsd:string` | none: strings, numbers and booleans |
+| `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | not declared: `$.tags[*]` selects several |
+| `naturalDatatype` | Every value is a literal of this natural datatype. | `xsd:string` | not declared: strings, numbers and booleans |
 
 Both are in one object, so that what a resolver declares can not drift from the values it gives.
 A fact holds for any data, so it needs no identified source: the reference formulation and the reference of a `SOURCE` operation are enough.
-A fact that is left out only costs a simplification.
+A fact that is left out only costs its simplification.
 [`@comunica/actor-query-parse-rml`](../actor-query-parse-rml) lists the simplifications.
 
 ## Why a bus

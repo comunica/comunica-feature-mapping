@@ -38,6 +38,7 @@
     "@comunica/actor-query-process-explain-physical": "^5.6.0",
     "@comunica/config-query-sparql": "^5.6.0",
     "@comunica/context-entries": "^5.6.0",
+    "@comunica/types": "^5.6.0",
     "@comunica/utils-jest": "^5.6.0",
     "@comunica/utils-monorepo": "^5.6.0",
     "@rubensworks/eslint-config": "^3.0.0",

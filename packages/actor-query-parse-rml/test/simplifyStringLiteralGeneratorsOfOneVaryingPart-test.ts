@@ -1,9 +1,11 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { XSD_STRING } from '@traqula/algebra-rml-alpha';
-import { simplifyStringsOfOnePart } from '../lib/simplifyStringsOfOnePart';
+import {
+  simplifyStringLiteralGeneratorsOfOneVaryingPart,
+} from '../lib/simplifyStringLiteralGeneratorsOfOneVaryingPart';
 import { AF, DF, literalOf, str, termOf, text } from './expressionBuilders';
 
-describe('simplifyStringsOfOnePart', () => {
+describe('simplifyStringLiteralGeneratorsOfOneVaryingPart', () => {
   const x = termOf(DF.variable('x'));
 
   /**
@@ -15,9 +17,9 @@ describe('simplifyStringsOfOnePart', () => {
     return AF.createExtend(AF.createValues([], []), DF.variable('key'), expression);
   }
 
-  it('should replace an xsd:string of one part by the string value of that part, innermost first', () => {
+  it('should replace an xsd:string literal of one varying part by the STR of that part, innermost first', () => {
     const upper = AF.createOperatorExpression('ucase', [ literalOf(XSD_STRING, x) ]);
-    expect(simplifyStringsOfOnePart(bind(literalOf(XSD_STRING, upper)), AF))
+    expect(simplifyStringLiteralGeneratorsOfOneVaryingPart(bind(literalOf(XSD_STRING, upper)), AF))
       .toEqual(bind(str(AF.createOperatorExpression('ucase', [ str(x) ]))));
   });
 
@@ -29,7 +31,7 @@ describe('simplifyStringsOfOnePart', () => {
       AF.createNamedExpression(DF.namedNode('ex:other'), [ x ]),
     ];
     for (const expression of kept) {
-      expect(simplifyStringsOfOnePart(bind(expression), AF)).toEqual(bind(expression));
+      expect(simplifyStringLiteralGeneratorsOfOneVaryingPart(bind(expression), AF)).toEqual(bind(expression));
     }
   });
 });

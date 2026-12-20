@@ -56,9 +56,9 @@ describe('MappingSourceResolverJsonPath', () => {
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
 
-  describe('describeReference', () => {
+  describe('getReferenceFacts', () => {
     it('should declare nothing about a query, which can select several values of several datatypes', () => {
-      expect(mappingSourceResolver.describeReference('$.tags[*]')).toEqual({});
+      expect(mappingSourceResolver.getReferenceFacts('$.tags[*]')).toEqual({});
     });
   });
 

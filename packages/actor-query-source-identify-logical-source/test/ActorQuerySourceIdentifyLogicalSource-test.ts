@@ -25,7 +25,7 @@ describe('ActorQuerySourceIdentifyLogicalSource', () => {
   let querySourceUnidentified: IQuerySourceUnidentifiedLogicalSource;
 
   beforeEach(() => {
-    mappingSourceResolver = { describeReference: jest.fn(), resolveRecords: jest.fn() };
+    mappingSourceResolver = { getReferenceFacts: jest.fn(), resolveRecords: jest.fn() };
     mediateDereference = jest.fn();
     mediateResolveMappingSource = jest
       .fn<Promise<IActorResolveMappingSourceOutput>, [IActionResolveMappingSource]>()

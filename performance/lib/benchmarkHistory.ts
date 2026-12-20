@@ -1,8 +1,11 @@
 import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
-import { formatTime, getRows } from '@comunica/utils-monorepo/lib/performanceComparison';
+import { getRows } from '@comunica/utils-monorepo/lib/performanceComparison';
 import type { BenchmarkEntry } from './benchmarkRunner';
+import type { InstanceDuration } from './instanceDurations';
+import { divideInstanceDurations, formatInstanceDuration, getInstanceDurationsByName } from './instanceDurations';
 import type { References } from './references';
 import { getReferenceByInstance } from './references';
+import { getVirtualVsMaterializedRows } from './virtualVsMaterialized';
 
 /**
  * An entry for github-action-benchmark, whose range its alerts, summaries and charts show next to the value.
@@ -12,55 +15,50 @@ export interface GithubActionBenchmarkEntry extends IGhbenchEntry {
 }
 
 /**
- * The duration of an instance: its fastest measurement, or the timeout that its measurement exceeded.
+ * Give the ratio of the duration of an instance on the current commit to a reference duration on the same machine.
+ * A timeout counts as a duration of the timeout, so the ratio is a bound, which its range says.
+ * @param name The instance.
+ * @param reference What the reference duration is of, which names the entry.
+ * @param headDuration The duration on the current commit, if it has one.
+ * @param referenceDuration The reference duration, if there is one.
+ * @param machine A description of the machine that measured both.
+ * @return The entry, or why the instance has none.
  */
-interface InstanceDuration {
-  durationMs: number;
-  timedOut: boolean;
-}
-
-/**
- * Determine the duration of an instance from its entry.
- * @param entry The entry of the instance, if it has one.
- * @return The duration, or undefined if the instance failed without timing out.
- */
-function getInstanceDuration(entry: BenchmarkEntry | undefined): InstanceDuration | undefined {
-  if (typeof entry?.value === 'number') {
-    return { durationMs: entry.value, timedOut: false };
-  }
-  if (entry?.timedOutAfterMs !== undefined) {
-    return { durationMs: entry.timedOutAfterMs, timedOut: true };
-  }
-}
-
-/**
- * Format the duration of an instance, saying if it timed out.
- * @param duration The duration.
- * @return The formatted duration.
- */
-function formatInstanceDuration(duration: InstanceDuration): string {
-  const formatted = `${formatTime(duration.durationMs)} ms`;
-  return duration.timedOut ? `timed out after ${formatted}` : formatted;
-}
-
-/**
- * Describe the bound that a ratio is when one of its durations timed out.
- * @param headDuration The duration on the current commit.
- * @param referenceDuration The duration on the reference commit.
- * @param reference The abbreviated reference commit.
- * @return The bound, or undefined if neither duration timed out.
- */
-function describeRatioBound(
-  headDuration: InstanceDuration,
-  referenceDuration: InstanceDuration,
+function toRatioEntry(
+  name: string,
   reference: string,
-): string | undefined {
-  if (headDuration.timedOut) {
-    return 'at least, as the current commit timed out';
+  headDuration: InstanceDuration | undefined,
+  referenceDuration: InstanceDuration | undefined,
+  machine: string,
+): GithubActionBenchmarkEntry | string {
+  if (!headDuration) {
+    return `${name} failed on the current commit`;
   }
-  if (referenceDuration.timedOut) {
-    return `at most, as ${reference} timed out`;
+  if (!referenceDuration) {
+    return `${name} has no duration on ${reference}`;
   }
+  const ratio = divideInstanceDurations(headDuration, referenceDuration);
+  if (!ratio) {
+    return `${name} timed out on the current commit and on ${reference}`;
+  }
+  return {
+    name: `${name} vs ${reference}`,
+    unit: 'ratio to reference',
+    value: ratio.value,
+    range: ratio.bound && `${ratio.bound}, as ${ratio.bound === 'at least' ? 'the current commit' : reference} timed out`,
+    extra: `Current: ${formatInstanceDuration(headDuration)}, ${reference}: ${formatInstanceDuration(referenceDuration)}\nMachine: ${machine}`,
+  };
+}
+
+/**
+ * Count the instances without a ratio to a reference, and say why.
+ * It is also stored without any, so that the history is never empty.
+ * @param reference What the reference durations are of.
+ * @param omissions Why each omitted instance has no ratio.
+ * @return The entry.
+ */
+function toOmissionsEntry(reference: string, omissions: string[]): GithubActionBenchmarkEntry {
+  return { name: `Omitted instances vs ${reference}`, unit: 'instances', value: omissions.length, extra: omissions.join('\n') };
 }
 
 /**
@@ -83,8 +81,8 @@ export function toGithubActionBenchmark(
   references: References,
   machine: string,
 ): GithubActionBenchmarkEntry[] {
-  const headEntriesByName = new Map(headEntries.map(entry => [ entry.name, entry ]));
-  const referenceEntriesByName = new Map(referenceEntries.map(entry => [ entry.name, entry ]));
+  const headDurations = getInstanceDurationsByName(headEntries);
+  const referenceDurations = getInstanceDurationsByName(referenceEntries);
   const referenceByInstance = getReferenceByInstance(references);
   const omissionsByReference = new Map(Object.keys(references).map(reference => [ reference, <string[]> [] ]));
   const entries: GithubActionBenchmarkEntry[] = [];
@@ -94,34 +92,46 @@ export function toGithubActionBenchmark(
       throw new Error(`The instance ${name} has no reference commit`);
     }
     const reference = referenceSha.slice(0, 7);
-    const omissions = omissionsByReference.get(referenceSha)!;
-    const headDuration = getInstanceDuration(headEntriesByName.get(name));
-    const referenceDuration = getInstanceDuration(referenceEntriesByName.get(name));
-    if (!headDuration) {
-      omissions.push(`${name} failed on the current commit`);
-    } else if (!referenceDuration) {
-      omissions.push(`${name} has no duration on ${reference}`);
-    } else if (headDuration.timedOut && referenceDuration.timedOut) {
-      omissions.push(`${name} timed out on the current commit and on ${reference}`);
+    const entry = toRatioEntry(name, reference, headDurations.get(name), referenceDurations.get(name), machine);
+    if (typeof entry === 'string') {
+      omissionsByReference.get(referenceSha)!.push(entry);
     } else {
-      entries.push({
-        name: `${name} vs ${reference}`,
-        unit: 'ratio to reference',
-        value: headDuration.durationMs / referenceDuration.durationMs,
-        range: describeRatioBound(headDuration, referenceDuration, reference),
-        extra: `Current: ${formatInstanceDuration(headDuration)}, ${reference}: ${formatInstanceDuration(referenceDuration)}\nMachine: ${machine}`,
-      });
+      entries.push(entry);
     }
   }
-  // Also stored without omissions, so an alert fires when instances start failing on a commit without any,
-  // and the history is never empty
+  // An alert fires when instances start failing on a commit without any
   for (const [ referenceSha, omissions ] of omissionsByReference) {
-    entries.push({
-      name: `Omitted instances vs ${referenceSha.slice(0, 7)}`,
-      unit: 'instances',
-      value: omissions.length,
-      extra: omissions.join('\n'),
-    });
+    entries.push(toOmissionsEntry(referenceSha.slice(0, 7), omissions));
   }
   return entries;
+}
+
+/**
+ * Convert the durations of the queries of the current commit into their ratios to those on the materialized stores,
+ * without and with the materialization, measured on the same machine, for github-action-benchmark.
+ * @param virtualEntries The entries of the queries on the virtual sources, of any suite.
+ * @param materializedEntries The entries of the queries on the materialized stores.
+ * @param materializationEntries The entries of the materializations, named by the suites of their queries.
+ * @param machine A description of the machine that measured the entries.
+ * @return Per query of a suite with a materialization that the current commit ran, an entry per ratio that it has,
+ *   and one that counts why ratios are missing, once per reason.
+ */
+export function toMaterializedGithubActionBenchmark(
+  virtualEntries: BenchmarkEntry[],
+  materializedEntries: BenchmarkEntry[],
+  materializationEntries: BenchmarkEntry[],
+  machine: string,
+): GithubActionBenchmarkEntry[] {
+  const ratioEntries = getVirtualVsMaterializedRows(virtualEntries, materializedEntries, materializationEntries)
+    .filter(row => row.ranVirtual)
+    .flatMap(({ name, virtual, materialized, materializationAndMaterialized }) => [
+      toRatioEntry(name, 'materialized', virtual, materialized, machine),
+      toRatioEntry(name, 'materialization and materialized', virtual, materializationAndMaterialized, machine),
+    ]);
+  const omissions = ratioEntries.filter((entry): entry is string => typeof entry === 'string');
+  return [
+    ...ratioEntries.filter((entry): entry is GithubActionBenchmarkEntry => typeof entry !== 'string'),
+    // Both ratios of a query that failed on the current commit lack them for the same reason
+    toOmissionsEntry('materialized', [ ...new Set(omissions) ]),
+  ];
 }

@@ -3,6 +3,6 @@ import type { MappingSource } from '@comunica/utils-mapping';
 
 /**
  * Gives what the reference formulation of a SOURCE operation declares about one of its references.
- * The resolver of the reference formulation owns these facts, so no rewrite names a reference formulation.
+ * The resolver of the reference formulation owns these facts, so no simplification names a reference formulation.
  */
-export type ReferenceDescriber = (mappingSource: MappingSource, reference: string) => IMappingReferenceFacts;
+export type ReferenceFactsGetter = (mappingSource: MappingSource, reference: string) => IMappingReferenceFacts;
