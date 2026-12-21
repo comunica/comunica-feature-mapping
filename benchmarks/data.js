@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797881947364,
+  "lastUpdate": 1797884061452,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -4278,6 +4278,180 @@ window.BENCHMARK_DATA = {
           },
           {
             "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "832262a01d4119f61fb6120931ccbabffe1b04f2",
+          "message": "Compare GTFS-Madrid-Bench q1 with the first commit that answers it (#75)\n\n* Compare GTFS-Madrid-Bench q1 with the first commit that answers it\n\nq1 timed out on its reference 61959ba, so its ratio only bounded the duration.\nSince #70 it finishes, so its reference is now that merge commit.\n\n* Say why the JSON suite leaves out q1, now that q1 finishes on CSV",
+          "timestamp": "2026-12-21T20:59:15+01:00",
+          "tree_id": "ed918dc470a45b1bc3b211a1ed9f5e3866605373",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/832262a01d4119f61fb6120931ccbabffe1b04f2"
+        },
+        "date": 1797884061034,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 1.0387252412392076,
+            "unit": "ratio to reference",
+            "extra": "Current: 8181 ms, 2cfac35: 7876 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.5524132730015083,
+            "unit": "ratio to reference",
+            "extra": "Current: 732.5 ms, 61959ba: 1326 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.26685133887349954,
+            "unit": "ratio to reference",
+            "extra": "Current: 433.5 ms, 61959ba: 1624.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.41869158878504675,
+            "unit": "ratio to reference",
+            "extra": "Current: 336 ms, 61959ba: 802.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.4495677233429395,
+            "unit": "ratio to reference",
+            "extra": "Current: 624 ms, 61959ba: 1388 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.1453534551231136,
+            "unit": "ratio to reference",
+            "extra": "Current: 91.5 ms, 61959ba: 629.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.055797326701896174,
+            "unit": "ratio to reference",
+            "extra": "Current: 359 ms, 61959ba: 6434 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.039898670044331855,
+            "unit": "ratio to reference",
+            "extra": "Current: 31.5 ms, 61959ba: 789.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.1873711087105961,
+            "unit": "ratio to reference",
+            "extra": "Current: 954 ms, 6a7b2e5: 5091.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 1.0443854324734445,
+            "unit": "ratio to reference",
+            "extra": "Current: 1376.5 ms, 6b96bb1: 1318 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.0402010050251256,
+            "unit": "ratio to reference",
+            "extra": "Current: 103.5 ms, 6b96bb1: 99.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 1.0147783251231528,
+            "unit": "ratio to reference",
+            "extra": "Current: 515 ms, 6b96bb1: 507.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.9934052757793765,
+            "unit": "ratio to reference",
+            "extra": "Current: 828.5 ms, 6b96bb1: 834 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.34109891264287356,
+            "unit": "ratio to reference",
+            "extra": "Current: 4424.35 ms, 98460e8: 12970.87 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.22439623397827727,
+            "unit": "ratio to reference",
+            "extra": "Current: 1331.22 ms, 98460e8: 5932.46 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3404241586529131,
+            "unit": "ratio to reference",
+            "extra": "Current: 12503.76 ms, 98460e8: 36729.94 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.3252914225396264,
+            "unit": "ratio to reference",
+            "extra": "Current: 3885.19 ms, 98460e8: 11943.74 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.32562037020610285,
+            "unit": "ratio to reference",
+            "extra": "Current: 4528.45 ms, 98460e8: 13907.14 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.3213250514427583,
+            "unit": "ratio to reference",
+            "extra": "Current: 6082.5 ms, 98460e8: 18929.44 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.2201265523977758,
+            "unit": "ratio to reference",
+            "extra": "Current: 6146.04 ms, 98460e8: 27920.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
             "value": 0,
             "unit": "instances",
             "extra": ""
