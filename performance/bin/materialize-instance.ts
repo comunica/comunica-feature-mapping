@@ -1,4 +1,4 @@
-import type { BenchmarkInstance } from '../lib/benchmarkRunner';
+import type { BenchmarkInstance, Measurement } from '../lib/benchmarkRunner';
 import { measureMaterialization } from '../lib/benchmarkRunner';
 import { createMaterializedRmlStore } from '../lib/materializedRmlSources';
 
@@ -6,9 +6,14 @@ import { createMaterializedRmlStore } from '../lib/materializedRmlSources';
 // Sends the measurement, or the error message, to the parent process.
 const [ repositoryDirectory, instance ] = process.argv.slice(2);
 const { mappingFile, loadIntoOrderedStore } = <BenchmarkInstance> JSON.parse(instance);
-const store = loadIntoOrderedStore ? createMaterializedRmlStore() : undefined;
+
+async function measure(): Promise<Measurement> {
+  const store = loadIntoOrderedStore ? await createMaterializedRmlStore() : undefined;
+  return measureMaterialization(repositoryDirectory, mappingFile, store);
+}
+
 // eslint-disable-next-line ts/no-floating-promises
-measureMaterialization(repositoryDirectory, mappingFile, store)
+measure()
   .catch((error: unknown) => {
     const failure = error instanceof Error ? error : new Error(String(error));
     process.stderr.write(`${failure.stack}\n`);

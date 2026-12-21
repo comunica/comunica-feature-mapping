@@ -28,6 +28,7 @@ that `@comunica/materialize-rml` of the current commit loads in bulk, by two rat
 A pull request shows them in a table under the comparison, and the main branch stores them in a set of the history of their own, without alerts,
 which its page charts per ratio with a line per query.
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures the materialization of each format into the store,
+which the engine leaves to deduplicate the quads, as a store does,
 and the endpoint answers the queries on it for a source `materialized-rml@<mapping>`, unless that materialization failed or timed out.
 Only the CSV files are compared, as the self-join of the shapes keeps the materialization of the JSON files over the timeout.
 
@@ -36,6 +37,7 @@ Its source paths, which name the directory of the KROWN containers, are made rel
 and its blank nodes, which the generator orders at random, are canonicalized, so that each generation is the same.
 [`run-benchmarks`](./bin/run-benchmarks.ts) measures every commit with the scripts of the current one,
 so their engines must have the same `RmlEngine.materialize`.
+The scripts load `rdf-stores` only to create a store, as an engine that shares packages with them runs faster than other engines.
 
 [`generate-gtfs-madrid-bench`](./bin/generate-gtfs-madrid-bench.ts) writes the queries that [`gtfsMadridBench.ts`](./lib/gtfsMadridBench.ts) selects
 for the [JBR](https://github.com/rubensworks/jbr.js) experiment in [`benchmark-gtfs-madrid-bench`](./benchmark-gtfs-madrid-bench), as base Comunica measures its engines.

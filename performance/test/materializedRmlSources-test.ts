@@ -1,12 +1,40 @@
 import { join, relative } from 'node:path';
 import { RdfStore } from 'rdf-stores';
-import { createMaterializedRmlSourcesHandler, MATERIALIZED_RML_SOURCE_TYPE } from '../lib/materializedRmlSources';
+import {
+  createMaterializedRmlSourcesHandler,
+  createMaterializedRmlStore,
+  MATERIALIZED_RML_SOURCE_TYPE,
+} from '../lib/materializedRmlSources';
 
 const repositoryDirectory = join(__dirname, '..', '..');
 // Relative, as Comunica's command line gives the sources
 const mappingFile = relative(process.cwd(), join(__dirname, 'assets', 'people', 'mapping.rml.ttl'));
 
 describe('materializedRmlSources', () => {
+  describe('createMaterializedRmlStore', () => {
+    it('loads rdf-stores only once it creates a store', async() => {
+      const loadRdfStores = jest.fn(() => jest.requireActual('rdf-stores'));
+      jest.doMock<typeof import('rdf-stores')>('rdf-stores', loadRdfStores);
+      await jest.isolateModulesAsync(async() => {
+        const { createMaterializedRmlStore: createStore } = await import('../lib/materializedRmlSources');
+        expect(loadRdfStores).not.toHaveBeenCalled();
+
+        await expect(createStore()).resolves.toMatchObject({ size: 0 });
+        expect(loadRdfStores).toHaveBeenCalledTimes(1);
+      });
+      jest.dontMock('rdf-stores');
+    });
+
+    it('creates an empty ordered store', async() => {
+      const store = await createMaterializedRmlStore();
+
+      expect(store).toBeInstanceOf(RdfStore);
+      expect(store.size).toBe(0);
+      // Only ordered stores have index orders
+      expect(store.indexOrders).not.toHaveLength(0);
+    });
+  });
+
   describe('createMaterializedRmlSourcesHandler', () => {
     it('adds no arguments', () => {
       const argumentsBuilder: any = {};

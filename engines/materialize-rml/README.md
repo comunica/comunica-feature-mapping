@@ -63,6 +63,8 @@ The options are all optional:
   Without it, those paths are relative to the current working directory,
   like the other relative paths, including the shortcut `rml:source "people.csv"`.
 * `mappingMediaType`: The RDF media type of the mapping, which is `text/turtle` by default.
+* `allowDuplicates`: If the stream may contain duplicates, which saves deduplicating them for a consumer that does so itself,
+  such as a store.
 * `context`: Additional context entries, such as a logger.
 
 Sources are local files or HTTP URLs, in CSV (the default) or JSON with JSONPath.
