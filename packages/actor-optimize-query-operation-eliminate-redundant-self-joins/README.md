@@ -13,7 +13,9 @@ over quad patterns and `SOURCE` operations. A homomorphism has to map the patter
 its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones
 (where each variable, on either operand, is read as the representative of the group that copies make equal),
 while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
-The shared variables have to determine its other variables, through binds and copies.
+The shared variables have to determine its other variables, through binds and copies,
+and through a key of a template whose value splits in one way, such as `city {city}`, which determines the string values of its parts:
+a part that the facts on its `SOURCE` operation declare an `xsd:string` literal is then determined too.
 Those are bound to their images, or computed by their binds over those images.
 The operand has to be a `DISTINCT`, or the duplicates of the join have to be ignored: it is within a `DISTINCT` or `REDUCED`, through operations whose solutions as a set only depend on those of their inputs.
 Dropping the operand keeps the solutions of the join and never raises their multiplicities, which a `REDUCED` allows as well, as it may give each solution any multiplicity from one to the one it has without it.

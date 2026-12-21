@@ -5,7 +5,7 @@ import { getReferenceFacts, isMappingSource } from './Algebra';
 import { isVariableExpression } from './cpVars/expressionHelpers';
 import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
-import { getGeneratedTermKind, readTermGenerator } from './TermGenerators';
+import { getGeneratedTermKind, getTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
 import { wordsMayBeEqual } from './WordEquations';
 
@@ -57,14 +57,14 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
         [[ undefined ]]};
   }
   // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
-  const generator = readTermGenerator(<SparqlAlgebra.Expression> expression);
+  const generator = getTermGenerator(<SparqlAlgebra.Expression> expression);
   const termKind = generator && getGeneratedTermKind(generator);
   if (!generator || !termKind) {
     return undefined;
   }
-  // ASSUMPTION: each part that is no constant is a variable of its own, also where two parts reference the same value,
-  // and the encoding of a referenced value is ignored. Both only add words that the call may give, which keeps an
-  // answer of wordsMayBeEqual that they are never equal sound.
+  // ASSUMPTION: each varying part, such as a nested call, is a variable of its own, also where two parts
+  // reference the same value, and the encoding of a referenced value is ignored. Both only add words that the call may
+  // give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
   const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
   // `to-iri` gives its value, or its base IRI followed by its value if that is no absolute IRI by itself
   return { termKind, words: generator.kind === 'iri' ? [ word, [ generator.baseIri, ...word ]] : [ word ]};
@@ -173,6 +173,16 @@ function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownB
     }
   }
   return knownBindings;
+}
+
+/**
+ * Check if a value is known to be an xsd:string literal, whose string value is the literal itself.
+ * @param knownBinding What the value is known to be bound to, if anything.
+ * @return If every term it may be is an xsd:string literal.
+ */
+export function isKnownStringLiteral(knownBinding: KnownBinding | undefined): boolean {
+  return knownBinding !== undefined && 'termKind' in knownBinding &&
+    knownBinding.termKind.equals(DF.literal('', datatypeString));
 }
 
 /**

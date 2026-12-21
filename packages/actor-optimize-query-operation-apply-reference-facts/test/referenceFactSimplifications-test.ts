@@ -47,6 +47,12 @@ describe('the simplifications by facts', () => {
         .toEqual(bindKey(lists, upper(str(termOf(a)))));
     });
 
+    it('should replace a to-literal of xsd:string of an opaque part by the STR of that part, innermost first', () => {
+      const upper = AF.createOperatorExpression('ucase', [ stringLiteralOf(a) ]);
+      expect(simplifyStringValues(bindKey(lists, stringLiteralOf(upper)), AF))
+        .toEqual(bindKey(lists, str(AF.createOperatorExpression('ucase', [ str(termOf(a)) ]))));
+    });
+
     it('should replace a to-literal of xsd:string of an xsd:string literal by that literal', () => {
       expect(simplifyStringValues(bindKey(strings, stringLiteralOf(a)), AF)).toEqual(bindKey(strings, termOf(a)));
     });

@@ -6,7 +6,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 
 * `MappingSource`: The `SOURCE` operation of [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) as a Comunica operation, with metadata.
   `TypesMapping`, `MappingSourceReference`, `MappingAlgebraFactory` and `createConjunctiveFilter` are those of that package.
-* `isMappingSource`, `mapMappingSources`, `getMappingSourceVariables`, `readsSameRecords`: Recognize the `SOURCE` operations within an operation,
+* `isMappingSource`, `getMappingSources`, `mapMappingSources`, `getMappingSourceVariables`, `readsSameRecords`: Recognize the `SOURCE` operations within an operation,
   replace them, get the variables they bind, and check if two read the same records.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to.
@@ -33,9 +33,12 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
 * `toAbsoluteIri`, `getIriValueEncoding`, `getValuesEncodedAs`: Makes the value of `to-iri` an absolute IRI,
   gets an encoding by name, and decodes an encoded referenced value.
 * `TermGenerator`, `getTermGenerator`, `generateTerm`, `solveStringValuesGeneratingTerm`: Reads a call of `to-iri`, `to-literal` or `to-langstr`
-  as fixed text and variable parts (`readTermGenerator` also takes other parts), gives the kind of term it generates (`getGeneratedTermKind`),
-  generates its term as the function does, and solves the string values its variables must have for a term,
+  as fixed text, variable parts and opaque parts, gives the kind of term it generates (`getGeneratedTermKind`),
+  generates its term as the function does, and solves the string values its variables and opaque parts must have for a term,
   such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
+  An opaque part (`IOpaqueValuePart`) is any other argument, such as a nested call, whose string value is inserted as is.
+  `sameTermsHaveSamePartTexts` checks if two generators give the same term only where their parts have the same texts,
+  and `createPartTextExpression` gives the expression of such a text.
   `checkLiteralDatatype`, `checkLiteralLexicalForm` (by `isWellTyped`) and `toLanguageTag` are the checks the functions and `generateTerm` share.
   `getStringValue` reads the string value of a term as they and STR do.
   `getToIriPartText` gives the text `to-iri` inserts for a term written in place of a part it encodes,
