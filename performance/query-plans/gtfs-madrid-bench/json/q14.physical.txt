@@ -21,32 +21,24 @@ project (route,sequence,stop,stopName,stopTime,trip)
                               project (trip,route)
                                 extend
                                   join
-                                    join-inner(hash-def)
+                                    join-inner(hash-undef)
                                       extend
-                                        filter
-                                          extend
-                                            mappingsource
-                                              mappingsource src:1
+                                        mappingsource
+                                          mappingsource src:1
                                       extend
-                                        filter
-                                          extend
-                                            mappingsource
-                                              mappingsource src:2
+                                        mappingsource
+                                          mappingsource src:2
                             distinct
                               project (stopTime,trip)
                                 extend
                                   join
-                                    join-inner(hash-def)
+                                    join-inner(hash-undef)
                                       extend
-                                        filter
-                                          extend
-                                            mappingsource
-                                              mappingsource src:0
+                                        mappingsource
+                                          mappingsource src:0
                                       extend
-                                        filter
-                                          extend
-                                            mappingsource
-                                              mappingsource src:1
+                                        mappingsource
+                                          mappingsource src:1
                           distinct
                             project (trip)
                               extend
@@ -56,17 +48,13 @@ project (route,sequence,stop,stopName,stopTime,trip)
                           project (stopTime,stop)
                             extend
                               join
-                                join-inner(hash-def)
+                                join-inner(hash-undef)
                                   extend
-                                    filter
-                                      extend
-                                        mappingsource
-                                          mappingsource src:0
+                                    mappingsource
+                                      mappingsource src:0
                                   extend
-                                    filter
-                                      extend
-                                        mappingsource
-                                          mappingsource src:3
+                                    mappingsource
+                                      mappingsource src:3
                       distinct
                         project (stop)
                           extend

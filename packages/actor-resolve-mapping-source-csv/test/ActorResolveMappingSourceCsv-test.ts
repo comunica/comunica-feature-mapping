@@ -62,16 +62,18 @@ describe('MappingSourceResolverCsv', () => {
   describe('getReferenceFacts', () => {
     it('should declare a column to have at most one value per row, which is an xsd:string', () => {
       expect(mappingSourceResolver.getReferenceFacts('id'))
-        .toEqual({ isSingleValued: true, naturalDatatype: 'http://www.w3.org/2001/XMLSchema#string' });
+        .toEqual({ isSingleValued: true, naturalDatatypes: [ 'http://www.w3.org/2001/XMLSchema#string' ]});
     });
 
     it('should give the values that it declares', async() => {
       const { referencedValues } = await mappingSourceResolver
         .resolveRecords({ data: Readable.from([ 'id\n1\n' ]), references: [ 'id' ], context });
       const [{ id }] = await referencedValues.toArray();
-      const { isSingleValued, naturalDatatype } = mappingSourceResolver.getReferenceFacts('id');
+      const { isSingleValued, naturalDatatypes } = mappingSourceResolver.getReferenceFacts('id');
       expect(isSingleValued).toBe(true);
-      expect(id.map(value => value.datatype.value)).toEqual([ naturalDatatype ]);
+      expect(id.map(value => value.datatype.value)).toEqual(naturalDatatypes);
+      // Each call gives facts of its own, which a caller can not change for another
+      expect(mappingSourceResolver.getReferenceFacts('id')).not.toBe(mappingSourceResolver.getReferenceFacts('id'));
     });
   });
 

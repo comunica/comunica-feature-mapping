@@ -139,12 +139,13 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
     return getJoinKnownBindings(operation.input);
   }
   if (isMappingSource(operation)) {
-    // The values of a reference are literals of its natural datatype, if its reference formulation declares one
+    // The values of a reference are literals of its natural datatypes, which its reference formulation declares, and a
+    // known binding is of one kind of term
     return new Map(operation.references.flatMap(({ variable, reference }) => {
-      const { naturalDatatype } = getReferenceFacts(operation, reference);
-      return naturalDatatype === undefined ?
-          [] :
-          [[ variable.value, { termKind: DF.literal('', DF.namedNode(naturalDatatype)), words: [[ undefined ]]}]];
+      const { naturalDatatypes } = getReferenceFacts(operation, reference);
+      return naturalDatatypes?.length === 1 ?
+          [[ variable.value, { termKind: DF.literal('', DF.namedNode(naturalDatatypes[0])), words: [[ undefined ]]}]] :
+          [];
     }));
   }
   return new Map();

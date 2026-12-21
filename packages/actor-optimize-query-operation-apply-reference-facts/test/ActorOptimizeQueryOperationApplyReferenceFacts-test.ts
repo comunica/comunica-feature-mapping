@@ -15,7 +15,7 @@ import '@comunica/utils-jest';
  * What the reference formulations of this test declare about any of their references.
  */
 const FACTS: Record<string, IMappingReferenceFacts> = {
-  'ex:Strings': { isSingleValued: true, naturalDatatype: datatypeString.value },
+  'ex:Strings': { isSingleValued: true, naturalDatatypes: [ datatypeString.value ]},
   'ex:Lists': {},
 };
 

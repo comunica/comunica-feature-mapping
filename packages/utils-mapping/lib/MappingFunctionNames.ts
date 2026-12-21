@@ -40,7 +40,7 @@ export interface MappingFunctionSignature {
 }
 
 /** The term types an argument has its string value read of. */
-const stringValuedRange = RangeSet.join([ iriRange, literalRange ]);
+export const stringValuedRange = RangeSet.join([ iriRange, literalRange ]);
 
 /**
  * The signature of each mapping function.

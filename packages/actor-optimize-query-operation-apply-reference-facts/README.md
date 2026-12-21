@@ -19,14 +19,18 @@ Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string,
       SOURCE[people.csv](?a2 ← city, ?a3 ← city) BIND(to-literal(xsd:string, ?a3) AS ?key) )
 ```
 
-| Step | Fact | Owner | Result |
+The actor attaches what each resolver declares to the metadata of the `SOURCE` operations, which transformations keep,
+so that every analysis reads the facts, and then simplifies in two traversals:
+
+| Traversal | Fact | Owner | Result |
 |---|---|---|---|
-| `readSingleValuedReferencesOnce` | A record has at most one value for the reference, so a `SOURCE` operation reads it once and binds its other variables of it to copies. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(?a2 AS ?a3)` |
-| `simplifyStringLiteralGeneratorsOfOneVariable` | A `to-literal` of `xsd:string` is `STR`: `to-literal(xsd:string, ?x)` is `STR(?x)`. Only a call of one variable is replaced, as only that `STR` can be dropped by the next step. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a3) AS ?key)` |
-| `dropStrOfStringLiterals` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `naturalDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a3 AS ?key)` |
+| `readSingleValuedReferencesOnce`, over the `SOURCE` operations | A record has at most one value for the reference, so a `SOURCE` operation reads it once and binds its other variables of it to copies. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(?a2 AS ?a3)` |
+| `simplifyStringValues`, over the `BIND`s and `FILTER`s | A `to-literal` of `xsd:string` is `STR`: `to-literal(xsd:string, ?x)` is `STR(?x)`. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a3) AS ?key)` |
+| | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `naturalDatatypes` | `BIND(?a1 AS ?key)` and `BIND(?a3 AS ?key)` |
 
 Each step holds wherever the operation is, so the actor can run after other optimizers, such as the unfolding of views.
-The last step reads where a `BIND` or `FILTER` is known to read an `xsd:string` literal through `getKnownBindings` of `@comunica/utils-mapping`,
+The second traversal only replaces a `to-literal` of one variable, as only its `STR` can be dropped,
+and reads where a `BIND` or `FILTER` is known to read an `xsd:string` literal through `getKnownBindings` of `@comunica/utils-mapping`,
 which follows the `SOURCE` operations and the copies of their variables.
 
 The join keys are then bound by copies of the variables of `city`, so
@@ -34,7 +38,7 @@ The join keys are then bound by copies of the variables of `city`, so
 can drop the second operand, without knowing of CSV or of `to-literal`.
 
 A fact that is not declared only costs its simplification.
-JSONPath declares neither fact of a reference, so only the second step applies to it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.
+JSONPath declares four natural datatypes and no single-valued reference, so only the `to-literal` becomes `STR` for it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.
 A reference formulation that no actor supports declares nothing, and fails when its data is read.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

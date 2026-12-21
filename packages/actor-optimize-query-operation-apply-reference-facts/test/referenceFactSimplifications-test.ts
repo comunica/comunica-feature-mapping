@@ -1,9 +1,8 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { datatypeInteger, datatypeString, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
 import { mappingCall } from '../../utils-mapping/test/mappingCall';
-import { dropStrOfStringLiterals } from '../lib/dropStrOfStringLiterals';
 import { readSingleValuedReferencesOnce } from '../lib/readSingleValuedReferencesOnce';
-import { simplifyStringLiteralGeneratorsOfOneVariable } from '../lib/simplifyStringLiteralGeneratorsOfOneVariable';
+import { simplifyStringValues } from '../lib/simplifyStringValues';
 import { AF, DF, mappingSourceOf, str, stringLiteralOf, termOf } from './expressionBuilders';
 
 describe('the simplifications by facts', () => {
@@ -16,7 +15,7 @@ describe('the simplifications by facts', () => {
   // A reference formulation of single xsd:string literals, and one that declares nothing
   const strings = mappingSourceOf('ex:Strings', references, {
     isSingleValued: true,
-    naturalDatatype: datatypeString.value,
+    naturalDatatypes: [ datatypeString.value ],
   });
   const lists = mappingSourceOf('ex:Lists', references, {});
 
@@ -31,25 +30,25 @@ describe('the simplifications by facts', () => {
   }
 
   describe('readSingleValuedReferencesOnce', () => {
-    const readBothIds = AF.createOperatorExpression('concat', [ termOf(a), termOf(c) ]);
-
     it('should bind the other variables of a single-valued reference to copies of its representative', () => {
       const readOnce = { ...strings, references: references.slice(0, 2) };
-      expect(readSingleValuedReferencesOnce(bindKey(strings, readBothIds), AF))
-        .toEqual(bindKey(AF.createExtend(readOnce, c, termOf(a)), readBothIds));
+      expect(readSingleValuedReferencesOnce(strings, AF)).toEqual(AF.createExtend(readOnce, c, termOf(a)));
     });
 
     it('should keep the variables of a reference that can have several values', () => {
-      const operation = bindKey(lists, readBothIds);
-      expect(readSingleValuedReferencesOnce(operation, AF)).toEqual(operation);
+      expect(readSingleValuedReferencesOnce(lists, AF)).toEqual(lists);
     });
   });
 
-  describe('simplifyStringLiteralGeneratorsOfOneVariable', () => {
+  describe('simplifyStringValues', () => {
     it('should replace a to-literal of xsd:string of one variable by the STR of that variable, anywhere', () => {
       const upper = (value: Algebra.Expression): Algebra.Expression => AF.createOperatorExpression('ucase', [ value ]);
-      expect(simplifyStringLiteralGeneratorsOfOneVariable(bindKey(lists, upper(stringLiteralOf(a))), AF))
+      expect(simplifyStringValues(bindKey(lists, upper(stringLiteralOf(a))), AF))
         .toEqual(bindKey(lists, upper(str(termOf(a)))));
+    });
+
+    it('should replace a to-literal of xsd:string of an xsd:string literal by that literal', () => {
+      expect(simplifyStringValues(bindKey(strings, stringLiteralOf(a)), AF)).toEqual(bindKey(strings, termOf(a)));
     });
 
     it('should keep a to-literal of several parts, of fixed text only or of another datatype, and other calls', () => {
@@ -61,23 +60,20 @@ describe('the simplifications by facts', () => {
         AF.createNamedExpression(DF.namedNode('ex:other'), [ termOf(a) ]),
       ];
       for (const expression of kept) {
-        expect(simplifyStringLiteralGeneratorsOfOneVariable(bindKey(lists, expression), AF))
-          .toEqual(bindKey(lists, expression));
+        expect(simplifyStringValues(bindKey(lists, expression), AF)).toEqual(bindKey(lists, expression));
       }
     });
-  });
 
-  describe('dropStrOfStringLiterals', () => {
     it('should replace the STR of a variable of xsd:string literals by the variable, in a BIND or FILTER', () => {
-      expect(dropStrOfStringLiterals(bindKey(strings, str(termOf(a))))).toEqual(bindKey(strings, termOf(a)));
+      expect(simplifyStringValues(bindKey(strings, str(termOf(a))), AF)).toEqual(bindKey(strings, termOf(a)));
       const filterOf = (value: Algebra.Expression): Algebra.Operation =>
         AF.createFilter(strings, AF.createOperatorExpression('sameterm', [ value, termOf(DF.literal('x')) ]));
-      expect(dropStrOfStringLiterals(filterOf(str(termOf(a))))).toEqual(filterOf(termOf(a)));
+      expect(simplifyStringValues(filterOf(str(termOf(a))), AF)).toEqual(filterOf(termOf(a)));
     });
 
     it('should replace the STR of a copy of such a variable, and nested STR calls, innermost first', () => {
       const copied = AF.createExtend(strings, key, termOf(a));
-      expect(dropStrOfStringLiterals(AF.createExtend(copied, b, str(str(termOf(key))))))
+      expect(simplifyStringValues(AF.createExtend(copied, b, str(str(termOf(key)))), AF))
         .toEqual(AF.createExtend(copied, b, termOf(key)));
     });
 
@@ -88,7 +84,7 @@ describe('the simplifications by facts', () => {
         bindKey(strings, AF.createOperatorExpression('ucase', [ termOf(a) ])),
         bindKey(strings, str(termOf(DF.literal('a')))),
       ]) {
-        expect(dropStrOfStringLiterals(operation)).toEqual(operation);
+        expect(simplifyStringValues(operation, AF)).toEqual(operation);
       }
     });
 
@@ -99,9 +95,9 @@ describe('the simplifications by facts', () => {
         .createExistenceExpression(false, AF.createFilter(pattern, readsString(str(termOf(a))))));
       // A pattern of the EXISTS that binds ?a otherwise keeps the STR, also where the outer ?a is an xsd:string literal
       const otherwise = withinExists(AF.createPattern(b, DF.namedNode('ex:p'), a));
-      expect(dropStrOfStringLiterals(otherwise)).toEqual(otherwise);
+      expect(simplifyStringValues(otherwise, AF)).toEqual(otherwise);
       const ofStrings = AF.createFilter(strings, readsString(termOf(a)));
-      expect(dropStrOfStringLiterals(withinExists(strings)))
+      expect(simplifyStringValues(withinExists(strings), AF))
         .toEqual(AF.createFilter(strings, AF.createExistenceExpression(false, ofStrings)));
     });
 
@@ -109,7 +105,7 @@ describe('the simplifications by facts', () => {
       const join = AF.createJoin([ strings, mappingSourceOf('ex:Lists', [ references[1] ], {}) ]);
       const readBoth = (stringOfA: Algebra.Expression): Algebra.Operation =>
         bindKey(join, AF.createOperatorExpression('concat', [ stringOfA, str(termOf(b)) ]));
-      expect(dropStrOfStringLiterals(readBoth(str(termOf(a))))).toEqual(readBoth(termOf(a)));
+      expect(simplifyStringValues(readBoth(str(termOf(a))), AF)).toEqual(readBoth(termOf(a)));
     });
   });
 });

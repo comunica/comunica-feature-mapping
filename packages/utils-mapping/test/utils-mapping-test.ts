@@ -483,11 +483,14 @@ describe('utils-mapping', () => {
       const mappingSource = <MappingSource> RAF
         .createMappingSource({ sourceUrl: 'people.csv', referenceFormulation: 'ex:CSV' }, references);
       expect(getKnownBindings(mappingSource)).toEqual(new Map());
-      const referenceFacts = { name: { naturalDatatype: datatypeString.value }};
+      // A known binding is of one kind of term, so a reference of several natural datatypes is not known
+      const ages = { naturalDatatypes: [ datatypeInteger.value, datatypeString.value ]};
+      const referenceFacts = { name: { naturalDatatypes: [ datatypeString.value ]}, age: ages };
       const withFacts = { ...mappingSource, metadata: { referenceFacts }};
       const names = { termKind: DF.literal('', datatypeString), words: [[ undefined ]]};
       expect(getKnownBindings(withFacts)).toEqual(new Map([[ 'name', names ]]));
-      expect(getReferenceFacts(withFacts, 'age')).toEqual({});
+      expect(getReferenceFacts(withFacts, 'age')).toEqual(ages);
+      expect(getReferenceFacts(mappingSource, 'age')).toEqual({});
       // So does a copy of such a variable, as the head of a view over a CSV column becomes
       const copy = AF.createExtend(withFacts, DF.variable('o'), AF.createTermExpression(DF.variable('name')));
       expect(getKnownBindings(copy).get('o')).toEqual(names);

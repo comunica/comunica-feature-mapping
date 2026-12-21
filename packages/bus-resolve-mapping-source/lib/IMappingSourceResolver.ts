@@ -29,14 +29,14 @@ export interface IMappingSourceResolver {
 export interface IMappingReferenceFacts {
   /**
    * If a record has at most one value for the reference.
-   * @example true for a CSV column; JSONPath declares nothing, as `$.tags[*]` selects several.
+   * @example true for a CSV column; JSONPath leaves it out, as `$.tags[*]` selects several.
    */
-  isSingleValued?: boolean;
+  readonly isSingleValued?: boolean;
   /**
-   * The IRI of the natural datatype of every value of the reference, if all of them share one.
-   * @example xsd:string for a CSV column; JSONPath declares nothing, as it selects strings as well as numbers.
+   * The IRIs of the natural datatypes of the values of the reference: every value is a literal of one of them.
+   * @example `[ xsd:string ]` for a CSV column, `[ xsd:string, xsd:boolean, xsd:integer, xsd:double ]` for JSONPath.
    */
-  naturalDatatype?: string;
+  readonly naturalDatatypes?: readonly string[];
 }
 
 /**
