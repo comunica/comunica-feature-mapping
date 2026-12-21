@@ -1,13 +1,10 @@
-import type { MappingSource } from '@comunica/utils-mapping';
+import type { BindingClusterSet, MappingSource } from '@comunica/utils-mapping';
 import {
-  booleanConstantOf,
-  collectVariableNames,
-  expressionsEqual,
   isMappingSource,
-  isRdfVar,
-  isVariableExpression,
-  operationTransformer,
   readsSameRecords,
+  termIsStaticTerm,
+  termTrue,
+  triplePositions,
 } from '@comunica/utils-mapping';
 import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
@@ -16,9 +13,9 @@ import { QUAD_TERM_NAMES } from 'rdf-terms';
 import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
- * The term of one conjunctive query that each variable of another one maps to: its image.
+ * The group of one conjunctive query that each variable of another one maps onto: its image.
  */
-export type Homomorphism = ReadonlyMap<string, RDF.Term>;
+export type Homomorphism = ReadonlyMap<string, number>;
 
 /**
  * Gives every extension of a homomorphism that maps an element onto a target.
@@ -37,26 +34,23 @@ type MapElement<T> = (element: T, homomorphism: Homomorphism) => Iterable<Homomo
 const MAX_EXTENSIONS = 1_000;
 
 /**
- * Find a homomorphism that maps the atoms, conditions and the binds they read of a conjunctive query into another one,
- * and keeps some variables. Each solution of the other one then gives a solution of the conjunctive query.
+ * Find a homomorphism that maps the atoms, binds and conditions of a conjunctive query into another one, and keeps some
+ * variables. Each solution of the other one, whose values of a group are equal, then gives a solution of the
+ * conjunctive query.
  * @param query The conjunctive query to map.
- * @param target The conjunctive query to map it into.
- * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
- * @param isAccepted Checks a homomorphism that the search found, which otherwise searches on.
+ * @param target The conjunctive query to map it into, whose groups are extended with the values of the mapped binds and
+ *   conditions.
+ * @param distinguishedNames The variables that the homomorphism maps onto themselves, which the target binds too.
  * @return The homomorphism, or undefined if the search finds none.
  */
 export function findHomomorphism(
   query: ConjunctiveQuery,
   target: ConjunctiveQuery,
-  distinguishedVariables: RDF.Variable[],
-  isAccepted: (homomorphism: Homomorphism) => boolean,
+  distinguishedNames: Iterable<string>,
 ): Homomorphism | undefined {
-  // A copy reads the representative of its group in both conjunctive queries, so the search maps the other binds, and
-  // a distinguished variable maps through the term it is fixed to
-  const distinguishedMapping = mapDistinguishedVariables(query, target, distinguishedVariables);
-  if (!distinguishedMapping) {
-    return;
-  }
+  const { groups } = target;
+  const distinguishedMapping = new Map([ ...distinguishedNames ].map(name => [ name, groups.groupOf(name)! ]));
+  const targetConditions = target.conditions.map(condition => groups.getGroupOfExpression(condition));
 
   /**
    * Check if a homomorphism maps a condition onto one of the target, or onto true.
@@ -65,114 +59,36 @@ export function findHomomorphism(
    * @return If the target entails the mapped condition.
    */
   const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
-    const mapped = substitute(condition, homomorphism);
-    return booleanConstantOf(mapped) === true ||
-      target.conditions.some(targetCondition => expressionsEqual(mapped, targetCondition));
-  };
-  const targetBinds = target.binds.filter(bind => !isCopy(bind));
-
-  /**
-   * Extend a homomorphism to map a bind onto the bind of the target with the same expression, once its variables are
-   * mapped. There is one at most, as a bind of the same value would be a copy.
-   * @param bind The bind, which is no copy.
-   * @param homomorphism The homomorphism to extend.
-   * @return The extension, if any.
-   */
-  const mapBindOntoTargetBind: MapElement<Bind> = (bind, homomorphism) => {
-    const mapped = substitute(bind.expression, homomorphism);
-    const targetBind = targetBinds.find(({ expression }) => expressionsEqual(mapped, expression));
-    return definedOnly(targetBind && extend(homomorphism, bind.variable, targetBind.variable));
+    const image = groups.getGroupOfExpression(condition, name => homomorphism.get(name)!);
+    return groups.termOf(image)?.equals(termTrue) === true ||
+      targetConditions.some(targetCondition => groups.resolveGroup(targetCondition) === image);
   };
 
   // The search is only exponential in the atoms
   let remainingExtensions = MAX_EXTENSIONS;
   const mapAtomOntoTargetAtom = ontoAnyOf<Atom>(target.atoms, (atom, targetAtom, homomorphism) =>
-    remainingExtensions-- > 0 ? mapAtom(atom, targetAtom, homomorphism) : []);
-  const binds = bindsReadFor(query, distinguishedVariables).filter(bind => !isCopy(bind));
+    remainingExtensions-- > 0 ? mapAtom(groups, atom, targetAtom, homomorphism) : []);
   for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, distinguishedMapping)) {
-    for (const mapping of mapEach(binds, mapBindOntoTargetBind, atomMapping)) {
-      if (query.conditions.every(condition => isEntailed(condition, mapping))) {
-        const homomorphism = withCopiesAndDistinguishedVariables(query, mapping, distinguishedVariables);
-        if (isAccepted(homomorphism)) {
-          return homomorphism;
-        }
-      }
+    const homomorphism = mapBinds(groups, query.binds, atomMapping);
+    if (homomorphism && query.conditions.every(condition => isEntailed(condition, homomorphism))) {
+      return homomorphism;
     }
   }
 }
 
 /**
- * Check if a bind is a copy: a bind of a variable.
- * @param bind The bind.
- * @return If its expression is a variable.
+ * Extend a homomorphism to map the variable of each bind onto the group of the value of its expression.
+ * @param groups The groups of the target.
+ * @param binds The binds, in evaluation order.
+ * @param homomorphism The homomorphism to extend, which maps the variables of the atoms.
+ * @return The extension, or undefined if it maps a variable onto another group.
  */
-function isCopy(bind: Bind): boolean {
-  return isVariableExpression(bind.expression);
-}
-
-/**
- * Map the term that a bind fixes each distinguished variable to in a conjunctive query, or else the variable itself,
- * onto that in another one. A variable fixed to a constant, which pins its group, has to be fixed to the same constant
- * in the other one.
- * @param query The conjunctive query.
- * @param target The other conjunctive query.
- * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
- * @return The homomorphism, or undefined if a distinguished variable is fixed to constants that differ.
- */
-function mapDistinguishedVariables(
-  query: ConjunctiveQuery,
-  target: ConjunctiveQuery,
-  distinguishedVariables: RDF.Variable[],
-): Homomorphism | undefined {
-  const [ queryFixedTerms, targetFixedTerms ] = [ query, target ].map(getFixedTerms);
-  let homomorphism: Homomorphism | undefined = new Map();
-  for (const variable of distinguishedVariables) {
-    const term = queryFixedTerms.get(variable.value) ?? variable;
-    const targetTerm = targetFixedTerms.get(variable.value) ?? variable;
-    if (term.termType === 'Variable') {
-      homomorphism = homomorphism && extend(homomorphism, term, targetTerm);
-    } else if (!term.equals(targetTerm)) {
-      return undefined;
-    }
-  }
-  return homomorphism;
-}
-
-/**
- * Get the term that each bind of a term fixes its variable to: the representative that a copy reads, or a constant.
- * @param query The conjunctive query.
- * @return The term of each such bind, by the name of its variable.
- */
-function getFixedTerms(query: ConjunctiveQuery): Map<string, RDF.Term> {
-  return new Map(query.binds.flatMap(({ variable, expression }) => expression.subType === Algebra.ExpressionTypes.TERM ?
-      [[ variable.value, expression.term ]] :
-      []));
-}
-
-/**
- * Complete a homomorphism that the search found: the variable of each copy maps onto the image of its representative,
- * and each distinguished variable onto itself.
- * @param query The conjunctive query that it maps.
- * @param mapping The homomorphism of its atoms and the binds that are no copies.
- * @param distinguishedVariables The variables that the homomorphism maps onto themselves.
- * @return The homomorphism.
- */
-function withCopiesAndDistinguishedVariables(
-  query: ConjunctiveQuery,
-  mapping: Homomorphism,
-  distinguishedVariables: RDF.Variable[],
-): Homomorphism {
-  const homomorphism = new Map(mapping);
-  for (const { variable, expression } of query.binds) {
-    const image = isVariableExpression(expression) ? mapping.get(expression.term.value) : undefined;
-    if (image) {
-      homomorphism.set(variable.value, image);
-    }
-  }
-  for (const variable of distinguishedVariables) {
-    homomorphism.set(variable.value, variable);
-  }
-  return homomorphism;
+function mapBinds(groups: BindingClusterSet, binds: Bind[], homomorphism: Homomorphism): Homomorphism | undefined {
+  return binds.reduce<Homomorphism | undefined>(
+    (partial, { variable, expression }) => partial &&
+      extend(groups, partial, variable, groups.getGroupOfExpression(expression, name => partial.get(name)!)),
+    homomorphism,
+  );
 }
 
 /**
@@ -211,20 +127,26 @@ function ontoAnyOf<T>(targets: T[], mapOne: MapOne<T>): MapElement<T> {
  * Give every extension of a homomorphism that maps an atom onto an atom that reads the same data and binds at least
  * as much of it: a quad pattern onto one that it matches, and a SOURCE onto one with its references, for the same
  * record.
+ * @param groups The groups of the target.
  * @param atom The atom to map.
  * @param target The atom to map it onto.
  * @param homomorphism The homomorphism to extend.
  * @return The extensions.
  */
-function mapAtom(atom: Atom, target: Atom, homomorphism: Homomorphism): Iterable<Homomorphism> {
+function mapAtom(
+  groups: BindingClusterSet,
+  atom: Atom,
+  target: Atom,
+  homomorphism: Homomorphism,
+): Iterable<Homomorphism> {
   if (getOperationSource(atom) !== getOperationSource(target)) {
     return [];
   }
   if (atom.type === Algebra.Types.PATTERN && target.type === Algebra.Types.PATTERN) {
-    return definedOnly(unifyQuads(atom, target, homomorphism));
+    return definedOnly(mapPattern(groups, atom, target, homomorphism));
   }
   if (isMappingSource(atom) && isMappingSource(target) && readsSameRecords(atom, target)) {
-    return mapReferences(atom, target, homomorphism);
+    return mapReferences(groups, atom, target, homomorphism);
   }
   return [];
 }
@@ -232,19 +154,22 @@ function mapAtom(atom: Atom, target: Atom, homomorphism: Homomorphism): Iterable
 /**
  * Give every extension of a homomorphism that maps the variables of a SOURCE onto those of another one over the same
  * records: its record variable onto the other one, and each of its references onto the same reference.
+ * @param groups The groups of the target.
  * @param mappingSource The SOURCE to map.
  * @param target The SOURCE to map it onto.
  * @param homomorphism The homomorphism to extend.
  * @return The extensions.
  */
 function mapReferences(
+  groups: BindingClusterSet,
   mappingSource: MappingSource,
   target: MappingSource,
   homomorphism: Homomorphism,
 ): Iterable<Homomorphism> {
   // The position of a record is only known to an operation that binds it
   const withRecord = mappingSource.recordVariable ?
-    target.recordVariable && extend(homomorphism, mappingSource.recordVariable, target.recordVariable) :
+    target.recordVariable &&
+      extend(groups, homomorphism, mappingSource.recordVariable, groups.getGroupOfTerm(target.recordVariable)) :
     homomorphism;
   if (!withRecord) {
     return [];
@@ -253,98 +178,83 @@ function mapReferences(
     mappingSource.references,
     ontoAnyOf(target.references, ({ variable, reference }, targetReference, partial) =>
       reference === targetReference.reference ?
-        definedOnly(extend(partial, variable, targetReference.variable)) :
+        definedOnly(extend(groups, partial, variable, groups.getGroupOfTerm(targetReference.variable))) :
           []),
     withRecord,
   );
 }
 
 /**
- * Get the binds of a conjunctive query whose variables are distinguished, or read by its conditions or by such binds.
- * Another bind gives a variable that nothing reads, so leaving it out keeps the solutions on the distinguished ones.
- * @param query The conjunctive query.
- * @param distinguishedVariables The variables its solutions are restricted to.
- * @return The binds, in evaluation order.
- */
-export function bindsReadFor(query: ConjunctiveQuery, distinguishedVariables: RDF.Variable[]): Bind[] {
-  const readNames = new Set([
-    ...distinguishedVariables.map(variable => variable.value),
-    ...query.conditions.flatMap(condition => [ ...collectVariableNames(operationTransformer, condition) ]),
-  ]);
-
-  const readBinds: Bind[] = [];
-  // A bind is only read by the binds after it
-  for (const bind of query.binds.toReversed()) {
-    if (readNames.has(bind.variable.value)) {
-      readBinds.unshift(bind);
-      // Collect vars in expression, not very expensive since it does not traverse the input over and over again.
-      for (const name of collectVariableNames(operationTransformer, bind.expression)) {
-        readNames.add(name);
-      }
-    }
-  }
-  return readBinds;
-}
-
-/**
- * Write the terms that a homomorphism maps variables to into an expression.
- * @param expression The expression of a bind or condition, which reads the variables of atoms and of binds that are no
- *   copies only, all of which the homomorphism maps.
- * @param homomorphism The homomorphism.
- * @return The mapped expression.
- */
-function substitute(expression: Algebra.Expression, homomorphism: Homomorphism): Algebra.Expression {
-  return <Algebra.Expression> operationTransformer.transformObject(
-    expression,
-    object => isRdfVar(object) ? homomorphism.get(object.value)! : object,
-  );
-}
-
-/**
- * Extend a homomorphism to map each term of a quad pattern or triple term onto that of another one.
- * @param quad The quad pattern or triple term to map.
+ * Extend a homomorphism to map each term of a quad pattern onto that of another one.
+ * @param groups The groups of the target.
+ * @param pattern The quad pattern to map.
  * @param target The one to map it onto.
  * @param homomorphism The homomorphism to extend.
  * @return The extension, or undefined if there is none.
  */
-function unifyQuads(quad: RDF.BaseQuad, target: RDF.BaseQuad, homomorphism: Homomorphism): Homomorphism | undefined {
-  return QUAD_TERM_NAMES.reduce<Homomorphism | undefined>(
-    (partial, position) => partial && unifyTerms(quad[position], target[position], partial),
+function mapPattern(
+  groups: BindingClusterSet,
+  pattern: Algebra.Pattern,
+  target: Algebra.Pattern,
+  homomorphism: Homomorphism,
+): Homomorphism | undefined {
+  return QUAD_TERM_NAMES.reduce<Homomorphism | undefined>((partial, position) => {
+    const [ term, targetTerm ] = [ pattern[position], target[position] ];
+    // The default graph is no value: a variable in the graph of a pattern only matches named graphs
+    if (targetTerm.termType === 'DefaultGraph') {
+      return term.equals(targetTerm) ? partial : undefined;
+    }
+    return partial && mapTerm(groups, term, groups.getGroupOfTerm(targetTerm), partial);
+  }, homomorphism);
+}
+
+/**
+ * Extend a homomorphism to map a term onto a group: a variable onto any group, a constant onto the group that is that
+ * constant, and a triple term onto a group of the same shape.
+ * @param groups The groups of the target.
+ * @param term The term to map.
+ * @param group The group to map it onto.
+ * @param homomorphism The homomorphism to extend.
+ * @return The extension, or undefined if there is none.
+ */
+function mapTerm(
+  groups: BindingClusterSet,
+  term: RDF.Term,
+  group: number,
+  homomorphism: Homomorphism,
+): Homomorphism | undefined {
+  if (term.termType === 'Variable') {
+    return extend(groups, homomorphism, term, group);
+  }
+  if (termIsStaticTerm(term)) {
+    return groups.termOf(group)?.equals(term) ? homomorphism : undefined;
+  }
+  const children = groups.childrenOf(group);
+  return children && triplePositions.reduce<Homomorphism | undefined>(
+    (partial, position) => partial && mapTerm(groups, (<RDF.BaseQuad> term)[position], children[position], partial),
     homomorphism,
   );
 }
 
 /**
- * Extend a homomorphism to map a term onto another one: a variable onto any term, and any other term onto itself.
- * @param term The term to map.
- * @param target The term to map it onto.
- * @param homomorphism The homomorphism to extend.
- * @return The extension, or undefined if there is none.
- */
-function unifyTerms(term: RDF.Term, target: RDF.Term, homomorphism: Homomorphism): Homomorphism | undefined {
-  if (term.termType === 'Variable') {
-    return extend(homomorphism, term, target);
-  }
-  if (term.termType === 'Quad') {
-    return target.termType === 'Quad' ? unifyQuads(term, target, homomorphism) : undefined;
-  }
-  return term.equals(target) ? homomorphism : undefined;
-}
-
-/**
- * Extend a homomorphism to map a variable onto a term.
+ * Extend a homomorphism to map a variable onto a group.
+ * @param groups The groups of the target.
  * @param homomorphism The homomorphism to extend.
  * @param variable The variable.
- * @param term The term, which is no default graph: a variable in the graph of a pattern only matches named graphs.
- * @return The extension, or undefined if the homomorphism maps the variable to another term, or the term is a default
- *   graph.
+ * @param group The group.
+ * @return The extension, or undefined if the homomorphism maps the variable onto another group.
  */
-function extend(homomorphism: Homomorphism, variable: RDF.Variable, term: RDF.Term): Homomorphism | undefined {
+function extend(
+  groups: BindingClusterSet,
+  homomorphism: Homomorphism,
+  variable: RDF.Variable,
+  group: number,
+): Homomorphism | undefined {
   const image = homomorphism.get(variable.value);
-  if (image) {
-    return image.equals(term) ? homomorphism : undefined;
+  if (image === undefined) {
+    return new Map(homomorphism).set(variable.value, group);
   }
-  return term.termType === 'DefaultGraph' ? undefined : new Map(homomorphism).set(variable.value, term);
+  return groups.resolveGroup(image) === groups.resolveGroup(group) ? homomorphism : undefined;
 }
 
 /**

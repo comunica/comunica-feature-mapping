@@ -9,14 +9,17 @@ the class pattern of `?s a ex:Stop ; ex:name ?name` no longer reads the logical 
 Neither does a referencing object map whose parent and child triples maps share a logical source, if the joined columns determine one side.
 
 An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
-over quad patterns and `SOURCE` operations. A homomorphism has to map the patterns of the operand onto patterns over the same source,
-its `SOURCE` operations onto ones over the same logical source with its references, and its conditions and the binds they read onto equal ones
-(where each variable, on either operand, is read as the representative of the group of variables bound to the same term, by copies or by calls of one function on equal arguments),
-while keeping the variables that it shares with the other operands, whose binds it maps too, and which both bind in every solution.
+over quad patterns and `SOURCE` operations, and a homomorphism maps the operand into the other one.
+It maps each variable onto a group of the other operand, whose values are equal in every solution of that operand:
+by copies, by calls of one function on equal arguments and by `sameTerm` conditions, as the `BindingClusterSet` of
+[`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) says.
+Up to those groups, it has to map the patterns of the operand onto patterns over the same source,
+its `SOURCE` operations onto ones over the same logical source with its references, and its conditions onto conditions,
+while keeping the variables that it shares with the other operands, which both bind in every solution.
 The shared variables have to determine its other variables, through binds, copies and `sameTerm` conditions, through a triple term, which determines its positions,
 and through a key of a template whose value splits in one way, such as `city {city}`, which determines the string values of its parts:
 a part that the facts on its `SOURCE` operation declare an `xsd:string` literal is then determined too.
-Those are bound to their images, or computed by their binds over those images.
+Those are bound to their images, the constant or a variable of the group they map onto, or computed by their binds.
 The operand has to be a `DISTINCT`, or the duplicates of the join have to be ignored: it is within a `DISTINCT` or `REDUCED`, through operations whose solutions as a set only depend on those of their inputs.
 Dropping the operand keeps the solutions of the join and never raises their multiplicities, which a `REDUCED` allows as well, as it may give each solution any multiplicity from one to the one it has without it.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.

@@ -26,16 +26,18 @@ import { encodeForIri } from '../ValueEncoding';
 import { constantFoldOperator, exprAsGroundedTerm } from './partialExpressionEvaluation';
 import type { RangeSet } from './RangeSet';
 import { DF, triplePositions } from './rdfDatatypes';
-import type { GroupConstraint, Pin, Shape } from './TermClusterSet';
+import type { GroupConstraint, Pin } from './TermClusterSet';
 import { TermClusterSet } from './TermClusterSet';
 import type { TransformationContext } from './transformContext';
-import { termIsStaticTerm } from './typeGuards';
 
 /**
  * The function by which `to-iri` encodes the variables of an rml:URI template, which no SPARQL function does exactly:
  * `ENCODE_FOR_URI` raises an error on a lone surrogate, which it replaces.
  */
 const FUNCTION_URI_SAFE = 'uri-safe';
+
+/** Gives the group of the value of a variable that an expression reads. */
+type GroupOfVariable = (name: string) => number;
 
 /** A call of a stable function, which gives the same term wherever its arguments have the same values. */
 interface StableCall {
@@ -105,8 +107,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Orders variables by when they were bound, so that a representative is bound wherever another variable of its group
-   * is read.
+   * Orders variables by when they were bound, so that the representative of a group is bound before its copies.
    */
   protected override sortValues(values: readonly string[]): string[] {
     const names = new Set(values);
@@ -179,6 +180,15 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
+   * The term that a group is, which the shape of a triple term is too once all of its positions are constants.
+   * @param group - The group to look up
+   * @returns the term, or `undefined` when its value is not known to be one term
+   */
+  public override termOf(group: number): RDF.Term | undefined {
+    return getTermOfKnownBinding(this.groupToKnownBinding[this.resolveGroup(group)]);
+  }
+
+  /**
    * Gets what a variable is known to be bound to.
    * @param name - The variable
    * @returns what it is known to be bound to, or `undefined` if nothing is known
@@ -215,41 +225,57 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Gets the group of the value of an expression, which it creates where the set does not hold the value yet.
+   * Gets the group of the value of an expression, which it creates where the set does not hold the value yet. That says
+   * nothing new of the values that it does hold.
    * @param expression - A stable expression
+   * @param groupOfVariable - Gives the group of each variable it reads, by default that of the variable in the set
    * @returns the group
    */
-  private getGroupOfExpression(expression: Algebra.Expression): number {
+  public getGroupOfExpression(
+    expression: Algebra.Expression,
+    groupOfVariable: GroupOfVariable = name => this.getGroup(name),
+  ): number {
     return expression.subType === Algebra.ExpressionTypes.TERM ?
-      this.getGroupOfTerm(expression.term) :
-      this.getGroupOfCallExpression(<Algebra.OperatorExpression | Algebra.NamedExpression> expression);
+      this.getGroupOfTerm(expression.term, groupOfVariable) :
+      this.getGroupOfCallExpression(
+        <Algebra.OperatorExpression | Algebra.NamedExpression> expression,
+        groupOfVariable,
+      );
   }
 
   /**
-   * Gets the group of a term.
-   * @param term - A variable, a constant, or a triple term that holds variables
+   * Gets the group of a term, as {@link getGroupOfExpression} does.
+   * @param term - A variable, a constant, or a triple term
+   * @param groupOfVariable - Gives the group of each variable it holds, by default that of the variable in the set
    * @returns the group
    */
-  private getGroupOfTerm(term: RDF.Term): number {
-    if (term.termType === 'Variable') {
-      return this.getGroup(term.value);
+  public getGroupOfTerm(term: RDF.Term, groupOfVariable: GroupOfVariable = name => this.getGroup(name)): number {
+    switch (term.termType) {
+      case 'Variable':
+        return groupOfVariable(term.value);
+      case 'Quad':
+        return this.getGroupOfTriple(triplePositions
+          .map(position => this.getGroupOfTerm(term[position], groupOfVariable)));
+      default:
+        return this.getGroupPinnedTo({ kind: 'term', term });
     }
-    return termIsStaticTerm(term) ?
-      this.getGroupPinnedTo({ kind: 'term', term }) :
-      this.getGroupOfTriple(triplePositions.map(position => this.getGroupOfTerm((<RDF.BaseQuad> term)[position])));
   }
 
   /**
    * Gets the group of the value of a call.
    * @param expression - The call, of an operator or a named function
+   * @param groupOfVariable - Gives the group of each variable it reads
    * @returns the group
    */
-  private getGroupOfCallExpression(expression: Algebra.OperatorExpression | Algebra.NamedExpression): number {
+  private getGroupOfCallExpression(
+    expression: Algebra.OperatorExpression | Algebra.NamedExpression,
+    groupOfVariable: GroupOfVariable,
+  ): number {
     const generator = getTermGenerator(expression);
     if (generator !== undefined) {
-      return this.getGroupOfGeneratedTerm(generator);
+      return this.getGroupOfGeneratedTerm(generator, groupOfVariable);
     }
-    const args = expression.args.map(arg => this.getGroupOfExpression(arg));
+    const args = expression.args.map(arg => this.getGroupOfExpression(arg, groupOfVariable));
     if (expression.subType === Algebra.ExpressionTypes.NAMED) {
       return expression.name.value === FUNCTION_MAPPING_IRI_SAFE ?
         this.getGroupOfEncodedText(args[0], encodeForIri) :
@@ -268,10 +294,12 @@ export class BindingClusterSet extends TermClusterSet<string> {
   /**
    * Gets the group of the value of a term generator, by the texts of its varying parts.
    * @param generator - The term generator
+   * @param groupOfVariable - Gives the group of each variable it reads
    * @returns the group
    */
-  private getGroupOfGeneratedTerm(generator: TermGenerator): number {
-    const partTexts = getVaryingParts(generator).map(part => this.getGroupOfPartText(generator, part));
+  private getGroupOfGeneratedTerm(generator: TermGenerator, groupOfVariable: GroupOfVariable): number {
+    const partTexts = getVaryingParts(generator)
+      .map(part => this.getGroupOfPartText(generator, part, groupOfVariable));
     if (getStringValuePart(generator) !== undefined) {
       return partTexts[0];
     }
@@ -285,10 +313,17 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * Gets the group of the text that a term generator inserts for a varying part.
    * @param generator - The term generator
    * @param part - The varying part
+   * @param groupOfVariable - Gives the group of each variable it reads
    * @returns the group of the text, as an xsd:string literal
    */
-  private getGroupOfPartText(generator: TermGenerator, part: VaryingValuePart): number {
-    const value = isOpaqueValuePart(part) ? this.getGroupOfExpression(part.expression) : this.getGroup(part.value);
+  private getGroupOfPartText(
+    generator: TermGenerator,
+    part: VaryingValuePart,
+    groupOfVariable: GroupOfVariable,
+  ): number {
+    const value = isOpaqueValuePart(part) ?
+      this.getGroupOfExpression(part.expression, groupOfVariable) :
+      groupOfVariable(part.value);
     const encode = getPartEncoding(generator, part);
     return encode === undefined ? this.getGroupOfStringValue(value) : this.getGroupOfEncodedText(value, encode);
   }
@@ -335,7 +370,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the group
    */
   private getGroupPinnedTo(pin: Pin): number {
-    // Congruence merges it with the group that holds the value already, if any
+    const knownGroup = this.findGroupOfCall(this.callOfPin(pin));
+    if (knownGroup !== undefined) {
+      return knownGroup;
+    }
     const group = this.createEmptyGroup();
     this.setPin(group, pin);
     return this.resolveGroup(group);
@@ -347,7 +385,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the group
    */
   private getGroupOfCall(call: StableCall): number {
-    // As above, congruence merges it with the group that holds the value already, if any
+    const knownGroup = this.findGroupOfCall(call);
+    if (knownGroup !== undefined) {
+      return knownGroup;
+    }
     const group = this.createEmptyGroup();
     const work: GroupConstraint[] = [];
     this.registerCall(call, group, work);
@@ -356,14 +397,19 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Gets the call that constructs the term of a shape from its parts.
-   * @param shape - The shape
+   * Gets the call that gives the value that a pin says: a constant, or the construction of a shape from its parts.
+   * @param pin - The pin
    * @returns the call
    */
-  private callOfShape(shape: Shape): StableCall {
-    return shape.kind === 'triple' ?
-      callOfOperator(this.c, 'triple', [ shape.subject, shape.predicate, shape.object ]) :
-      callOfGenerator(shape.generator, shape.partTexts);
+  private callOfPin(pin: Pin): StableCall {
+    switch (pin.kind) {
+      case 'term':
+        return { functionName: `constant ${termToString(pin.term)}`, args: []};
+      case 'triple':
+        return callOfOperator(this.c, 'triple', [ pin.subject, pin.predicate, pin.object ]);
+      case 'generator':
+        return callOfGenerator(pin.generator, pin.partTexts);
+    }
   }
 
   /**
@@ -458,6 +504,16 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
+   * Finds the group that is recorded for the value of a call.
+   * @param call - The call
+   * @returns the group, or `undefined` if there is none
+   */
+  private findGroupOfCall(call: StableCall): number | undefined {
+    const known = this.calls.get(this.signatureOf(call));
+    return known && this.resolveGroup(known.group);
+  }
+
+  /**
    * Gets the text by which calls are the same: their function and the groups of their arguments.
    * @param call - The call
    * @returns the signature
@@ -476,12 +532,8 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   protected override entailByPin(group: number, pin: Pin, work: GroupConstraint[]): boolean {
-    if (pin.kind !== 'term') {
-      this.registerCall(this.callOfShape(pin), group, work);
-      return true;
-    }
-    this.registerCall({ functionName: `constant ${termToString(pin.term)}`, args: []}, group, work);
-    return this.learnKnownBinding(group, getKnownBindingOfTerm(pin.term), work);
+    this.registerCall(this.callOfPin(pin), group, work);
+    return pin.kind !== 'term' || this.learnKnownBinding(group, getKnownBindingOfTerm(pin.term), work);
   }
 
   protected override entailByMerge(oldGroup: number, newGroup: number, work: GroupConstraint[]): boolean {

@@ -174,14 +174,15 @@ export function getTermsWithStringValue(
 }
 
 /**
- * Check if one thing that a value is known to be says more than another: it is one term, or of fewer kinds.
+ * Check if one thing that a value is known to be says more than another: it is one term, or of fewer kinds, where the
+ * other is not one term already.
  * @param knownBinding What the value is known to be bound to.
  * @param other What it is known to be bound to too.
- * @return If it says more.
+ * @return If it says more, so never both ways around.
  */
 export function isMorePrecise(knownBinding: KnownBinding, other: KnownBinding): boolean {
-  return getTermOfKnownBinding(knownBinding) !== undefined ||
-    (<WordTerms[]> knownBinding).length < (<WordTerms[]> other).length;
+  return getTermOfKnownBinding(other) === undefined && (getTermOfKnownBinding(knownBinding) !== undefined ||
+    (<WordTerms[]> knownBinding).length < (<WordTerms[]> other).length);
 }
 
 /** The operations whose solutions are some of those of their input. */

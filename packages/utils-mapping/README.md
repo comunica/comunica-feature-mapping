@@ -46,6 +46,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   and `getConstantGeneratedTerm` the term of a call of fixed text only, with which `substituteInExpression` folds it.
 * `BindingClusterSet`: The groups of variables that an operation binds to the same term, as a congruence closure over its BINDs and `sameTerm` conditions:
   calls of one function on equal arguments are equal, and equal triple terms or templates that split in one way have equal parts.
+  `getGroupOfExpression` gives the group of the value of an expression, also of one over the variables of another operation that map onto groups.
   It extends `TermClusterSet`, a union-find whose groups have a representative and may be a term or a shape of other groups,
   as the groups of an `AssertionConjunction` do.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,

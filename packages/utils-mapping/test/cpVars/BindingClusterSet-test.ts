@@ -1,7 +1,13 @@
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
-import { createTransformationContext, DF, getKnownBindingOfTerm, getKnownStringValue } from '../../lib';
+import {
+  createTransformationContext,
+  DF,
+  getKnownBindingOfTerm,
+  getKnownStringValue,
+  getTermOfKnownBinding,
+} from '../../lib';
 import { BindingClusterSet } from '../../lib/cpVars/BindingClusterSet';
 import { RangeSet } from '../../lib/cpVars/RangeSet';
 import { datatypeBoolean, datatypeInteger } from '../../lib/cpVars/rdfDatatypes';
@@ -88,11 +94,35 @@ describe('BindingClusterSet', () => {
       expect(areEqual(groups, 'x', 'y')).toBe(false);
     });
 
+    it('for an expression over the variables of another set, which it creates once', () => {
+      const groups = groupsOf('BIND(UCASE(STR(?a)) AS ?x) BIND(map:to-literal(xsd:string, "stop ", ?a, "!") AS ?y)');
+      const imagesOf = (name: string): number => groups.getGroup(name === 'other' ? 'a' : name);
+      const groupOf = (expression: string): number => groups.getGroupOfExpression((<Algebra.Extend>
+        (<Algebra.Project> parseQuery(`${prefixes}SELECT * WHERE { BIND(${expression} AS ?bound) }`)).input).expression, imagesOf);
+      expect(groupOf('UCASE(STR(?other))')).toBe(groups.getGroup('x'));
+      expect(groupOf('map:to-literal(xsd:string, "stop ", ?other, "!")')).toBe(groups.getGroup('y'));
+      expect(groupOf('map:to-literal(xsd:string, "stop ", STR(?other), "!")')).toBe(groups.getGroup('y'));
+      const { revision } = groups;
+      expect(groupOf('<<( ?other :p :b )>>')).toBe(groupOf('TRIPLE(?other, :p, :b)'));
+      expect(groups.revision).not.toBe(revision);
+      const known = groups.revision;
+      expect(groupOf('<<( ?other :p :b )>>')).toBe(groupOf('TRIPLE(?other, :p, :b)'));
+      expect(groups.revision).toBe(known);
+    });
+
     it('for triple terms, whose positions are equal in turn', () => {
       const pattern = 'BIND(TRIPLE(?a, :p, ?b) AS ?x) BIND(TRIPLE(?c, :p, ?d) AS ?y)';
       expect(areEqual(groupsOf(`${pattern} FILTER(sameTerm(?x, ?y))`), 'b', 'd')).toBe(true);
       const upward = groupsOf('BIND(TRIPLE(?a, :p, ?b) AS ?x) BIND(<<( ?a :p ?b )>> AS ?y)');
       expect(areEqual(upward, 'x', 'y')).toBe(true);
+    });
+
+    it('for triple terms of constants, also where one holds another', () => {
+      const nested = groupsOf('BIND(TRIPLE(:a, :p, :b) AS ?y) BIND(TRIPLE(:a, :p, ?y) AS ?x) BIND(OBJECT(?x) AS ?z)');
+      expect(areEqual(nested, 'y', 'z')).toBe(true);
+      const equated = groupsOf('BIND(TRIPLE(:a, :p, ?y) AS ?x) FILTER(sameTerm(?y, <<( :a :p :b )>>))');
+      expect(equated.isContradictory).toBe(false);
+      expect(getTermOfKnownBinding(equated.knownBindingOf('y'))?.termType).toBe('Quad');
     });
 
     it('for term generators, whose part texts are equal in turn if their values split in one way', () => {
