@@ -1,11 +1,16 @@
 import type { AssertionFilterContext, KnownBinding, RangeSet } from '@comunica/utils-mapping';
 import {
   assertionsCarriedBy,
+  BindingClusterSet,
+  collectVariableNames,
   cpMetaOf,
-  getKnownBinding,
+  DF,
   getKnownBindingOfTerm,
+  getKnownBindings,
   getTermOfKnownBinding,
+  isStableExpression,
   outerBinding,
+  splitConjunction,
   unionKnownBindings,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -17,19 +22,14 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  */
 
 /**
- * What every solution of a branch binds a variable to.
+ * What a branch binds the variables to that its every solution binds.
  */
-interface CertainBinding {
-  /** The term types it may bind the variable to. */
-  termTypes: RangeSet;
-  /** What it is known to bind the variable to, if anything. */
-  knownBinding: KnownBinding | undefined;
+export interface BranchBindings {
+  /** The term types it may bind each of those variables to. */
+  termTypes: ReadonlyMap<string, RangeSet>;
+  /** The groups of variables that it binds to the same term, with what it is known to bind them to. */
+  groups: BindingClusterSet;
 }
-
-/**
- * What a branch binds: per variable that its every solution binds, what it binds it to.
- */
-export type BranchBindings = ReadonlyMap<string, CertainBinding>;
 
 /**
  * The bindings of each branch of an operation that is joined with: each of its solutions comes from one branch.
@@ -89,10 +89,11 @@ export function getPartnersOfInputs(
  * @return Each variable with the term that one of the partners binds it to, once per partner.
  */
 export function getConstantBindings(partners: JoinPartner[]): [ string, RDF.Term ][] {
-  return partners.flatMap(branches => [ ...branches[0]?.keys() ?? [] ].flatMap((name): [ string, RDF.Term ][] => {
-    const term = getTermOfKnownBinding(getKnownBindingOfBranches(branches, name));
-    return term ? [[ name, term ]] : [];
-  }));
+  return partners.flatMap(branches =>
+    [ ...branches[0]?.termTypes.keys() ?? [] ].flatMap((name): [ string, RDF.Term ][] => {
+      const term = getTermOfKnownBinding(getKnownBindingOfBranches(branches, name));
+      return term ? [[ name, term ]] : [];
+    }));
 }
 
 /**
@@ -102,7 +103,9 @@ export function getConstantBindings(partners: JoinPartner[]): [ string, RDF.Term
  * @return What one of the branches binds it to, or undefined if nothing is known of a branch.
  */
 function getKnownBindingOfBranches(branches: JoinPartner, name: string): KnownBinding | undefined {
-  return unionKnownBindings(branches.map(branch => branch.get(name)?.knownBinding));
+  return unionKnownBindings(branches.map(branch => branch.termTypes.has(name) ?
+    branch.groups.knownBindingOf(name) :
+    undefined));
 }
 
 /**
@@ -130,110 +133,146 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
   switch (operation.type) {
     case Algebra.Types.UNION:
       return operation.input.flatMap(branch => getBranchBindings(c, branch));
-    case Algebra.Types.FILTER: {
-      const asserted = getAssertedBindings(c, operation);
-      return asserted ? withBindings(getBranchBindings(c, operation.input), asserted) : [];
-    }
-    case Algebra.Types.EXTEND: {
-      // A BIND keeps every solution of its input, and may bind its variable
-      const { cVars, vRanges } = cpMetaOf(c, operation);
-      const name = operation.variable.value;
-      const bound = new Map(cVars.has(name) ?
-          [[ name, toCertainBinding(c, name, vRanges.rangeOf(name), getKnownBinding(operation.expression)) ]] :
-          []);
-      return withBindings(getBranchBindings(c, operation.input), bound);
-    }
+    case Algebra.Types.FILTER:
+      return assertionsCarriedBy(c, operation)?.contradictory ?
+          [] :
+        extendBranches(c, operation, (groups, termTypes) => equateByCondition(c, operation, groups, termTypes));
+    case Algebra.Types.EXTEND:
+      return extendBranches(c, operation, (groups, termTypes) => {
+        const { variable, expression } = operation;
+        // It certainly binds its variable where its expression is a stable one of variables that are certainly bound.
+        // Otherwise, an operation above may still bind the variable where it is unbound here.
+        if (termTypes.has(variable.value) && !isOuterVariable(c, variable.value)) {
+          groups.bind(variable, expression);
+        }
+      });
     default: {
       const extended = getExtendedInput(operation);
       if (extended) {
         return restrictToVariables(getBranchBindings(c, extended.input), extended.projected);
       }
       const { cVars, vRanges } = cpMetaOf(c, operation);
-      const knownBindings = getKnownBindingsOfLeaf(c, operation, cVars);
-      return [ new Map([ ...cVars ].map(name =>
-        [ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBindings.get(name)) ])) ];
+      const groups = new BindingClusterSet(c);
+      const knownBindingOf = readKnownBindingsOfLeaf(c, operation);
+      for (const name of cVars) {
+        if (!isOuterVariable(c, name)) {
+          groups.assertKnownBinding(name, knownBindingOf(name));
+        }
+      }
+      return [{ termTypes: new Map([ ...cVars ].map(name => [ name, vRanges.rangeOf(name) ])), groups }];
     }
   }
 }
 
 /**
- * Add bindings to those of each branch.
- * @param branches The bindings of each branch.
- * @param added The bindings to add, which replace those of the same variables.
- * @return The bindings of each branch with those added, the same if none are.
+ * Get what the branches of a filter or BIND bind, which extends what those of its input bind.
+ * @param c The context, with the bindings of each branch read so far.
+ * @param operation The filter or BIND.
+ * @param extendGroups Adds what the operation says to the groups of a branch, given the term types of the variables
+ *   that the branch certainly binds.
+ * @return The bindings of each branch that has solutions.
  */
-function withBindings(branches: JoinPartner, added: BranchBindings): JoinPartner {
-  return added.size === 0 ? branches : branches.map(branch => new Map([ ...branch, ...added ]));
+function extendBranches(
+  c: BranchBindingsContext,
+  operation: Algebra.Filter | Algebra.Extend,
+  extendGroups: (groups: BindingClusterSet, termTypes: ReadonlyMap<string, RangeSet>) => void,
+): JoinPartner {
+  const { cVars, vRanges } = cpMetaOf(c, operation);
+  return getBranchBindings(c, operation.input).flatMap((branch) => {
+    const termTypes = new Map(branch.termTypes);
+    for (const name of cVars) {
+      const range = vRanges.rangeOf(name);
+      termTypes.set(name, termTypes.get(name)?.meet(range) ?? range);
+    }
+    const groups = branch.groups.clone();
+    extendGroups(groups, termTypes);
+    return groups.isContradictory ? [] : [{ termTypes, groups }];
+  });
 }
 
 /**
- * Get what an operation without branches of its own binds its variables to: a VALUES one of the terms of its rows, and
- * a join what one of its operands binds them to, preferring one term.
+ * Equate in the groups of a branch what the condition of a filter does: the variables of its assertions with their
+ * terms, and the operands of its other `sameTerm` conjuncts.
+ * @param c The context, with what each filter carries.
+ * @param filter The filter.
+ * @param groups The groups of the branch to extend.
+ * @param termTypes The variables that the branch certainly binds.
+ */
+function equateByCondition(
+  c: BranchBindingsContext,
+  filter: Algebra.Filter,
+  groups: BindingClusterSet,
+  termTypes: ReadonlyMap<string, RangeSet>,
+): void {
+  const carried = assertionsCarriedBy(c, filter);
+  const residual = carried ? carried.residual : filter.expression;
+  const equations = [
+    ...[ ...carried?.assertions.rebuildingSubstitution() ?? [] ]
+      .map(([ name, term ]) => [ DF.variable(name), term ].map(side => c.AF.createTermExpression(side))),
+    ...(residual ? splitConjunction(residual) : []).flatMap(conjunct =>
+      conjunct.subType === Algebra.ExpressionTypes.OPERATOR && conjunct.operator === 'sameterm' ?
+          [ conjunct.args ] :
+          []),
+  ];
+  for (const [ left, right ] of equations) {
+    if ([ left, right ].every(side => isFunctionOfVariables(c, side, termTypes) &&
+      ![ ...collectVariableNames(c.astTransformer, side) ].some(name => isOuterVariable(c, name)))) {
+      groups.equate(left, right);
+    }
+  }
+}
+
+/**
+ * Check if an expression has the same value wherever some variables, which are certainly bound, have the same values.
+ * @param c The context, with the transformer.
+ * @param expression The expression.
+ * @param termTypes The variables.
+ * @return If it is stable and reads no other variables.
+ */
+function isFunctionOfVariables(
+  c: BranchBindingsContext,
+  expression: Algebra.Expression,
+  termTypes: ReadonlyMap<string, RangeSet>,
+): boolean {
+  return isStableExpression(c, expression) &&
+    [ ...collectVariableNames(c.astTransformer, expression) ].every(name => termTypes.has(name));
+}
+
+/**
+ * Check if a variable is one of the solution of the EXISTS that a branch is in, which keeps its value whatever a BIND
+ * in the pattern says.
+ * @param c The context, with the solution of the EXISTS.
+ * @param name The name of the variable.
+ * @return If that solution may bind it.
+ */
+function isOuterVariable(c: BranchBindingsContext, name: string): boolean {
+  return outerBinding(c.existenceScope, name) !== 'none';
+}
+
+/**
+ * Read what an operation without branches of its own binds its variables to: a VALUES one of the terms of its rows, a
+ * join what one of its operands binds them to, preferring one term, and a SOURCE what the facts on it declare.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The operation.
- * @param names The variables it certainly binds.
- * @return Per variable that something is known of, what the operation binds it to.
+ * @return Gives what it binds a variable to that its every solution binds, or undefined if nothing is known.
  */
-function getKnownBindingsOfLeaf(
+function readKnownBindingsOfLeaf(
   c: BranchBindingsContext,
   operation: Algebra.Operation,
-  names: ReadonlySet<string>,
-): Map<string, KnownBinding> {
-  let knownBindingOf: (name: string) => KnownBinding | undefined;
+): (name: string) => KnownBinding | undefined {
   if (operation.type === Algebra.Types.VALUES) {
-    // Within an EXISTS, it also certainly binds the variables of the solution, which its rows do not hold
-    knownBindingOf = name => unionKnownBindings(operation.bindings.map(row =>
-      name in row ? getKnownBindingOfTerm(row[name]) : undefined));
-  } else if (operation.type === Algebra.Types.JOIN) {
+    return name => unionKnownBindings(operation.bindings.map(row => getKnownBindingOfTerm(row[name])));
+  }
+  if (operation.type === Algebra.Types.JOIN) {
     const partners = toJoinPartners(c, operation);
-    knownBindingOf = (name) => {
+    return (name) => {
       const knownBindings = partners.map(branches => getKnownBindingOfBranches(branches, name))
         .filter(knownBinding => knownBinding !== undefined);
       return knownBindings.find(knownBinding => getTermOfKnownBinding(knownBinding)) ?? knownBindings[0];
     };
-  } else {
-    return new Map();
   }
-  return new Map([ ...names ].flatMap((name) => {
-    const knownBinding = knownBindingOf(name);
-    return knownBinding ? [[ name, knownBinding ]] : [];
-  }));
-}
-
-/**
- * Get what every solution of a filter binds the variables to that its condition asserts to be a term.
- * @param c The context, with what each filter carries.
- * @param filter The filter.
- * @return Per such variable, what it binds it to, or undefined if the filter has no solutions.
- */
-function getAssertedBindings(c: BranchBindingsContext, filter: Algebra.Filter): BranchBindings | undefined {
-  const carried = assertionsCarriedBy(c, filter);
-  if (carried?.contradictory) {
-    return undefined;
-  }
-  const { vRanges } = cpMetaOf(c, filter);
-  return new Map([ ...carried?.assertions.rebuildingSubstitution() ?? [] ].flatMap(([ name, term ]) => {
-    const knownBinding = getKnownBindingOfTerm(term);
-    return knownBinding ? [[ name, toCertainBinding(c, name, vRanges.rangeOf(name), knownBinding) ]] : [];
-  }));
-}
-
-/**
- * Get what a branch binds a variable to, without what it is known to be for a variable of the solution of the EXISTS
- * the branch is in, which keeps that value whatever a BIND says.
- * @param c The context, with the solution of the EXISTS.
- * @param name The name of the variable.
- * @param termTypes The term types the branch may bind it to.
- * @param knownBinding What the branch is known to bind it to, if anything.
- * @return What the branch binds the variable to.
- */
-function toCertainBinding(
-  c: BranchBindingsContext,
-  name: string,
-  termTypes: RangeSet,
-  knownBinding: KnownBinding | undefined,
-): CertainBinding {
-  return { termTypes, knownBinding: outerBinding(c.existenceScope, name) === 'none' ? knownBinding : undefined };
+  const knownBindings = getKnownBindings(operation);
+  return name => knownBindings.get(name);
 }
 
 /**
@@ -271,5 +310,8 @@ export function restrictToVariables(branches: JoinPartner, projected: RDF.Variab
     return branches;
   }
   const names = new Set(projected.map(variable => variable.value));
-  return branches.map(branch => new Map([ ...branch ].filter(([ name ]) => names.has(name))));
+  return branches.map(({ termTypes, groups }) => ({
+    termTypes: new Map([ ...termTypes ].filter(([ name ]) => names.has(name))),
+    groups: groups.restrictedTo(names),
+  }));
 }

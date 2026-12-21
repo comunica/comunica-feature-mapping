@@ -307,7 +307,7 @@ function swapWith(
     }
     case Algebra.Types.FILTER: {
       // The conjunction we manage absorbs the assertions of the filter we pass (SDecompI),
-      const collected = collectAssertions(c, op.expression, assertions, cpMetaOf(c, op.input).cVars);
+      const collected = collectAssertions(c, op.expression, assertions, op.input);
       if (collected === undefined) {
         return empty(c, op);
       }
@@ -672,7 +672,7 @@ function pushIntoExtend(
     // (FJPush) side condition quantified over vars(e), not the single variable licence this pass uses,
     // so it is left here for a generic filter pushdown.
     // Collected as a filter would be, so that a term generator becomes conditions on string values, or empties
-    const collected = collectAssertions(c, sameTermExpression(c, expression, term), notAboutTarget, cVars);
+    const collected = collectAssertions(c, sameTermExpression(c, expression, term), notAboutTarget, extend.input);
     if (collected === undefined) {
       return empty(c, extend);
     }

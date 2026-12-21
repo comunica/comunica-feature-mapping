@@ -40,7 +40,7 @@ SELECT ?accName ?name ?parStation ?stop WHERE {
         ?view53 "stop_id" .
         ?view52 "location_type" .
       }
-      FILTER ( SAMETERM( STR( ?view52 ) , "2"^^xsd:string ) )
+      FILTER ( SAMETERM( ?view52 , "2"^^xsd:string ) )
     }
   }
   {

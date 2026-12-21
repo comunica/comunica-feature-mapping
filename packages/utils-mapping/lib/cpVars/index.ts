@@ -1,6 +1,7 @@
 export * from './accesses';
 export * from './assertionConjunction';
 export * from './assertions';
+export * from './BindingClusterSet';
 export * from './certainlyBoundVars';
 export * from './existenceScopes';
 export * from './expressionHelpers';

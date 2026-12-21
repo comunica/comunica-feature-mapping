@@ -14,7 +14,7 @@ function unify(set: AssertionClusterSet, left: string, right: string): boolean {
 
 /** Whether the set still holds a group. */
 function holds(set: AssertionClusterSet, group: number): boolean {
-  return set.groupEntries().some(([ held ]) => held === group);
+  return set.groups().includes(group);
 }
 
 const termA = DF.namedNode('ex://a');

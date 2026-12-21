@@ -80,13 +80,13 @@ distinct
                                         extend
                                           distinct
                                             project (trip)
-                                              filter
-                                                join
-                                                  join-inner(hash-def)
-                                                    extend
-                                                      mappingsource
-                                                        mappingsource src:1
-                                                    extend
+                                              join
+                                                join-inner(hash-def)
+                                                  extend
+                                                    mappingsource
+                                                      mappingsource src:1
+                                                  extend
+                                                    filter
                                                       mappingsource
                                                         mappingsource src:0
                                       distinct

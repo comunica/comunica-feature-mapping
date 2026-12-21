@@ -1555,6 +1555,20 @@ describe('assertionConjunction', () => {
         .toEqual(expressionOf(`!sameTerm(${stops}, <ex://routes/1>)`));
     });
 
+    it('reads that string value as the reference itself where the input binds it to an xsd:string literal', () => {
+      const condition = expressionOf(
+        'sameTerm(<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v), <ex://stops/1>)',
+      );
+      const input = (<AlgebraTypes.Project> parseQuery('SELECT * WHERE { ?s ?p ?o BIND(STR(?o) AS ?v) }')).input;
+      const collected = collectAssertions(c, condition, undefined, input);
+      expect(substitutionOf(collected!.assertions.rebuildingSubstitution())).toEqual([ 'v=1' ]);
+      expect(collected?.residual).toBeUndefined();
+      // The solution of an EXISTS may bind it to another literal
+      const scoped = { ...c, cpMetaCache: new WeakMap(), existenceScope: metaOf([ 'v' ], [ 'v' ]) };
+      expect(collectAssertions(scoped, condition, undefined, input)?.residual)
+        .toEqual(expressionOf('sameTerm(STR(?v), "1")'));
+    });
+
     it('reads a template with an opaque part asserted to an IRI as the string value of that part too', () => {
       const nested = '<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v, "/", UCASE(?w))';
       expect(collectedFrom(`sameTerm(${nested}, <ex://stops/1/a>)`)?.residual)

@@ -50,11 +50,7 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
     return getKnownBindingOfTerm(expression.term);
   }
   if (isKnownSubType(expression, Algebra.ExpressionTypes.OPERATOR) && expression.operator === 'str') {
-    // The string value of an IRI or literal has the words of that term
-    const ofArgument = getKnownBinding(expression.args[0]);
-    return { termKind: DF.literal('', datatypeString), words: ofArgument && 'words' in ofArgument ?
-      ofArgument.words :
-        [[ undefined ]]};
+    return getKnownStringValue(getKnownBinding(expression.args[0]));
   }
   // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
   const generator = getTermGenerator(<SparqlAlgebra.Expression> expression);
@@ -68,6 +64,18 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
   const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
   // `to-iri` gives its value, or its base IRI followed by its value if that is no absolute IRI by itself
   return { termKind, words: generator.kind === 'iri' ? [ word, [ generator.baseIri, ...word ]] : [ word ]};
+}
+
+/**
+ * Get what the string value of a value is known to be, as an xsd:string literal.
+ * @param knownBinding What the value is known to be bound to, if anything.
+ * @return The words of the IRI or literal that the value is, or any word.
+ */
+export function getKnownStringValue(knownBinding?: KnownBinding): WordTerms {
+  return {
+    termKind: DF.literal('', datatypeString),
+    words: knownBinding && 'words' in knownBinding ? knownBinding.words : [[ undefined ]],
+  };
 }
 
 /**

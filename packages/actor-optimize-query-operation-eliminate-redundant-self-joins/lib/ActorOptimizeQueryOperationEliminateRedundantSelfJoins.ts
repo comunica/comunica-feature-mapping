@@ -26,7 +26,7 @@ import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import type { Bind, ConjunctiveQuery } from './ConjunctiveQuery';
-import { getDeterminedVariableNames, toConjunctiveQuery } from './ConjunctiveQuery';
+import { toConjunctiveQuery } from './ConjunctiveQuery';
 import type { Homomorphism } from './containment';
 import { bindsReadFor, findHomomorphism } from './containment';
 
@@ -180,7 +180,7 @@ function eliminateRedundantSelfJoins(
   function planReplacement(query: ConjunctiveQuery, names: string[], sharedNames: Set<string>):
   IReplacementPlan | undefined {
     // Its other variables are those of atoms, or of binds that the plan computes the same way
-    if (!isSubsetOf(new Set(names), getDeterminedVariableNames(query, sharedNames))) {
+    if (!isSubsetOf(new Set(names), query.groups.namesDeterminedBy(sharedNames))) {
       return;
     }
     const mappedBinds = new Set(bindsReadFor(query, [ ...sharedNames ].map(createVariable)));
@@ -228,28 +228,40 @@ function eliminateRedundantSelfJoins(
     if (!isSubsetOf(sharedNames, otherCVars) || !otherQuery) {
       return;
     }
-    // An image is available if the other operand binds it in every solution, as the names it hides are its own
-    const isAvailable = (image: RDF.Term): boolean => image.termType === 'Variable' ?
-      otherCVars.has(image.value) :
-      termIsStaticTerm(image);
+    // An image is available as a variable of its group that the other operand binds in every solution, as the names it
+    // hides are its own, or as the constant that its group is
+    const { groups } = otherQuery;
+    const getAvailableTerm = (image: RDF.Term): RDF.Term | undefined => {
+      if (image.termType !== 'Variable') {
+        return termIsStaticTerm(image) ? image : undefined;
+      }
+      const group = groups.getGroup(image.value);
+      const boundName = groups.valuesOf(group).find(name => otherCVars.has(name));
+      return boundName === undefined ? groups.termOf(group) : createVariable(boundName);
+    };
     // A computed bind reads the images of mapped variables, written into it, and the variables of earlier ones, which
     // the homomorphism does not map
     const canCompute = ({ expression, reads }: ComputedBind, candidate: Homomorphism): boolean =>
-      [ ...reads ].every((name) => {
-        const image = candidate.get(name);
-        return image === undefined || (isAvailable(image) &&
-          (image.termType === 'Variable' || admitsTermSubstitution(c, expression, name, image, true)));
+      [ ...reads ].filter(name => candidate.has(name)).every((name) => {
+        const term = getAvailableTerm(candidate.get(name)!);
+        return term && (term.termType === 'Variable' || admitsTermSubstitution(c, expression, name, term, true));
       });
     const homomorphism = findHomomorphism(query, otherQuery, [ ...sharedNames ].map(createVariable), candidate =>
-      mappedNames.every(name => isAvailable(candidate.get(name)!)) &&
+      mappedNames.every(name => getAvailableTerm(candidate.get(name)!)) &&
       computedBinds.every(bind => canCompute(bind, candidate)));
-    return homomorphism && [
+    if (!homomorphism) {
+      return;
+    }
+    // The images that no bind reads need not be available
+    const availableImages = new Map([ ...homomorphism ].map(([ name, image ]) =>
+      [ name, getAvailableTerm(image) ?? image ]));
+    return [
       ...mappedNames.map(name => ({
         variable: createVariable(name),
-        expression: c.AF.createTermExpression(homomorphism.get(name)!),
+        expression: c.AF.createTermExpression(availableImages.get(name)!),
       })),
       ...computedBinds
-        .map(({ variable, expression }) => ({ variable, expression: substituteImages(expression, homomorphism) })),
+        .map(({ variable, expression }) => ({ variable, expression: substituteImages(expression, availableImages) })),
     ];
   }
 

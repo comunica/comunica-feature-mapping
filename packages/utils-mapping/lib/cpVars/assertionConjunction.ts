@@ -1,6 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { getKnownBinding, knownBindingsMayBeEqual } from '../KnownBindings';
+import { getKnownBinding, getKnownBindings, isKnownStringLiteral, knownBindingsMayBeEqual } from '../KnownBindings';
 import { getTermGenerator, solveStringValuesGeneratingTerm } from '../TermGenerators';
 import type { Access } from './accesses';
 import { componentAlong } from './accesses';
@@ -36,6 +36,7 @@ import {
 } from './assertions';
 import type { CPMeta } from './certainlyBoundVars';
 import { cpMetaOf } from './certainlyBoundVars';
+import { outerBinding } from './existenceScopes';
 import {
   booleanConstantOf,
   conjunctionOf,
@@ -144,16 +145,6 @@ export class AssertionConjunction {
    * the stamp it was taken at unreachable. See {@link readingsPerGroup} for why that is the whole of it.
    */
   private readings: { revision: number; value: ReadonlyMap<number, readonly Access[]> } | undefined;
-  /**
-   * The groups {@link namedMembers} was asked about, with the
-   * {@link ClusterSet.revision | revision} of {@link clusters} they were read at.
-   *
-   * Filled in group by group rather than in one walk, most of the callers wanting a single group. It goes
-   * stale the way {@link readings} does, and for the same reason: the members of a group are a function of
-   * `clusters` alone, and no two states of any two sets share a stamp.
-   */
-  private members: { revision: number; value: Map<number, readonly string[]> } | undefined;
-
   /** Whether a triple term the query builds may be generalized, see {@link TransformationContext.generalizedRdf}. */
   public readonly generalizedRdf: boolean;
 
@@ -257,7 +248,7 @@ export class AssertionConjunction {
     if (pin?.kind === 'term') {
       return isStrong ? assertStrong(pin.term) : assertWeak(pin.term);
     }
-    const representative = this.representativeMemberOf(group);
+    const representative = this.clusters.representativeOf(group);
     if (representative === undefined || representative === name) {
       const range = this.assertedTermTypesOf(group);
       return range === undefined ? assertBound() : assertTermType(range, isStrong);
@@ -413,7 +404,7 @@ export class AssertionConjunction {
    */
   public rebuildingSubstitution(): Assertions {
     return this.strongMembersReplacedBy(group => this.termDecidedByPin(group, (undecided) => {
-      const representative = this.representativeMemberOf(undecided);
+      const representative = this.clusters.representativeOf(undecided);
       return representative === undefined ? undefined : DF.variable(representative);
     }));
   }
@@ -1075,8 +1066,8 @@ export class AssertionConjunction {
     // un-asserted positions of a tripleTerm variable.
     let frontier = new Map<number, Access>();
     // Iterate all groups, also groups that were created to represent un-asserted positions of a tripleTerm variable.
-    for (const [ group ] of this.clusters.groupEntries()) {
-      const [ representative ] = this.namedMembers(group);
+    for (const group of this.clusters.groups()) {
+      const representative = this.clusters.representativeOf(group);
       if (representative !== undefined) {
         frontier.set(group, access(representative));
       }
@@ -1106,7 +1097,8 @@ export class AssertionConjunction {
 
     // All access patterns into a group
     const result = new Map(
-      [ ...representatives.keys() ].map(group => <const> [ group, this.namedMembers(group).map(name => access(name)) ]),
+      [ ...representatives.keys() ]
+        .map(group => <const> [ group, this.clusters.valuesOf(group).map(name => access(name)) ]),
     );
     for (const [ group, via ] of representatives) {
       for (const [ position, child ] of childEntriesOf(this.clusters.childrenOf(group))) {
@@ -1117,36 +1109,6 @@ export class AssertionConjunction {
       reads.sort(compareAccesses);
     }
     return result;
-  }
-
-  /**
-   * The variables in a group, sorted so that its representative is the same every time, which keeps the pass
-   * idempotent, and memoised per state of {@link clusters}.
-   * @param group - The group to read
-   * @returns them lexicographically, the first being the group's representative; handed out read-only, the
-   * memo being shared
-   */
-  private namedMembers(group: number): readonly string[] {
-    const revision = this.clusters.revision;
-    if (this.members?.revision !== revision) {
-      this.members = { revision, value: new Map() };
-    }
-    const known = this.members.value.get(group);
-    if (known !== undefined) {
-      return known;
-    }
-    const sorted = [ ...this.clusters.valuesOf(group) ].sort((left, right) => left.localeCompare(right));
-    this.members.value.set(group, sorted);
-    return sorted;
-  }
-
-  /**
-   * The representative of a group: its lexicographically first member, so that the pass stays idempotent.
-   * @param group - The group to read
-   * @returns the representative, or `undefined` for a group no variable names
-   */
-  private representativeMemberOf(group: number): string | undefined {
-    return this.namedMembers(group)[0];
   }
 
   /**
@@ -1242,7 +1204,8 @@ export class AssertionConjunction {
       // A group no variable names is only ever read through the shape holding it, and the representative of one
       // that has them is the variable it is read by: its representative.
       if (isBareAccess(representative)) {
-        if (variableOnlyNames !== undefined && this.namedMembers(group).some(name => variableOnlyNames.has(name))) {
+        if (variableOnlyNames !== undefined &&
+          this.clusters.valuesOf(group).some(name => variableOnlyNames.has(name))) {
           result.set(group, DF.variable(representative.name));
           continue;
         }
@@ -1269,7 +1232,7 @@ export class AssertionConjunction {
     }
     return childGroupsOf(children).some(child =>
       this.clusters.termOf(child) !== undefined ||
-      this.namedMembers(child).length > 0 ||
+      this.clusters.valuesOf(child).length > 0 ||
       this.shapeIsWorthWriting(child));
   }
 
@@ -1334,7 +1297,7 @@ export class AssertionConjunction {
     if (term !== undefined) {
       return term;
     }
-    const representative = this.representativeMemberOf(group);
+    const representative = this.clusters.representativeOf(group);
     if (representative === undefined || (isBareAccess(read) && representative === read.name)) {
       return undefined;
     }
@@ -1481,8 +1444,7 @@ export function assertionsCarriedBy(
 ): AssertionConjunctionMeta | undefined {
   let carried = c.assertionFilters.get(filter);
   if (carried === undefined) {
-    // The condition is evaluated over the solutions of the input, so those are the variables bound in it.
-    carried = collectAssertions(c, filter.expression, undefined, cpMetaOf(c, filter.input).cVars) ?? {
+    carried = collectAssertions(c, filter.expression, undefined, filter.input) ?? {
       assertions: new AssertionConjunction(c),
       residual: undefined,
       // If the collection returns `undefined`, it is a sign of a contradiction.
@@ -1505,8 +1467,9 @@ export function assertionsCarriedBy(
  * @param c - The transformation context
  * @param expression - The condition to read
  * @param known - The assertions already known to hold there
- * @param cVars - The variables the filtered operation certainly binds, which is what the substitution folds
- * `sameTerm(?x, ?x)` against; leaving it empty only means fewer residuals fold
+ * @param input - The filtered operation, whose certainly bound variables the substitution folds `sameTerm(?x, ?x)`
+ * against, and whose xsd:string literals are read as their own string values; leaving it out only means fewer
+ * residuals fold
  * @returns the conjunction and the residual, or `undefined` when the condition is contradictory, which
  * makes the filter empty
  */
@@ -1514,8 +1477,9 @@ export function collectAssertions(
   c: TransformationContext,
   expression: Algebra.Expression,
   known: AssertionConjunction = new AssertionConjunction(c),
-  cVars: ReadonlySet<string> = new Set(),
+  input?: Algebra.Operation,
 ): AssertionConjunctionMeta | undefined {
+  const cVars: ReadonlySet<string> = input === undefined ? new Set() : cpMetaOf(c, input).cVars;
   // Make copy and perform substitution
   const assertions = known.clone();
   let substitution = assertions.rebuildingSubstitution();
@@ -1524,7 +1488,7 @@ export function collectAssertions(
       substituteInExpression(c, expression, assertions.expressionSubstitution(), cVars),
     ))
     .flatMap((conjunct) => {
-      const conditions = asStringValueConditions(c, conjunct);
+      const conditions = asStringValueConditions(c, conjunct, input);
       return conditions === undefined ? [ conjunct ] : substitutedConjuncts(conditions);
     });
   let conjuncts = substitutedConjuncts([ expression ]);
@@ -1592,12 +1556,15 @@ export function collectAssertions(
  * false.
  * @param c - The transformation context
  * @param conjunct - A conjunct of a condition
- * @returns `sameTerm(STR(?v), "s")` per variable, and `sameTerm(STR(e), "s")` per opaque part `e`, `false` if no values
- * generate the term, or `undefined` for another conjunct, or a term that several values generate
+ * @param input - The filtered operation, if known
+ * @returns `sameTerm(STR(?v), "s")` per variable, or `sameTerm(?v, "s")` where the input binds it to an xsd:string
+ * literal, and `sameTerm(STR(e), "s")` per opaque part `e`, `false` if no values generate the term, or `undefined` for
+ * another conjunct, or a term that several values generate
  */
 function asStringValueConditions(
   c: TransformationContext,
   conjunct: Algebra.Expression,
+  input: Algebra.Operation | undefined,
 ): Algebra.Expression[] | undefined {
   if (conjunct.subType !== Algebra.ExpressionTypes.OPERATOR || conjunct.operator !== 'sameterm' ||
     conjunct.args.length !== 2) {
@@ -1611,15 +1578,23 @@ function asStringValueConditions(
       if (solutions.length === 0) {
         return [ createBooleanExpression(c, false) ];
       }
-      return solutions.length > 1 ?
-        undefined :
-          [ ...solutions[0] ].map(([ partKey, stringValue ]) => sameTermExpression(
-            c,
-            c.AF.createOperatorExpression('str', [
-              typeof partKey === 'string' ? c.AF.createTermExpression(DF.variable(partKey)) : partKey.expression,
-            ]),
-            DF.literal(stringValue),
-          ));
+      if (solutions.length > 1) {
+        return undefined;
+      }
+      const knownBindings = input && getKnownBindings(input);
+      return [ ...solutions[0] ].map(([ partKey, stringValue ]) => {
+        const part = typeof partKey === 'string' ?
+          c.AF.createTermExpression(DF.variable(partKey)) :
+          partKey.expression;
+        // The variable of the solution of an EXISTS keeps its value, whatever its pattern binds it to
+        const isStringLiteral = typeof partKey === 'string' && isKnownStringLiteral(knownBindings?.get(partKey)) &&
+          outerBinding(c.existenceScope, partKey) === 'none';
+        return sameTermExpression(
+          c,
+          isStringLiteral ? part : c.AF.createOperatorExpression('str', [ part ]),
+          DF.literal(stringValue),
+        );
+      });
     }
   }
   return undefined;

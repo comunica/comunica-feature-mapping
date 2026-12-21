@@ -87,10 +87,10 @@ function pruneBranch(
  * @return False if both bind a variable to terms of other term types, or to terms that are never the same.
  */
 function mayBeCompatible(branch: BranchBindings, other: BranchBindings): boolean {
-  for (const [ name, binding ] of branch) {
-    const otherBinding = other.get(name);
-    if (otherBinding && (binding.termTypes.meet(otherBinding.termTypes).size === 0 ||
-      !knownBindingsMayBeEqual(binding.knownBinding, otherBinding.knownBinding))) {
+  for (const [ name, termTypes ] of branch.termTypes) {
+    const otherTermTypes = other.termTypes.get(name);
+    if (otherTermTypes && (termTypes.meet(otherTermTypes).size === 0 ||
+      !knownBindingsMayBeEqual(branch.groups.knownBindingOf(name), other.groups.knownBindingOf(name)))) {
       return false;
     }
   }

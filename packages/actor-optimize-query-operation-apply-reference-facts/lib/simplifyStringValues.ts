@@ -2,8 +2,8 @@ import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils } from '@comunica/utils-algebra';
 import type { KnownBinding } from '@comunica/utils-mapping';
 import {
-  datatypeString,
   getKnownBindings,
+  getStringValuePart,
   getTermGenerator,
   isKnownStringLiteral,
   isOpaqueValuePart,
@@ -67,9 +67,8 @@ function simplifyStringValuesIn(
       [AlgebraTypes.ExpressionTypes.NAMED]: {
         transform(call) {
           const generator = getTermGenerator(<TraqulaAlgebra.Expression> call);
-          const [ part ] = generator?.parts ?? [];
-          if (generator?.kind !== 'literal' || generator.datatype !== datatypeString.value ||
-            generator.parts.length !== 1 || typeof part === 'string') {
+          const part = generator && getStringValuePart(generator);
+          if (!part) {
             return call;
           }
           return isOpaqueValuePart(part) ?

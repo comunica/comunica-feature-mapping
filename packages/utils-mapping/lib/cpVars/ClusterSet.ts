@@ -12,7 +12,7 @@ let revisions = 0;
  * A union-find over values, grouping the ones that have to be equal. Complexity: n*log(n).
  */
 export abstract class ClusterSet<T> {
-  /** Maps group ID to the values in it - read through {@link valuesOf} and {@link groupEntries}. */
+  /** Maps group ID to the values in it - read through {@link valuesOf} and {@link groups}. */
   protected groupToValues!: Record<number, T[]>;
   /** Maps a value to the group it is in - read through {@link groupOf}. */
   protected valueToGroup!: Map<string, number>;
@@ -21,6 +21,8 @@ export abstract class ClusterSet<T> {
   protected cleanNumber!: number;
   /** The stamp {@link revision} reports - read through it, and moved on by {@link touch}. */
   private revisionStamp!: number;
+  /** The sorted values of the groups {@link valuesOf} was asked about, at the {@link revision} they were read at. */
+  private sortedValues: { revision: number; valuesPerGroup: Map<number, readonly T[]> } | undefined;
 
   public constructor(protected readonly toId: (value: T) => string) {
     this.clear();
@@ -78,20 +80,46 @@ export abstract class ClusterSet<T> {
   }
 
   /**
-   * The values of a group.
+   * Orders the values of a group, of which the first is its {@link representativeOf | representative}.
+   * @param left - A value of the group
+   * @param right - Another value of the group
+   * @returns a negative number when `left` goes first, a positive one when `right` does
+   */
+  protected abstract compareValues(left: T, right: T): number;
+
+  /**
+   * The values of a group, its representative first, memoised per state of the set.
    * @param group - The group to read, which exists
-   * @returns its values
+   * @returns its values, handed out read-only as the memo is shared
    */
   public valuesOf(group: number): readonly T[] {
-    return this.groupToValues[group];
+    if (this.sortedValues?.revision !== this.revision) {
+      this.sortedValues = { revision: this.revision, valuesPerGroup: new Map() };
+    }
+    const { valuesPerGroup } = this.sortedValues;
+    let values = valuesPerGroup.get(group);
+    if (values === undefined) {
+      values = this.groupToValues[group].toSorted((left, right) => this.compareValues(left, right));
+      valuesPerGroup.set(group, values);
+    }
+    return values;
   }
 
   /**
-   * Every group and its values, in the order the groups were created.
-   * @returns the pairs
+   * The representative of a group: the value that stands for all of its values, which are equal to it.
+   * @param group - The group to read, which exists
+   * @returns the first of its values, or `undefined` for a group that holds none
    */
-  public groupEntries(): [ number, readonly T[] ][] {
-    return Object.entries(this.groupToValues).map(([ group, values ]) => [ Number(group), values ]);
+  public representativeOf(group: number): T | undefined {
+    return this.valuesOf(group)[0];
+  }
+
+  /**
+   * Every group, in the order the groups were created.
+   * @returns the group IDs
+   */
+  public groups(): number[] {
+    return Object.keys(this.groupToValues).map(Number);
   }
 
   /**

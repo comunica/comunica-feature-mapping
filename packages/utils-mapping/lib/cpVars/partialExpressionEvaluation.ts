@@ -206,7 +206,7 @@ function decidedByAccess(
  * @param expression - The expression to read
  * @returns the term, or `undefined` for anything else
  */
-function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | undefined {
+export function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | undefined {
   return expression.subType === Algebra.ExpressionTypes.TERM && isAssertableTerm(expression.term) ?
     expression.term :
     undefined;
@@ -227,7 +227,7 @@ function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | undefine
  * `sameTerm(?x, ?x)` decidable: it is `true` of a bound `?x` and an *error* of an unbound one
  * @returns the folded expression, or the operator rebuilt over its arguments
  */
-function constantFoldOperator(
+export function constantFoldOperator(
   c: TransformationContext,
   operator: string,
   args: Algebra.Expression[],

@@ -1,15 +1,13 @@
-import type * as RDF from '@rdfjs/types';
 import { objectRange } from './RangeSet';
 import type { RangeSet } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
-import { triplePositions } from './rdfDatatypes';
-import type { Pin, PinMeet, TriplePin } from './TermClusterSet';
-import { meetShapes, TermClusterSet } from './TermClusterSet';
+import type { PinChildren } from './TermClusterSet';
+import { TermClusterSet } from './TermClusterSet';
 
 /**
  * The {@link TermClusterSet} an {@link AssertionConjunction} is built on:
- * groups of RDF terms, meeting pins the way a conjunction of `sameTerm` conditions needs them met, and
- * remembering which part of a group's range it was *told* rather than worked out.
+ * groups of variables that `sameTerm` conditions equate, opening the shape of a triple term where a condition reads one
+ * of its positions, and remembering which part of a group's range it was *told* rather than worked out.
  *
  * That last part is here rather than in {@link TermClusterSet} because it is not a fact about groups at all
  * - it is about writing them back out as a condition, which only a conjunction ever does. The set narrows a
@@ -20,15 +18,15 @@ import { meetShapes, TermClusterSet } from './TermClusterSet';
  * the invariant everything else relies on: **the asserted range always contains the effective one**. So the
  * asserted half never decides anything the effective half does not, and forgetting it widens the effective one.
  */
-export class AssertionClusterSet extends TermClusterSet<string, RDF.Term> {
+export class AssertionClusterSet extends TermClusterSet<string> {
   /** Maps group ID to the part of its range a condition asserted, rather than worked out; absent when nothing was */
   protected groupToAssertedRange!: Record<number, RangeSet>;
 
   /**
    * @param positionRange - The term types a position of a triple term admits
    */
-  public constructor(positionRange: (position: TriplePosition) => RangeSet) {
-    super(name => name, meetTermPins, positionRange);
+  public constructor(private readonly positionRange: (position: TriplePosition) => RangeSet) {
+    super(name => name);
     this.clear();
   }
 
@@ -50,6 +48,48 @@ export class AssertionClusterSet extends TermClusterSet<string, RDF.Term> {
   protected override copyInto(target: AssertionClusterSet): void {
     super.copyInto(target);
     target.groupToAssertedRange = { ...this.groupToAssertedRange };
+  }
+
+  /**
+   * Orders variables lexicographically, which unlike the order in which conditions mention them does not change as the
+   * pushdown moves conditions, so that it writes the same representatives when it runs again.
+   */
+  protected override compareValues(left: string, right: string): number {
+    return left.localeCompare(right);
+  }
+
+  /**
+   * Gives a group the shape of a triple term, creating an anonymous group per position where it has none.
+   * @param group - The group to shape
+   * @returns the group per position, or `false` when the group cannot hold a triple term
+   */
+  public assertTriplePin(group: number): PinChildren | false {
+    const resolved = this.resolveGroup(group);
+    const known = this.childrenOf(resolved);
+    if (known !== undefined) {
+      // It is already known to be a triple term
+      return known;
+    }
+    const children: PinChildren = {
+      subject: this.createPositionGroup('subject'),
+      predicate: this.createPositionGroup('predicate'),
+      object: this.createPositionGroup('object'),
+    };
+    if (this.setPin(resolved, { kind: 'triple', ...children })) {
+      return this.childrenOf(resolved)!;
+    }
+    return false;
+  }
+
+  /**
+   * Creates an anonymous group for one position of a shape, holding what that position admits and no more.
+   * @param position - The position it stands for
+   * @returns the new group
+   */
+  private createPositionGroup(position: TriplePosition): number {
+    const group = this.createEmptyGroup();
+    this.groupToRange[group] = this.positionRange(position);
+    return group;
   }
 
   /**
@@ -125,41 +165,4 @@ export class AssertionClusterSet extends TermClusterSet<string, RDF.Term> {
     super.dropGroup(group);
     delete this.groupToAssertedRange[group];
   }
-}
-
-/**
- * The meet of two pins on one group of an assertion conjunction: two terms are the equality they always
- * were, two shapes the pairwise unification {@link meetShapes} is, and a ground triple term meeting a shape
- * decomposes the same way.
- * @param left - One of the two pins
- * @param right - The other
- * @returns what the group is left with plus what the meet entailed, or `false` on a contradiction
- */
-function meetTermPins(left: Pin<RDF.Term>, right: Pin<RDF.Term>): PinMeet<RDF.Term> | false {
-  if (left.kind === 'triple') {
-    return right.kind === 'triple' ? meetShapes(left, right) : decomposedAgainst(left, right.term);
-  }
-  if (right.kind === 'triple') {
-    return decomposedAgainst(right, left.term);
-  }
-  return left.term.equals(right.term) ? { pin: left, entailed: []} : false;
-}
-
-/**
- * A ground triple term meeting a shape: the same decomposition two shapes are, with the components already
- * known.
- * @param shape - The shape the group carries, and the pin it keeps - its positions are groups other things
- * may be equal to, and the term reads back off a shape all of whose positions are decided
- * @param ground - The term it has to agree with
- * @returns the pin and the pins its positions take, or `false` when the term is no triple term at all
- */
-function decomposedAgainst(shape: TriplePin, ground: RDF.Term): PinMeet<RDF.Term> | false {
-  if (ground.termType === 'Quad' && ground.graph.termType === 'DefaultGraph') {
-    return {
-      pin: shape,
-      entailed: triplePositions.map(position =>
-        ({ kind: 'pin', group: shape[position], pin: { kind: 'term', term: ground[position] }})),
-    };
-  }
-  return false;
 }

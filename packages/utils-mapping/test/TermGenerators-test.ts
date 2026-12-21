@@ -11,14 +11,16 @@ import {
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
   generateTerm,
+  generateTermOfPartTexts,
   getConstantGeneratedTerm,
   getGeneratedTermKind,
+  getPartTextsGeneratingTerm,
   getStringValue,
+  getStringValuePart,
   getTermGenerator,
   getToIriPartText,
   IRI_VALUE_ENCODINGS,
   sameTermsHaveSamePartTexts,
-  createPartTextExpression,
   solveStringValuesGeneratingTerm,
   xsd,
 } from '../lib';
@@ -309,31 +311,45 @@ describe('TermGenerators', () => {
     });
   });
 
-  describe('createPartTextExpression', () => {
-    /**
-     * Create the expression of the text of the first varying part of a call.
-     * @param expression The call of a term generator.
-     * @return The expression.
-     */
-    function textOfPart(expression: Algebra.Expression): Algebra.Expression | undefined {
-      const generator = getTermGenerator(expression)!;
-      const part = generator.parts.find(candidate => typeof candidate !== 'string')!;
-      return createPartTextExpression(generator, part, AF);
-    }
-    const variable = AF.createTermExpression(a);
-    const str = (expression: Algebra.Expression): Algebra.Expression =>
-      AF.createOperatorExpression('str', [ expression ]);
+  describe('part texts', () => {
+    const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, a);
 
-    it('gives the string value of a part that is not encoded', () => {
-      const nested = mappingCall(FUNCTION_MAPPING_IRI_SAFE, a);
-      expect(textOfPart(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, a))).toEqual(str(variable));
-      expect(textOfPart(toIri('unencoded-iri', a))).toEqual(str(variable));
-      expect(textOfPart(toIri('iri', nested))).toEqual(str(nested));
+    /**
+     * Check that the texts of the varying parts of a call that generate a term generate it again.
+     * @param expression The call of a term generator whose value splits in one way.
+     * @param term The term.
+     * @param partTexts The text of each varying part, or undefined if it does not generate the term.
+     */
+    function expectPartTexts(expression: Algebra.Expression, term: RDF.Term, partTexts: string[] | undefined): void {
+      const generator = getTermGenerator(expression)!;
+      expect(getPartTextsGeneratingTerm(generator, term)).toEqual(partTexts);
+      expect(partTexts && generateTermOfPartTexts(generator, partTexts)).toEqual(partTexts && term);
+    }
+
+    it('are the encoded string values of the varying parts, in order', () => {
+      const stop = mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, 'stop ', a);
+      expectPartTexts(stop, DF.literal('stop 2'), [ '2' ]);
+      expectPartTexts(stop, DF.literal('route 2'), undefined);
+      expectPartTexts(toIri('iri', 'ex://', a, '/', b), DF.namedNode('ex://a%20b/c'), [ 'a%20b', 'c' ]);
+      expectPartTexts(toIri('iri', 'ex://', nested), DF.namedNode('ex://a%20b'), [ 'a%20b' ]);
     });
 
-    it('gives the iri-safe of a variable that the iri encoding encodes, and nothing for the uri encoding', () => {
-      expect(textOfPart(toIri('iri', a))).toEqual(mappingCall(FUNCTION_MAPPING_IRI_SAFE, a));
-      expect(textOfPart(toIri('uri', a))).toBeUndefined();
+    it('generate no term where they give an ill-typed literal', () => {
+      const integer = getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeInteger, a))!;
+      expect(generateTermOfPartTexts(integer, [ '1' ])).toEqual(DF.literal('1', datatypeInteger));
+      expect(generateTermOfPartTexts(integer, [ 'a' ])).toBeUndefined();
+    });
+  });
+
+  describe('getStringValuePart', () => {
+    it('gives the only part of xsd:string literals that varies', () => {
+      const partOf = (...args: MappingArgument[]): unknown =>
+        getStringValuePart(getTermGenerator(mappingCall(FUNCTION_MAPPING_TO_LITERAL, ...args))!);
+      expect(partOf(datatypeString, a)).toEqual(a);
+      expect(partOf(datatypeString, 'a')).toBeUndefined();
+      expect(partOf(datatypeString, 'stop ', a)).toBeUndefined();
+      expect(partOf(datatypeInteger, a)).toBeUndefined();
+      expect(getStringValuePart(getTermGenerator(toIri('iri', a))!)).toBeUndefined();
     });
   });
 });
