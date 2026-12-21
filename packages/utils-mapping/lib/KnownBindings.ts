@@ -1,10 +1,12 @@
 import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
+import { termToString } from 'rdf-string';
 import { getReferenceFacts, isMappingSource } from './Algebra';
 import { isVariableExpression } from './cpVars/expressionHelpers';
 import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
+import { isWellTyped } from './LexicalSpace';
 import type { TermGenerator } from './TermGenerators';
 import { getGeneratedTermKind, getTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
@@ -21,10 +23,10 @@ export interface WordTerms {
 }
 
 /**
- * What a variable or an expression is known to be bound to: IRIs or literals of some words, or one constant term of
- * another term type.
+ * What a variable or an expression is known to be bound to: IRIs or literals, by the words of each kind, or one
+ * constant term of another term type.
  */
-export type KnownBinding = WordTerms | { term: RDF.Term };
+export type KnownBinding = WordTerms[] | { term: RDF.Term };
 
 /**
  * Get what a term is known to be.
@@ -36,7 +38,7 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
     return undefined;
   }
   return term.termType === 'NamedNode' || term.termType === 'Literal' ?
-      { termKind: withStringValue(term, ''), words: [[ term.value ]]} :
+      [{ termKind: withStringValue(term, ''), words: [[ term.value ]]}] :
       { term };
 }
 
@@ -73,7 +75,8 @@ export function getKnownBindingOfGenerator(generator: TermGenerator): KnownBindi
   // give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
   const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
   // `to-iri` gives its value, or its base IRI followed by its value if that is no absolute IRI by itself
-  return { termKind, words: generator.kind === 'iri' ? [ word, [ generator.baseIri, ...word ]] : [ word ]};
+  const words = generator.kind === 'iri' ? [ word, [ generator.baseIri, ...word ]] : [ word ];
+  return [{ termKind, words }];
 }
 
 /**
@@ -81,15 +84,16 @@ export function getKnownBindingOfGenerator(generator: TermGenerator): KnownBindi
  * @param knownBinding What the value is known to be bound to, if anything.
  * @return The words of the IRI or literal that the value is, or any word.
  */
-export function getKnownStringValue(knownBinding?: KnownBinding): WordTerms {
-  return {
-    termKind: DF.literal('', datatypeString),
-    words: knownBinding && 'words' in knownBinding ? knownBinding.words : [[ undefined ]],
-  };
+export function getKnownStringValue(knownBinding?: KnownBinding): KnownBinding {
+  const words = knownBinding && !('term' in knownBinding) ?
+    knownBinding.flatMap(terms => terms.words) :
+      [[ undefined ]];
+  return [{ termKind: DF.literal('', datatypeString), words: withoutDuplicates(words) }];
 }
 
 /**
- * Get what a value is known to be that is one of some values: the term they all are, or else all of their words.
+ * Get what a value is known to be that is one of some values: the term they all are, or else all of their words per
+ * kind.
  * @param knownBindings What each of the values is known to be, if anything.
  * @return What the value is known to be, or undefined if nothing is known.
  */
@@ -101,12 +105,26 @@ export function unionKnownBindings(knownBindings: (KnownBinding | undefined)[]):
   if ('term' in first) {
     return others.every(other => other && 'term' in other && other.term.equals(first.term)) ? first : undefined;
   }
-  if (!others.every((other): other is WordTerms =>
-    other !== undefined && !('term' in other) && other.termKind.equals(first.termKind))) {
+  if (!others.every((other): other is WordTerms[] => other !== undefined && !('term' in other))) {
     return undefined;
   }
-  const words = [ first, ...others ].flatMap(other => other.words);
-  return { termKind: first.termKind, words: [ ...new Map(words.map(word => [ JSON.stringify(word), word ])).values() ]};
+  const termsPerKind = new Map<string, WordTerms>();
+  for (const { termKind, words } of [ first, ...others ].flat()) {
+    const kind = termToString(termKind);
+    const terms = termsPerKind.get(kind) ?? { termKind, words: []};
+    terms.words.push(...words);
+    termsPerKind.set(kind, terms);
+  }
+  return [ ...termsPerKind.values() ].map(({ termKind, words }) => ({ termKind, words: withoutDuplicates(words) }));
+}
+
+/**
+ * Get the different words of some words.
+ * @param words The words.
+ * @return Each word once.
+ */
+function withoutDuplicates(words: Word[]): Word[] {
+  return [ ...new Map(words.map(word => [ JSON.stringify(word), word ])).values() ];
 }
 
 /**
@@ -118,22 +136,77 @@ export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): R
   if (!knownBinding || 'term' in knownBinding) {
     return knownBinding?.term;
   }
+  if (knownBinding.length !== 1) {
+    return undefined;
+  }
   // A constant is a word without variables, which a union repeats for every value that is it
-  const values = new Set(knownBinding.words.map(word => word.includes(undefined) ? undefined : word.join('')));
+  const [{ termKind, words }] = knownBinding;
+  const values = new Set(words.map(word => word.includes(undefined) ? undefined : word.join('')));
   const [ value ] = values;
-  return values.size === 1 && value !== undefined ? withStringValue(knownBinding.termKind, value) : undefined;
+  return values.size === 1 && value !== undefined ? withStringValue(termKind, value) : undefined;
 }
 
 /**
- * Get what an operation binds its variables to, as far as a naive walk over filters, projections, joins, BINDs and
- * SOURCE operations finds, the operations with which a lowered mapping binds the terms of its term maps.
+ * Get the terms with a given string value that a value may be.
+ * @param knownBinding What the value is known to be bound to, if anything.
+ * @param stringValue The string value.
+ * @return The term of each kind that admits the string value, or undefined if nothing is known.
+ */
+export function getTermsWithStringValue(
+  knownBinding: KnownBinding | undefined,
+  stringValue: string,
+): RDF.Term[] | undefined {
+  if (!knownBinding) {
+    return undefined;
+  }
+  // A blank node or triple term has no string value
+  if ('term' in knownBinding) {
+    return [];
+  }
+  return knownBinding
+    .filter(({ termKind, words }) => words.some(word => wordsMayBeEqual(word, [ stringValue ]) &&
+      // References and term generators only give well-typed literals, unlike the constants of a query
+      (!word.includes(undefined) || termKind.termType === 'NamedNode' ||
+        isWellTyped(stringValue, termKind.datatype.value))))
+    .map(({ termKind }) => withStringValue(termKind, stringValue));
+}
+
+/**
+ * Check if one thing that a value is known to be says more than another: it is one term, or of fewer kinds.
+ * @param knownBinding What the value is known to be bound to.
+ * @param other What it is known to be bound to too.
+ * @return If it says more.
+ */
+export function isMorePrecise(knownBinding: KnownBinding, other: KnownBinding): boolean {
+  return getTermOfKnownBinding(knownBinding) !== undefined ||
+    (<WordTerms[]> knownBinding).length < (<WordTerms[]> other).length;
+}
+
+/** The operations whose solutions are some of those of their input. */
+const TYPES_OF_INPUT_SOLUTIONS = new Set<string>([
+  Algebra.Types.FILTER,
+  Algebra.Types.DISTINCT,
+  Algebra.Types.REDUCED,
+  Algebra.Types.ORDER_BY,
+  Algebra.Types.SLICE,
+]);
+
+/** The operations whose solutions only bind what a solution of one of their operands binds. */
+const TYPES_OF_OPERAND_SOLUTIONS = new Set<string>([
+  Algebra.Types.JOIN,
+  Algebra.Types.LEFT_JOIN,
+  Algebra.Types.UNION,
+]);
+
+/**
+ * Get what an operation binds its variables to, as far as a naive walk finds over the operations with which a lowered
+ * mapping binds the terms of its term maps, and those that a query puts above it.
  * @param operation An operation.
  * @return What it binds each of those variables to, if it binds them at all.
  */
 export function getKnownBindings(operation: Algebra.Operation): Map<string, KnownBinding> {
-  if (isKnownOperation(operation, Algebra.Types.FILTER)) {
-    // A filter only drops solutions
-    return getKnownBindings(operation.input);
+  if (TYPES_OF_INPUT_SOLUTIONS.has(operation.type)) {
+    return getKnownBindings((<Algebra.Single> operation).input);
   }
   if (isKnownOperation(operation, Algebra.Types.PROJECT)) {
     const projected = new Set(operation.variables.map(variable => variable.value));
@@ -153,29 +226,28 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
     }
     return knownBindings;
   }
-  if (isKnownOperation(operation, Algebra.Types.JOIN)) {
-    return getJoinKnownBindings(operation.input);
+  if (TYPES_OF_OPERAND_SOLUTIONS.has(operation.type)) {
+    return getKnownBindingsOfOperands((<Algebra.Multi> operation).input);
   }
   if (isMappingSource(operation)) {
-    // The values of a reference are literals of its natural datatypes, which its reference formulation declares, and a
-    // known binding is of one kind of term
+    // The values of a reference are literals of its natural datatypes, which its reference formulation declares
     return new Map(operation.references.flatMap(({ variable, reference }) => {
       const { naturalDatatypes } = getReferenceFacts(operation, reference);
-      return naturalDatatypes?.length === 1 ?
-          [[ variable.value, { termKind: DF.literal('', DF.namedNode(naturalDatatypes[0])), words: [[ undefined ]]}]] :
-          [];
+      const knownBinding = naturalDatatypes
+        ?.map(datatype => ({ termKind: DF.literal('', DF.namedNode(datatype)), words: [[ undefined ]]}));
+      return knownBinding ? [[ variable.value, knownBinding ]] : [];
     }));
   }
   return new Map();
 }
 
 /**
- * Get what a join binds its variables to: a solution of the join takes the binding of each variable from an operand
- * that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
- * @param operands The operands of the join.
+ * Get what a join, OPTIONAL or union binds its variables to: a solution takes the binding of each variable from an
+ * operand that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
+ * @param operands The operands of the join, OPTIONAL or union.
  * @return For each variable that is kept, the union of what the operands bind it to.
  */
-function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownBinding> {
+function getKnownBindingsOfOperands(operands: Algebra.Operation[]): Map<string, KnownBinding> {
   const knownBindingsPerOperand = operands.map(getKnownBindings);
   if (knownBindingsPerOperand.every(knownBindings => knownBindings.size === 0)) {
     return new Map();
@@ -199,24 +271,8 @@ function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownB
  * @return If every term it may be is an xsd:string literal.
  */
 export function isKnownStringLiteral(knownBinding: KnownBinding | undefined): boolean {
-  return knownBinding !== undefined && 'termKind' in knownBinding &&
-    knownBinding.termKind.equals(DF.literal('', datatypeString));
-}
-
-/**
- * Create a check of which variables an operation binds to xsd:string literals, which only reads the operation once a
- * variable is checked.
- * @param operation The operation, or undefined if nothing is known of the variables.
- * @return Checks if every term that the operation may bind a variable to is an xsd:string literal.
- */
-export function createStringLiteralCheck(
-  operation: Algebra.Operation | undefined,
-): (variable: RDF.Variable) => boolean {
-  let knownBindings: Map<string, KnownBinding> | undefined;
-  return (variable) => {
-    knownBindings ??= operation ? getKnownBindings(operation) : new Map();
-    return isKnownStringLiteral(knownBindings.get(variable.value));
-  };
+  return knownBinding !== undefined && !('term' in knownBinding) &&
+    knownBinding.every(({ termKind }) => termKind.equals(DF.literal('', datatypeString)));
 }
 
 /**
@@ -235,8 +291,8 @@ export function knownBindingsMayBeEqual(left: KnownBinding | undefined, right: K
   }
   // ASSUMPTION: the words over-approximate the string values (see getKnownBinding and wordsMayBeEqual), so only their
   // answer that two words are never equal is acted on.
-  return left.termKind.equals(right.termKind) &&
-    left.words.some(leftWord => right.words.some(rightWord => wordsMayBeEqual(leftWord, rightWord)));
+  return left.some(leftTerms => right.some(rightTerms => leftTerms.termKind.equals(rightTerms.termKind) &&
+    leftTerms.words.some(leftWord => rightTerms.words.some(rightWord => wordsMayBeEqual(leftWord, rightWord)))));
 }
 
 /**

@@ -5,6 +5,7 @@ import type { AssertionView } from '../../lib';
 import {
   createBooleanExpression,
   createTransformationContext,
+  datatypeInteger,
   DF,
   FUNCTION_MAPPING_TO_IRI,
   substituteInExpression,
@@ -101,11 +102,21 @@ describe('substituteInExpression', () => {
   });
 
   it('folds = of two arguments only, to true for identical literals', () => {
-    expect(substitute(operator('=', term(literal), term(literal)))).toEqual(createBooleanExpression(c, true));
-    const distinct = operator('=', term(literal), term(DF.literal('m')));
+    const integer = term(DF.literal('1', datatypeInteger));
+    expect(substitute(operator('=', integer, integer))).toEqual(createBooleanExpression(c, true));
+    const distinct = operator('=', integer, term(DF.literal('01', datatypeInteger)));
     expect(substitute(distinct)).toEqual(distinct);
     const threeArguments = operator('=', term(a), term(a), term(a));
     expect(substitute(threeArguments)).toEqual(threeArguments);
+  });
+
+  it('folds = of two strings to sameTerm', () => {
+    expect(substitute(operator('=', term(literal), term(DF.literal('m'))))).toEqual(createBooleanExpression(c, false));
+    const stringValue = operator('str', term(x));
+    expect(substitute(operator('=', stringValue, term(literal))))
+      .toEqual(operator('sameterm', stringValue, term(literal)));
+    const unknown = operator('=', stringValue, term(DF.variable('y')));
+    expect(substitute(unknown)).toEqual(unknown);
   });
 
   it('folds a conjunction with a false operand to false', () => {

@@ -2,7 +2,6 @@ import type * as RDF from '@rdfjs/types';
 import { RDF_LANG_STRING, WELL_FORMED_LANGUAGE_TAG } from '@traqula/algebra-rml-alpha';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { datatypeString, DF } from './cpVars/rdfDatatypes';
-import type { TransformationContext } from './cpVars/transformContext';
 import { isWellTyped } from './LexicalSpace';
 import {
   FUNCTION_MAPPING_TO_IRI,
@@ -153,27 +152,6 @@ export function getStringValuePart(generator: TermGenerator): VaryingValuePart |
     generator.parts.length === 1 && typeof part !== 'string' ?
     part :
     undefined;
-}
-
-/**
- * Create the expression of the string value of a varying part of a term generator.
- * @param part The variable or opaque part.
- * @param isStringLiteral Checks if a variable is bound to an xsd:string literal only, whose string value is itself.
- * @param algebraFactory The factory to create the expression with.
- * @return `?x` for such a variable, and else the `STR` of the part.
- */
-export function createStringValueExpression(
-  part: VaryingValuePart,
-  isStringLiteral: (variable: RDF.Variable) => boolean,
-  algebraFactory: TransformationContext['AF'],
-): Algebra.Expression {
-  if (isOpaqueValuePart(part)) {
-    return algebraFactory.createOperatorExpression('str', [ part.expression ]);
-  }
-  const variableExpression = algebraFactory.createTermExpression(part);
-  return isStringLiteral(part) ?
-    variableExpression :
-    algebraFactory.createOperatorExpression('str', [ variableExpression ]);
 }
 
 /**

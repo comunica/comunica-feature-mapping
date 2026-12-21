@@ -5,7 +5,7 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
         SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
           ?view28 "$.route_id" .
         }
-        FILTER ( SAMETERM( STR( ?view28 ) , "4__1___"^^xsd:string ) )
+        FILTER ( SAMETERM( ?view28 , "4__1___"^^xsd:string ) )
       }
     }
     BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
@@ -18,7 +18,7 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
             ?view1 "$.route_id" .
             ?view0 "$.route_short_name" .
           }
-          FILTER ( SAMETERM( STR( ?view1 ) , "4__1___"^^xsd:string ) )
+          FILTER ( SAMETERM( ?view1 , "4__1___"^^xsd:string ) )
         }
       }
       BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
@@ -32,7 +32,7 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
             ?view1 "$.route_id" .
             ?view0 "$.route_desc" .
           }
-          FILTER ( SAMETERM( STR( ?view1 ) , "4__1___"^^xsd:string ) )
+          FILTER ( SAMETERM( ?view1 , "4__1___"^^xsd:string ) )
         }
       }
       BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )
@@ -109,14 +109,16 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
           BIND( STR( ?view1 ) AS ?view2 )
         }
         {
-          SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
-            ?view0 "$.route_id" .
-            ?view5 "$.route_id" .
+          {
+            SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
+              ?view0 "$.route_id" .
+              ?view5 "$.route_id" .
+            }
+            FILTER ( SAMETERM( ?view0 , "4__1___"^^xsd:string ) )
           }
           BIND( STR( ?view5 ) AS ?view4 )
           BIND( ?view4 AS ?view2 )
         }
-        FILTER ( SAMETERM( STR( ?view0 ) , "4__1___"^^xsd:string ) )
       }
     }
     BIND( <http://transport.linkeddata.es/madrid/metro/routes/4__1___> AS ?route )

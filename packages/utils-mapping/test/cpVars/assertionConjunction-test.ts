@@ -21,10 +21,15 @@ import {
   asWeakenedConjunct,
   collectAssertions,
   createTransformationContext,
+  datatypeBoolean,
+  datatypeInteger,
+  datatypeString,
   derivedVarNamer,
   DF,
+  MappingAlgebraFactory,
   termTypesOfReadings,
   VRanges,
+  xsd,
 } from '../../lib';
 import {
   emptyRange,
@@ -1567,6 +1572,54 @@ describe('assertionConjunction', () => {
       const scoped = { ...c, cpMetaCache: new WeakMap(), existenceScope: metaOf([ 'v' ], [ 'v' ]) };
       expect(collectAssertions(scoped, condition, undefined, input)?.residual)
         .toEqual(expressionOf('sameTerm(STR(?v), "1")'));
+    });
+
+    describe('on the string value of a variable', () => {
+      const references = [{ variable: DF.variable('v'), reference: 'v' }];
+
+      /**
+       * Collect a condition over a SOURCE operation that binds ?v to a reference of some natural datatypes.
+       * @param condition The condition.
+       * @param datatypes The natural datatypes.
+       * @return What the condition carries, or undefined if it is false.
+       */
+      function collectedOver(
+        condition: string,
+        ...datatypes: RDF.NamedNode[]
+      ): ReturnType<typeof collectAssertions> {
+        const mappingSource = new MappingAlgebraFactory(DF)
+          .createMappingSource({ sourceUrl: 'data', referenceFormulation: 'ex:formulation' }, references);
+        const naturalDatatypes = datatypes.map(datatype => datatype.value);
+        const input = <AlgebraTypes.Operation> <unknown>
+          { ...mappingSource, metadata: { referenceFacts: { v: { naturalDatatypes }}}};
+        return collectAssertions(c, expressionOf(condition), undefined, input);
+      }
+
+      it('asserts the literal of the only natural datatype that admits it', () => {
+        for (const condition of [ 'sameTerm(STR(?v), "a")', 'sameTerm("a", STR(?v))', 'STR(?v) = "a"' ]) {
+          const collected = collectedOver(condition, datatypeString, datatypeInteger, datatypeBoolean);
+          expect(collected?.assertions.rebuildingSubstitution()).toEqual(new Map([[ 'v', DF.literal('a') ]]));
+          expect(collected?.residual).toBeUndefined();
+        }
+        const integer = collectedOver('STR(?v) = "1"', datatypeInteger, DF.namedNode(`${xsd}date`));
+        expect(integer?.assertions.rebuildingSubstitution())
+          .toEqual(new Map([[ 'v', DF.literal('1', datatypeInteger) ]]));
+      });
+
+      it('leaves it where several natural datatypes admit it, or none is declared', () => {
+        const collected = collectedOver('STR(?v) = "1"', datatypeString, datatypeInteger, datatypeBoolean);
+        expect(collected?.assertions.size).toBe(0);
+        expect(collected?.residual).toEqual(expressionOf('sameTerm(STR(?v), "1")'));
+        expect(collectedFrom('STR(?v) = "a"')?.residual).toEqual(expressionOf('sameTerm(STR(?v), "a")'));
+      });
+
+      it('is contradictory where no natural datatype admits it, in a conjunct only', () => {
+        expect(collectedOver('STR(?v) = "a"', datatypeInteger, datatypeBoolean)).toBeUndefined();
+        expect(collectedOver('!(STR(?v) = "a")', datatypeInteger)?.residual)
+          .toEqual(expressionOf('!sameTerm(STR(?v), "a")'));
+        // An xsd:string is no other literal, whatever ?v is
+        expect(collectedOver('sameTerm(STR(?v), "a"@en)', datatypeString)).toBeUndefined();
+      });
     });
 
     it('reads a template with an opaque part asserted to an IRI as the string value of that part too', () => {

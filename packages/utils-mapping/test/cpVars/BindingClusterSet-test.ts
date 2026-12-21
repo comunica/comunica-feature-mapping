@@ -166,13 +166,18 @@ describe('BindingClusterSet', () => {
 
     it('as what a variable is known to be bound to', () => {
       const groups = groupsOf('BIND(map:to-literal(xsd:string, "stop ", ?a) AS ?x) BIND(:a AS ?y)');
-      expect(groups.knownBindingOf('x')).toEqual({ termKind: DF.literal(''), words: [[ 'stop ', undefined ]]});
+      expect(groups.knownBindingOf('x')).toEqual([{ termKind: DF.literal(''), words: [[ 'stop ', undefined ]]}]);
       expect(groups.knownBindingOf('y')).toEqual(getKnownBindingOfTerm(DF.namedNode('ex://a')));
       expect(groups.knownBindingOf('a')).toBeUndefined();
       expect(groups.knownBindingOf('unbound')).toBeUndefined();
       // The first is kept
       groups.assertKnownBinding('x', getKnownStringValue());
-      expect(groups.knownBindingOf('x')).toMatchObject({ words: [[ 'stop ', undefined ]]});
+      expect(groups.knownBindingOf('x')).toMatchObject([{ words: [[ 'stop ', undefined ]]}]);
+      // Unless another says more
+      groups.assertKnownBinding('z', [ DF.literal(''), DF.literal('', datatypeInteger) ]
+        .map(termKind => ({ termKind, words: [[ undefined ]]})));
+      groups.assertKnownBinding('z', getKnownStringValue());
+      expect(groups.knownBindingOf('z')).toEqual(getKnownStringValue());
     });
   });
 
@@ -204,7 +209,7 @@ describe('BindingClusterSet', () => {
     });
 
     it('where a variable is known to be bound to another term, and stays so', () => {
-      const integer = { termKind: DF.literal('', datatypeInteger), words: [[ undefined ]]};
+      const integer = [{ termKind: DF.literal('', datatypeInteger), words: [[ undefined ]]}];
       const constant = groupsOf('BIND("a" AS ?x)');
       constant.assertKnownBinding('x', integer);
       expect(constant.isContradictory).toBe(true);

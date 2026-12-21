@@ -8,6 +8,7 @@ import {
   getKnownStringValue,
   getTermOfKnownBinding,
   isKnownStringLiteral,
+  isMorePrecise,
   knownBindingsMayBeEqual,
 } from '../KnownBindings';
 import { FUNCTION_MAPPING_IRI_SAFE } from '../MappingFunctionNames';
@@ -409,7 +410,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
     if (!knownBindingsMayBeEqual(known, knownBinding)) {
       return false;
     }
-    if (knownBinding !== undefined && (known === undefined || getTermOfKnownBinding(knownBinding) !== undefined)) {
+    if (knownBinding !== undefined && (known === undefined || isMorePrecise(knownBinding, known))) {
       this.groupToKnownBinding[group] = knownBinding;
       for (const [ , { call, group: value }] of this.callsReading(group)) {
         this.entailByCall(call, value, work);

@@ -33,7 +33,8 @@ export interface IMappingReferenceFacts {
    */
   readonly isSingleValued?: boolean;
   /**
-   * The IRIs of the natural datatypes of the values of the reference: every value is a literal of one of them.
+   * The IRIs of the natural datatypes of the values of the reference: every value is a well-typed literal of one of
+   * them.
    * @example `[ xsd:string ]` for a CSV column, `[ xsd:string, xsd:boolean, xsd:integer, xsd:double ]` for JSONPath.
    */
   readonly naturalDatatypes?: readonly string[];

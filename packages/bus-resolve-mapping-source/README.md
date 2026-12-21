@@ -28,7 +28,7 @@ The resolver creates the values, so it is the one to say (`IMappingReferenceFact
 | Fact | Meaning | CSV | JSONPath |
 |---|---|---|---|
 | `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | not declared: `$.tags[*]` selects several |
-| `naturalDatatypes` | Every value is a literal of one of these natural datatypes. | `xsd:string` | `xsd:string`, `xsd:boolean`, `xsd:integer` and `xsd:double` |
+| `naturalDatatypes` | Every value is a well-typed literal of one of these natural datatypes. | `xsd:string` | `xsd:string`, `xsd:boolean`, `xsd:integer` and `xsd:double` |
 
 Both are in one object, so that what a resolver declares can not drift from the values it gives.
 A fact holds for any data, so it needs no identified source: the reference formulation and the reference of a `SOURCE` operation are enough.

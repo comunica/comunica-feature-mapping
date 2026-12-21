@@ -162,8 +162,11 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
           const integer = Number.isSafeInteger(value) ? String(value) : BigInt(value).toString();
           return dataFactory.literal(integer, dataFactory.namedNode(XSD_INTEGER));
         }
-        return dataFactory
-          .literal(value.toExponential().replace('e+', 'E').replace('e', 'E'), dataFactory.namedNode(XSD_DOUBLE));
+        // A number that does not fit a double, such as 1e999, is parsed as Infinity
+        return dataFactory.literal(
+          value.toExponential().replace('e+', 'E').replace('e', 'E').replace('Infinity', 'INF'),
+          dataFactory.namedNode(XSD_DOUBLE),
+        );
       default:
         if (value !== null) {
           throw new Error(`A reference selected a JSON object or array instead of a value: ${JSON.stringify(value)}`);

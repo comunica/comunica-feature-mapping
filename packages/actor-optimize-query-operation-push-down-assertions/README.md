@@ -10,7 +10,9 @@ An assertion fixing the name of a GRAPH or SERVICE selects that graph or endpoin
 An assertion that the operation below already guarantees, which [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) computes, is dropped.
 A filter with a `sameTerm` whose operands are never the same term, such as an IRI template with another path than the asserted IRI, is empty.
 An assertion on the term a template generates becomes a condition on the string values of its references: `sameTerm(?stop, <http://ex.org/stops/2>)` over `BIND(<internal://mapping/to-iri>(…, "http://ex.org/stops/", ?id) AS ?stop)` becomes `sameTerm(STR(?id), "2")`,
-or `sameTerm(?id, "2")`, an assertion of its own, where `?id` is known to be an `xsd:string` literal.
+and so does a `STR(?id) = "2"` of the query.
+Such a condition is an assertion of its own where the operation below decides the term: `sameTerm(?id, "2")` where `?id` is an `xsd:string` literal,
+or where only one natural datatype of its reference admits that text, as `xsd:string` is the only one of JSON that admits `"stop 2"`. If none does, the filter is empty.
 An opaque part, such as a nested call, gets a condition on its string value too.
 The term that a join operand binds a key to in every solution, also through copies and calls on constants, is asserted on the operands it is joined with, where the pushdown writes it into a pattern, VALUES or BIND rather than leaving a filter above a SLICE or aggregate.
 Last, it empties each union branch and join operand that binds a join key to another term type or template than every branch of an operand it is joined with.

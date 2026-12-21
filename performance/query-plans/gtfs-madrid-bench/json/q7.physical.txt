@@ -26,13 +26,13 @@ distinct
                                         extend
                                           distinct
                                             project (trip)
-                                              filter
-                                                join
-                                                  join-inner(hash-undef)
-                                                    extend
-                                                      mappingsource
-                                                        mappingsource src:1
-                                                    extend
+                                              join
+                                                join-inner(hash-undef)
+                                                  extend
+                                                    mappingsource
+                                                      mappingsource src:1
+                                                  extend
+                                                    filter
                                                       mappingsource
                                                         mappingsource src:2
                                         distinct

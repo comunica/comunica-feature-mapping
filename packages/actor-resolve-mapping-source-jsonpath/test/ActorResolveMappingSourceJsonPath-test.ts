@@ -179,6 +179,13 @@ describe('MappingSourceResolverJsonPath', () => {
         .toEqual(DF.literal('1000000000000000000000', DF.namedNode(`${XSD}integer`)));
     });
 
+    it('should write a number that does not fit a double as an infinite one', () => {
+      for (const [ document, lexicalForm ] of [[ '1e999', 'INF' ], [ '-1e999', '-INF' ]]) {
+        expect(MappingSourceResolverJsonPath.toLiteral(MappingSourceResolverJsonPath.parseJson(document), DF))
+          .toEqual(DF.literal(lexicalForm, DF.namedNode(`${XSD}double`)));
+      }
+    });
+
     it('should reject on invalid JSON', async() => {
       await expect(mappingSourceResolver.resolveRecords({ data: Readable.from([ '{' ]), references: [], context }))
         .rejects.toThrow(SyntaxError);
