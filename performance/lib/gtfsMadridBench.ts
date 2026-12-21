@@ -87,7 +87,8 @@ export const GTFS_MADRID_BENCH_FORMATS: Record<string, GtfsMadridBenchFormat> = 
   json: {
     harnessMappingPath: 'mappings/gtfs-json.rml.ttl',
     suite: 'GTFS-Madrid-Bench JSON',
-    // The queries whose solutions the JSON types change, and an ORDER BY over joins; q1 already times out on CSV
+    // The queries whose solutions the JSON types change, and an ORDER BY over joins; not q1, as JSONPath declares no
+    // facts that remove its self-join of the shapes
     queryNames: [
       // FILTER on an IRI of a template of an integer, with doubles in the solutions
       'q3',
