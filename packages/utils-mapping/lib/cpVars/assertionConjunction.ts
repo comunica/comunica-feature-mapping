@@ -44,7 +44,6 @@ import {
 } from './assertions';
 import type { CPMeta } from './certainlyBoundVars';
 import { cpMetaOf } from './certainlyBoundVars';
-import { isOuterVariable } from './existenceScopes';
 import {
   booleanConstantOf,
   conjunctionOf,
@@ -1499,11 +1498,7 @@ export function collectAssertions(
     if (!isVariableExpression(expression)) {
       return getKnownBinding(expression);
     }
-    // The variable of the solution of an EXISTS keeps its value, whatever its pattern binds it to
-    if (input === undefined || isOuterVariable(c.existenceScope, expression.term.value)) {
-      return undefined;
-    }
-    knownBindings ??= getKnownBindings(input);
+    knownBindings ??= input === undefined ? new Map() : getKnownBindings(input, c.existenceScope);
     return knownBindings.get(expression.term.value);
   };
   const substitutedConjuncts = (expressions: Algebra.Expression[]): Algebra.Expression[] => expressions

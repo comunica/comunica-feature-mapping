@@ -533,6 +533,30 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       );
     });
 
+    it('should drop an operand without the sameTerm conditions of the other one on shared variables', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m FILTER(sameTerm(?m, :c)) }
+          { SELECT ?s ?m WHERE { ?s :p ?m } }
+        }`,
+        `SELECT DISTINCT ?m ?s WHERE {
+  ?s <ex://p> ?m .
+  FILTER ( SAMETERM( ?m , <ex://c> ) )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m ; :q ?o FILTER(sameTerm(?m, ?o)) }
+          { SELECT ?s ?o WHERE { ?s :q ?o } }
+        }`,
+        `SELECT DISTINCT ?m ?o ?s WHERE {
+  ?s <ex://p> ?m .
+  ?s <ex://q> ?o .
+  FILTER ( SAMETERM( ?m , ?o ) )
+}`,
+      );
+    });
+
     it('should map a variable onto the constant that a hidden one is', async() => {
       await expectEliminated(
         `SELECT DISTINCT * WHERE {

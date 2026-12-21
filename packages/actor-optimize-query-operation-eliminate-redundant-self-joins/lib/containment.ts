@@ -2,7 +2,6 @@ import type { MappingSource } from '@comunica/utils-mapping';
 import {
   booleanConstantOf,
   collectVariableNames,
-  DF,
   expressionsEqual,
   isMappingSource,
   isRdfVar,
@@ -52,8 +51,8 @@ export function findHomomorphism(
   distinguishedVariables: RDF.Variable[],
   isAccepted: (homomorphism: Homomorphism) => boolean,
 ): Homomorphism | undefined {
-  // Both conjunctive queries read representatives only, so the search maps the binds that are no copies, and a
-  // distinguished variable maps through the term that stands for it
+  // A copy reads the representative of its group in both conjunctive queries, so the search maps the other binds, and
+  // a distinguished variable maps through the term it is fixed to
   const distinguishedMapping = mapDistinguishedVariables(query, target, distinguishedVariables);
   if (!distinguishedMapping) {
     return;
@@ -112,22 +111,24 @@ function isCopy(bind: Bind): boolean {
 }
 
 /**
- * Map the term that stands for each distinguished variable in a conjunctive query onto that in another one. If it is a
- * constant, it has to be the same constant in the other one.
+ * Map the term that a bind fixes each distinguished variable to in a conjunctive query, or else the variable itself,
+ * onto that in another one. A variable fixed to a constant, which pins its group, has to be fixed to the same constant
+ * in the other one.
  * @param query The conjunctive query.
  * @param target The other conjunctive query.
  * @param distinguishedVariables The variables that the homomorphism maps onto themselves, whose binds it maps too.
- * @return The homomorphism, or undefined if there is none.
+ * @return The homomorphism, or undefined if a distinguished variable is fixed to constants that differ.
  */
 function mapDistinguishedVariables(
   query: ConjunctiveQuery,
   target: ConjunctiveQuery,
   distinguishedVariables: RDF.Variable[],
 ): Homomorphism | undefined {
+  const [ queryFixedTerms, targetFixedTerms ] = [ query, target ].map(getFixedTerms);
   let homomorphism: Homomorphism | undefined = new Map();
-  for (const { value: name } of distinguishedVariables) {
-    const term = getRepresentativeTerm(query, name);
-    const targetTerm = getRepresentativeTerm(target, name);
+  for (const variable of distinguishedVariables) {
+    const term = queryFixedTerms.get(variable.value) ?? variable;
+    const targetTerm = targetFixedTerms.get(variable.value) ?? variable;
     if (term.termType === 'Variable') {
       homomorphism = homomorphism && extend(homomorphism, term, targetTerm);
     } else if (!term.equals(targetTerm)) {
@@ -138,16 +139,14 @@ function mapDistinguishedVariables(
 }
 
 /**
- * Get the term that stands for a variable in a conjunctive query: the constant that its group is, or else the
- * representative of the group.
+ * Get the term that each bind of a term fixes its variable to: the representative that a copy reads, or a constant.
  * @param query The conjunctive query.
- * @param name The name of the variable.
- * @return The term.
+ * @return The term of each such bind, by the name of its variable.
  */
-function getRepresentativeTerm(query: ConjunctiveQuery, name: string): RDF.Term {
-  const { groups } = query;
-  const group = groups.groupOf(name)!;
-  return groups.termOf(group) ?? DF.variable(groups.representativeOf(group)!);
+function getFixedTerms(query: ConjunctiveQuery): Map<string, RDF.Term> {
+  return new Map(query.binds.flatMap(({ variable, expression }) => expression.subType === Algebra.ExpressionTypes.TERM ?
+      [[ variable.value, expression.term ]] :
+      []));
 }
 
 /**

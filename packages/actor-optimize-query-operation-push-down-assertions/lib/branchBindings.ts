@@ -275,7 +275,7 @@ function readKnownBindingsOfLeaf(
   if (operation.type === Algebra.Types.JOIN) {
     return toJoinPartners(c, operation).map(branches => name => getKnownBindingOfBranches(branches, name));
   }
-  const knownBindings = getKnownBindings(operation);
+  const knownBindings = getKnownBindings(operation, c.existenceScope);
   return [ name => knownBindings.get(name) ];
 }
 

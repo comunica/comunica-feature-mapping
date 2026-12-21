@@ -406,6 +406,10 @@ describe('existence scopes', () => {
     expect(isOuterVariable(meta, 'x')).toBe(true);
     expect(isOuterVariable(meta, 's')).toBe(false);
     expect(isOuterVariable(undefined, 'x')).toBe(false);
+    // No solution binds ?x, but a pattern has it in scope
+    const contradictory = cpMetaOf(c, parseQuery('SELECT * WHERE { ?s ?p ?o FILTER(isLiteral(?s)) }'));
+    expect(contradictory.vRanges.canBind('s')).toBe(false);
+    expect(isOuterVariable(contradictory, 's')).toBe(true);
   });
 
   it('leaves an EXISTS in a pre-order mapping', () => {

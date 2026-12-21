@@ -50,6 +50,7 @@ import {
   toAbsoluteIri,
   TypesMapping,
   unionKnownBindings,
+  VRanges,
   wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
@@ -560,6 +561,15 @@ describe('utils-mapping', () => {
       // The walk does not tell reading from binding
       expect(getKnownBindings(AF.createJoin([ child, AF.createFilter(dataOf('b'), bound('stop')) ])))
         .toEqual(new Map());
+    });
+
+    it('should know nothing of a BIND of a variable of the solution of an EXISTS, nor of a copy of it', () => {
+      const child = AF.createExtend(bindStop(dataOf('id'), 'stop'), DF.variable('copy'), AF
+        .createTermExpression(DF.variable('stop')));
+      const vRanges = new VRanges();
+      vRanges.addAtTop([ 'stop' ]);
+      expect(getKnownBindings(child, { cVars: new Set(), vRanges })).toEqual(new Map());
+      expect(getKnownBindings(AF.createJoin([ child, child ]), { cVars: new Set(), vRanges })).toEqual(new Map());
     });
 
     it('should stop at any other operation', () => {

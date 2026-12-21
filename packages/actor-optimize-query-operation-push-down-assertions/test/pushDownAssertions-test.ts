@@ -4104,6 +4104,18 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         ?y :p ?o
         FILTER EXISTS { ?z :q ?w BIND("l" AS ?y) FILTER(isIRI(?y)) }
       }`, 1);
+      // So does a copy of it
+      await assertEquivalent(`SELECT * WHERE {
+        ?y :p ?o
+        FILTER EXISTS { ?z :q ?w BIND("l" AS ?y) BIND(?y AS ?t) FILTER(STR(?t) = STR(:a)) }
+      }`, 1);
+    });
+
+    it('reads a VALUES in an EXISTS for a solution that binds a variable to no term', async() => {
+      await assertEquivalent(`SELECT * WHERE {
+        { ?x :p ?o } { ?s ?q ?y FILTER(isLiteral(?y)) } { ?y :p ?w }
+        FILTER EXISTS { { VALUES ?v { :a } } ?v :p ?z }
+      }`, 0);
     });
 
     it('matches a condition in a nested EXISTS against the outermost solution', async() => {

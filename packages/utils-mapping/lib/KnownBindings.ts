@@ -3,6 +3,8 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { termToString } from 'rdf-string';
 import { getReferenceFacts, isMappingSource } from './Algebra';
+import type { CPMeta } from './cpVars/certainlyBoundVars';
+import { isOuterVariable } from './cpVars/existenceScopes';
 import { isVariableExpression } from './cpVars/expressionHelpers';
 import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
@@ -202,32 +204,34 @@ const TYPES_OF_OPERAND_SOLUTIONS = new Set<string>([
  * Get what an operation binds its variables to, as far as a naive walk finds over the operations with which a lowered
  * mapping binds the terms of its term maps, and those that a query puts above it.
  * @param operation An operation.
+ * @param existenceScope The solution that an EXISTS around the operation is evaluated for, if any: its variables keep
+ *   their values whatever a BIND in the operation binds them to.
  * @return What it binds each of those variables to, if it binds them at all.
  */
-export function getKnownBindings(operation: Algebra.Operation): Map<string, KnownBinding> {
+export function getKnownBindings(operation: Algebra.Operation, existenceScope?: CPMeta): Map<string, KnownBinding> {
   if (TYPES_OF_INPUT_SOLUTIONS.has(operation.type)) {
-    return getKnownBindings((<Algebra.Single> operation).input);
+    return getKnownBindings((<Algebra.Single> operation).input, existenceScope);
   }
   if (isKnownOperation(operation, Algebra.Types.PROJECT)) {
     const projected = new Set(operation.variables.map(variable => variable.value));
-    return new Map([ ...getKnownBindings(operation.input) ].filter(([ name ]) => projected.has(name)));
+    return new Map([ ...getKnownBindings(operation.input, existenceScope) ].filter(([ name ]) => projected.has(name)));
   }
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
     // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise, and a copy binds
     // it to what the copied variable is bound to
-    const knownBindings = getKnownBindings(operation.input);
+    const knownBindings = getKnownBindings(operation.input, existenceScope);
     // Comunica types its expressions more loosely than the SPARQL algebra
     const expression = <SparqlAlgebra.Expression> operation.expression;
     const knownBinding = isVariableExpression(expression) ?
       knownBindings.get(expression.term.value) :
       getKnownBinding(operation.expression);
-    if (knownBinding) {
+    if (knownBinding && !isOuterVariable(existenceScope, operation.variable.value)) {
       knownBindings.set(operation.variable.value, knownBinding);
     }
     return knownBindings;
   }
   if (TYPES_OF_OPERAND_SOLUTIONS.has(operation.type)) {
-    return getKnownBindingsOfOperands((<Algebra.Multi> operation).input);
+    return getKnownBindingsOfOperands((<Algebra.Multi> operation).input, existenceScope);
   }
   if (isMappingSource(operation)) {
     // The values of a reference are literals of its natural datatypes, which its reference formulation declares
@@ -245,10 +249,14 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
  * Get what a join, OPTIONAL or union binds its variables to: a solution takes the binding of each variable from an
  * operand that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
  * @param operands The operands of the join, OPTIONAL or union.
+ * @param existenceScope The solution that an EXISTS around it is evaluated for, if any.
  * @return For each variable that is kept, the union of what the operands bind it to.
  */
-function getKnownBindingsOfOperands(operands: Algebra.Operation[]): Map<string, KnownBinding> {
-  const knownBindingsPerOperand = operands.map(getKnownBindings);
+function getKnownBindingsOfOperands(
+  operands: Algebra.Operation[],
+  existenceScope: CPMeta | undefined,
+): Map<string, KnownBinding> {
+  const knownBindingsPerOperand = operands.map(operand => getKnownBindings(operand, existenceScope));
   if (knownBindingsPerOperand.every(knownBindings => knownBindings.size === 0)) {
     return new Map();
   }
