@@ -10,7 +10,7 @@ The actor knows nothing about a reference formulation itself.
 It asks the resolver of a reference formulation, from the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source),
 for what it declares about every value of a reference.
 The term generators `to-iri`, `to-literal` and `to-langstr` share their rules with `@comunica/utils-mapping`,
-which reads their calls as a `TermGenerator`: fixed text, and variables whose string values it inserts.
+which reads their calls as a `TermGenerator`: fixed text, and variables and opaque parts whose string values it inserts.
 
 A referencing object map that joins `people.csv` with itself on the column `city` is lowered into:
 
@@ -33,8 +33,6 @@ The second traversal only replaces a `to-literal` of one varying part, a variabl
 a call of more parts would only become the `STR` of a concatenation, and stays readable as a term generator.
 It reads where a `BIND` or `FILTER` is known to read an `xsd:string` literal through `getKnownBindings` of `@comunica/utils-mapping`,
 which follows the `SOURCE` operations and the copies of their variables.
-[`@comunica/actor-optimize-query-operation-equate-parts-of-join-keys`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-equate-parts-of-join-keys)
-runs before it, so that it also simplifies the parts of a join key of a template that that actor binds.
 
 The join keys are then bound by copies of the variables of `city`, so
 [`@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-eliminate-redundant-self-joins)

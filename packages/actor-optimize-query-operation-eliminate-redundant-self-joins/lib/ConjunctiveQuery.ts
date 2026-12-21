@@ -3,12 +3,17 @@ import {
   collectVariableNames,
   cpMetaOf,
   freshVarGenerator,
+  getKnownBindings,
+  getTermGenerator,
+  isKnownStringLiteral,
   isMappingSource,
+  isRdfVar,
   isStableExpression,
   isSubsetOf,
   isVariableExpression,
   operationTransformer,
   renameVariables,
+  sameTermsHaveSamePartTexts,
   splitConjunction,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -125,27 +130,58 @@ export function toConjunctiveQuery(
 
 /**
  * Get the variables whose values some given ones determine in a conjunctive query: those of binds that read only
- * determined variables, and the representative that the copy of a determined variable reads.
+ * determined variables, and the variables that the value of a determined bind determines in turn.
  * @param query The conjunctive query.
  * @param givenNames The variables whose values are given.
  * @return The determined variables, the given ones included.
  */
 export function getDeterminedVariableNames(query: ConjunctiveQuery, givenNames: Iterable<string>): Set<string> {
   const determinedNames = new Set(givenNames);
-  const binds = query.binds.map(({ variable, expression }) =>
-    ({ variable, expression, reads: collectVariableNames(operationTransformer, expression) }));
+  const stringLiteralNames = new Set(query.atoms.flatMap(atom => [ ...getKnownBindings(atom) ]
+    .filter(([ , knownBinding ]) => isKnownStringLiteral(knownBinding))
+    .map(([ name ]) => name)));
+  const binds = query.binds.map(({ variable, expression }) => ({
+    variable,
+    reads: collectVariableNames(operationTransformer, expression),
+    determines: getNamesDeterminedByValue(expression, stringLiteralNames),
+  }));
   let previousSize: number;
   do {
     previousSize = determinedNames.size;
-    for (const { variable, expression, reads } of binds) {
+    for (const { variable, reads, determines } of binds) {
       if (isSubsetOf(reads, determinedNames)) {
         determinedNames.add(variable.value);
-      } else if (determinedNames.has(variable.value) && isVariableExpression(expression)) {
-        determinedNames.add(expression.term.value);
+      } else if (determinedNames.has(variable.value)) {
+        for (const name of determines) {
+          determinedNames.add(name);
+        }
       }
     }
   } while (determinedNames.size > previousSize);
   return determinedNames;
+}
+
+/**
+ * Get the variables that the value of an expression determines: the representative that a copy reads, and the
+ * variables of a term generator whose value splits in one way and that it inserts as their string values, which are
+ * the variables themselves for xsd:string literals: `to-literal(xsd:string, "city ", ?x)` determines such an ?x.
+ * @param expression The expression of a bind.
+ * @param stringLiteralNames The variables that are known to be bound to xsd:string literals.
+ * @return The names of the determined variables.
+ */
+function getNamesDeterminedByValue(expression: Algebra.Expression, stringLiteralNames: Set<string>): string[] {
+  if (isVariableExpression(expression)) {
+    return [ expression.term.value ];
+  }
+  // `to-iri` encodes the string values of its variables
+  const generator = getTermGenerator(expression);
+  if (!generator || generator.kind === 'iri' || !sameTermsHaveSamePartTexts(generator, generator)) {
+    return [];
+  }
+  return generator.parts
+    .filter((part): part is RDF.Variable => typeof part !== 'string' && isRdfVar(part))
+    .map(({ value }) => value)
+    .filter(name => stringLiteralNames.has(name));
 }
 
 /**

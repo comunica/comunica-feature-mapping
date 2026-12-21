@@ -32,7 +32,7 @@ export interface IOpaqueValuePart {
 export type GeneratedValuePart = string | RDF.Variable | IOpaqueValuePart;
 
 /**
- * A part of the value of a term generator that is no fixed text, whose text depends on a solution.
+ * A varying part of the value of a term generator: a variable or an opaque part, whose text depends on a solution.
  */
 export type VaryingValuePart = Exclude<GeneratedValuePart, string>;
 
@@ -130,7 +130,7 @@ export function getTermGenerator(expression: Algebra.Expression): TermGenerator 
  * @param part A part.
  * @return If it is neither fixed text nor a variable.
  */
-function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValuePart {
+export function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValuePart {
   return typeof part === 'object' && 'expression' in part;
 }
 
@@ -400,20 +400,20 @@ function isNeverInserted(character: string, encode: (value: string) => string): 
 }
 
 /**
- * Check if two term generators give the same term only where their parts that are no fixed text have the same texts,
- * in order: `stop {x}` and `stop {y}` do, but `{x}-{y}` and `{x}-{y}` do not, as `a-b-c` splits in two ways.
+ * Check if two term generators give the same term only where their varying parts have the same texts, in order:
+ * `stop {x}` and `stop {y}` do, but `{x}-{y}` and `{x}-{y}` do not, as `a-b-c` splits in two ways.
  * @param left A term generator.
  * @param right Another term generator.
- * @return If the same term implies the same text for each pair of those parts.
+ * @return If the same term implies the same text for each pair of varying parts.
  */
-export function sameTermsHaveSameParts(left: TermGenerator, right: TermGenerator): boolean {
-  return haveSameConstants(left, right) && valueDecidesTerm(left) && left.parts.length === right.parts.length &&
+export function sameTermsHaveSamePartTexts(left: TermGenerator, right: TermGenerator): boolean {
+  return haveSameConstants(left, right) && termDecidesValue(left) && left.parts.length === right.parts.length &&
     left.parts.every((_, index) => splitsAlike(left, right, index));
 }
 
 /**
- * Create the expression of the text that a term generator inserts for a part that is no fixed text: the string value
- * of the part, which the iri encoding of `to-iri` encodes as `iri-safe` does.
+ * Create the expression of the text that a term generator inserts for a varying part: the string value of the part,
+ * which the iri encoding of `to-iri` encodes as `iri-safe` does.
  * @param generator The term generator.
  * @param part One of its parts.
  * @param algebraFactory The factory to create the expression with.
@@ -439,7 +439,7 @@ export function createPartTextExpression(
  * Get the encoding that a term generator applies to a part: `to-iri` encodes its variables, and inserts the string
  * value of an opaque part as is.
  * @param generator The term generator.
- * @param part A part that is no fixed text.
+ * @param part A varying part.
  * @return The encoding, if it encodes the part.
  */
 function getPartEncoding(generator: TermGenerator, part: VaryingValuePart): ((value: string) => string) | undefined {
@@ -464,13 +464,13 @@ function haveSameConstants(left: TermGenerator, right: TermGenerator): boolean {
 }
 
 /**
- * Check if the term of a generator comes from one value only: a literal is its value, and an IRI is its value or its
- * base IRI followed by it, of which only one starts with the fixed start of the generator if the base IRI followed by
- * that fixed start does not start with it, such as for `http://ex.org/stop/{id}` with base `http://ex.org/`.
+ * Check if the term of a generator decides its value: a literal is its value, and an IRI is its value or its base IRI
+ * followed by it, of which only one starts with the fixed text at its start, unless the base IRI followed by that text
+ * starts with it too: `http://ex.org/stop/{id}` with base `http://ex.org/` decides its value, `stop/{id}` does not.
  * @param generator The term generator.
  * @return If the same term comes from the same value only.
  */
-function valueDecidesTerm(generator: TermGenerator): boolean {
+function termDecidesValue(generator: TermGenerator): boolean {
   if (generator.kind !== 'iri') {
     return true;
   }
@@ -479,9 +479,9 @@ function valueDecidesTerm(generator: TermGenerator): boolean {
 }
 
 /**
- * Check if the same value of two term generators splits alike at a part: the same fixed text in both, or two other
- * parts that end at the same place, as the fixed text after them holds a character that neither inserts as is.
- * The last part that is no fixed text ends where the fixed end of the value starts.
+ * Check if the same value of two term generators splits alike at a part: the same fixed text in both, or two varying
+ * parts that end at the same place, as the fixed text after them holds a character that neither inserts, or they are
+ * the last varying parts, which end where the fixed text at the end of the value starts.
  * @param left A term generator.
  * @param right Another term generator, with as many parts.
  * @param index The index of the part.
@@ -495,17 +495,17 @@ function splitsAlike(left: TermGenerator, right: TermGenerator, index: number): 
   const separator = left.parts[index + 1];
   const isLastVaryingPart = left.parts.slice(index + 1).every(part => typeof part === 'string');
   return isLastVaryingPart || (typeof separator === 'string' && [ ...separator ].some(character =>
-    !mayInsert(left, leftPart, character) && !mayInsert(right, rightPart, character)));
+    neverInserts(left, leftPart, character) && neverInserts(right, rightPart, character)));
 }
 
 /**
- * Check if a term generator may insert a character as is for a part.
+ * Check if a term generator never inserts a character for a varying part.
  * @param generator The term generator.
- * @param part A part that is no fixed text.
+ * @param part A varying part.
  * @param character A UTF-16 code unit.
- * @return False only for a variable that the generator encodes, of which the encoding never inserts the character.
+ * @return True only for a variable that the generator encodes, of which the encoding never inserts the character.
  */
-function mayInsert(generator: TermGenerator, part: VaryingValuePart, character: string): boolean {
+function neverInserts(generator: TermGenerator, part: VaryingValuePart, character: string): boolean {
   const encode = getPartEncoding(generator, part);
-  return !encode || !isNeverInserted(character, encode);
+  return encode !== undefined && isNeverInserted(character, encode);
 }

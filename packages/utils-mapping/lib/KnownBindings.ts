@@ -62,7 +62,7 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
   if (!generator || !termKind) {
     return undefined;
   }
-  // ASSUMPTION: each part that is no fixed text, such as a nested call, is a variable of its own, also where two parts
+  // ASSUMPTION: each varying part, such as a nested call, is a variable of its own, also where two parts
   // reference the same value, and the encoding of a referenced value is ignored. Both only add words that the call may
   // give, which keeps an answer of wordsMayBeEqual that they are never equal sound.
   const word = generator.parts.map(part => typeof part === 'string' ? part : undefined);
@@ -173,6 +173,16 @@ function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownB
     }
   }
   return knownBindings;
+}
+
+/**
+ * Check if a value is known to be an xsd:string literal, whose string value is the literal itself.
+ * @param knownBinding What the value is known to be bound to, if anything.
+ * @return If every term it may be is an xsd:string literal.
+ */
+export function isKnownStringLiteral(knownBinding: KnownBinding | undefined): boolean {
+  return knownBinding !== undefined && 'termKind' in knownBinding &&
+    knownBinding.termKind.equals(DF.literal('', datatypeString));
 }
 
 /**

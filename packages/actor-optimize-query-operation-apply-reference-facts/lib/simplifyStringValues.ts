@@ -2,21 +2,16 @@ import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils } from '@comunica/utils-algebra';
 import type { KnownBinding } from '@comunica/utils-mapping';
 import {
-  createPartTextExpression,
   datatypeString,
-  DF,
   getKnownBindings,
   getTermGenerator,
+  isKnownStringLiteral,
+  isOpaqueValuePart,
   isVariableExpression,
   leaveExistencePatterns,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
-
-/**
- * The kind of term of an xsd:string literal, as {@link KnownBinding} gives it.
- */
-const STRING_LITERAL_KIND = DF.literal('', datatypeString);
 
 /**
  * Simplify the string values that the BINDs and FILTERs of an operation read, in one traversal: a `to-literal` of
@@ -60,9 +55,7 @@ function simplifyStringValuesIn(
   let knownBindings: Map<string, KnownBinding> | undefined;
   const isStringLiteral = (variable: RDF.Variable): boolean => {
     knownBindings ??= getKnownBindings(input);
-    const knownBinding = knownBindings.get(variable.value);
-    return knownBinding !== undefined && 'termKind' in knownBinding &&
-      knownBinding.termKind.equals(STRING_LITERAL_KIND);
+    return isKnownStringLiteral(knownBindings.get(variable.value));
   };
   // The string value of an xsd:string literal is the literal itself: `sameTerm(?x, STR(?x))`, also where ?x is unbound
   const stringValueOf = (variable: RDF.Variable): Algebra.Expression => isStringLiteral(variable) ?
@@ -79,7 +72,9 @@ function simplifyStringValuesIn(
             generator.parts.length !== 1 || typeof part === 'string') {
             return call;
           }
-          return 'termType' in part ? stringValueOf(part) : createPartTextExpression(generator, part, algebraFactory)!;
+          return isOpaqueValuePart(part) ?
+            algebraFactory.createOperatorExpression('str', [ part.expression ]) :
+            stringValueOf(part);
         },
       },
       [AlgebraTypes.ExpressionTypes.OPERATOR]: {

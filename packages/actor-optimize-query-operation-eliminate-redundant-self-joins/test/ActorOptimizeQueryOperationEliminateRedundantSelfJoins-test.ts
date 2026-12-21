@@ -4,7 +4,13 @@ import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import {
+  datatypeString,
+  FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LITERAL,
+  getMappingSources,
+  MappingAlgebraFactory,
+} from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -618,6 +624,66 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     it('should keep an operand whose atoms only other kinds of atoms read the data of', async() => {
       const pattern = AF.createPattern(c, DF.namedNode('ex:p'), b);
       await expectUnchanged(AF.createJoin([ implied, AF.createExtend(pattern, s, AF.createTermExpression(b)) ]));
+    });
+
+    describe('joined on keys of a template', () => {
+      const [ city, key, o ] = [ 'city', 'key', 'o' ].map(name => DF.variable(name));
+      const stringFacts = { naturalDatatypes: [ datatypeString.value ]};
+
+      /**
+       * Create a key of the template `city {city}`, as a join condition of two such templates gives it.
+       * @param variable The variable of the city.
+       * @return The call of to-literal.
+       */
+      function cityKey(variable: RDF.Variable): Algebra.Expression {
+        const args = [ datatypeString, DF.literal('city '), variable ].map(term => AF.createTermExpression(term));
+        return AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), args);
+      }
+
+      /**
+       * Bind the key of an operand, in every solution.
+       * @param input The operand.
+       * @param keyOf Gives the key of a variable.
+       * @param variable The variable of the city.
+       * @return The operand with its key.
+       */
+      function withKey(input: MappingSource, keyOf: typeof cityKey, variable: RDF.Variable): Algebra.Operation {
+        return AF.createFilter(
+          AF.createExtend(input, key, keyOf(variable)),
+          AF.createOperatorExpression('bound', [ AF.createTermExpression(key) ]),
+        );
+      }
+
+      /**
+       * Join a child that reads the cities of people with a parent that gives an object per city.
+       * @param facts What the reference formulation declares about every reference.
+       * @param keyOf Gives the key of a variable.
+       * @return The join, within a DISTINCT.
+       */
+      function joinOnKeys(facts: object, keyOf: typeof cityKey = cityKey): Algebra.Operation {
+        const referenceFacts = { id: facts, city: facts };
+        const sourceOf = (references: { variable: RDF.Variable; reference: string }[]): MappingSource =>
+          ({ ...MAF.createMappingSource(logicalSource, references), metadata: { referenceFacts }});
+        const childReferences = [{ variable: s, reference: 'id' }, { variable: city, reference: 'city' }];
+        const child = withKey(sourceOf(childReferences), keyOf, city);
+        const parent = AF.createExtend(withKey(sourceOf([{ variable: a, reference: 'city' }]), keyOf, a), o, AF
+          .createTermExpression(a));
+        return AF.createDistinct(AF.createJoin([ child, AF.createProject(parent, [ key, o ]) ]));
+      }
+
+      it('should drop an operand whose key determines its parts, which are their string values', async() => {
+        expect(getMappingSources(await eliminate(joinOnKeys(stringFacts)))).toHaveLength(1);
+      });
+
+      it('should keep an operand whose parts are not known to be their string values, or are encoded', async() => {
+        expect(getMappingSources(await eliminate(joinOnKeys({})))).toHaveLength(2);
+        const cityIri = (variable: RDF.Variable): Algebra.Expression => AF.createNamedExpression(
+          DF.namedNode(FUNCTION_MAPPING_TO_IRI),
+          [ DF.literal('ex:'), DF.literal('iri'), DF.literal('ex:city/'), variable ]
+            .map(term => AF.createTermExpression(term)),
+        );
+        expect(getMappingSources(await eliminate(joinOnKeys(stringFacts, cityIri)))).toHaveLength(2);
+      });
     });
 
     it('should only drop an operand over the same source of quad patterns', async() => {

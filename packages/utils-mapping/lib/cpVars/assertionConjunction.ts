@@ -1613,10 +1613,10 @@ function asStringValueConditions(
       }
       return solutions.length > 1 ?
         undefined :
-          [ ...solutions[0] ].map(([ part, stringValue ]) => sameTermExpression(
+          [ ...solutions[0] ].map(([ partKey, stringValue ]) => sameTermExpression(
             c,
             c.AF.createOperatorExpression('str', [
-              typeof part === 'string' ? c.AF.createTermExpression(DF.variable(part)) : part.expression,
+              typeof partKey === 'string' ? c.AF.createTermExpression(DF.variable(partKey)) : partKey.expression,
             ]),
             DF.literal(stringValue),
           ));
