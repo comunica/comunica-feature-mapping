@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { RequestListener } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
@@ -46,21 +47,30 @@ describe('System test: QuerySparqlRml', () => {
   }
 
   /**
-   * Serve a Turtle document over HTTP while a test runs.
-   * @param turtle The document.
-   * @param test The test, which gets the URL of the document.
+   * Run an HTTP server while a test runs.
+   * @param listener Handles the requests.
+   * @param test The test, which gets the URL of the server.
    */
-  async function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
-    const server = createServer((_, response) => {
-      response.setHeader('content-type', 'text/turtle');
-      response.end(turtle);
-    });
+  async function withServer(listener: RequestListener, test: (url: string) => Promise<void>): Promise<void> {
+    const server = createServer(listener);
     await new Promise<void>(resolve => server.listen(0, resolve));
     try {
       await test(`http://localhost:${(<AddressInfo> server.address()).port}/`);
     } finally {
       server.close();
     }
+  }
+
+  /**
+   * Serve a Turtle document over HTTP while a test runs.
+   * @param turtle The document.
+   * @param test The test, which gets the URL of the document.
+   */
+  function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
+    return withServer((_, response) => {
+      response.setHeader('content-type', 'text/turtle');
+      response.end(turtle);
+    }, test);
   }
 
   beforeAll(async() => {
@@ -134,13 +144,16 @@ describe('System test: QuerySparqlRml', () => {
       [ `version="v${version}"` ] ],
     [ 'a property path', 'SELECT * WHERE { ?node ex:next+ ex:node3 }', () =>
       [ 'node=http://example.org/node1', 'node=http://example.org/node2' ] ],
+    [ 'an EXISTS that stops at its first solution', `
+      SELECT ?version WHERE { VALUES ?version { 1 2 } FILTER EXISTS { ?node ex:next ?next } }`, () =>
+      [ 'version="1"^^http://www.w3.org/2001/XMLSchema#integer', 'version="2"^^http://www.w3.org/2001/XMLSchema#integer' ] ],
   ])('should answer %s over one read of changing data, and read it again for the next query', async(
     _,
     query,
     getSolutions,
   ) => {
     let reads = 0;
-    const server = createServer((request, response) => {
+    await withServer((request, response) => {
       if (request.url === '/mapping.ttl') {
         response.setHeader('content-type', 'text/turtle');
         response.end(`@prefix rml: <http://w3id.org/rml/> . @prefix ex: <http://example.org/> .
@@ -153,19 +166,16 @@ describe('System test: QuerySparqlRml', () => {
             rml:predicateObjectMap [ rml:predicate ex:version ; rml:objectMap [ rml:reference "version" ] ] .`);
       } else {
         reads++;
-        response.end(`id,next,version\n1,2,v${reads}\n2,3,v${reads}\n`);
+        // An operation that stops early leaves the last records unread
+        response.end(`id,next,version\n1,2,v${reads}\n2,3,v${reads}\n${'0,0,\n'.repeat(100)}`);
       }
-    });
-    await new Promise<void>(resolve => server.listen(0, resolve));
-    try {
-      const value = `http://localhost:${(<AddressInfo> server.address()).port}/mapping.ttl`;
+    }, async(url) => {
       for (const version of [ 1, 2 ]) {
-        await expect(querySolutions(query, [{ type: 'rml', value }])).resolves.toEqual(getSolutions(version));
+        await expect(querySolutions(query, [{ type: 'rml', value: `${url}mapping.ttl` }])).resolves
+          .toEqual(getSolutions(version));
         expect(reads).toBe(version);
       }
-    } finally {
-      server.close();
-    }
+    });
   });
 
   describe('for a mapping with relative IRIs, in which two records generate the same quads', () => {

@@ -3,17 +3,28 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { getMappingSources, readsSameRecords } from '@comunica/utils-mapping';
+import { getMappingSources, holdsExpression, readsSameRecords } from '@comunica/utils-mapping';
 import { wrap } from 'asynciterator';
 import { SharedIterator } from './SharedIterator';
 
 /**
- * The records of one read of a logical source.
+ * Reads the records of a logical source with the values of the given references.
+ */
+export type RecordsReader = (references: string[]) => Promise<IMappingSourceRecords>;
+
+/**
+ * One read of the records of a logical source.
  */
 interface ISharedRead {
+  /**
+   * The SOURCE operation that started the read.
+   */
   mappingSource: MappingSource;
+  /**
+   * The references of which the read gives the values.
+   */
   references: ReadonlySet<string>;
-  records: Promise<IMappingSourceRecords>;
+  recordCount: Promise<IMappingSourceRecords['recordCount']>;
   referencedValues: SharedIterator<MappingReferencedValues>;
 }
 
@@ -24,65 +35,74 @@ export class SharedRecords {
   /**
    * The reads per query execution, as the data can change after it.
    */
-  private readonly readsPerQuery = new WeakMap<object, ISharedRead[]>();
+  private readonly sharedReadsPerQuery = new WeakMap<object, ISharedRead[]>();
 
   /**
    * Get the records of a SOURCE operation, which are only read if no other operation of the query did.
    * @param mappingSource The SOURCE operation.
    * @param context The query context, with the optimized query.
-   * @param readRecords Reads the records of the operation, with the values of the given references.
+   * @param readRecords Reads the records of the operation.
    * @return The records, with at least the values of the references of the operation.
    */
   public async getRecords(
     mappingSource: MappingSource,
     context: IActionContext,
-    readRecords: (references: string[]) => Promise<IMappingSourceRecords>,
+    readRecords: RecordsReader,
   ): Promise<IMappingSourceRecords> {
     const queryExecution = context.getSafe(KeysInitQuery.queryExecutionScope);
-    const reads = this.readsPerQuery.get(queryExecution) ?? [];
-    this.readsPerQuery.set(queryExecution, reads);
+    const sharedReads = this.sharedReadsPerQuery.get(queryExecution) ?? [];
+    this.sharedReadsPerQuery.set(queryExecution, sharedReads);
 
-    for (const read of reads) {
-      if (readsSameRecords(read.mappingSource, mappingSource) &&
-        mappingSource.references.every(({ reference }) => read.references.has(reference))) {
-        const referencedValues = read.referencedValues.createReader();
-        if (referencedValues) {
-          return { ...await read.records, referencedValues };
-        }
-      }
+    let sharedRead = sharedReads.find(candidate => candidate.referencedValues.acceptsReaders() &&
+      readsSameRecords(candidate.mappingSource, mappingSource) &&
+      mappingSource.references.every(({ reference }) => candidate.references.has(reference)));
+    if (!sharedRead) {
+      sharedRead = startSharedRead(mappingSource, context.getSafe(KeysInitQuery.query), readRecords);
+      sharedReads.push(sharedRead);
     }
-
-    const query = context.getSafe(KeysInitQuery.query);
-    const plannedReaders = getMappingSources(query).filter(planned => readsSameRecords(planned, mappingSource));
-    const references = new Set([ mappingSource, ...plannedReaders ]
-      .flatMap(reader => reader.references.map(({ reference }) => reference)));
-    const records = readRecords([ ...references ]);
-    const referencedValues = new SharedIterator(
-      wrap(records.then(({ referencedValues: values }) => values)),
-      evaluatesOperationsOnce(query) ? plannedReaders.length : Number.POSITIVE_INFINITY,
-    );
-    reads.push({ mappingSource, references, records, referencedValues });
-    const reader = referencedValues.createReader()!;
-    return { ...await records, referencedValues: reader };
+    // The reader is created before waiting for the data, as the read may not accept it anymore afterwards
+    const referencedValues = sharedRead.referencedValues.createReader();
+    return { referencedValues, recordCount: await sharedRead.recordCount };
   }
 }
 
 /**
- * Check if each SOURCE operation that a query evaluates is in its plan, and is evaluated once.
+ * Start reading the records of a SOURCE operation, for all operations of the query that read the same ones.
+ * @param mappingSource The SOURCE operation.
  * @param query The optimized query.
- * @return False for a query with a property path, which creates operations while it is evaluated, or with an EXISTS,
- *   which is evaluated for each solution.
+ * @param readRecords Reads the records of the operation.
+ * @return The read, which keeps its records if the query can evaluate more operations on them than it plans.
  */
-function evaluatesOperationsOnce(query: Algebra.Operation): boolean {
-  let evaluatedOnce = true;
-  const stop = { preVisitor: () => {
-    evaluatedOnce = false;
-    return { shortcut: true };
-  } };
-  algebraUtils.visitOperationSub(
-    query,
-    { [Algebra.Types.PATH]: stop },
-    { [Algebra.Types.EXPRESSION]: { [Algebra.ExpressionTypes.EXISTENCE]: stop }},
-  );
-  return evaluatedOnce;
+function startSharedRead(
+  mappingSource: MappingSource,
+  query: Algebra.Operation,
+  readRecords: RecordsReader,
+): ISharedRead {
+  const plannedSources = getMappingSources(query).filter(planned => readsSameRecords(planned, mappingSource));
+  const references = new Set([ mappingSource, ...plannedSources ]
+    .flatMap(source => source.references.map(({ reference }) => reference)));
+  const records = readRecords([ ...references ]);
+  return {
+    mappingSource,
+    references,
+    recordCount: records.then(({ recordCount }) => recordCount),
+    referencedValues: new SharedIterator(
+      wrap(records.then(({ referencedValues }) => referencedValues)),
+      isReadRepeatedly(mappingSource, query) ? Number.POSITIVE_INFINITY : plannedSources.length,
+    ),
+  };
+}
+
+/**
+ * Check if a query can read the records of a SOURCE operation more often than it plans.
+ * @param mappingSource The SOURCE operation.
+ * @param query The optimized query.
+ * @return If the query has a property path, which creates operations while it is evaluated, or an EXISTS that reads the
+ *   records, which is evaluated for each solution.
+ */
+function isReadRepeatedly(mappingSource: MappingSource, query: Algebra.Operation): boolean {
+  return algebraUtils.hasOperationType(query, [ Algebra.Types.PATH ]) ||
+    holdsExpression(<Parameters<typeof holdsExpression>[0]> query, expression =>
+      expression.subType === Algebra.ExpressionTypes.EXISTENCE &&
+      getMappingSources(expression.input).some(planned => readsSameRecords(planned, mappingSource)));
 }

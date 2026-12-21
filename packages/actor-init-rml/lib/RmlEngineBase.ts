@@ -85,15 +85,14 @@ export class RmlEngineBase {
     mapping: string,
     options: IRmlMaterializeOptions,
   ): Promise<IActorOptimizeQueryOperationOutput> {
-    const preparedContext = this.prepareContext(options);
-    const { operation: mappingOperation } = await this.actorInitRml.mediatorQueryParse.mediate({
+    const context = this.prepareContext(options);
+    const { operation } = await this.actorInitRml.mediatorQueryParse.mediate({
       query: mapping,
       queryFormat: { language: 'rml', version: '1.0' },
-      context: preparedContext,
+      context,
     });
-    const { operation, context } = await this.actorInitRml.mediatorOptimizeQueryOperation
-      .mediate({ operation: mappingOperation, context: preparedContext });
-    return { operation, context: context.set(KeysInitQuery.query, operation) };
+    const optimized = await this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation, context });
+    return { ...optimized, context: optimized.context.set(KeysInitQuery.query, optimized.operation) };
   }
 
   /**

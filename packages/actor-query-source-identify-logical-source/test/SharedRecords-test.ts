@@ -87,13 +87,20 @@ describe('SharedRecords', () => {
     expect(readRecords.mock.calls).toEqual([[[ 'id' ]], [[ 'name' ]]]);
   });
 
-  it('should keep the records for an EXISTS, which is evaluated for each solution', async() => {
-    const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(AF.createFilter(id, AF.createExistenceExpression(false, name)));
+  it('should only keep the records that an EXISTS reads, which is evaluated for each solution', async() => {
+    const [ id, name, other ] = [ createSource('id'), createSource('name'), createSource('id', 'other') ];
+    const context = createContext(AF.createFilter(
+      AF.createUnion([ id, other ]),
+      AF.createExistenceExpression(false, name),
+    ));
     for (const source of [ id, name, name, name ]) {
       await getReferences(source, context);
     }
     expect(readRecords).toHaveBeenCalledTimes(1);
+
+    await getReferences(other, context);
+    await getReferences(other, context);
+    expect(readRecords).toHaveBeenCalledTimes(3);
   });
 
   it('should fail for every operation if the records can not be read', async() => {
