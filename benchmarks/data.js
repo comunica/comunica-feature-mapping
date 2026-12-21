@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797888479738,
+  "lastUpdate": 1797888481588,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -5927,6 +5927,144 @@ window.BENCHMARK_DATA = {
             "value": 0.04139041185800664,
             "unit": "ratio to reference",
             "extra": "Current: 574 ms, materialization and materialized: 13867.95 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c36481a27ce8b7ab93f340fb40615b85a9fd30c4",
+          "message": "Bump Comunica to 5.6.1 and Traqula to 1.6.0 (#77)",
+          "timestamp": "2026-12-21T22:13:54+01:00",
+          "tree_id": "7f4b6d5a01c5306632385a923b45e8c83b29c9d3",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/c36481a27ce8b7ab93f340fb40615b85a9fd30c4"
+        },
+        "date": 1797888481177,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 5.947245927075252,
+            "unit": "ratio to reference",
+            "extra": "Current: 3833 ms, materialized: 644.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5199074341558313,
+            "unit": "ratio to reference",
+            "extra": "Current: 3833 ms, materialization and materialized: 7372.47 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 3.0686274509803924,
+            "unit": "ratio to reference",
+            "extra": "Current: 156.5 ms, materialized: 51 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.02308611589678508,
+            "unit": "ratio to reference",
+            "extra": "Current: 156.5 ms, materialization and materialized: 6778.97 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 11.068181818181818,
+            "unit": "ratio to reference",
+            "extra": "Current: 243.5 ms, materialized: 22 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.03607425456292224,
+            "unit": "ratio to reference",
+            "extra": "Current: 243.5 ms, materialization and materialized: 6749.97 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 10.344827586206897,
+            "unit": "ratio to reference",
+            "extra": "Current: 150 ms, materialized: 14.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.022247052477190398,
+            "unit": "ratio to reference",
+            "extra": "Current: 150 ms, materialization and materialized: 6742.47 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.7529411764705882,
+            "unit": "ratio to reference",
+            "extra": "Current: 319 ms, materialized: 85 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.046822483676635655,
+            "unit": "ratio to reference",
+            "extra": "Current: 319 ms, materialization and materialized: 6812.97 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 9,
+            "unit": "ratio to reference",
+            "extra": "Current: 40.5 ms, materialized: 4.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.006015626165573986,
+            "unit": "ratio to reference",
+            "extra": "Current: 40.5 ms, materialization and materialized: 6732.47 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.8962765957446809,
+            "unit": "ratio to reference",
+            "extra": "Current: 168.5 ms, materialized: 188 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.024363913073752505,
+            "unit": "ratio to reference",
+            "extra": "Current: 168.5 ms, materialization and materialized: 6915.97 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 2.8333333333333335,
+            "unit": "ratio to reference",
+            "extra": "Current: 17 ms, materialized: 6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.0025245151853173207,
+            "unit": "ratio to reference",
+            "extra": "Current: 17 ms, materialization and materialized: 6733.97 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 7.662650602409639,
+            "unit": "ratio to reference",
+            "extra": "Current: 318 ms, materialized: 41.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04697563874160153,
+            "unit": "ratio to reference",
+            "extra": "Current: 318 ms, materialization and materialized: 6769.47 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
           },
           {
             "name": "Omitted instances vs materialized",
