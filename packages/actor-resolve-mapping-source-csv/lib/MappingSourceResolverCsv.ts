@@ -1,7 +1,6 @@
 import type {
   IMappingReferenceFacts,
   IMappingSourceData,
-  IMappingSourceRecordReader,
   IMappingSourceRecords,
   IMappingSourceResolver,
   MappingReferencedValues,
@@ -59,51 +58,6 @@ export class MappingSourceResolverCsv implements IMappingSourceResolver {
       referencedValues: rows
         .map(row => MappingSourceResolverCsv.getReferencedValues(row, references, dataFactory)),
       recordCount: this.estimateRecordCount(dataSize),
-    };
-  }
-
-  public async openRecords(
-    { data, dataSize, context }: Omit<IMappingSourceData, 'references'>,
-  ): Promise<IMappingSourceRecordReader> {
-    const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
-    let header: string[] | undefined;
-    return {
-      recordCount: this.estimateRecordCount(dataSize),
-      start(references) {
-        const parser = pipeline(data, parse({
-          columns: (columns: string[]) => {
-            header = columns;
-            return columns.map(column => references.includes(column) && column);
-          },
-          bom: true,
-          skipEmptyLines: true,
-        }), () => {
-          // Errors are emitted by the parser
-        });
-        return wrap(parser, { autoStart: false });
-      },
-      close: () => (<{ destroy?: () => void }> data).destroy?.(),
-      createEvaluator(references) {
-        // Only the operation that names an unknown column fails, and not the ones it shares the records with
-        let checked = false;
-        const check = (): void => {
-          const unknownReference = header && references.find(reference => !header!.includes(reference));
-          if (unknownReference !== undefined) {
-            throw new Error(`The CSV data has no column '${unknownReference}', only '${header!.join(`', '`)}'`);
-          }
-          checked = true;
-        };
-        return {
-          evaluate(record) {
-            if (!checked) {
-              check();
-            }
-            return MappingSourceResolverCsv
-              .getReferencedValues(<Record<string, string>> record, references, dataFactory);
-          },
-          finish: check,
-        };
-      },
     };
   }
 

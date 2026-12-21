@@ -15,6 +15,7 @@ import type {
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
+import { FlatMappingIterator } from '@comunica/utils-iterator';
 import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
 import {
   getMappingSourceVariables,
@@ -25,8 +26,7 @@ import {
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import { getLocalFileSize } from './getLocalFileSize';
-import type { ISharedScanReader } from './SharedScan';
-import { SharedScanBindings, SharedScans } from './SharedScan';
+import type { SharedRecords } from './SharedRecords';
 
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 
@@ -39,13 +39,14 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
    * @param mappingSourceResolver The resolver that evaluates iterators and references on the data.
    * @param mediatorDereference The mediator to fetch the data with.
    * @param mediatorMergeBindingsContext The mediator to create bindings factories with.
+   * @param sharedRecords The records that the operations of a query share.
    */
   public constructor(
     public readonly referenceValue: string,
     private readonly mappingSourceResolver: IMappingSourceResolver,
     private readonly mediatorDereference: MediatorDereference,
     private readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext,
-    private readonly sharedScans: SharedScans = new SharedScans(),
+    private readonly sharedRecords: SharedRecords,
   ) {
     super();
   }
@@ -63,9 +64,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const mappingSource = <MappingSource> operation;
     const variables = getMappingSourceVariables(mappingSource);
-    if (this.mappingSourceResolver.openRecords) {
-      return wrapPromisedBindingsStream(this.readSharedBindings(mappingSource, variables, context), variables);
-    }
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
     return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
@@ -75,65 +73,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * PROTOTYPE: bind the referenced values over the scan that the operations of the query share.
-   */
-  protected async readSharedBindings(
-    mappingSource: MappingSource,
-    variables: RDF.Variable[],
-    context: IActionContext,
-  ): Promise<IBindingsStreamWithMetadata> {
-    const { iterator, references, recordVariable } = mappingSource;
-    const distinctReferences = [ ...new Set(references.map(({ reference }) => reference)) ];
-    const reader: ISharedScanReader = { wake: () => {
-      // Its bindings wake once they are created
-    } };
-    // This happens before anything asynchronous, so all operations that are evaluated at once join the same scan
-    const scan = this.sharedScans.join(
-      context.get(KeysInitQuery.queryExecutionScope),
-      mappingSource,
-      reader,
-      distinctReferences,
-      async() => {
-        const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-        try {
-          const dataSize = await QuerySourceLogicalSource.getDataSize(url, headers);
-          return await this.mappingSourceResolver.openRecords!({ data, dataSize, iterator, context });
-        } catch (error: unknown) {
-          // The resolver may have left the data unread
-          (<{ destroy?: () => void }> data).destroy?.();
-          throw error;
-        }
-      },
-    );
-    try {
-      const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
-      const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
-      const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
-      const opened = await scan.opened;
-      const { evaluate, finish } = opened.createEvaluator(distinctReferences);
-      return {
-        bindingsStream: new SharedScanBindings(scan, reader, opened, evaluate, finish, (values, position) =>
-          QuerySourceLogicalSource.getRecordBindings(
-            values,
-            references,
-            bindingsFactory,
-            recordVariable ? [[ recordVariable, dataFactory.literal(String(position), xsdInteger) ]] : [],
-          )),
-        metadata: {
-          state: new MetadataValidationState(),
-          cardinality: QuerySourceLogicalSource.getCardinality(opened.recordCount),
-          variables: variables.map(variable => ({ variable, canBeUndef: false })),
-        },
-      };
-    } catch (error: unknown) {
-      scan.leave(reader);
-      throw error;
-    }
-  }
-
-  /**
-   * Fetch the data, and bind the referenced values that the resolver of the reference formulation selects in its
-   * records.
+   * Bind the referenced values of the records, which the operations of a query share.
    * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
    * @param variables The variables that the operation binds.
    * @param context The query context.
@@ -148,16 +88,49 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
+    const records = await this.sharedRecords.getRecords(
+      mappingSource,
+      context,
+      sharedReferences => this.readRecords(iterator, sharedReferences, context),
+    );
+
+    let recordPosition = 0;
+    return {
+      bindingsStream: new FlatMappingIterator<MappingReferencedValues, Bindings>(
+        records.referencedValues,
+        (recordValues) => {
+          const recordEntries: [RDF.Variable, RDF.Term][] = recordVariable ?
+              [[ recordVariable, dataFactory.literal(String(recordPosition), xsdInteger) ]] :
+              [];
+          recordPosition++;
+          return QuerySourceLogicalSource
+            .getRecordBindings(recordValues, references, bindingsFactory, recordEntries);
+        },
+      ),
+      metadata: {
+        state: new MetadataValidationState(),
+        cardinality: QuerySourceLogicalSource.getCardinality(records.recordCount),
+        variables: variables.map(variable => ({ variable, canBeUndef: false })),
+      },
+    };
+  }
+
+  /**
+   * Fetch the data, and have the resolver of the reference formulation select the referenced values of its records.
+   * @param iterator The iterator that selects the records, if any.
+   * @param references The references to evaluate on each record.
+   * @param context The query context.
+   * @return The records.
+   */
+  protected async readRecords(
+    iterator: string | undefined,
+    references: string[],
+    context: IActionContext,
+  ): Promise<IMappingSourceRecords> {
     const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
-    let records: IMappingSourceRecords;
     try {
-      records = await this.mappingSourceResolver.resolveRecords({
-        data,
-        dataSize: await QuerySourceLogicalSource.getDataSize(url, headers),
-        iterator,
-        references: [ ...new Set(references.map(({ reference }) => reference)) ],
-        context,
-      });
+      const dataSize = await QuerySourceLogicalSource.getDataSize(url, headers);
+      return await this.mappingSourceResolver.resolveRecords({ data, dataSize, iterator, references, context });
     } catch (error: unknown) {
       // The resolver may have left the data unread
       try {
@@ -167,30 +140,6 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
       }
       throw error;
     }
-
-    let recordPosition = 0;
-    return {
-      bindingsStream: records.referencedValues.transform<Bindings>({
-        autoStart: false,
-        transform(recordValues, done, push) {
-          const recordEntries: [RDF.Variable, RDF.Term][] = recordVariable ?
-              [[ recordVariable, dataFactory.literal(String(recordPosition), xsdInteger) ]] :
-              [];
-          recordPosition++;
-          const recordBindings = QuerySourceLogicalSource
-            .getRecordBindings(recordValues, references, bindingsFactory, recordEntries);
-          for (const bindings of recordBindings) {
-            push(bindings);
-          }
-          done();
-        },
-      }),
-      metadata: {
-        state: new MetadataValidationState(),
-        cardinality: QuerySourceLogicalSource.getCardinality(records.recordCount),
-        variables: variables.map(variable => ({ variable, canBeUndef: false })),
-      },
-    };
   }
 
   /**

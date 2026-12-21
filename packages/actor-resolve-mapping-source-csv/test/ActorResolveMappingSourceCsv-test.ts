@@ -142,39 +142,4 @@ describe('MappingSourceResolverCsv', () => {
       await expect(referencedValues.toArray()).rejects.toThrow('data stream error');
     });
   });
-
-  describe('openRecords', () => {
-    it('should evaluate the references of several operations on the same records', async() => {
-      const reader = await mappingSourceResolver
-        .openRecords({ data: Readable.from([ 'id,name,age\n1,Alice,30\n2,,40\n' ]), dataSize: 20, context });
-      expect(reader.recordCount).toEqual({ type: 'estimate', value: 2 });
-      const records = await reader.start([ 'id', 'name' ]).toArray();
-      const id = reader.createEvaluator([ 'id' ]);
-      expect(records.map(id.evaluate)).toEqual([{ id: [ DF.literal('1') ]}, { id: [ DF.literal('2') ]}]);
-      expect(id.finish).not.toThrow();
-      expect(records.map(reader.createEvaluator([ 'name' ]).evaluate)).toEqual([{ name: [ DF.literal('Alice') ]}, {}]);
-    });
-
-    it('should only fail the operation that references an unknown column, also without records', async() => {
-      const reader = await mappingSourceResolver.openRecords({ data: Readable.from([ 'id\n' ]), context });
-      await expect(reader.start([ 'id', 'unknown' ]).toArray()).resolves.toEqual([]);
-      expect(reader.createEvaluator([ 'id' ]).finish).not.toThrow();
-      expect(reader.createEvaluator([ 'unknown' ]).finish).toThrow(`The CSV data has no column 'unknown', only 'id'`);
-    });
-
-    it('should accept data without header row', async() => {
-      const reader = await mappingSourceResolver.openRecords({ data: Readable.from([]), context });
-      await expect(reader.start([ 'id' ]).toArray()).resolves.toEqual([]);
-      expect(reader.createEvaluator([ 'id' ]).finish).not.toThrow();
-    });
-
-    it('should close data that is not read', async() => {
-      const data = Readable.from([ 'id\n1\n' ]);
-      (await mappingSourceResolver.openRecords({ data, context })).close();
-      expect(data.destroyed).toBe(true);
-      const undestroyable = Object.assign(Readable.from([]), { destroy: undefined });
-      const reader = await mappingSourceResolver.openRecords({ data: <any> undestroyable, context });
-      expect(() => reader.close()).not.toThrow();
-    });
-  });
 });

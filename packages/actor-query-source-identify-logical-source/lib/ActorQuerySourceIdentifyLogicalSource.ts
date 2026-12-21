@@ -12,7 +12,7 @@ import { failTest, passTestVoidWithSideData } from '@comunica/core';
 import type { IQuerySourceUnidentifiedLogicalSource } from '@comunica/utils-mapping';
 import { isQuerySourceUnidentifiedLogicalSource, QUERY_SOURCE_TYPE_LOGICAL_SOURCE } from '@comunica/utils-mapping';
 import { QuerySourceLogicalSource } from './QuerySourceLogicalSource';
-import { SharedScans } from './SharedScan';
+import { SharedRecords } from './SharedRecords';
 
 /**
  * A comunica Logical Source Query Source Identify Actor.
@@ -24,7 +24,7 @@ export class ActorQuerySourceIdentifyLogicalSource
   public readonly mediatorResolveMappingSource: MediatorResolveMappingSource;
   public readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext;
 
-  private readonly sharedScans = new SharedScans();
+  private readonly sharedRecords = new SharedRecords();
 
   public constructor(args: IActorQuerySourceIdentifyLogicalSourceArgs) {
     super(args);
@@ -58,7 +58,7 @@ export class ActorQuerySourceIdentifyLogicalSource
           mappingSourceResolver,
           this.mediatorDereference,
           this.mediatorMergeBindingsContext,
-          this.sharedScans,
+          this.sharedRecords,
         ),
         context,
       },

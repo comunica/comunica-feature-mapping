@@ -126,32 +126,43 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
   });
 
-  it('should answer a query over one version of data that changes, and the next query over a new version', async() => {
-    let version = 0;
+  it.each<[string, string, (version: number) => string[]]>([
+    [ 'a join', 'SELECT ?version WHERE { ?node ex:next ex:node3 ; ex:version ?version }', version =>
+      [ `version="v${version}"` ] ],
+    [ 'an optional', `
+      SELECT ?version WHERE { ?node ex:next ex:node3 OPTIONAL { ?node ex:version ?version } }`, version =>
+      [ `version="v${version}"` ] ],
+    [ 'a property path', 'SELECT * WHERE { ?node ex:next+ ex:node3 }', () =>
+      [ 'node=http://example.org/node1', 'node=http://example.org/node2' ] ],
+  ])('should answer %s over one read of changing data, and read it again for the next query', async(
+    _,
+    query,
+    getSolutions,
+  ) => {
+    let reads = 0;
     const server = createServer((request, response) => {
-      const isMapping = request.url === '/mapping.ttl';
-      response.setHeader('content-type', isMapping ? 'text/turtle' : 'text/csv');
-      if (!isMapping) {
-        version++;
+      if (request.url === '/mapping.ttl') {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(`@prefix rml: <http://w3id.org/rml/> . @prefix ex: <http://example.org/> .
+          ex:Map a rml:TriplesMap ;
+            rml:logicalSource [ rml:referenceFormulation rml:CSV ; rml:source [
+              a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "nodes.csv" ] ] ;
+            rml:subjectMap [ rml:template "http://example.org/node{id}" ] ;
+            rml:predicateObjectMap [ rml:predicate ex:next ; rml:objectMap [
+              rml:template "http://example.org/node{next}" ] ] ;
+            rml:predicateObjectMap [ rml:predicate ex:version ; rml:objectMap [ rml:reference "version" ] ] .`);
+      } else {
+        reads++;
+        response.end(`id,next,version\n1,2,v${reads}\n2,3,v${reads}\n`);
       }
-      response.end(isMapping ?
-        `@prefix rml: <http://w3id.org/rml/> . @prefix ex: <http://example.org/> .
-        ex:Map a rml:TriplesMap ;
-          rml:logicalSource [ rml:referenceFormulation rml:CSV ; rml:source [
-            a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "sensor.csv" ] ] ;
-          rml:subjectMap [ rml:template "http://example.org/sensor/{id}" ] ;
-          rml:predicateObjectMap [ rml:predicate ex:time ; rml:objectMap [ rml:reference "time" ] ] ;
-          rml:predicateObjectMap [ rml:predicate ex:value ; rml:objectMap [ rml:reference "value" ] ] .` :
-        `id,time,value\n1,time${version},value${version}\n`);
     });
     await new Promise<void>(resolve => server.listen(0, resolve));
     try {
       const value = `http://localhost:${(<AddressInfo> server.address()).port}/mapping.ttl`;
-      const query = 'SELECT ?time ?value WHERE { ?sensor ex:time ?time ; ex:value ?value }';
-      await expect(querySolutions(query, [{ type: 'rml', value }])).resolves
-        .toEqual([ 'time="time1" value="value1"' ]);
-      await expect(querySolutions(query, [{ type: 'rml', value }])).resolves
-        .toEqual([ 'time="time2" value="value2"' ]);
+      for (const version of [ 1, 2 ]) {
+        await expect(querySolutions(query, [{ type: 'rml', value }])).resolves.toEqual(getSolutions(version));
+        expect(reads).toBe(version);
+      }
     } finally {
       server.close();
     }

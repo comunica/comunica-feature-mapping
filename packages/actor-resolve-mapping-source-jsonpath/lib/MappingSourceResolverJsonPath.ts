@@ -1,7 +1,6 @@
 import type {
   IMappingReferenceFacts,
   IMappingSourceData,
-  IMappingSourceRecordReader,
   IMappingSourceRecords,
   IMappingSourceResolver,
   MappingReferencedValues,
@@ -47,34 +46,6 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
     return { naturalDatatypes: [ ...NATURAL_DATATYPES ]};
   }
 
-  public async openRecords(
-    { data, iterator, context }: Omit<IMappingSourceData, 'references'>,
-  ): Promise<IMappingSourceRecordReader> {
-    const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
-    const iteratorEvaluator = MappingSourceResolverJsonPath.createEvaluator(iterator ?? '$', 'iterator');
-    // The records are wrapped, as a record can be null, which an iterator can not give
-    const records = (await MappingSourceResolverJsonPath.readRecords(data, iteratorEvaluator))
-      .map(record => ({ record }));
-    return {
-      recordCount: { type: 'exact', value: records.length },
-      start: () => new ArrayIterator<unknown>(records, { autoStart: false }),
-      close: () => {
-        // The data is read already
-      },
-      createEvaluator(references) {
-        const evaluators = references.map<[string, JsonPathEvaluator]>(reference =>
-          [ reference, MappingSourceResolverJsonPath.createEvaluator(reference, 'reference') ]);
-        return {
-          evaluate: record => MappingSourceResolverJsonPath
-            .getReferencedValues((<{ record: unknown }> record).record, evaluators, dataFactory),
-          finish: () => {
-            // The queries are checked when they are created
-          },
-        };
-      },
-    };
-  }
-
   public async resolveRecords(mappingSourceData: IMappingSourceData): Promise<IMappingSourceRecords> {
     const { data, iterator, references, context } = mappingSourceData;
     const dataFactory: ComunicaDataFactory = context.getSafe(KeysInitQuery.dataFactory);
@@ -83,7 +54,16 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
     const referenceEvaluators = references.map<[string, JsonPathEvaluator]>(reference =>
       [ reference, MappingSourceResolverJsonPath.createEvaluator(reference, 'reference') ]);
 
-    const records = await MappingSourceResolverJsonPath.readRecords(data, iteratorEvaluator);
+    // Read and parse the whole document, and select its records with the iterator
+    // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
+    const decoder = new TextDecoder();
+    let document = '';
+    for await (const chunk of data) {
+      document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
+    }
+    document += decoder.decode();
+    // String chunks bypass the decoder, so a BOM is removed here too
+    const records = iteratorEvaluator(MappingSourceResolverJsonPath.parseJson(document.replace(/^\uFEFF/u, '')));
 
     // Evaluate the references on each record, when the record is read from the stream
     const referencedValues: AsyncIterator<MappingReferencedValues> = new ArrayIterator(records, { autoStart: false })
@@ -99,27 +79,6 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
         },
       });
     return { referencedValues, recordCount: { type: 'exact', value: records.length }};
-  }
-
-  /**
-   * Read and parse a whole JSON document, and select its records.
-   * @param data The bytes or text of the document.
-   * @param iteratorEvaluator The evaluator of the iterator.
-   * @return The JSON values of the records.
-   */
-  public static async readRecords(
-    data: NodeJS.ReadableStream,
-    iteratorEvaluator: JsonPathEvaluator,
-  ): Promise<unknown[]> {
-    // A character can be split over two chunks, so the decoder keeps incomplete characters. It also drops a BOM.
-    const decoder = new TextDecoder();
-    let document = '';
-    for await (const chunk of data) {
-      document += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
-    }
-    document += decoder.decode();
-    // String chunks bypass the decoder, so a BOM is removed here too
-    return iteratorEvaluator(MappingSourceResolverJsonPath.parseJson(document.replace(/^\uFEFF/u, '')));
   }
 
   /**

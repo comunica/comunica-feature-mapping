@@ -20,6 +20,18 @@ has them identified for the `SOURCE` operations that name them.
 The resolver that an actor on the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source) gives reads the records, by reference formulation.
 A source with a reference formulation that no actor supports is rejected before its data is fetched.
 
+## Shared records
+
+The `SOURCE` operations of a query that read the same records share one read of the data, so a query is answered over one version of it.
+The optimized query tells which references they need, so the values of all of them are selected at once.
+
+* An operation never waits for another one to read a record. A hash join reads one side in full before the other,
+  so [pipelining to several consumers with a limited buffer](https://doi.org/10.1145/375551.375561) can stall forever.
+* A record stays in memory until every operation has read it: briefly in a union, and for the whole read in a join.
+  A query with a property path or an `EXISTS` keeps all records, as those evaluate operations repeatedly.
+* An operation that a property path creates reads the data again if it needs other references than those before it.
+* If the data or a reference of it is invalid, every operation that shares the read fails.
+
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).
 
