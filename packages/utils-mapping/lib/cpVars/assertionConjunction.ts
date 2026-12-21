@@ -1,7 +1,15 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { getKnownBinding, getKnownBindings, isKnownStringLiteral, knownBindingsMayBeEqual } from '../KnownBindings';
-import { getTermGenerator, solveStringValuesGeneratingTerm } from '../TermGenerators';
+import {
+  createStringLiteralCheck,
+  getKnownBinding,
+  knownBindingsMayBeEqual,
+} from '../KnownBindings';
+import {
+  createStringValueExpression,
+  getTermGenerator,
+  solveStringValuesGeneratingTerm,
+} from '../TermGenerators';
 import type { Access } from './accesses';
 import { componentAlong } from './accesses';
 import { AssertionClusterSet } from './AssertionClusterSet';
@@ -36,12 +44,13 @@ import {
 } from './assertions';
 import type { CPMeta } from './certainlyBoundVars';
 import { cpMetaOf } from './certainlyBoundVars';
-import { outerBinding } from './existenceScopes';
+import { isOuterVariable } from './existenceScopes';
 import {
   booleanConstantOf,
   conjunctionOf,
   createBooleanExpression,
   sameTermExpression,
+  sameTermOperands,
   splitConjunction,
 } from './expressionHelpers';
 import type { AssertionView } from './partialExpressionEvaluation';
@@ -1483,12 +1492,16 @@ export function collectAssertions(
   // Make copy and perform substitution
   const assertions = known.clone();
   let substitution = assertions.rebuildingSubstitution();
+  const bindsToStringLiteral = createStringLiteralCheck(input);
+  // The variable of the solution of an EXISTS keeps its value, whatever its pattern binds it to
+  const isStringLiteral = (variable: RDF.Variable): boolean =>
+    !isOuterVariable(c.existenceScope, variable.value) && bindsToStringLiteral(variable);
   const substitutedConjuncts = (expressions: Algebra.Expression[]): Algebra.Expression[] => expressions
     .flatMap(expression => splitConjunction(
       substituteInExpression(c, expression, assertions.expressionSubstitution(), cVars),
     ))
     .flatMap((conjunct) => {
-      const conditions = asStringValueConditions(c, conjunct, input);
+      const conditions = asStringValueConditions(c, conjunct, isStringLiteral);
       return conditions === undefined ? [ conjunct ] : substitutedConjuncts(conditions);
     });
   let conjuncts = substitutedConjuncts([ expression ]);
@@ -1556,21 +1569,21 @@ export function collectAssertions(
  * false.
  * @param c - The transformation context
  * @param conjunct - A conjunct of a condition
- * @param input - The filtered operation, if known
- * @returns `sameTerm(STR(?v), "s")` per variable, or `sameTerm(?v, "s")` where the input binds it to an xsd:string
- * literal, and `sameTerm(STR(e), "s")` per opaque part `e`, `false` if no values generate the term, or `undefined` for
- * another conjunct, or a term that several values generate
+ * @param isStringLiteral - Checks if the filtered operation binds a variable to an xsd:string literal
+ * @returns `sameTerm(?v, "s")` per variable that is such a literal, `sameTerm(STR(e), "s")` per other variable or
+ * opaque part `e`, `false` if no values generate the term, or `undefined` for another conjunct, or a term that several
+ * values generate
  */
 function asStringValueConditions(
   c: TransformationContext,
   conjunct: Algebra.Expression,
-  input: Algebra.Operation | undefined,
+  isStringLiteral: (variable: RDF.Variable) => boolean,
 ): Algebra.Expression[] | undefined {
-  if (conjunct.subType !== Algebra.ExpressionTypes.OPERATOR || conjunct.operator !== 'sameterm' ||
-    conjunct.args.length !== 2) {
+  const operands = sameTermOperands(conjunct);
+  if (operands === undefined) {
     return undefined;
   }
-  const [ left, right ] = conjunct.args;
+  const [ left, right ] = operands;
   for (const [ generatorSide, termSide ] of [[ left, right ], [ right, left ]]) {
     const generator = getTermGenerator(generatorSide);
     if (generator && termSide.subType === Algebra.ExpressionTypes.TERM && isAssertableTerm(termSide.term)) {
@@ -1581,17 +1594,11 @@ function asStringValueConditions(
       if (solutions.length > 1) {
         return undefined;
       }
-      const knownBindings = input && getKnownBindings(input);
       return [ ...solutions[0] ].map(([ partKey, stringValue ]) => {
-        const part = typeof partKey === 'string' ?
-          c.AF.createTermExpression(DF.variable(partKey)) :
-          partKey.expression;
-        // The variable of the solution of an EXISTS keeps its value, whatever its pattern binds it to
-        const isStringLiteral = typeof partKey === 'string' && isKnownStringLiteral(knownBindings?.get(partKey)) &&
-          outerBinding(c.existenceScope, partKey) === 'none';
+        const part = typeof partKey === 'string' ? DF.variable(partKey) : partKey;
         return sameTermExpression(
           c,
-          isStringLiteral ? part : c.AF.createOperatorExpression('str', [ part ]),
+          createStringValueExpression(part, isStringLiteral, c.AF),
           DF.literal(stringValue),
         );
       });
@@ -1607,8 +1614,9 @@ function asStringValueConditions(
  * @return If it is such a `sameTerm`.
  */
 function isUnsatisfiableSameTerm(conjunct: Algebra.Expression): boolean {
-  return conjunct.subType === Algebra.ExpressionTypes.OPERATOR && conjunct.operator === 'sameterm' &&
-    !knownBindingsMayBeEqual(getKnownBinding(conjunct.args[0]), getKnownBinding(conjunct.args[1]));
+  const operands = sameTermOperands(conjunct);
+  return operands !== undefined &&
+    !knownBindingsMayBeEqual(getKnownBinding(operands[0]), getKnownBinding(operands[1]));
 }
 
 /**

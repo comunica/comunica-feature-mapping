@@ -170,11 +170,11 @@ describe('termClusterSet', () => {
       const shared = set.resolveGroup(set.getGroup('s'));
       // `?x` has no shape, so it owns no position: an index entry naming it is stale.
       const stale = set.getGroup('x');
-      const opened = <{ pinChildToOwners: Record<number, Set<number>> }> <unknown> set;
-      opened.pinChildToOwners[shared] = new Set([ stale, set.getGroup('o') ]);
+      const opened = <{ partToOwners: Record<number, Set<number>> }> <unknown> set;
+      opened.partToOwners[shared] = new Set([ stale, set.getGroup('o') ]);
       set.remove('s');
       expect(holds(set, shared)).toBe(true);
-      expect([ ...opened.pinChildToOwners[shared] ]).toEqual([ set.getGroup('o') ]);
+      expect([ ...opened.partToOwners[shared] ]).toEqual([ set.getGroup('o') ]);
     });
 
     it('still drops a group nothing points at and nothing constrains', () => {

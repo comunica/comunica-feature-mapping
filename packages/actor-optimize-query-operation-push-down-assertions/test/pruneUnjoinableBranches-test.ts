@@ -4,10 +4,12 @@ import {
   datatypeInteger,
   datatypeString,
   DF,
-  MappingAlgebraFactory,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import {
+  mappingSourceOf,
+} from '../../actor-optimize-query-operation-apply-reference-facts/test/expressionBuilders';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
 import { pruneUnjoinableBranches } from '../lib/pruneUnjoinableBranches';
 
@@ -451,7 +453,7 @@ describe('pruneUnjoinableBranches', () => {
     );
   });
 
-  it('should empty what joins with a filter that equates templates that never give the same IRI', () => {
+  it('should empty a filter that equates templates that never give the same IRI, and what joins with it', () => {
     expectPruned(
       `SELECT * WHERE {
         { ${bindIri('x', 'stops', 'v')} ${bindIri('y', 'shapes', 'w')} FILTER(sameTerm(?x, ?y)) } { ?x :p ?o }
@@ -460,17 +462,20 @@ describe('pruneUnjoinableBranches', () => {
   {
     {
       {
-        VALUES ?v {
+        {
+          VALUES ?v {
+            "1"
+          }
+          BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
+        }
+        VALUES ?w {
           "1"
         }
-        BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
+        BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://shapes/" , ?w ) AS ?y )
       }
-      VALUES ?w {
-        "1"
-      }
-      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://shapes/" , ?w ) AS ?y )
+      FILTER ( SAMETERM( ?x , ?y ) )
     }
-    FILTER ( SAMETERM( ?x , ?y ) )
+    FILTER ( FALSE )
   }
   {
     ?x <ex://p> ?o .
@@ -482,13 +487,11 @@ describe('pruneUnjoinableBranches', () => {
 
   it('should empty the join operands of a SOURCE and of a literal that its natural datatype does not admit', () => {
     const id = DF.variable('id');
-    const source = {
-      ...new MappingAlgebraFactory(DF).createMappingSource(
-        { sourceUrl: 'stops.csv', referenceFormulation: 'ex:csv' },
-        [{ variable: id, reference: 'id' }],
-      ),
-      metadata: { referenceFacts: { id: { naturalDatatypes: [ datatypeString.value ]}}},
-    };
+    const source = mappingSourceOf(
+      'ex:csv',
+      [{ variable: id, reference: 'id' }],
+      { naturalDatatypes: [ datatypeString.value ]},
+    );
     const joinWith = (literal: RDF.Literal): Algebra.Operation =>
       c.AF.createJoin([ source, c.AF.createValues([ id ], [{ id: literal }]) ]);
     const joinWithString = joinWith(DF.literal('1'));

@@ -21,8 +21,8 @@ export abstract class ClusterSet<T> {
   protected cleanNumber!: number;
   /** The stamp {@link revision} reports - read through it, and moved on by {@link touch}. */
   private revisionStamp!: number;
-  /** The sorted values of the groups {@link valuesOf} was asked about, at the {@link revision} they were read at. */
-  private sortedValues: { revision: number; valuesPerGroup: Map<number, readonly T[]> } | undefined;
+  /** The sorted values of the groups that {@link valuesOf} was asked about since the last {@link touch}. */
+  private readonly sortedValues = new Map<number, readonly T[]>();
 
   public constructor(protected readonly toId: (value: T) => string) {
     this.clear();
@@ -46,6 +46,7 @@ export abstract class ClusterSet<T> {
   protected touch(): void {
     revisions++;
     this.revisionStamp = revisions;
+    this.sortedValues.clear();
   }
 
   /** Resets the set to its initial state, dropping every group. */
@@ -81,11 +82,10 @@ export abstract class ClusterSet<T> {
 
   /**
    * Orders the values of a group, of which the first is its {@link representativeOf | representative}.
-   * @param left - A value of the group
-   * @param right - Another value of the group
-   * @returns a negative number when `left` goes first, a positive one when `right` does
+   * @param values - The values of the group
+   * @returns the values in order, as a new array
    */
-  protected abstract compareValues(left: T, right: T): number;
+  protected abstract sortValues(values: readonly T[]): T[];
 
   /**
    * The values of a group, its representative first, memoised per state of the set.
@@ -93,14 +93,10 @@ export abstract class ClusterSet<T> {
    * @returns its values, handed out read-only as the memo is shared
    */
   public valuesOf(group: number): readonly T[] {
-    if (this.sortedValues?.revision !== this.revision) {
-      this.sortedValues = { revision: this.revision, valuesPerGroup: new Map() };
-    }
-    const { valuesPerGroup } = this.sortedValues;
-    let values = valuesPerGroup.get(group);
+    let values = this.sortedValues.get(group);
     if (values === undefined) {
-      values = this.groupToValues[group].toSorted((left, right) => this.compareValues(left, right));
-      valuesPerGroup.set(group, values);
+      values = this.sortValues(this.groupToValues[group]);
+      this.sortedValues.set(group, values);
     }
     return values;
   }
@@ -137,7 +133,7 @@ export abstract class ClusterSet<T> {
 
   /**
    * Creates a group holding no values at all, which is only reachable through whatever a subclass makes point
-   * at it - the positions of a triple pin, for {@link TermClusterSet}.
+   * at it - the parts of a shape, for {@link TermClusterSet}.
    * @returns the new group
    */
   protected createEmptyGroup(): number {

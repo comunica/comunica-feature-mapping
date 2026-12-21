@@ -1,16 +1,13 @@
 import type { Algebra, AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra as AlgebraTypes, algebraUtils } from '@comunica/utils-algebra';
-import type { KnownBinding } from '@comunica/utils-mapping';
 import {
-  getKnownBindings,
+  createStringLiteralCheck,
+  createStringValueExpression,
   getStringValuePart,
   getTermGenerator,
-  isKnownStringLiteral,
-  isOpaqueValuePart,
   isVariableExpression,
   leaveExistencePatterns,
 } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 
 /**
@@ -51,16 +48,7 @@ function simplifyStringValuesIn(
   input: Algebra.Operation,
   algebraFactory: AlgebraFactory,
 ): Algebra.Expression {
-  // What the input binds is only needed for a string value of a variable, so it is only read then
-  let knownBindings: Map<string, KnownBinding> | undefined;
-  const isStringLiteral = (variable: RDF.Variable): boolean => {
-    knownBindings ??= getKnownBindings(input);
-    return isKnownStringLiteral(knownBindings.get(variable.value));
-  };
-  // The string value of an xsd:string literal is the literal itself: `sameTerm(?x, STR(?x))`, also where ?x is unbound
-  const stringValueOf = (variable: RDF.Variable): Algebra.Expression => isStringLiteral(variable) ?
-    algebraFactory.createTermExpression(variable) :
-    algebraFactory.createOperatorExpression('str', [ algebraFactory.createTermExpression(variable) ]);
+  const isStringLiteral = createStringLiteralCheck(input);
   return <Algebra.Expression> algebraUtils.mapOperationSub(expression, {}, {
     [AlgebraTypes.Types.EXPRESSION]: {
       // A to-literal of xsd:string of one varying part gives the string value of that part
@@ -68,22 +56,15 @@ function simplifyStringValuesIn(
         transform(call) {
           const generator = getTermGenerator(<TraqulaAlgebra.Expression> call);
           const part = generator && getStringValuePart(generator);
-          if (!part) {
-            return call;
-          }
-          return isOpaqueValuePart(part) ?
-            algebraFactory.createOperatorExpression('str', [ part.expression ]) :
-            stringValueOf(part);
+          return part ? createStringValueExpression(part, isStringLiteral, algebraFactory) : call;
         },
       },
       [AlgebraTypes.ExpressionTypes.OPERATOR]: {
         transform(call) {
           // Comunica types its expressions more loosely than the SPARQL algebra
           const argument = <TraqulaAlgebra.Expression> call.args[0];
-          const isOfStringLiteral = call.operator === 'str' && isVariableExpression(argument) &&
-            isStringLiteral(<RDF.Variable> argument.term);
-          return isOfStringLiteral ?
-            <Algebra.Expression> argument :
+          return call.operator === 'str' && isVariableExpression(argument) ?
+            createStringValueExpression(argument.term, isStringLiteral, algebraFactory) :
             call;
         },
       },

@@ -1,9 +1,10 @@
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
-import { createTransformationContext, DF, getKnownBindingOfTerm } from '../../lib';
+import { createTransformationContext, DF, getKnownBindingOfTerm, getKnownStringValue } from '../../lib';
 import { BindingClusterSet } from '../../lib/cpVars/BindingClusterSet';
-import { datatypeBoolean, datatypeInteger, datatypeString } from '../../lib/cpVars/rdfDatatypes';
+import { RangeSet } from '../../lib/cpVars/RangeSet';
+import { datatypeBoolean, datatypeInteger } from '../../lib/cpVars/rdfDatatypes';
 import { parseQuery } from './sparql-util';
 
 const c = createTransformationContext(new AlgebraFactory());
@@ -18,7 +19,7 @@ const prefixes = 'PREFIX : <ex://>\nPREFIX map: <internal://mapping/>\nPREFIX xs
 function groupsOf(pattern: string, stringLiteralNames: string[] = []): BindingClusterSet {
   const groups = new BindingClusterSet(c);
   for (const name of stringLiteralNames) {
-    groups.assertKnownBinding(name, { termKind: DF.literal('', datatypeString), words: [[ undefined ]]});
+    groups.assertKnownBinding(name, getKnownStringValue());
   }
   const bindAll = (operation: Algebra.Operation): void => {
     if (operation.type === 'extend') {
@@ -136,7 +137,7 @@ describe('BindingClusterSet', () => {
         expect(areEqual(groupsOf(`${pattern} FILTER(${equation})`, [ 'b' ]), 'b', 'x')).toBe(true);
       }
       const later = groupsOf(pattern);
-      later.assertKnownBinding('a', { termKind: DF.literal('', datatypeString), words: [[ undefined ]]});
+      later.assertKnownBinding('a', getKnownStringValue());
       expect(areEqual(later, 'a', 'x')).toBe(true);
     });
   });
@@ -170,7 +171,7 @@ describe('BindingClusterSet', () => {
       expect(groups.knownBindingOf('a')).toBeUndefined();
       expect(groups.knownBindingOf('unbound')).toBeUndefined();
       // The first is kept
-      groups.assertKnownBinding('x', { termKind: DF.literal(''), words: [[ undefined ]]});
+      groups.assertKnownBinding('x', getKnownStringValue());
       expect(groups.knownBindingOf('x')).toMatchObject({ words: [[ 'stop ', undefined ]]});
     });
   });
@@ -192,6 +193,14 @@ describe('BindingClusterSet', () => {
           .toEqual({ pattern, isContradictory: true });
       }
       expect(groupsOf('BIND(:a AS ?x) FILTER(sameTerm(?x, ?y))').isContradictory).toBe(false);
+    });
+
+    it('where a variable is bound to a term of another term type', () => {
+      const groups = groupsOf('BIND(map:to-iri("ex://", "iri", "ex://s/", ?a) AS ?x)');
+      groups.assertTermTypeRange('x', new RangeSet([ 'NamedNode', 'BlankNode' ]));
+      expect(groups.isContradictory).toBe(false);
+      groups.assertTermTypeRange('x', new RangeSet([ 'Literal' ]));
+      expect(groups.isContradictory).toBe(true);
     });
 
     it('where a variable is known to be bound to another term, and stays so', () => {

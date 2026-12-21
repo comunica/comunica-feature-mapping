@@ -1,6 +1,13 @@
-import { createFilterFalse, getInputs, knownBindingsMayBeEqual, withInputs } from '@comunica/utils-mapping';
+import type { BindingClusterSet } from '@comunica/utils-mapping';
+import {
+  createFilterFalse,
+  getInputs,
+  isFilterFalse,
+  knownBindingsMayBeEqual,
+  withInputs,
+} from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { BranchBindings, BranchBindingsContext, JoinPartner } from './branchBindings';
+import type { BranchBindingsContext, JoinPartner } from './branchBindings';
 import { getBranchBindings, getPartnersOfInputs, restrictToVariables, toJoinPartners } from './branchBindings';
 
 /**
@@ -71,11 +78,10 @@ function pruneBranch(
   if (partners.length === 0) {
     return pruneUnjoinableBranches(c, operation, partners);
   }
-  const branches = getBranchBindings(c, operation);
-  if (branches.length === 0) {
+  if (isFilterFalse(operation)) {
     return operation;
   }
-  const neverJoins = branches.every(branch =>
+  const neverJoins = getBranchBindings(c, operation).every(branch =>
     partners.some(partner => partner.every(partnerBranch => !mayBeCompatible(branch, partnerBranch))));
   return neverJoins ? createFilterFalse(c, operation) : pruneUnjoinableBranches(c, operation, partners);
 }
@@ -86,13 +92,10 @@ function pruneBranch(
  * @param other The bindings of another branch.
  * @return False if both bind a variable to terms of other term types, or to terms that are never the same.
  */
-function mayBeCompatible(branch: BranchBindings, other: BranchBindings): boolean {
-  for (const [ name, termTypes ] of branch.termTypes) {
-    const otherTermTypes = other.termTypes.get(name);
-    if (otherTermTypes && (termTypes.meet(otherTermTypes).size === 0 ||
-      !knownBindingsMayBeEqual(branch.groups.knownBindingOf(name), other.groups.knownBindingOf(name)))) {
-      return false;
-    }
-  }
-  return true;
+function mayBeCompatible(branch: BindingClusterSet, other: BindingClusterSet): boolean {
+  return branch.names().every((name) => {
+    const otherGroup = other.groupOf(name);
+    return otherGroup === undefined || (other.admitsRange(otherGroup, branch.rangeOf(branch.groupOf(name)!)) &&
+      knownBindingsMayBeEqual(branch.knownBindingOf(name), other.knownBindingOf(name)));
+  });
 }

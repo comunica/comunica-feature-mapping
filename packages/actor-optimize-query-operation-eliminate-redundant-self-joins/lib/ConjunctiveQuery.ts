@@ -8,6 +8,7 @@ import {
   isMappingSource,
   isStableExpression,
   renameVariables,
+  sameTermOperands,
   splitConjunction,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -31,8 +32,8 @@ export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
  */
 export interface ConjunctiveQuery extends ConjunctiveQueryParts {
   /**
-   * The groups of the variables that each solution binds to the same term. Each bind and condition reads the
-   * representative of a group, of which the binds of the other variables are copies.
+   * The groups of all of its variables that each solution binds to the same term. Each bind and condition reads the
+   * representatives of the groups that its binds alone give, of which the binds of the other variables are copies.
    */
   groups: BindingClusterSet;
 }
@@ -116,8 +117,9 @@ export function toConjunctiveQuery(
   const readQuery = readRepresentatives(c, query, groups);
   // The conditions only hold of its solutions, so that no variable is read as another one that they equate it with
   for (const condition of query.conditions) {
-    if (condition.subType === Algebra.ExpressionTypes.OPERATOR && condition.operator === 'sameterm') {
-      groups.equate(condition.args[0], condition.args[1]);
+    const operands = sameTermOperands(condition);
+    if (operands) {
+      groups.equate(...operands);
     }
   }
   return groups.isContradictory ? undefined : { ...readQuery, groups };
@@ -132,8 +134,9 @@ export function toConjunctiveQuery(
 function groupBoundVariables(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
   const groups = new BindingClusterSet(c);
   for (const atom of query.atoms) {
-    for (const [ name, knownBinding ] of getKnownBindings(atom)) {
-      groups.assertKnownBinding(name, knownBinding);
+    const knownBindings = getKnownBindings(atom);
+    for (const name of collectVariableNames(c.astTransformer, atom)) {
+      groups.assertKnownBinding(name, knownBindings.get(name));
     }
   }
   for (const { variable, expression } of query.binds) {
@@ -160,6 +163,9 @@ function readRepresentatives(
     const [ representativeName, ...otherNames ] = groups.valuesOf(group);
     return otherNames.map(name => [ name, representativeName ]);
   }));
+  if (representativeNames.size === 0) {
+    return query;
+  }
   return {
     atoms: query.atoms,
     binds: query.binds.map(({ variable, expression }) => {

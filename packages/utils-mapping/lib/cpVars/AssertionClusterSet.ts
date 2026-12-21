@@ -54,8 +54,8 @@ export class AssertionClusterSet extends TermClusterSet<string> {
    * Orders variables lexicographically, which unlike the order in which conditions mention them does not change as the
    * pushdown moves conditions, so that it writes the same representatives when it runs again.
    */
-  protected override compareValues(left: string, right: string): number {
-    return left.localeCompare(right);
+  protected override sortValues(values: readonly string[]): string[] {
+    return values.toSorted((left, right) => left.localeCompare(right));
   }
 
   /**
@@ -82,7 +82,7 @@ export class AssertionClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Creates an anonymous group for one position of a shape, holding what that position admits and no more.
+   * Creates an anonymous group for one position of a triple term, holding what that position admits and no more.
    * @param position - The position it stands for
    * @returns the new group
    */

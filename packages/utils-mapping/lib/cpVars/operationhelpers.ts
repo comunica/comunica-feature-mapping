@@ -22,6 +22,16 @@ export function createFilterFalse(c: TransformationContext, op?: Algebra.Operati
 }
 
 /**
+ * Whether an operation is a `FILTER(FALSE)`, as {@link createFilterFalse} creates.
+ * @param op - The operation
+ * @returns whether it is
+ */
+export function isFilterFalse(op: Algebra.Operation): boolean {
+  return op.type === Algebra.Types.FILTER && op.expression.subType === Algebra.ExpressionTypes.TERM &&
+    op.expression.term.equals(termFalse);
+}
+
+/**
  * Get the inputs of an operation.
  * @param operation An operation with one or more inputs.
  * @return Its inputs, in order.

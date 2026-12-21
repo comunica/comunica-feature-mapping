@@ -3,7 +3,7 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { termToString } from 'rdf-string';
 import type { KnownBinding } from '../KnownBindings';
 import {
-  getKnownBinding,
+  getKnownBindingOfGenerator,
   getKnownBindingOfTerm,
   getKnownStringValue,
   getTermOfKnownBinding,
@@ -23,6 +23,7 @@ import {
 } from '../TermGenerators';
 import { encodeForIri } from '../ValueEncoding';
 import { constantFoldOperator, exprAsGroundedTerm } from './partialExpressionEvaluation';
+import type { RangeSet } from './RangeSet';
 import { DF, triplePositions } from './rdfDatatypes';
 import type { GroupConstraint, Pin, Shape } from './TermClusterSet';
 import { TermClusterSet } from './TermClusterSet';
@@ -34,9 +35,6 @@ import { termIsStaticTerm } from './typeGuards';
  * `ENCODE_FOR_URI` raises an error on a lone surrogate, which it replaces.
  */
 const FUNCTION_URI_SAFE = 'uri-safe';
-
-/** The operator that gives the string value of a term. */
-const FUNCTION_STR = 'str';
 
 /** A call of a stable function, which gives the same term wherever its arguments have the same values. */
 interface StableCall {
@@ -57,16 +55,14 @@ interface StableCall {
  *   of its parts too: `sameTerm(to-literal(xsd:string, "stop ", ?a), "stop 2")` makes `STR(?a)` "2".
  * - the string value of an xsd:string literal is that literal, so that this makes ?a itself "2" for such an ?a.
  *
- * An assertion conjunction is no congruence closure, since the value of a variable that it only constrains where it is
- * bound may be equal to that of another one without the variables being so.
+ * An assertion conjunction cannot do this: some of its assertions only hold where a variable is bound, so equal values
+ * do not make variables equal.
  */
 export class BindingClusterSet extends TermClusterSet<string> {
   /** The group of the value of each call, by its {@link signatureOf | signature}. */
   private calls!: Map<string, { call: StableCall; group: number }>;
   /** What the value of a group is known to be, such as the term it is pinned to. */
   private groupToKnownBinding!: Record<number, KnownBinding | undefined>;
-  /** The position at which each variable was bound. */
-  private bindingOrder!: Map<string, number>;
   /** Whether no solution binds the variables as the set says, after which nothing else is to be read of it. */
   private contradictory!: boolean;
 
@@ -82,7 +78,6 @@ export class BindingClusterSet extends TermClusterSet<string> {
     super.clear();
     this.calls = new Map();
     this.groupToKnownBinding = {};
-    this.bindingOrder = new Map();
     this.contradictory = false;
   }
 
@@ -100,7 +95,6 @@ export class BindingClusterSet extends TermClusterSet<string> {
     super.copyInto(target);
     target.calls = new Map(this.calls);
     target.groupToKnownBinding = { ...this.groupToKnownBinding };
-    target.bindingOrder = new Map(this.bindingOrder);
     target.contradictory = this.contradictory;
   }
 
@@ -113,21 +107,32 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * Orders variables by when they were bound, so that a representative is bound wherever another variable of its group
    * is read.
    */
-  protected override compareValues(left: string, right: string): number {
-    return this.bindingOrder.get(left)! - this.bindingOrder.get(right)!;
+  protected override sortValues(values: readonly string[]): string[] {
+    const names = new Set(values);
+    return this.names().filter(name => names.has(name));
   }
 
   /**
-   * A copy that names only some of the variables, as a projection does: the others are other variables above it.
+   * Gets the variables that the set holds, in the order in which they were bound.
+   * @returns their names
+   */
+  public names(): string[] {
+    return [ ...this.valueToGroup.keys() ];
+  }
+
+  /**
+   * Restricts the set to some of its variables, as a projection does: the others are other variables above it.
    * @param names - The names of the variables to keep
-   * @returns the copy, in which the groups keep what is known of their values
+   * @returns a copy in which the groups keep what is known of their values, or this set if it holds no other variables
    */
   public restrictedTo(names: ReadonlySet<string>): BindingClusterSet {
+    const hiddenNames = this.names().filter(name => !names.has(name));
+    if (hiddenNames.length === 0) {
+      return this;
+    }
     const copy = this.clone();
-    for (const name of this.valueToGroup.keys()) {
-      if (!names.has(name)) {
-        copy.remove(name);
-      }
+    for (const name of hiddenNames) {
+      copy.remove(name);
     }
     return copy;
   }
@@ -148,8 +153,19 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param right - Another stable expression
    */
   public equate(left: Algebra.Expression, right: Algebra.Expression): void {
-    const [ leftGroup, rightGroup ] = [ this.groupOfExpression(left), this.groupOfExpression(right) ];
-    this.establish(this.unifyGroups(leftGroup, rightGroup));
+    const [ leftGroup, rightGroup ] = [ this.getGroupOfExpression(left), this.getGroupOfExpression(right) ];
+    this.unifyGroups(leftGroup, rightGroup);
+  }
+
+  /**
+   * Narrows the term types of the terms that a variable is bound to.
+   * @param name - The variable
+   * @param range - The term types
+   */
+  public assertTermTypeRange(name: string, range: RangeSet): void {
+    if (!this.narrowRange(this.getGroup(name), range)) {
+      this.contradictory = true;
+    }
   }
 
   /**
@@ -174,11 +190,11 @@ export class BindingClusterSet extends TermClusterSet<string> {
   /**
    * Gets the variables whose values those of some variables determine: a call is determined by its arguments, and a
    * shape determines its parts.
-   * @param names - The variables whose values are given, which every solution binds
+   * @param names - The variables of the set whose values are given, which every solution binds
    * @returns the determined variables, the given ones included
    */
   public namesDeterminedBy(names: Iterable<string>): Set<string> {
-    const determined = new Set([ ...names ].map(name => this.getGroup(name)));
+    const determined = new Set([ ...names ].map(name => this.groupOf(name)!));
     let previousSize: number;
     do {
       previousSize = determined.size;
@@ -202,13 +218,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param expression - A stable expression
    * @returns the group
    */
-  private groupOfExpression(expression: Algebra.Expression): number {
-    if (expression.subType === Algebra.ExpressionTypes.TERM) {
-      return this.groupOfTerm(expression.term);
-    }
-    const group = this.groupOfCallExpression(<Algebra.OperatorExpression | Algebra.NamedExpression> expression);
-    this.assertKnownBindingOfGroup(group, getKnownBinding(expression));
-    return this.resolveGroup(group);
+  private getGroupOfExpression(expression: Algebra.Expression): number {
+    return expression.subType === Algebra.ExpressionTypes.TERM ?
+      this.getGroupOfTerm(expression.term) :
+      this.getGroupOfCallExpression(<Algebra.OperatorExpression | Algebra.NamedExpression> expression);
   }
 
   /**
@@ -216,13 +229,13 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param term - A variable, a constant, or a triple term that holds variables
    * @returns the group
    */
-  private groupOfTerm(term: RDF.Term): number {
+  private getGroupOfTerm(term: RDF.Term): number {
     if (term.termType === 'Variable') {
       return this.getGroup(term.value);
     }
     return termIsStaticTerm(term) ?
-      this.groupPinnedTo({ kind: 'term', term }) :
-      this.groupOfTriple(triplePositions.map(position => this.groupOfTerm((<RDF.BaseQuad> term)[position])));
+      this.getGroupPinnedTo({ kind: 'term', term }) :
+      this.getGroupOfTriple(triplePositions.map(position => this.getGroupOfTerm((<RDF.BaseQuad> term)[position])));
   }
 
   /**
@@ -230,25 +243,24 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param expression - The call, of an operator or a named function
    * @returns the group
    */
-  private groupOfCallExpression(expression: Algebra.OperatorExpression | Algebra.NamedExpression): number {
+  private getGroupOfCallExpression(expression: Algebra.OperatorExpression | Algebra.NamedExpression): number {
     const generator = getTermGenerator(expression);
     if (generator !== undefined) {
-      return this.groupOfGeneratedTerm(generator);
+      return this.getGroupOfGeneratedTerm(generator);
     }
-    const args = expression.args.map(arg => this.groupOfExpression(arg));
+    const args = expression.args.map(arg => this.getGroupOfExpression(arg));
     if (expression.subType === Algebra.ExpressionTypes.NAMED) {
       return expression.name.value === FUNCTION_MAPPING_IRI_SAFE ?
-        this.groupOfEncodedText(args[0], encodeForIri) :
-        this.groupOfCall({ functionName: expression.name.value, args });
+        this.getGroupOfEncodedText(args[0], encodeForIri) :
+        this.getGroupOfCall({ functionName: expression.name.value, args });
     }
-    const { operator } = expression;
-    switch (operator) {
-      case FUNCTION_STR:
-        return this.groupOfStringValue(args[0]);
+    switch (expression.operator) {
+      case 'str':
+        return this.getGroupOfStringValue(args[0]);
       case 'triple':
-        return this.groupOfTriple(args);
+        return this.getGroupOfTriple(args);
       default:
-        return this.groupOfCall({ functionName: operator, args, evaluate: terms => this.evaluate(operator, terms) });
+        return this.getGroupOfCall(callOfOperator(this.c, expression.operator, args));
     }
   }
 
@@ -257,14 +269,15 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param generator - The term generator
    * @returns the group
    */
-  private groupOfGeneratedTerm(generator: TermGenerator): number {
-    const partTexts = getVaryingParts(generator).map(part => this.groupOfPartText(generator, part));
+  private getGroupOfGeneratedTerm(generator: TermGenerator): number {
+    const partTexts = getVaryingParts(generator).map(part => this.getGroupOfPartText(generator, part));
     if (getStringValuePart(generator) !== undefined) {
       return partTexts[0];
     }
-    return sameTermsHaveSamePartTexts(generator, generator) ?
-      this.groupPinnedTo({ kind: 'generator', generator, partTexts }) :
-      this.groupOfCall(callOfGenerator(generator, partTexts));
+    const group = sameTermsHaveSamePartTexts(generator, generator) ?
+      this.getGroupPinnedTo({ kind: 'generator', generator, partTexts }) :
+      this.getGroupOfCall(callOfGenerator(generator, partTexts));
+    return this.assertKnownBindingOfGroup(group, getKnownBindingOfGenerator(generator));
   }
 
   /**
@@ -273,10 +286,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param part - The varying part
    * @returns the group of the text, as an xsd:string literal
    */
-  private groupOfPartText(generator: TermGenerator, part: VaryingValuePart): number {
-    const value = isOpaqueValuePart(part) ? this.groupOfExpression(part.expression) : this.getGroup(part.value);
+  private getGroupOfPartText(generator: TermGenerator, part: VaryingValuePart): number {
+    const value = isOpaqueValuePart(part) ? this.getGroupOfExpression(part.expression) : this.getGroup(part.value);
     const encode = getPartEncoding(generator, part);
-    return encode === undefined ? this.groupOfStringValue(value) : this.groupOfEncodedText(value, encode);
+    return encode === undefined ? this.getGroupOfStringValue(value) : this.getGroupOfEncodedText(value, encode);
   }
 
   /**
@@ -284,12 +297,11 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param value - The group of the term
    * @returns the group of its string value, as an xsd:string literal
    */
-  private groupOfStringValue(value: number): number {
-    return this.groupOfText(getKnownStringValue(this.groupToKnownBinding[value]), {
-      functionName: FUNCTION_STR,
-      args: [ value ],
-      evaluate: terms => this.evaluate(FUNCTION_STR, terms),
-    });
+  private getGroupOfStringValue(value: number): number {
+    return this.assertKnownBindingOfGroup(
+      this.getGroupOfCall(callOfOperator(this.c, 'str', [ value ])),
+      getKnownStringValue(this.groupToKnownBinding[value]),
+    );
   }
 
   /**
@@ -298,24 +310,12 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param encode - The encoding, of an IRI or URI template
    * @returns the group of the encoded text, as an xsd:string literal
    */
-  private groupOfEncodedText(value: number, encode: (stringValue: string) => string): number {
-    return this.groupOfText(getKnownStringValue(), {
+  private getGroupOfEncodedText(value: number, encode: (stringValue: string) => string): number {
+    return this.assertKnownBindingOfGroup(this.getGroupOfCall({
       functionName: encode === encodeForIri ? FUNCTION_MAPPING_IRI_SAFE : FUNCTION_URI_SAFE,
-      args: [ this.groupOfStringValue(value) ],
+      args: [ this.getGroupOfStringValue(value) ],
       evaluate: ([ stringValue ]) => DF.literal(encode(stringValue.value)),
-    });
-  }
-
-  /**
-   * Gets the group of the value of a call that gives an xsd:string literal.
-   * @param knownText - What that literal is known to be
-   * @param call - The call
-   * @returns the group
-   */
-  private groupOfText(knownText: KnownBinding, call: StableCall): number {
-    const group = this.groupOfCall(call);
-    this.assertKnownBindingOfGroup(group, knownText);
-    return this.resolveGroup(group);
+    }), getKnownStringValue());
   }
 
   /**
@@ -323,9 +323,9 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param positions - The groups of its subject, predicate and object
    * @returns the group
    */
-  private groupOfTriple(positions: number[]): number {
+  private getGroupOfTriple(positions: number[]): number {
     const [ subject, predicate, object ] = positions;
-    return this.groupPinnedTo({ kind: 'triple', subject, predicate, object });
+    return this.getGroupPinnedTo({ kind: 'triple', subject, predicate, object });
   }
 
   /**
@@ -333,10 +333,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param pin - The pin
    * @returns the group
    */
-  private groupPinnedTo(pin: Pin): number {
+  private getGroupPinnedTo(pin: Pin): number {
     // Congruence merges it with the group that holds the value already, if any
     const group = this.createEmptyGroup();
-    this.establish(this.setPin(group, pin));
+    this.setPin(group, pin);
     return this.resolveGroup(group);
   }
 
@@ -345,13 +345,12 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @param call - The call
    * @returns the group
    */
-  private groupOfCall(call: StableCall): number {
-    const known = this.calls.get(this.signatureOf(call));
-    if (known !== undefined) {
-      return this.resolveGroup(known.group);
-    }
+  private getGroupOfCall(call: StableCall): number {
+    // As above, congruence merges it with the group that holds the value already, if any
     const group = this.createEmptyGroup();
-    this.establish(this.resolveAllConstraints(this.registerCall(call, group)));
+    const work: GroupConstraint[] = [];
+    this.registerCall(call, group, work);
+    this.resolveAllConstraints(work);
     return this.resolveGroup(group);
   }
 
@@ -362,98 +361,99 @@ export class BindingClusterSet extends TermClusterSet<string> {
    */
   private callOfShape(shape: Shape): StableCall {
     return shape.kind === 'triple' ?
-        {
-          functionName: 'triple',
-          args: [ shape.subject, shape.predicate, shape.object ],
-          evaluate: terms => this.evaluate('triple', terms),
-        } :
+      callOfOperator(this.c, 'triple', [ shape.subject, shape.predicate, shape.object ]) :
       callOfGenerator(shape.generator, shape.partTexts);
   }
 
   /**
-   * Evaluates an operator on constants.
-   * @param operator - The operator
-   * @param terms - Its arguments
-   * @returns the value, or `undefined` where it is an error or not known
+   * Establishes constraints as any {@link TermClusterSet} does, and remembers whether one contradicts the set.
+   * @param work - The constraints to establish, which establishing them adds to
+   * @returns `false` on a contradiction
    */
-  private evaluate(operator: string, terms: RDF.Term[]): RDF.Term | undefined {
-    const args = terms.map(term => this.c.AF.createTermExpression(term));
-    return exprAsGroundedTerm(constantFoldOperator(this.c, operator, args, new Set()));
-  }
-
-  /**
-   * Records whether a constraint could be established.
-   * @param isEstablished - Whether it holds with what the set says already
-   */
-  private establish(isEstablished: boolean): void {
+  protected override resolveAllConstraints(work: GroupConstraint[]): boolean {
+    const isEstablished = super.resolveAllConstraints(work);
     this.contradictory ||= !isEstablished;
+    return isEstablished;
   }
 
   /**
    * Adds what the value of a group is known to be.
    * @param group - The group, which exists
    * @param knownBinding - What it is known to be, if anything
+   * @returns the group of the value from now on, as knowing more of it may merge the group with others
    */
-  private assertKnownBindingOfGroup(group: number, knownBinding: KnownBinding | undefined): void {
+  private assertKnownBindingOfGroup(group: number, knownBinding: KnownBinding | undefined): number {
     const term = getTermOfKnownBinding(knownBinding);
-    if (term !== undefined) {
-      this.establish(this.setTerm(group, term));
-      return;
+    if (term === undefined) {
+      const work: GroupConstraint[] = [];
+      if (!this.learnKnownBinding(group, knownBinding, work)) {
+        this.contradictory = true;
+      }
+      this.resolveAllConstraints(work);
+    } else {
+      this.setTerm(group, term);
     }
-    const entailed = this.learnKnownBinding(group, knownBinding);
-    this.establish(entailed !== false && this.resolveAllConstraints(entailed));
+    return this.resolveGroup(group);
   }
 
   /**
-   * Records what the value of a group is known to be, unless something is known already that is no less precise.
+   * Records what the value of a group is known to be, unless something is known already that is no less precise, and
+   * queues what this entails of the calls that read the group.
    * @param group - The group, which exists
    * @param knownBinding - What it is known to be, if anything
-   * @returns what this entails of the calls that read the group, or `false` if it is known to be something else
+   * @param work - The work list to queue onto
+   * @returns `false` if it is known to be something else
    */
-  private learnKnownBinding(group: number, knownBinding: KnownBinding | undefined): GroupConstraint[] | false {
+  private learnKnownBinding(group: number, knownBinding: KnownBinding | undefined, work: GroupConstraint[]): boolean {
     const known = this.groupToKnownBinding[group];
     if (!knownBindingsMayBeEqual(known, knownBinding)) {
       return false;
     }
-    if (knownBinding === undefined || (known !== undefined && getTermOfKnownBinding(knownBinding) === undefined)) {
-      return [];
+    if (knownBinding !== undefined && (known === undefined || getTermOfKnownBinding(knownBinding) !== undefined)) {
+      this.groupToKnownBinding[group] = knownBinding;
+      for (const [ , { call, group: value }] of this.callsReading(group)) {
+        this.entailByCall(call, value, work);
+      }
     }
-    this.groupToKnownBinding[group] = knownBinding;
-    return this.callsReading(group).flatMap(([ , { call, group: value }]) => this.entailedByCall(call, value));
+    return true;
   }
 
   /**
-   * Records the group of the value of a call, which congruence equates with the group recorded for the same call.
+   * Records the group of the value of a call, or queues that it is the group recorded for the same call.
    * @param call - The call
    * @param group - The group of its value
-   * @returns the constraints that this entails
+   * @param work - The work list to queue onto
    */
-  private registerCall(call: StableCall, group: number): GroupConstraint[] {
+  private registerCall(call: StableCall, group: number, work: GroupConstraint[]): void {
     const signature = this.signatureOf(call);
     const known = this.calls.get(signature);
-    if (known !== undefined) {
-      return [{ kind: 'unify', left: known.group, right: group }];
+    if (known === undefined) {
+      const resolvedCall = { ...call, args: call.args.map(arg => this.resolveGroup(arg)) };
+      this.calls.set(signature, { call: resolvedCall, group });
+      this.entailByCall(resolvedCall, group, work);
+    } else {
+      work.push({ kind: 'unify', left: known.group, right: group });
     }
-    const resolvedCall = { ...call, args: call.args.map(arg => this.resolveGroup(arg)) };
-    this.calls.set(signature, { call: resolvedCall, group });
-    return this.entailedByCall(resolvedCall, group);
   }
 
   /**
-   * Gets what a call entails of its value: the string value of an xsd:string literal is that literal, and a call on
+   * Queues what a call entails of its value: the string value of an xsd:string literal is that literal, and a call on
    * constants is a constant.
    * @param call - The call, whose arguments are resolved
    * @param group - The group of its value
-   * @returns the constraints that this entails
+   * @param work - The work list to queue onto
    */
-  private entailedByCall(call: StableCall, group: number): GroupConstraint[] {
+  private entailByCall(call: StableCall, group: number, work: GroupConstraint[]): void {
     const { functionName, args, evaluate } = call;
-    if (functionName === FUNCTION_STR && isKnownStringLiteral(this.groupToKnownBinding[args[0]])) {
-      return [{ kind: 'unify', left: args[0], right: group }];
+    if (functionName === 'str' && isKnownStringLiteral(this.groupToKnownBinding[args[0]])) {
+      work.push({ kind: 'unify', left: args[0], right: group });
+      return;
     }
     const terms = args.map(arg => this.termOf(arg));
     const term = terms.every(argument => argument !== undefined) ? evaluate?.(terms) : undefined;
-    return term === undefined ? [] : [{ kind: 'pin', group, pin: { kind: 'term', term }}];
+    if (term !== undefined) {
+      work.push({ kind: 'pin', group, pin: { kind: 'term', term }});
+    }
   }
 
   /**
@@ -474,31 +474,27 @@ export class BindingClusterSet extends TermClusterSet<string> {
     return [ ...this.calls ].filter(([ , { call }]) => call.args.includes(group));
   }
 
-  protected override entailedByPin(group: number, pin: Pin): GroupConstraint[] | false {
+  protected override entailByPin(group: number, pin: Pin, work: GroupConstraint[]): boolean {
     if (pin.kind !== 'term') {
-      return this.registerCall(this.callOfShape(pin), group);
+      this.registerCall(this.callOfShape(pin), group, work);
+      return true;
     }
-    const entailed = this.learnKnownBinding(group, getKnownBindingOfTerm(pin.term));
-    return entailed !== false &&
-      [ ...this.registerCall({ functionName: `constant ${termToString(pin.term)}`, args: []}, group), ...entailed ];
+    this.registerCall({ functionName: `constant ${termToString(pin.term)}`, args: []}, group, work);
+    return this.learnKnownBinding(group, getKnownBindingOfTerm(pin.term), work);
   }
 
-  protected override entailedByMerge(oldGroup: number, newGroup: number): GroupConstraint[] | false {
+  protected override entailByMerge(oldGroup: number, newGroup: number, work: GroupConstraint[]): boolean {
+    const knownBinding = this.groupToKnownBinding[oldGroup];
+    delete this.groupToKnownBinding[oldGroup];
     // The calls that read the old group read the new one from now on
     const movedCalls = this.callsReading(oldGroup);
     for (const [ signature ] of movedCalls) {
       this.calls.delete(signature);
     }
-    const entailed = this.learnKnownBinding(newGroup, this.groupToKnownBinding[oldGroup]);
-    delete this.groupToKnownBinding[oldGroup];
-    return entailed !== false &&
-      [ ...entailed, ...movedCalls.flatMap(([ , { call, group }]) => this.registerCall(call, group)) ];
-  }
-
-  protected override createGroup(value: string): number {
-    const group = super.createGroup(value);
-    this.bindingOrder.set(value, group);
-    return group;
+    for (const [ , { call, group }] of movedCalls) {
+      this.registerCall(call, group, work);
+    }
+    return this.learnKnownBinding(newGroup, knownBinding, work);
   }
 
   /**
@@ -509,6 +505,23 @@ export class BindingClusterSet extends TermClusterSet<string> {
   protected override isLive(_group: number): boolean {
     return true;
   }
+}
+
+/**
+ * Gets the call of an operator.
+ * @param c - The transformation context, to evaluate it on constants with
+ * @param operator - The operator
+ * @param args - The groups of its arguments
+ * @returns the call, which gives no value on constants where it is an error or not known
+ */
+function callOfOperator(c: TransformationContext, operator: string, args: readonly number[]): StableCall {
+  return {
+    functionName: operator,
+    args,
+    evaluate: terms => exprAsGroundedTerm(
+      constantFoldOperator(c, operator, terms.map(term => c.AF.createTermExpression(term)), new Set()),
+    ),
+  };
 }
 
 /**

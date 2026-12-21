@@ -6,7 +6,7 @@ import { iriRange, literalRange, objectRange, RangeSet, tripleTermRange } from '
 import type { TriplePosition } from './rdfDatatypes';
 import { DF, triplePositions } from './rdfDatatypes';
 
-/** The groups a triple pin holds its three components in, one per position. */
+/** The groups of the three positions of a triple term. */
 export type PinChildren = Readonly<Record<TriplePosition, number>>;
 
 /**
@@ -23,13 +23,13 @@ export type Pin = Shape | { kind: 'term'; term: RDF.Term };
 export type Shape = TriplePin | GeneratorPin;
 
 /** The shape of a triple term, whose parts are its three positions. */
-export type TriplePin = { kind: 'triple' } & PinChildren;
+type TriplePin = { kind: 'triple' } & PinChildren;
 
 /**
  * The shape of the term of a term generator whose value splits in one way ({@link sameTermsHaveSamePartTexts}), whose
  * parts are the texts of its varying parts, as xsd:string literals.
  */
-export interface GeneratorPin {
+interface GeneratorPin {
   kind: 'generator';
   generator: TermGenerator;
   /** The group of the text of each varying part, in order. */
@@ -41,7 +41,7 @@ export interface GeneratorPin {
  * them carries a pin.
  *
  * Collected rather than applied on the spot, since establishing either may establish further ones - merging
- * two groups meets their pins, and meeting two pins merges the groups their positions name - and recursing
+ * two groups meets their pins, and meeting two shapes merges the groups of their parts - and recursing
  * would re-enter a merge halfway through the one running.
  */
 export type GroupConstraint =
@@ -51,7 +51,7 @@ export type GroupConstraint =
  * What comes of meeting the two pins a group is asked to carry at once: the pin it is left with, plus what
  * meeting them *entailed* about other groups. A meet no value satisfies is reported as `false` instead.
  */
-export interface PinMeet {
+interface PinMeet {
   /** The pin the group keeps - the more informative of the two. */
   pin: Pin;
   /** What meeting the two entailed, for the work list to establish in turn. */
@@ -86,7 +86,7 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
   protected groupMergeHistory!: Record<number, number>;
   /**
    * The reverse of {@link partsOf}, keyed by *resolved* group: the groups whose shape holds this one in
-   * one of its parts. It is what {@link isPinChild} reads instead of walking every pin there is, that
+   * one of its parts. It is what {@link isPart} reads instead of walking every pin there is, that
    * question being asked on every {@link ClusterSet.remove}.
    *
    * Kept as an over-approximation the lookup verifies against the pins themselves, so that the only thing
@@ -94,7 +94,7 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    * ({@link migrateGroupData}) and are dropped with it ({@link dropGroup}), while an owner whose pin has
    * moved on is pruned the next time it is read.
    */
-  private pinChildToOwners!: Record<number, Set<number>>;
+  private partToOwners!: Record<number, Set<number>>;
   /**
    * Whether the last work list to settle left the pins acyclic, which is what lets {@link hasCycle} start
    * from the groups a run touched rather than from every group there is. Cleared by a run that gives up
@@ -119,7 +119,7 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
     this.groupToPin = {};
     this.groupToRange = {};
     this.groupMergeHistory = {};
-    this.pinChildToOwners = {};
+    this.partToOwners = {};
     this.acyclic = true;
   }
 
@@ -129,8 +129,8 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
     copy.groupToPin = { ...this.groupToPin };
     copy.groupToRange = { ...this.groupToRange };
     copy.groupMergeHistory = { ...this.groupMergeHistory };
-    copy.pinChildToOwners = Object.fromEntries(
-      Object.entries(this.pinChildToOwners).map(([ child, owners ]) => [ child, new Set(owners) ]),
+    copy.partToOwners = Object.fromEntries(
+      Object.entries(this.partToOwners).map(([ part, owners ]) => [ part, new Set(owners) ]),
     );
     copy.acyclic = this.acyclic;
   }
@@ -230,7 +230,7 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    * @param pin - What every value of it equals
    * @returns `false` on a contradiction, after which the set holds no meaningful state
    */
-  public setPin(group: number, pin: Pin): boolean {
+  protected setPin(group: number, pin: Pin): boolean {
     return this.resolveAllConstraints([{ kind: 'pin', group, pin }]);
   }
 
@@ -335,20 +335,15 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
     const oldPin = this.groupToPin[oldGroup];
     delete this.groupToRange[oldGroup];
     delete this.groupToPin[oldGroup];
-    // The pin moves onto `newGroup` just below, which is what re-registers its positions.
-    this.unregisterPinChildren(oldGroup, oldPin);
+    // The pin moves onto `newGroup` just below, which is what re-registers its parts.
+    this.unregisterParts(oldGroup, oldPin);
     if (!this.narrowRange(newGroup, oldRange)) {
       return false;
     }
     if (oldPin !== undefined && !this.place(newGroup, oldPin, work)) {
       return false;
     }
-    const entailed = this.entailedByMerge(oldGroup, newGroup);
-    if (entailed === false) {
-      return false;
-    }
-    work.push(...entailed);
-    return true;
+    return this.entailByMerge(oldGroup, newGroup, work);
   }
 
   /**
@@ -373,39 +368,33 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
       keptPin = pinMeet.pin;
       work.push(...pinMeet.entailed);
     }
-    this.unregisterPinChildren(group, currentPin);
+    this.unregisterParts(group, currentPin);
     this.groupToPin[group] = keptPin;
-    this.registerPinChildren(group, keptPin);
+    this.registerParts(group, keptPin);
     // A pin is a range statement too, and the sharper one: a group pinned to a NamedNode holds nothing else.
-    if (!this.narrowRange(group, rangeOfPin(keptPin))) {
-      return false;
-    }
-    const entailed = this.entailedByPin(group, pin);
-    if (entailed === false) {
-      return false;
-    }
-    work.push(...entailed);
+    return this.narrowRange(group, rangeOfPin(keptPin)) && this.entailByPin(group, pin, work);
+  }
+
+  /**
+   * Queues what a merge entails besides the meet of the pins, for a subclass that knows more of the values of a group.
+   * @param _oldGroup - The group that disappeared, which resolves to the surviving one
+   * @param _newGroup - The group surviving
+   * @param _work - The work list to queue onto
+   * @returns `false` on a contradiction
+   */
+  protected entailByMerge(_oldGroup: number, _newGroup: number, _work: GroupConstraint[]): boolean {
     return true;
   }
 
   /**
-   * What a merge entails besides the meet of the pins, for a subclass that knows more of the values of a group.
-   * @param _oldGroup - The group that disappeared, which resolves to the surviving one
-   * @param _newGroup - The group surviving
-   * @returns the constraints to establish in turn, or `false` on a contradiction
-   */
-  protected entailedByMerge(_oldGroup: number, _newGroup: number): GroupConstraint[] | false {
-    return [];
-  }
-
-  /**
-   * What a pin entails besides its meet with the pin of the group, for a subclass that knows more of its values.
+   * Queues what a pin entails besides its meet with the pin of the group, for a subclass that knows more of its values.
    * @param _group - The group that was pinned
    * @param _pin - The pin placed on it
-   * @returns the constraints to establish in turn, or `false` on a contradiction
+   * @param _work - The work list to queue onto
+   * @returns `false` on a contradiction
    */
-  protected entailedByPin(_group: number, _pin: Pin): GroupConstraint[] | false {
-    return [];
+  protected entailByPin(_group: number, _pin: Pin, _work: GroupConstraint[]): boolean {
+    return true;
   }
 
   /**
@@ -459,19 +448,19 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    * @returns whether it is worth keeping
    */
   protected override isLive(group: number): boolean {
-    return super.isLive(group) || this.isPinChild(group);
+    return super.isLive(group) || this.isPart(group);
   }
 
   /**
-   * Whether some group's shape holds this one in one of its parts, read off {@link pinChildToOwners}
+   * Whether some group's shape holds this one in one of its parts, read off {@link partToOwners}
    * and checked against the pins of the owners it names - which is also where an owner that no longer
    * points here is pruned.
    * @param group - The group to look for
    * @returns whether anything points at it
    */
-  private isPinChild(group: number): boolean {
+  private isPart(group: number): boolean {
     const resolved = this.resolveGroup(group);
-    const owners = this.pinChildToOwners[resolved];
+    const owners = this.partToOwners[resolved];
     if (owners === undefined) {
       return false;
     }
@@ -481,7 +470,7 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
       }
       owners.delete(owner);
     }
-    delete this.pinChildToOwners[resolved];
+    delete this.partToOwners[resolved];
     return false;
   }
 
@@ -490,13 +479,13 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    * @param owner - The group carrying the pin
    * @param pin - The pin it carries, parts of which are groups when it is a shape
    */
-  private registerPinChildren(owner: number, pin: Pin | undefined): void {
-    for (const child of partGroupsOf(pin)) {
-      const resolved = this.resolveGroup(child);
-      if (this.pinChildToOwners[resolved] === undefined) {
-        this.pinChildToOwners[resolved] = new Set();
+  private registerParts(owner: number, pin: Pin | undefined): void {
+    for (const part of partGroupsOf(pin)) {
+      const resolved = this.resolveGroup(part);
+      if (this.partToOwners[resolved] === undefined) {
+        this.partToOwners[resolved] = new Set();
       }
-      this.pinChildToOwners[resolved].add(owner);
+      this.partToOwners[resolved].add(owner);
     }
   }
 
@@ -505,9 +494,9 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    * @param owner - The group that carried the pin
    * @param pin - The pin it is losing
    */
-  private unregisterPinChildren(owner: number, pin: Pin | undefined): void {
-    for (const child of partGroupsOf(pin)) {
-      this.pinChildToOwners[this.resolveGroup(child)]?.delete(owner);
+  private unregisterParts(owner: number, pin: Pin | undefined): void {
+    for (const part of partGroupsOf(pin)) {
+      this.partToOwners[this.resolveGroup(part)]?.delete(owner);
     }
   }
 
@@ -519,19 +508,19 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
   }
 
   /**
-   * Carries the owners pointing at the disappearing group over: {@link pinChildToOwners} is keyed by
+   * Carries the owners pointing at the disappearing group over: {@link partToOwners} is keyed by
    * resolved group, and this is the point at which the two ids become one.
    * @param oldGroup - The group disappearing
    * @param newGroup - The group surviving
    */
   protected override migrateGroupData(oldGroup: number, newGroup: number): void {
     super.migrateGroupData(oldGroup, newGroup);
-    const inherited = this.pinChildToOwners[oldGroup];
+    const inherited = this.partToOwners[oldGroup];
     if (inherited !== undefined) {
-      delete this.pinChildToOwners[oldGroup];
-      const owners = this.pinChildToOwners[newGroup];
+      delete this.partToOwners[oldGroup];
+      const owners = this.partToOwners[newGroup];
       if (owners === undefined) {
-        this.pinChildToOwners[newGroup] = inherited;
+        this.partToOwners[newGroup] = inherited;
       } else {
         for (const owner of inherited) {
           owners.add(owner);
@@ -542,17 +531,17 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
 
   protected override dropGroup(group: number): void {
     super.dropGroup(group);
-    this.unregisterPinChildren(group, this.groupToPin[group]);
+    this.unregisterParts(group, this.groupToPin[group]);
     delete this.groupToPin[group];
     delete this.groupToRange[group];
-    delete this.pinChildToOwners[group];
+    delete this.partToOwners[group];
   }
 }
 
 /**
- * The three positions of a shape as a list, for the rules that ask something of every one of them.
- * @param children - The positions of a shape, or `undefined` for a group without one
- * @returns the groups, empty for a group without a shape
+ * The three positions of a triple term as a list, for the rules that ask something of every one of them.
+ * @param children - The positions, or `undefined` for a group without the shape of a triple term
+ * @returns the groups, empty for a group without that shape
  */
 export function childGroupsOf(children: PinChildren | undefined): number[] {
   return children === undefined ? [] : [ children.subject, children.predicate, children.object ];

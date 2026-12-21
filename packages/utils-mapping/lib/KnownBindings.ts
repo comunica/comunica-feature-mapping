@@ -5,6 +5,7 @@ import { getReferenceFacts, isMappingSource } from './Algebra';
 import { isVariableExpression } from './cpVars/expressionHelpers';
 import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
+import type { TermGenerator } from './TermGenerators';
 import { getGeneratedTermKind, getTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
 import { wordsMayBeEqual } from './WordEquations';
@@ -54,8 +55,17 @@ export function getKnownBinding(expression: Algebra.Expression): KnownBinding | 
   }
   // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
   const generator = getTermGenerator(<SparqlAlgebra.Expression> expression);
-  const termKind = generator && getGeneratedTermKind(generator);
-  if (!generator || !termKind) {
+  return generator && getKnownBindingOfGenerator(generator);
+}
+
+/**
+ * Get what a term generator is known to give.
+ * @param generator The term generator.
+ * @return The words of its IRIs or literals, or undefined if it gives no valid ones.
+ */
+export function getKnownBindingOfGenerator(generator: TermGenerator): KnownBinding | undefined {
+  const termKind = getGeneratedTermKind(generator);
+  if (!termKind) {
     return undefined;
   }
   // ASSUMPTION: each varying part, such as a nested call, is a variable of its own, also where two parts
@@ -191,6 +201,22 @@ function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownB
 export function isKnownStringLiteral(knownBinding: KnownBinding | undefined): boolean {
   return knownBinding !== undefined && 'termKind' in knownBinding &&
     knownBinding.termKind.equals(DF.literal('', datatypeString));
+}
+
+/**
+ * Create a check of which variables an operation binds to xsd:string literals, which only reads the operation once a
+ * variable is checked.
+ * @param operation The operation, or undefined if nothing is known of the variables.
+ * @return Checks if every term that the operation may bind a variable to is an xsd:string literal.
+ */
+export function createStringLiteralCheck(
+  operation: Algebra.Operation | undefined,
+): (variable: RDF.Variable) => boolean {
+  let knownBindings: Map<string, KnownBinding> | undefined;
+  return (variable) => {
+    knownBindings ??= operation ? getKnownBindings(operation) : new Map();
+    return isKnownStringLiteral(knownBindings.get(variable.value));
+  };
 }
 
 /**

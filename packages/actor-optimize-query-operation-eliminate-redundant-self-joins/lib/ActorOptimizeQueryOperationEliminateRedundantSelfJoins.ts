@@ -235,7 +235,7 @@ function eliminateRedundantSelfJoins(
       if (image.termType !== 'Variable') {
         return termIsStaticTerm(image) ? image : undefined;
       }
-      const group = groups.getGroup(image.value);
+      const group = groups.groupOf(image.value)!;
       const boundName = groups.valuesOf(group).find(name => otherCVars.has(name));
       return boundName === undefined ? groups.termOf(group) : createVariable(boundName);
     };
