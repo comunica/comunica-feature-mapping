@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797794232534,
+  "lastUpdate": 1797876612196,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -3926,6 +3926,168 @@ window.BENCHMARK_DATA = {
             "value": 0.36425467258918537,
             "unit": "ratio to reference",
             "extra": "Current: 10061.71 ms, 98460e8: 27622.73 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 1,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q1 timed out on the current commit and on 61959ba"
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cd893070cdaaa9b25cd6c9fc3c0c52484ee55a1d",
+          "message": "Leave deduplicating a materialization to the store it is loaded into (#72)\n\n* Leave deduplicating a materialization to the store it is loaded into\n\nRmlEngineBase.materialize takes allowDuplicates, which evaluates the input of the optimized operation's DISTINCT\ninstead of the DISTINCT. The optimizers still see it, as the self-join elimination relies on it.\n\nmeasureMaterialization allows duplicates when it loads a store, which drops them itself, and counts the quads of\nthe store.\n\n* Count the quads of a materialization only without a store\n\nA store counts them itself, so the stream into it keeps a single listener.\n\n* Load rdf-stores only to create a store, so no measured engine shares packages with the scripts\n\nSince the materialized comparison, the measurement process and the SPARQL endpoint loaded rdf-stores from the\ncheckout of the scripts, which made the engine of the current commit 2 to 4% faster than an identical one of another\ncheckout.",
+          "timestamp": "2026-12-21T18:56:46+01:00",
+          "tree_id": "c1692d4690671b7c7f3d6525867517d19ebedb1c",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/cd893070cdaaa9b25cd6c9fc3c0c52484ee55a1d"
+        },
+        "date": 1797876611614,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3562753036437247,
+            "unit": "ratio to reference",
+            "extra": "Current: 176 ms, 61959ba: 494 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.32767295597484275,
+            "unit": "ratio to reference",
+            "extra": "Current: 260.5 ms, 61959ba: 795 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.3933102652825836,
+            "unit": "ratio to reference",
+            "extra": "Current: 170.5 ms, 61959ba: 433.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.41442006269592474,
+            "unit": "ratio to reference",
+            "extra": "Current: 330.5 ms, 61959ba: 797.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.12727272727272726,
+            "unit": "ratio to reference",
+            "extra": "Current: 45.5 ms, 61959ba: 357.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.050638066793374965,
+            "unit": "ratio to reference",
+            "extra": "Current: 186.5 ms, 61959ba: 3683 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.054567022538552785,
+            "unit": "ratio to reference",
+            "extra": "Current: 23 ms, 61959ba: 421.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.18833162743091095,
+            "unit": "ratio to reference",
+            "extra": "Current: 552 ms, 6a7b2e5: 2931 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.9914040114613181,
+            "unit": "ratio to reference",
+            "extra": "Current: 692 ms, 6b96bb1: 698 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.0267857142857142,
+            "unit": "ratio to reference",
+            "extra": "Current: 57.5 ms, 6b96bb1: 56 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 1.0211946050096339,
+            "unit": "ratio to reference",
+            "extra": "Current: 265 ms, 6b96bb1: 259.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 1.046857142857143,
+            "unit": "ratio to reference",
+            "extra": "Current: 458 ms, 6b96bb1: 437.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.3323432117227022,
+            "unit": "ratio to reference",
+            "extra": "Current: 2556.36 ms, 98460e8: 7691.92 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2304502795076951,
+            "unit": "ratio to reference",
+            "extra": "Current: 717.94 ms, 98460e8: 3115.39 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.3526721905846357,
+            "unit": "ratio to reference",
+            "extra": "Current: 7226.67 ms, 98460e8: 20491.18 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.4423174657500036,
+            "unit": "ratio to reference",
+            "extra": "Current: 2863.04 ms, 98460e8: 6472.81 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.44587549598760934,
+            "unit": "ratio to reference",
+            "extra": "Current: 3300.09 ms, 98460e8: 7401.37 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.4006824749069073,
+            "unit": "ratio to reference",
+            "extra": "Current: 4111.06 ms, 98460e8: 10260.16 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.349481051840783,
+            "unit": "ratio to reference",
+            "extra": "Current: 5799.9 ms, 98460e8: 16595.75 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
