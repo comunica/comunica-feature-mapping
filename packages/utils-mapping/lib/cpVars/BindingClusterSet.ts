@@ -54,8 +54,8 @@ interface StableCall {
  *
  * - calls of one function on equal arguments are equal: `BIND(UCASE(?a) AS ?x) BIND(UCASE(?b) AS ?y)` equates ?x and ?y
  *   where ?a and ?b are, and a call on constants is a constant.
- * - the call of a term generator whose value splits in one way is a {@link Shape}, so that its value decides the texts
- *   of its parts too: `sameTerm(to-literal(xsd:string, "stop ", ?a), "stop 2")` makes `STR(?a)` "2".
+ * - the call of a term generator whose value splits in one way is a {@link Pin | shape}, so that its value decides the
+ *   texts of its parts too: `sameTerm(to-literal(xsd:string, "stop ", ?a), "stop 2")` makes `STR(?a)` "2".
  * - the string value of an xsd:string literal is that literal, so that this makes ?a itself "2" for such an ?a.
  *
  * An assertion conjunction cannot do this: some of its assertions only hold where a variable is bound, so equal values
@@ -107,7 +107,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Orders variables by when they were bound, so that the representative of a group is bound before its copies.
+   * Orders variables by when they were bound, so that the representative of a group is its variable bound first.
    */
   protected override sortValues(values: readonly string[]): string[] {
     const names = new Set(values);
@@ -180,11 +180,12 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * The term that a group is, which the shape of a triple term is too once all of its positions are constants.
+   * The term that the value of a group is known to be: what the group is pinned to ({@link termOf}), also where that is
+   * the shape of a triple term whose positions are all constants.
    * @param group - The group to look up
    * @returns the term, or `undefined` when its value is not known to be one term
    */
-  public override termOf(group: number): RDF.Term | undefined {
+  public knownTermOf(group: number): RDF.Term | undefined {
     return getTermOfKnownBinding(this.groupToKnownBinding[this.resolveGroup(group)]);
   }
 
@@ -225,8 +226,8 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Gets the group of the value of an expression, which it creates where the set does not hold the value yet. That says
-   * nothing new of the values that it does hold.
+   * Gets the group of the value of an expression, which it creates where no group has that value yet. Creating it says
+   * nothing new of the other groups.
    * @param expression - A stable expression
    * @param groupOfVariable - Gives the group of each variable it reads, by default that of the variable in the set
    * @returns the group
@@ -370,7 +371,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the group
    */
   private getGroupPinnedTo(pin: Pin): number {
-    const knownGroup = this.findGroupOfCall(this.callOfPin(pin));
+    const knownGroup = this.groupOfCall(this.callOfPin(pin));
     if (knownGroup !== undefined) {
       return knownGroup;
     }
@@ -385,7 +386,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the group
    */
   private getGroupOfCall(call: StableCall): number {
-    const knownGroup = this.findGroupOfCall(call);
+    const knownGroup = this.groupOfCall(call);
     if (knownGroup !== undefined) {
       return knownGroup;
     }
@@ -496,7 +497,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
       work.push({ kind: 'unify', left: args[0], right: group });
       return;
     }
-    const terms = args.map(arg => this.termOf(arg));
+    const terms = args.map(arg => this.knownTermOf(arg));
     const term = terms.every(argument => argument !== undefined) ? evaluate?.(terms) : undefined;
     if (term !== undefined) {
       work.push({ kind: 'pin', group, pin: { kind: 'term', term }});
@@ -504,11 +505,11 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Finds the group that is recorded for the value of a call.
+   * The group that is recorded for the value of a call, without creating one for it.
    * @param call - The call
    * @returns the group, or `undefined` if there is none
    */
-  private findGroupOfCall(call: StableCall): number | undefined {
+  private groupOfCall(call: StableCall): number | undefined {
     const known = this.calls.get(this.signatureOf(call));
     return known && this.resolveGroup(known.group);
   }

@@ -14,12 +14,12 @@ It maps each variable onto a group of the other operand, whose values are equal 
 by copies, by calls of one function on equal arguments and by `sameTerm` conditions, as the `BindingClusterSet` of
 [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) says.
 Up to those groups, it has to map the patterns of the operand onto patterns over the same source,
-its `SOURCE` operations onto ones over the same logical source with its references, and its conditions onto conditions,
+its `SOURCE` operations onto ones over the same logical source with its references, and its conditions onto conditions or onto true,
 while keeping the variables that it shares with the other operands, which both bind in every solution.
 The shared variables have to determine its other variables, through binds, copies and `sameTerm` conditions, through a triple term, which determines its positions,
 and through a key of a template whose value splits in one way, such as `city {city}`, which determines the string values of its parts:
 a part that the facts on its `SOURCE` operation declare an `xsd:string` literal is then determined too.
-Those are bound to their images, the constant or a variable of the group they map onto, or computed by their binds.
+Those are bound to the constant or a variable of the group they map onto, or computed by their binds.
 The operand has to be a `DISTINCT`, or the duplicates of the join have to be ignored: it is within a `DISTINCT` or `REDUCED`, through operations whose solutions as a set only depend on those of their inputs.
 Dropping the operand keeps the solutions of the join and never raises their multiplicities, which a `REDUCED` allows as well, as it may give each solution any multiplicity from one to the one it has without it.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.

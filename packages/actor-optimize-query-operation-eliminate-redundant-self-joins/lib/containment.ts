@@ -35,12 +35,13 @@ const MAX_EXTENSIONS = 1_000;
 
 /**
  * Find a homomorphism that maps the atoms, binds and conditions of a conjunctive query into another one, and keeps some
- * variables. Each solution of the other one, whose values of a group are equal, then gives a solution of the
- * conjunctive query.
+ * variables. Each solution of the other one, which binds the variables of a group to the same term, then gives a
+ * solution of the conjunctive query.
  * @param query The conjunctive query to map.
  * @param target The conjunctive query to map it into, whose groups are extended with the values of the mapped binds and
  *   conditions.
- * @param distinguishedNames The variables that the homomorphism maps onto themselves, which the target binds too.
+ * @param distinguishedNames The variables that the homomorphism keeps, which it maps onto their own groups in the
+ *   target.
  * @return The homomorphism, or undefined if the search finds none.
  */
 export function findHomomorphism(
@@ -56,11 +57,11 @@ export function findHomomorphism(
    * Check if a homomorphism maps a condition onto one of the target, or onto true.
    * @param condition The condition.
    * @param homomorphism The homomorphism.
-   * @return If the target entails the mapped condition.
+   * @return If it does, so that the target entails the condition.
    */
   const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
     const image = groups.getGroupOfExpression(condition, name => homomorphism.get(name)!);
-    return groups.termOf(image)?.equals(termTrue) === true ||
+    return groups.knownTermOf(image)?.equals(termTrue) === true ||
       targetConditions.some(targetCondition => groups.resolveGroup(targetCondition) === image);
   };
 
@@ -78,7 +79,7 @@ export function findHomomorphism(
 
 /**
  * Extend a homomorphism to map the variable of each bind onto the group of the value of its expression.
- * @param groups The groups of the target.
+ * @param groups The groups of the conjunctive query that is mapped into.
  * @param binds The binds, in evaluation order.
  * @param homomorphism The homomorphism to extend, which maps the variables of the atoms.
  * @return The extension, or undefined if it maps a variable onto another group.
@@ -86,7 +87,7 @@ export function findHomomorphism(
 function mapBinds(groups: BindingClusterSet, binds: Bind[], homomorphism: Homomorphism): Homomorphism | undefined {
   return binds.reduce<Homomorphism | undefined>(
     (partial, { variable, expression }) => partial &&
-      extend(groups, partial, variable, groups.getGroupOfExpression(expression, name => partial.get(name)!)),
+      extend(groups, variable, groups.getGroupOfExpression(expression, name => partial.get(name)!), partial),
     homomorphism,
   );
 }
@@ -127,7 +128,7 @@ function ontoAnyOf<T>(targets: T[], mapOne: MapOne<T>): MapElement<T> {
  * Give every extension of a homomorphism that maps an atom onto an atom that reads the same data and binds at least
  * as much of it: a quad pattern onto one that it matches, and a SOURCE onto one with its references, for the same
  * record.
- * @param groups The groups of the target.
+ * @param groups The groups of the conjunctive query that is mapped into.
  * @param atom The atom to map.
  * @param target The atom to map it onto.
  * @param homomorphism The homomorphism to extend.
@@ -154,7 +155,7 @@ function mapAtom(
 /**
  * Give every extension of a homomorphism that maps the variables of a SOURCE onto those of another one over the same
  * records: its record variable onto the other one, and each of its references onto the same reference.
- * @param groups The groups of the target.
+ * @param groups The groups of the conjunctive query that is mapped into.
  * @param mappingSource The SOURCE to map.
  * @param target The SOURCE to map it onto.
  * @param homomorphism The homomorphism to extend.
@@ -169,7 +170,7 @@ function mapReferences(
   // The position of a record is only known to an operation that binds it
   const withRecord = mappingSource.recordVariable ?
     target.recordVariable &&
-      extend(groups, homomorphism, mappingSource.recordVariable, groups.getGroupOfTerm(target.recordVariable)) :
+      extend(groups, mappingSource.recordVariable, groups.groupOf(target.recordVariable.value)!, homomorphism) :
     homomorphism;
   if (!withRecord) {
     return [];
@@ -178,7 +179,7 @@ function mapReferences(
     mappingSource.references,
     ontoAnyOf(target.references, ({ variable, reference }, targetReference, partial) =>
       reference === targetReference.reference ?
-        definedOnly(extend(groups, partial, variable, groups.getGroupOfTerm(targetReference.variable))) :
+        definedOnly(extend(groups, variable, groups.groupOf(targetReference.variable.value)!, partial)) :
           []),
     withRecord,
   );
@@ -186,7 +187,7 @@ function mapReferences(
 
 /**
  * Extend a homomorphism to map each term of a quad pattern onto that of another one.
- * @param groups The groups of the target.
+ * @param groups The groups of the conjunctive query that is mapped into.
  * @param pattern The quad pattern to map.
  * @param target The one to map it onto.
  * @param homomorphism The homomorphism to extend.
@@ -211,7 +212,7 @@ function mapPattern(
 /**
  * Extend a homomorphism to map a term onto a group: a variable onto any group, a constant onto the group that is that
  * constant, and a triple term onto a group of the same shape.
- * @param groups The groups of the target.
+ * @param groups The groups of the conjunctive query that is mapped into.
  * @param term The term to map.
  * @param group The group to map it onto.
  * @param homomorphism The homomorphism to extend.
@@ -224,10 +225,10 @@ function mapTerm(
   homomorphism: Homomorphism,
 ): Homomorphism | undefined {
   if (term.termType === 'Variable') {
-    return extend(groups, homomorphism, term, group);
+    return extend(groups, term, group, homomorphism);
   }
   if (termIsStaticTerm(term)) {
-    return groups.termOf(group)?.equals(term) ? homomorphism : undefined;
+    return groups.knownTermOf(group)?.equals(term) ? homomorphism : undefined;
   }
   const children = groups.childrenOf(group);
   return children && triplePositions.reduce<Homomorphism | undefined>(
@@ -238,17 +239,17 @@ function mapTerm(
 
 /**
  * Extend a homomorphism to map a variable onto a group.
- * @param groups The groups of the target.
- * @param homomorphism The homomorphism to extend.
+ * @param groups The groups of the conjunctive query that is mapped into.
  * @param variable The variable.
  * @param group The group.
+ * @param homomorphism The homomorphism to extend.
  * @return The extension, or undefined if the homomorphism maps the variable onto another group.
  */
 function extend(
   groups: BindingClusterSet,
-  homomorphism: Homomorphism,
   variable: RDF.Variable,
   group: number,
+  homomorphism: Homomorphism,
 ): Homomorphism | undefined {
   const image = homomorphism.get(variable.value);
   if (image === undefined) {

@@ -20,7 +20,7 @@ export type PinChildren = Readonly<Record<TriplePosition, number>>;
 export type Pin = Shape | { kind: 'term'; term: RDF.Term };
 
 /** A term that decides its parts, each of which is a group in its own right. */
-export type Shape = TriplePin | GeneratorPin;
+type Shape = TriplePin | GeneratorPin;
 
 /** The shape of a triple term, whose parts are its three positions. */
 type TriplePin = { kind: 'triple' } & PinChildren;

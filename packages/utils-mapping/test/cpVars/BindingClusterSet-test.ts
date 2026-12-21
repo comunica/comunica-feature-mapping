@@ -59,7 +59,7 @@ function areEqual(groups: BindingClusterSet, left: string, right: string): boole
  * @return The term, if it is known.
  */
 function termOf(groups: BindingClusterSet, name: string): RDF.Term | undefined {
-  return groups.termOf(groups.getGroup(name));
+  return groups.knownTermOf(groups.getGroup(name));
 }
 
 /**
@@ -96,9 +96,9 @@ describe('BindingClusterSet', () => {
 
     it('for an expression over the variables of another set, which it creates once', () => {
       const groups = groupsOf('BIND(UCASE(STR(?a)) AS ?x) BIND(map:to-literal(xsd:string, "stop ", ?a, "!") AS ?y)');
-      const imagesOf = (name: string): number => groups.getGroup(name === 'other' ? 'a' : name);
+      const groupOfVariable = (name: string): number => groups.getGroup(name === 'other' ? 'a' : name);
       const groupOf = (expression: string): number => groups.getGroupOfExpression((<Algebra.Extend>
-        (<Algebra.Project> parseQuery(`${prefixes}SELECT * WHERE { BIND(${expression} AS ?bound) }`)).input).expression, imagesOf);
+        (<Algebra.Project> parseQuery(`${prefixes}SELECT * WHERE { BIND(${expression} AS ?bound) }`)).input).expression, groupOfVariable);
       expect(groupOf('UCASE(STR(?other))')).toBe(groups.getGroup('x'));
       expect(groupOf('map:to-literal(xsd:string, "stop ", ?other, "!")')).toBe(groups.getGroup('y'));
       expect(groupOf('map:to-literal(xsd:string, "stop ", STR(?other), "!")')).toBe(groups.getGroup('y'));

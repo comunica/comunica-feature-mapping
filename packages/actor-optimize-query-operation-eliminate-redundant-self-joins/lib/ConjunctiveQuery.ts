@@ -58,7 +58,8 @@ interface ConjunctiveQueryParts {
  * @param c The context, with the binding analysis.
  * @param operation The operation.
  * @return The conjunctive query, or undefined if the operation holds any other operation, an expression that may
- *   differ between evaluations or reads a variable out of scope, or a bind of a variable that is bound elsewhere too.
+ *   differ between evaluations or reads a variable that its input never binds, or a bind of a variable that is bound
+ *   elsewhere too.
  */
 export function toConjunctiveQuery(
   c: TransformationContext,
@@ -73,7 +74,7 @@ export function toConjunctiveQuery(
       case Algebra.Types.BGP:
         return conjoin(current.patterns.map(flatten));
       case Algebra.Types.FILTER:
-        return readsOnlyVariablesInScope(c, current) ?
+        return readsOnlyBindableVariables(c, current) ?
           conjoin([
             flatten(current.input),
             { atoms: [], binds: [], conditions: splitConjunction(current.expression) },
@@ -81,7 +82,7 @@ export function toConjunctiveQuery(
           undefined;
       case Algebra.Types.EXTEND: {
         const { variable, expression } = current;
-        return readsOnlyVariablesInScope(c, current) ?
+        return readsOnlyBindableVariables(c, current) ?
           conjoin([ flatten(current.input), { atoms: [], binds: [{ variable, expression }], conditions: []}]) :
           undefined;
       }
@@ -166,7 +167,7 @@ function conjoin(queries: (ConjunctiveQueryParts | undefined)[]): ConjunctiveQue
  * @param reader The filter or bind.
  * @return If it does.
  */
-function readsOnlyVariablesInScope(c: TransformationContext, reader: Algebra.Filter | Algebra.Extend): boolean {
+function readsOnlyBindableVariables(c: TransformationContext, reader: Algebra.Filter | Algebra.Extend): boolean {
   const { vRanges } = cpMetaOf(c, reader.input);
   return isStableExpression(c, reader.expression) &&
     [ ...collectVariableNames(c.astTransformer, reader.expression) ].every(name => vRanges.canBind(name));

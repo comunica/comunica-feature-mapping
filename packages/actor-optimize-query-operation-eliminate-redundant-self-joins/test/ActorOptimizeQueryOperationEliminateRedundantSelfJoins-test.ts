@@ -242,7 +242,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
         } }
         { ?s :city ?c BIND(?c AS ?key) }
       }`);
-      // A copy reads the representative of its group, so a copy of a variable that a projection hides is computed too
+      // ?hidden maps onto the group of ?key, so its copy is bound to a variable of that group
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
@@ -285,6 +285,27 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       );
     });
 
+    it('should not take a variable that it computes for a bound one, as its bind may raise an error', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?key }
+          { SELECT ?key ?upper ?both WHERE {
+            ?t :city ?key BIND(UCASE(?key) AS ?upper) BIND(BOUND(?upper) && BOUND(?key) AS ?both)
+          } }
+        }`,
+        `SELECT DISTINCT ( UCASE( ?key ) AS ?upper ) ?key ?s ( BOUND( ?upper ) AS ?both ) WHERE {
+  ?s <ex://city> ?key .
+}`,
+      );
+    });
+
+    it('should keep an operand with a condition on a NaN, which is not equal to itself', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { ?s :p ?x FILTER(sameTerm(?x, "NaN"^^<http://www.w3.org/2001/XMLSchema#double>)) }
+        { SELECT ?s WHERE { ?s :p ?y FILTER(?y = "NaN"^^<http://www.w3.org/2001/XMLSchema#double>) } }
+      }`);
+    });
+
     it('should write a term into a computed bind as an expression takes it, or keep the operand', async() => {
       // The to-iri function inserts the text of a term in place of a part that it encodes, which then folds
       await expectEliminated(
@@ -311,6 +332,19 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
         `SELECT DISTINCT ( <internal://mapping/to-iri> ( "ex://" , "unknown" , "ex://p/" , ?key ) AS ?iri ) ?key ?s WHERE {
   ?s <ex://name> "a b" .
   BIND( "a b" AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name "a b" BIND(TRIPLE(:a, :b, "a b") AS ?key)
+          { SELECT ?key ?n ?iri WHERE {
+            ?t :name ?n BIND(TRIPLE(:a, :b, ?n) AS ?key)
+            BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( "a b" AS ?n ) ?key ( <internal://mapping/to-iri> ( "ex://" , "unknown" , "ex://p/" , ?n ) AS ?iri ) ?s WHERE {
+  ?s <ex://name> "a b" .
+  BIND( TRIPLE( <ex://a> , <ex://b> , "a b" ) AS ?key )
 }`,
       );
       await expectKept(`SELECT DISTINCT * WHERE {
@@ -376,7 +410,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   BIND( ?a AS ?b )
 }`,
       );
-      // And its condition reads the representative, where the dropped operand reads the variable of a copy
+      // And a condition maps onto one that reads another variable of the same group
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c BIND(?c AS ?k0) BIND(?k0 AS ?key) FILTER(?k0 != "x") }
@@ -413,7 +447,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
-    it('should map a copy onto the image of its representative', async() => {
+    it('should map a copy onto the group of the variable that it copies', async() => {
       // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
@@ -430,7 +464,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   FILTER ( BOUND( ?key ) )
 }`,
       );
-      // Where the representative maps onto a variable of an atom, the copy maps onto that variable too
+      // Also where the copied variable is one of an atom
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c FILTER(?c != "x") }
