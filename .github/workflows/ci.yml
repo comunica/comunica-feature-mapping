@@ -209,7 +209,7 @@ jobs:
           node head/performance/bin/run-benchmarks.js
           head/performance/benchmark-gtfs-madrid-bench/generated/materialization-instances.json 2 materializations head=head
       - name: Prepare the GTFS-Madrid-Bench benchmarks
-        # Regenerates the combinations, so that they follow their template
+        # Generates the combinations from their template
         run: yarn run jbr generate-combinations && yarn run jbr prepare
         working-directory: head/performance/benchmark-gtfs-madrid-bench
       - name: Run the GTFS-Madrid-Bench benchmarks
@@ -218,7 +218,7 @@ jobs:
         # overwrite them. A baseline whose queries did not run has no results of them, which the comparison shows.
         # The current commit then answers every query of each format on an ordered store of its materialization,
         # unless the materialization failed, timed out or was not measured, as its endpoint would take as long to start.
-        # Those queries take a minute or two, but are stopped after 10, as the runner waits for an endpoint
+        # Those queries take a few minutes, but are stopped after 10, as the runner waits for an endpoint
         # whose materialization fails forever
         run: |
           experiment=head/performance/benchmark-gtfs-madrid-bench
