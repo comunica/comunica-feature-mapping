@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797876612196,
+  "lastUpdate": 1797876614252,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -4167,6 +4167,36 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/comunica/comunica-feature-mapping/commit/95b2e26a2381923a795058a9344d5474dbbdcff7"
         },
         "date": 1797794232198,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 18,
+            "unit": "instances",
+            "extra": "GTFS-Madrid-Bench - q10 has no duration on materialized\nGTFS-Madrid-Bench - q10 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q12 has no duration on materialized\nGTFS-Madrid-Bench - q12 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q13 has no duration on materialized\nGTFS-Madrid-Bench - q13 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q14 has no duration on materialized\nGTFS-Madrid-Bench - q14 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q18 has no duration on materialized\nGTFS-Madrid-Bench - q18 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q3 has no duration on materialized\nGTFS-Madrid-Bench - q3 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q4 has no duration on materialized\nGTFS-Madrid-Bench - q4 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q1 has no duration on materialized\nGTFS-Madrid-Bench - q1 has no duration on materialization and materialized\nGTFS-Madrid-Bench - q7 has no duration on materialized\nGTFS-Madrid-Bench - q7 has no duration on materialization and materialized"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cd893070cdaaa9b25cd6c9fc3c0c52484ee55a1d",
+          "message": "Leave deduplicating a materialization to the store it is loaded into (#72)\n\n* Leave deduplicating a materialization to the store it is loaded into\n\nRmlEngineBase.materialize takes allowDuplicates, which evaluates the input of the optimized operation's DISTINCT\ninstead of the DISTINCT. The optimizers still see it, as the self-join elimination relies on it.\n\nmeasureMaterialization allows duplicates when it loads a store, which drops them itself, and counts the quads of\nthe store.\n\n* Count the quads of a materialization only without a store\n\nA store counts them itself, so the stream into it keeps a single listener.\n\n* Load rdf-stores only to create a store, so no measured engine shares packages with the scripts\n\nSince the materialized comparison, the measurement process and the SPARQL endpoint loaded rdf-stores from the\ncheckout of the scripts, which made the engine of the current commit 2 to 4% faster than an identical one of another\ncheckout.",
+          "timestamp": "2026-12-21T18:56:46+01:00",
+          "tree_id": "c1692d4690671b7c7f3d6525867517d19ebedb1c",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/cd893070cdaaa9b25cd6c9fc3c0c52484ee55a1d"
+        },
+        "date": 1797876613873,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
