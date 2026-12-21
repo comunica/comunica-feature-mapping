@@ -72,8 +72,6 @@ describe('MappingSourceResolverCsv', () => {
       const { isSingleValued, naturalDatatypes } = mappingSourceResolver.getReferenceFacts('id');
       expect(isSingleValued).toBe(true);
       expect(id.map(value => value.datatype.value)).toEqual(naturalDatatypes);
-      // Each call gives facts of its own, which a caller can not change for another
-      expect(mappingSourceResolver.getReferenceFacts('id')).not.toBe(mappingSourceResolver.getReferenceFacts('id'));
     });
   });
 
