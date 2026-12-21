@@ -21,6 +21,7 @@ Each commit is compared as follows:
   An instance without a duration, or that times out on both commits, is counted in the omitted instances of its reference, which say why.
   The SPARQL benchmark runner stops a GTFS-Madrid-Bench query after 60 s, before the endpoint would after 70 s,
   as only its error says that the query timed out.
+  It answers each query once before measuring, so that the first query of a run is not measured on a cold endpoint.
   psbr omits the queries that failed every time, so [`add-timed-out-queries`](./bin/add-timed-out-queries.ts) adds those whose executions all timed out.
 
 CI also compares each GTFS-Madrid-Bench query on its virtual source with the same query on an ordered store of [`rdf-stores`](https://github.com/rubensworks/rdf-stores)
@@ -66,6 +67,7 @@ node performance/bin/generate-krown-instances.js performance/krown-instances
 node performance/bin/run-benchmarks.js performance/krown-instances/instances.json 2 ../results/krown head=. baseline=../baseline
 node performance/bin/generate-gtfs-madrid-bench.js performance/benchmark-gtfs-madrid-bench/generated
 cd performance/benchmark-gtfs-madrid-bench
+yarn run jbr generate-combinations
 yarn run jbr prepare
 yarn run jbr run
 ```
