@@ -536,6 +536,19 @@ describe('utils-mapping', () => {
       expect(getKnownBindings(copy).get('o')).toEqual(names);
     });
 
+    it('should know the terms of the rows of a VALUES that bind a variable', () => {
+      const [ a, b ] = [ 'a', 'b' ].map(value => DF.literal(value));
+      const variables = [ 'toString', 'stop', 'unbound' ].map(name => DF.variable(name));
+      const values = AF.createValues(variables, [{ stop: a, toString: b }, { stop: b }, <any> {} ]);
+      expect(getKnownBindings(values)).toEqual(new Map([
+        [ 'toString', getKnownBindingOfTerm(b) ],
+        [ 'stop', unionKnownBindings([ a, b ].map(term => getKnownBindingOfTerm(term))) ],
+      ]));
+      // So a join with it knows what both operands may give
+      expect(getKnownBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), values ])).get('stop'))
+        .toEqual(unionKnownBindings([ stopsBinding, ...[ a, b ].map(term => getKnownBindingOfTerm(term)) ]));
+    });
+
     it('should look through operations that give solutions of their input, and only keep the projected ones', () => {
       const operation = bindStop(bindStop(dataOf('id'), 'stop'), 'other');
       expect(getKnownBindings(AF.createFilter(operation, bound('id'))))

@@ -234,6 +234,15 @@ export function getKnownBindings(operation: Algebra.Operation, existenceScope?: 
   if (TYPES_OF_OPERAND_SOLUTIONS.has(operation.type)) {
     return getKnownBindingsOfOperands((<Algebra.Multi> operation).input, existenceScope);
   }
+  if (isKnownOperation(operation, Algebra.Types.VALUES)) {
+    // A row that leaves a variable out does not bind it
+    return new Map(operation.variables.flatMap(({ value: name }) => {
+      const knownBinding = unionKnownBindings(operation.bindings
+        .filter(row => Object.hasOwn(row, name))
+        .map(row => getKnownBindingOfTerm(row[name])));
+      return knownBinding ? [[ name, knownBinding ]] : [];
+    }));
+  }
   if (isMappingSource(operation)) {
     // The values of a reference are literals of its natural datatypes, which its reference formulation declares
     return new Map(operation.references.flatMap(({ variable, reference }) => {

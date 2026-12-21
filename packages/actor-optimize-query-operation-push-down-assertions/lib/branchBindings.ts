@@ -5,7 +5,6 @@ import {
   collectVariableNames,
   cpMetaOf,
   DF,
-  getKnownBindingOfTerm,
   getKnownBindings,
   getTermOfKnownBinding,
   isOuterVariable,
@@ -240,8 +239,8 @@ function readEquations(c: BranchBindingsContext, filter: Algebra.Filter): Equati
 }
 
 /**
- * Read the bindings of an operation without branches of its own: a VALUES binds a variable to one of the terms of its
- * rows, a join to what each of its operands binds it to, and a SOURCE to what the facts on it declare.
+ * Read the bindings of an operation without branches of its own: a join binds a variable to what each of its operands
+ * binds it to, and another operation to what {@link getKnownBindings} finds, such as the terms of the rows of a VALUES.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The operation.
  * @return Its bindings.
@@ -269,9 +268,6 @@ function readKnownBindingsOfLeaf(
   c: BranchBindingsContext,
   operation: Algebra.Operation,
 ): ((name: string) => KnownBinding | undefined)[] {
-  if (operation.type === Algebra.Types.VALUES) {
-    return [ name => unionKnownBindings(operation.bindings.map(row => getKnownBindingOfTerm(row[name]))) ];
-  }
   if (operation.type === Algebra.Types.JOIN) {
     return toJoinPartners(c, operation).map(branches => name => getKnownBindingOfBranches(branches, name));
   }
