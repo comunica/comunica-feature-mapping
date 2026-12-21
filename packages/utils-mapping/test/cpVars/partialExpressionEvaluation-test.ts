@@ -110,6 +110,16 @@ describe('substituteInExpression', () => {
     expect(substitute(threeArguments)).toEqual(threeArguments);
   });
 
+  it('keeps = of a NaN with itself, also within a triple term, and of a variable that may be one', () => {
+    const notANumber = DF.literal('NaN', DF.namedNode('http://www.w3.org/2001/XMLSchema#double'));
+    for (const operand of [ notANumber, DF.quad(a, p, notANumber), x ]) {
+      const equal = operator('=', term(operand), term(operand));
+      expect(substitute(equal, { x })).toEqual(equal);
+    }
+    const tripleTerm = term(DF.quad(a, p, b));
+    expect(substitute(operator('=', tripleTerm, tripleTerm))).toEqual(createBooleanExpression(c, true));
+  });
+
   it('folds = of two strings to sameTerm', () => {
     expect(substitute(operator('=', term(literal), term(DF.literal('m'))))).toEqual(createBooleanExpression(c, false));
     const stringValue = operator('str', term(x));

@@ -16,7 +16,7 @@ import {
 import type { RangeSet } from './RangeSet';
 import { asAssertableTermType } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
-import { DF } from './rdfDatatypes';
+import { DF, triplePositions } from './rdfDatatypes';
 import { isSubsetOf, unionSets } from './setUtils';
 import { isToIriPart } from './substitution';
 import type { TransformationContext } from './transformContext';
@@ -214,6 +214,17 @@ export function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | u
 }
 
 /**
+ * Whether a term is a NaN of `xsd:double` or `xsd:float`, or a triple term with one, which `=` compares by position.
+ * @param term - The term to check
+ * @returns whether it may be, as any literal with that string value counts
+ */
+function holdsNaN(term: RDF.Term): boolean {
+  return term.termType === 'Quad' ?
+    triplePositions.some(position => holdsNaN(term[position])) :
+    term.termType === 'Literal' && term.value === 'NaN';
+}
+
+/**
  * Constant-folds an operator expression whose arguments are (partly) constant.
  *
  * Only deterministic, side-effect free operators may be folded: `rand`, `uuid`, `struuid`, `bnode` and
@@ -313,8 +324,10 @@ export function constantFoldOperator(
       }
       // Everywhere else only the *positive* answer of `sameTerm` carries over: identical terms are
       // equal, but distinct ones may be equal by value, or raise the type error `sameTerm` never does.
+      // A variable may be bound to a NaN, which is not even equal to itself.
       const identical = constantFoldOperator(c, 'sameterm', args, boundVariables);
-      if (booleanConstantOf(identical) === true) {
+      const groundedTerm = exprAsGroundedTerm(left);
+      if (booleanConstantOf(identical) === true && groundedTerm !== undefined && !holdsNaN(groundedTerm)) {
         return identical;
       }
       break;
