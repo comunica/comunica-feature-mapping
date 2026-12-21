@@ -218,7 +218,7 @@ jobs:
         # overwrite them. A baseline whose queries did not run has no results of them, which the comparison shows.
         # The current commit then answers every query of each format on an ordered store of its materialization,
         # unless the materialization failed, timed out or was not measured, as its endpoint would take as long to start.
-        # Those queries take a few minutes, but are stopped after 10, as the runner waits for an endpoint
+        # Those queries take a few minutes, but are stopped after 15, as the runner waits for an endpoint
         # whose materialization fails forever
         run: |
           experiment=head/performance/benchmark-gtfs-madrid-bench
@@ -262,7 +262,7 @@ jobs:
             results="materialized/gtfs-madrid-bench-$format"
             mkdir -p "$results"
             { jq -e --arg suite "$suite" 'any(.[]; .name == $suite and .value != null)' materializations/head.json > /dev/null &&
-              (cd "$experiment" && timeout --kill-after 10 600 yarn run jbr run --combination "$combination") &&
+              (cd "$experiment" && timeout --kill-after 10 900 yarn run jbr run --combination "$combination") &&
               ghbench "$combination" "$suite" "$results/head"; } || echo '[]' > "$results/head.json"
           done
       - name: Combine the results
