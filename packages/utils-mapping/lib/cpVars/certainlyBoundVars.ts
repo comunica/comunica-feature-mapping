@@ -2,7 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { algebraUtils, ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
 import { getMappingSourceVariables, isMappingSource } from '../Algebra';
-import { MAPPING_FUNCTION_SIGNATURES } from '../MappingFunctionNames';
+import { MAPPING_FUNCTION_SIGNATURES, stringValuedRange } from '../MappingFunctionNames';
 import { booleanOperators, constructedTermOf, splitConjunction, splitDisjunction } from './expressionHelpers';
 import {
   asAssertableTermType,
@@ -222,6 +222,12 @@ VRanges {
   return result;
 }
 
+/**
+ * The term types of the arguments that each operator gives a term for, as a mapping function does: STR gives the string
+ * value of an IRI or literal, and raises an error on any other term.
+ */
+const operatorDomains: ReadonlyMap<string, RangeSet> = new Map([[ 'str', stringValuedRange ]]);
+
 /** The range of the value of each operator its arguments do not decide; an operator missing here can be any term. */
 const operatorRanges = new Map<string, RangeSet>([
   ...[ ...booleanOperators ].map(operator => <const> [ operator, literalRange ]),
@@ -353,13 +359,12 @@ export function expressionCertainlyEvaluates(c: RangeContext, expression: Algebr
   if (constructed !== undefined) {
     return termCertainlyEvaluates(constructed, input);
   }
-  const signature = expression.subType === ExpressionTypes.NAMED ?
-    MAPPING_FUNCTION_SIGNATURES.get(expression.name.value) :
-    undefined;
-  if (signature !== undefined) {
-    return (<Algebra.NamedExpression> expression).args.every(argument =>
-      expressionCertainlyEvaluates(c, argument, input) &&
-      isSubsetOf(c.expressionRange(c, argument, input), signature.domain));
+  const domain = expression.subType === ExpressionTypes.NAMED ?
+    MAPPING_FUNCTION_SIGNATURES.get(expression.name.value)?.domain :
+      (expression.subType === ExpressionTypes.OPERATOR ? operatorDomains.get(expression.operator) : undefined);
+  if (domain !== undefined) {
+    return (<Algebra.NamedExpression | Algebra.OperatorExpression> expression).args.every(argument =>
+      expressionCertainlyEvaluates(c, argument, input) && isSubsetOf(c.expressionRange(c, argument, input), domain));
   }
   if (expression.subType !== ExpressionTypes.OPERATOR || !isTriplePosition(expression.operator) ||
     expression.args.length !== 1) {

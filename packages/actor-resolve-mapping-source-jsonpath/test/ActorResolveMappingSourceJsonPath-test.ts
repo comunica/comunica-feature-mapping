@@ -5,6 +5,7 @@ import type { IActionContext } from '@comunica/types';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceJsonPath } from '../lib/ActorResolveMappingSourceJsonPath';
+import { MappingSourceResolverJsonPath } from '../lib/MappingSourceResolverJsonPath';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -26,24 +27,53 @@ describe('ActorResolveMappingSourceJsonPath', () => {
 
   describe('test', () => {
     it('should pass on the JSONPath reference formulation', async() => {
-      await expect(actor.test({ referenceFormulation, data: Readable.from([ '' ]), references: [], context }))
+      await expect(actor.test({ referenceFormulation, context }))
         .resolves.toPassTestVoid();
     });
 
     it('should fail on another reference formulation', async() => {
       await expect(actor.test({
         referenceFormulation: 'http://w3id.org/rml/CSV',
-        data: Readable.from([ '' ]),
-        references: [],
         context,
       })).resolves.toFailTest('actor only supports the reference formulation http://w3id.org/rml/JSONPath');
     });
   });
 
   describe('run', () => {
+    it('should give the resolver of JSONPath', async() => {
+      const output = await actor.run({ referenceFormulation, context });
+      expect(output.mappingSourceResolver).toBeInstanceOf(MappingSourceResolverJsonPath);
+    });
+  });
+});
+
+describe('MappingSourceResolverJsonPath', () => {
+  let mappingSourceResolver: MappingSourceResolverJsonPath;
+  let context: IActionContext;
+
+  beforeEach(() => {
+    mappingSourceResolver = new MappingSourceResolverJsonPath();
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+  });
+
+  describe('getReferenceFacts', () => {
+    it('should declare the natural datatypes of JSON values of a query, which can select several values', () => {
+      const naturalDatatypes = [ 'string', 'boolean', 'integer', 'double' ]
+        .map(name => `http://www.w3.org/2001/XMLSchema#${name}`);
+      expect(mappingSourceResolver.getReferenceFacts('$.tags[*]')).toEqual({ naturalDatatypes });
+    });
+
+    it('should give the values of the natural datatypes that it declares', () => {
+      const { naturalDatatypes } = mappingSourceResolver.getReferenceFacts('$.value');
+      const datatypeOf = (value: unknown): string => MappingSourceResolverJsonPath.toLiteral(value, DF)!.datatype.value;
+      expect([ 'a', true, 1, 1.5, 10n ].map(datatypeOf))
+        .toEqual([ ...naturalDatatypes!, naturalDatatypes![2] ]);
+    });
+  });
+
+  describe('resolveRecords', () => {
     it('should give the referenced values of each record with their natural datatype', async() => {
-      const { referencedValues, recordCount } = await actor.run({
-        referenceFormulation,
+      const { referencedValues, recordCount } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ '{ "people": [', `
           { "name": "Alice", "age": 30, "height": 1.75, "member": true, "tags": [ "a", "b" ], "city": null },
           { "name": "Bob" }
@@ -66,8 +96,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should give an entry for a record without values, so that the position of each record stays', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ '[ {}, { "name": "Bob" } ]' ]),
         iterator: '$[*]',
         references: [ '$.name' ],
@@ -77,8 +106,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should take the whole document as single record without iterator', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ '{ "name": "Alice" }' ]),
         references: [ '$.name' ],
         context,
@@ -87,8 +115,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should emit an error on a reference to an object or array', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ '[{ "tags": [ "a", "b" ] }]' ]),
         iterator: '$[*]',
         references: [ '$.tags' ],
@@ -101,8 +128,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     it('should decode characters that are split over chunks, and skip a byte order mark', async() => {
       const bytes = Buffer.from('\uFEFF[{ "name": "Zoë" }]');
       const splitInsideCharacter = bytes.indexOf(Buffer.from('ë')) + 1;
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ bytes.subarray(0, splitInsideCharacter), bytes.subarray(splitInsideCharacter) ]),
         iterator: '$[*]',
         references: [ '$.name' ],
@@ -112,8 +138,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should skip a byte order mark in string chunks', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ '\uFEFF[{ "name": "Zoë" }]' ]),
         iterator: '$[*]',
         references: [ '$.name' ],
@@ -124,14 +149,13 @@ describe('ActorResolveMappingSourceJsonPath', () => {
 
     it('should reject an invalid iterator before reading the data', async() => {
       const data = Readable.from([ '{}' ]);
-      await expect(actor.run({ referenceFormulation, data, iterator: '$.students[*]]', references: [], context }))
+      await expect(mappingSourceResolver.resolveRecords({ data, iterator: '$.students[*]]', references: [], context }))
         .rejects.toThrow('Invalid JSONPath iterator "$.students[*]]"');
       expect(data.readableEnded).toBe(false);
     });
 
     it('should keep integers that do not fit a number', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation,
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ '[{ "id": 12345678901234567890, "negative": -12345678901234567890, "small": 1 }]' ]),
         iterator: '$[*]',
         references: [ '$.id', '$.negative', '$.small' ],
@@ -145,17 +169,18 @@ describe('ActorResolveMappingSourceJsonPath', () => {
     });
 
     it('should reject an invalid reference', async() => {
-      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
+      await expect(mappingSourceResolver
+        .resolveRecords({ data: Readable.from([ '{}' ]), references: [ 'name' ], context }))
         .rejects.toThrow('Invalid JSONPath reference "name"');
     });
 
     it('should write large integers without exponent', () => {
-      expect(ActorResolveMappingSourceJsonPath.toLiteral(1e21, DF))
+      expect(MappingSourceResolverJsonPath.toLiteral(1e21, DF))
         .toEqual(DF.literal('1000000000000000000000', DF.namedNode(`${XSD}integer`)));
     });
 
     it('should reject on invalid JSON', async() => {
-      await expect(actor.run({ referenceFormulation, data: Readable.from([ '{' ]), references: [], context }))
+      await expect(mappingSourceResolver.resolveRecords({ data: Readable.from([ '{' ]), references: [], context }))
         .rejects.toThrow(SyntaxError);
     });
   });
@@ -169,7 +194,7 @@ describe('ActorResolveMappingSourceJsonPath', () => {
       [ '9007199254740993', 9_007_199_254_740_993n ],
       [ '["1234567890123456789"]', [ '1234567890123456789' ]],
     ])('should parse %s', (document, json) => {
-      expect(ActorResolveMappingSourceJsonPath.parseJson(document)).toEqual(json);
+      expect(MappingSourceResolverJsonPath.parseJson(document)).toEqual(json);
     });
   });
 });

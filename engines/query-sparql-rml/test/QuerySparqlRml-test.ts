@@ -81,6 +81,7 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a subject', 'SELECT * WHERE { <http://example.org/person/1> ?p ?o }' ],
     [ 'a join over a referencing object map', `
       SELECT ?name ?country WHERE { ?person foaf:name ?name ; ex:livesIn ?city . ?city ex:country ?country }` ],
+    [ 'a referencing object map over the same logical source', 'SELECT * WHERE { ?person ex:hometown ?city }' ],
     [ 'a join without solutions', 'SELECT * WHERE { ?subject foaf:name ?name ; ex:country ?country }', {
       isEmpty: true,
     }],
@@ -229,6 +230,11 @@ describe('System test: QuerySparqlRml', () => {
   it('should read the logical source once for a class next to a property of its triples map', async() => {
     const query = 'SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name }';
     const operationTypes = await getPlanOperationTypes(query, mapping);
+    expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
+  });
+
+  it('should read the logical source once for a referencing object map over that logical source', async() => {
+    const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:hometown ?city }', mapping);
     expect(operationTypes.filter(type => type === 'mappingsource')).toHaveLength(1);
   });
 

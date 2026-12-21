@@ -5,6 +5,7 @@ import type { IActionContext } from '@comunica/types';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorResolveMappingSourceCsv } from '../lib/ActorResolveMappingSourceCsv';
+import { MappingSourceResolverCsv } from '../lib/MappingSourceResolverCsv';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -28,8 +29,6 @@ describe('ActorResolveMappingSourceCsv', () => {
     it('should pass on the CSV reference formulation', async() => {
       await expect(actor.test({
         referenceFormulation: 'http://w3id.org/rml/CSV',
-        data: Readable.from([ '' ]),
-        references: [],
         context,
       })).resolves.toPassTestVoid();
     });
@@ -37,17 +36,50 @@ describe('ActorResolveMappingSourceCsv', () => {
     it('should fail on another reference formulation', async() => {
       await expect(actor.test({
         referenceFormulation: 'http://w3id.org/rml/JSONPath',
-        data: Readable.from([ '' ]),
-        references: [],
         context,
       })).resolves.toFailTest('actor only supports the reference formulation http://w3id.org/rml/CSV');
     });
   });
 
   describe('run', () => {
+    it('should give the resolver of CSV, with the estimated record size of the actor', async() => {
+      const output = await actor.run({ referenceFormulation: 'http://w3id.org/rml/CSV', context });
+      expect(output.mappingSourceResolver).toBeInstanceOf(MappingSourceResolverCsv);
+      expect(output.mappingSourceResolver).toMatchObject({ estimatedBytesPerRecord: 10 });
+    });
+  });
+});
+
+describe('MappingSourceResolverCsv', () => {
+  let mappingSourceResolver: MappingSourceResolverCsv;
+  let context: IActionContext;
+
+  beforeEach(() => {
+    mappingSourceResolver = new MappingSourceResolverCsv(10);
+    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+  });
+
+  describe('getReferenceFacts', () => {
+    it('should declare a column to have at most one value per row, which is an xsd:string', () => {
+      expect(mappingSourceResolver.getReferenceFacts('id'))
+        .toEqual({ isSingleValued: true, naturalDatatypes: [ 'http://www.w3.org/2001/XMLSchema#string' ]});
+    });
+
+    it('should give the values that it declares', async() => {
+      const { referencedValues } = await mappingSourceResolver
+        .resolveRecords({ data: Readable.from([ 'id\n1\n' ]), references: [ 'id' ], context });
+      const [{ id }] = await referencedValues.toArray();
+      const { isSingleValued, naturalDatatypes } = mappingSourceResolver.getReferenceFacts('id');
+      expect(isSingleValued).toBe(true);
+      expect(id.map(value => value.datatype.value)).toEqual(naturalDatatypes);
+      // Each call gives facts of its own, which a caller can not change for another
+      expect(mappingSourceResolver.getReferenceFacts('id')).not.toBe(mappingSourceResolver.getReferenceFacts('id'));
+    });
+  });
+
+  describe('resolveRecords', () => {
     it('should give the referenced cells of each row', async() => {
-      const { referencedValues, recordCount } = await actor.run({
-        referenceFormulation: 'http://w3id.org/rml/CSV',
+      const { referencedValues, recordCount } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ 'id,name,city\n1,"Alice, PhD",Ghent\n\n2,Bob,\n' ]),
         references: [ 'id', 'city' ],
         context,
@@ -60,8 +92,7 @@ describe('ActorResolveMappingSourceCsv', () => {
     });
 
     it('should give an entry for a row without referenced cells, so that the position of each row stays', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation: 'http://w3id.org/rml/CSV',
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ 'id,city\n1,\n2,Ghent\n' ]),
         references: [ 'city' ],
         context,
@@ -73,8 +104,7 @@ describe('ActorResolveMappingSourceCsv', () => {
       [ 45, { type: 'estimate', value: 5 }],
       [ 0, { type: 'exact', value: 0 }],
     ])('should determine the number of records from a data size of %s', async(dataSize, expectedRecordCount) => {
-      const { recordCount } = await actor.run({
-        referenceFormulation: 'http://w3id.org/rml/CSV',
+      const { recordCount } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ 'id\n1\n' ]),
         dataSize,
         references: [],
@@ -84,8 +114,7 @@ describe('ActorResolveMappingSourceCsv', () => {
     });
 
     it('should emit an error on a reference to an unknown column', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation: 'http://w3id.org/rml/CSV',
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ 'id,name\n1,Alice\n' ]),
         references: [ 'id', 'unknown' ],
         context,
@@ -95,8 +124,7 @@ describe('ActorResolveMappingSourceCsv', () => {
     });
 
     it('should emit an error on invalid CSV', async() => {
-      const { referencedValues } = await actor.run({
-        referenceFormulation: 'http://w3id.org/rml/CSV',
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data: Readable.from([ 'id,name\n1,Alice,Ghent\n' ]),
         references: [ 'id' ],
         context,
@@ -108,8 +136,7 @@ describe('ActorResolveMappingSourceCsv', () => {
       const data = new Readable({ read() {
         this.destroy(new Error('data stream error'));
       } });
-      const { referencedValues } = await actor.run({
-        referenceFormulation: 'http://w3id.org/rml/CSV',
+      const { referencedValues } = await mappingSourceResolver.resolveRecords({
         data,
         references: [ 'id' ],
         context,

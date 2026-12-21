@@ -542,6 +542,11 @@ describe('the target of a mapping function BIND', () => {
     [ 'SELECT * { ?s ?p ?v BIND(<internal://blank>(?v) AS ?a) }', true ],
     [ `SELECT * { OPTIONAL { VALUES ?v { "v" } } BIND(${toIri}("ex://", "iri", ?v) AS ?a) }`, false ],
     [ 'SELECT * { VALUES ?v { "v" } BIND(<ex://f>(?v) AS ?a) }', false ],
+    // STR gives a term for the same arguments, which it reads the string value of
+    [ 'SELECT * { VALUES ?v { "v" <ex://v> } BIND(STR(?v) AS ?a) }', true ],
+    [ 'SELECT * { ?s ?p ?v BIND(STR(?v) AS ?a) }', false ],
+    [ 'SELECT * { OPTIONAL { VALUES ?v { "v" } } BIND(STR(?v) AS ?a) }', false ],
+    [ 'SELECT * { VALUES ?v { "v" } BIND(UCASE(?v) AS ?a) }', false ],
   ])('reads %s', (query, expected) => {
     expect(certain(query)).toBe(expected);
   });

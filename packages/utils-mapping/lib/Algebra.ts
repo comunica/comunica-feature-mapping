@@ -1,3 +1,4 @@
+import type { IMappingReferenceFacts } from '@comunica/bus-resolve-mapping-source';
 import type { IActionContext } from '@comunica/types';
 import type { AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
@@ -23,6 +24,11 @@ export interface MappingSourceUnopened extends MappingSourceBase {
      * it. It is in the metadata, which a transformation of the operation keeps as it is, like its query source.
      */
     sourceContext?: IActionContext;
+    /**
+     * What the reference formulation declares about each reference, as the resolver of the reference formulation gives
+     * it. It is in the metadata too, so every analysis of the operation reads it.
+     */
+    referenceFacts?: Record<string, IMappingReferenceFacts>;
   };
 }
 
@@ -71,6 +77,31 @@ export function readsSameRecords(mappingSource: MappingSource, other: MappingSou
   const keys = context.keys();
   return keys.length === otherContext.keys().length &&
     keys.every(key => otherContext.has(key) && otherContext.get(key) === context.get(key));
+}
+
+/**
+ * Get what the reference formulation of a SOURCE operation declares about one of its references.
+ * @param mappingSource The SOURCE operation.
+ * @param reference One of its references.
+ * @return The facts in its metadata, which are none if they were not attached.
+ */
+export function getReferenceFacts(mappingSource: MappingSource, reference: string): IMappingReferenceFacts {
+  return mappingSource.metadata?.referenceFacts?.[reference] ?? {};
+}
+
+/**
+ * Get the SOURCE operations within an operation.
+ * @param operation An operation.
+ * @return Its SOURCE operations, in order.
+ */
+export function getMappingSources(operation: Algebra.Operation): MappingSource[] {
+  const mappingSources: MappingSource[] = [];
+  algebraUtils.transformer.visitObject(operation, (object) => {
+    if (isMappingSource(object)) {
+      mappingSources.push(object);
+    }
+  });
+  return mappingSources;
 }
 
 /**

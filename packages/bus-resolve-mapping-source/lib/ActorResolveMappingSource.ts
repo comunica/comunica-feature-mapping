@@ -1,16 +1,15 @@
 import type { IAction, IActorArgs, IActorOutput, IActorTest, Mediate, TestResult } from '@comunica/core';
 import { Actor, failTest, passTestVoid } from '@comunica/core';
-import type { QueryResultCardinality } from '@comunica/types';
-import type * as RDF from '@rdfjs/types';
-import type { AsyncIterator } from 'asynciterator';
+import type { IMappingSourceResolver } from './IMappingSourceResolver';
 
 /**
  * A comunica actor for resolve-mapping-source events.
  *
  * Actor types:
- * * Input:  IActionResolveMappingSource:      The data of a logical source, and the references to evaluate on it.
+ * * Input:  IActionResolveMappingSource:      The reference formulation of a logical source.
  * * Test:   <none>: an actor passes for the reference formulation it supports
- * * Output: IActorResolveMappingSourceOutput: The referenced values of each record in the data.
+ * * Output: IActorResolveMappingSourceOutput: The resolver of that reference formulation, which describes its
+ *                                             references and evaluates them on data.
  *
  * @see IActionResolveMappingSource
  * @see IActorResolveMappingSourceOutput
@@ -33,59 +32,35 @@ export abstract class ActorResolveMappingSource<TS = undefined>
    */
   public abstract readonly referenceFormulation: string;
 
+  /**
+   * The resolver of that reference formulation.
+   */
+  public abstract readonly mappingSourceResolver: IMappingSourceResolver;
+
   public async test(action: IActionResolveMappingSource): Promise<TestResult<IActorTest, TS>> {
     if (action.referenceFormulation !== this.referenceFormulation) {
       return failTest(`${this.name} only supports the reference formulation ${this.referenceFormulation}`);
     }
     return <TestResult<IActorTest, TS>> passTestVoid();
   }
-}
 
-/**
- * The values of a single record: for each reference, the values it selects in the record,
- * as literals with the natural datatype of the data.
- * A reference without a value, such as an empty CSV cell or a JSON null, has no entry; an empty array means the same.
- * The records are given as a stream, see IActorResolveMappingSourceOutput.referencedValues.
- * @example `{ name: [ "Alice" ], '$.tags[*]': [ "a", "b" ] }`
- */
-export type MappingReferencedValues = Record<string, RDF.Literal[]>;
+  public async run(_action: IActionResolveMappingSource): Promise<IActorResolveMappingSourceOutput> {
+    return { mappingSourceResolver: this.mappingSourceResolver };
+  }
+}
 
 export interface IActionResolveMappingSource extends IAction {
   /**
-   * The IRI of the language the iterator and references are written in.
+   * The IRI of the language the iterator and references of a logical source are written in.
    */
   referenceFormulation: string;
-  /**
-   * The raw data of the logical source, such as the bytes of a CSV file.
-   * The test of an actor must not read it: the logical source tests with an empty stream, before it fetches the data.
-   */
-  data: NodeJS.ReadableStream;
-  /**
-   * The size of the raw data in bytes, if it is known.
-   */
-  dataSize?: number;
-  /**
-   * The expression selecting the records of the data, if the reference formulation needs one.
-   * @example `$.people[*]` for JSONPath, and none for CSV, where every row is a record.
-   */
-  iterator?: string;
-  /**
-   * The references to evaluate on each record.
-   * @example `[ 'id', 'name' ]` for CSV columns, or `[ '$.id', '$.address.city' ]` for JSONPath.
-   */
-  references: string[];
 }
 
 export interface IActorResolveMappingSourceOutput extends IActorOutput {
   /**
-   * A stream with the referenced values of each record, also one without values, in the same order every time for the
-   * same data and iterator, as the position of a record identifies it (see the README of this bus).
+   * The resolver of the reference formulation, which needs no data to describe a reference.
    */
-  referencedValues: AsyncIterator<MappingReferencedValues>;
-  /**
-   * The number of records, if the actor can determine or estimate it without reading all data.
-   */
-  recordCount?: QueryResultCardinality;
+  mappingSourceResolver: IMappingSourceResolver;
 }
 
 export type IActorResolveMappingSourceArgs<TS = undefined> = IActorArgs<

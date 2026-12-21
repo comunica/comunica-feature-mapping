@@ -9,14 +9,14 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
           ?view8 "$.trip_id" .
         }
         BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view10 , "-"^^xsd:string , ?view11 , "-"^^xsd:string , ?view12 ) AS ?stopTime )
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view8 ) AS ?view9 )
+        BIND( STR( ?view8 ) AS ?view9 )
       }
       {
         SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
           ?view7 "$.trip_id" .
           ?view14 "$.trip_id" .
         }
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view14 ) AS ?view13 )
+        BIND( STR( ?view14 ) AS ?view13 )
         BIND( ?view13 AS ?view9 )
       }
     }
@@ -31,14 +31,14 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
           ?view1 "$.stop_id" .
         }
         BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view3 , "-"^^xsd:string , ?view4 , "-"^^xsd:string , ?view5 ) AS ?stopTime )
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+        BIND( STR( ?view1 ) AS ?view2 )
       }
       {
         SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
           ?view0 "$.stop_id" .
           ?view7 "$.stop_id" .
         }
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view7 ) AS ?view6 )
+        BIND( STR( ?view7 ) AS ?view6 )
         BIND( ?view6 AS ?view2 )
       }
     }
@@ -75,14 +75,14 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
           ?view1 "$.route_id" .
         }
         BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view3 ) AS ?trip )
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+        BIND( STR( ?view1 ) AS ?view2 )
       }
       {
         SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
           ?view0 "$.route_id" .
           ?view5 "$.route_id" .
         }
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view5 ) AS ?view4 )
+        BIND( STR( ?view5 ) AS ?view4 )
         BIND( ?view4 AS ?view2 )
       }
     }

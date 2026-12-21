@@ -12,11 +12,11 @@ WHERE {
       ?a5 "p5" .
     }
     BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a0 ) AS ?subject )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a1 ) AS ?a12 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a2 ) AS ?a14 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a3 ) AS ?a16 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a4 ) AS ?a18 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a5 ) AS ?a20 )
+    BIND( ?a1 AS ?a12 )
+    BIND( ?a2 AS ?a14 )
+    BIND( ?a3 AS ?a16 )
+    BIND( ?a4 AS ?a18 )
+    BIND( ?a5 AS ?a20 )
   }
   {
     SOURCE rml:CSV "data2.csv" {
@@ -27,16 +27,11 @@ WHERE {
       ?a10 "p1" .
       ?a11 "p5" .
     }
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a7 ) AS ?a13 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a8 ) AS ?a15 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a9 ) AS ?a17 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a10 ) AS ?a19 )
-    BIND( <internal://mapping/to-literal> ( xsd:string , ?a11 ) AS ?a21 )
-    BIND( ?a13 AS ?a12 )
-    BIND( ?a15 AS ?a14 )
-    BIND( ?a17 AS ?a16 )
-    BIND( ?a19 AS ?a18 )
-    BIND( ?a21 AS ?a20 )
+    BIND( ?a7 AS ?a12 )
+    BIND( ?a8 AS ?a14 )
+    BIND( ?a9 AS ?a16 )
+    BIND( ?a10 AS ?a18 )
+    BIND( ?a11 AS ?a20 )
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table1/"^^xsd:string , ?a6 ) AS ?object )
 }

@@ -44,15 +44,13 @@ SELECT ?agency ?agencyName ?agencyPage ?agencyPhone ?route ?routeDescription ?ro
           ?view1 "agency_id" .
         }
         BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/routes/"^^xsd:string , ?view3 ) AS ?route )
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view1 ) AS ?view2 )
+        BIND( ?view1 AS ?view2 )
       }
       {
         SOURCE rml:CSV "AGENCY.csv" {
           ?view0 "agency_id" .
-          ?view5 "agency_id" .
         }
-        BIND( <internal://mapping/to-literal> ( xsd:string , ?view5 ) AS ?view4 )
-        BIND( ?view4 AS ?view2 )
+        BIND( ?view0 AS ?view2 )
       }
     }
   }
