@@ -12,9 +12,15 @@ import type { AsyncIterator } from 'asynciterator';
 import { ArrayIterator } from 'asynciterator';
 import { parse, query } from 'jsonpathly';
 
+const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
 const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
+/**
+ * The natural datatypes of the JSON values, which {@link MappingSourceResolverJsonPath.toLiteral} gives a string, a
+ * boolean, an integer and any other number, and which the resolver declares of every reference.
+ */
+const NATURAL_DATATYPES = [ XSD_STRING, XSD_BOOLEAN, XSD_INTEGER, XSD_DOUBLE ];
 // An integer of 16 or more digits, outside a fraction or exponent, may not fit a number
 const LONG_INTEGER = /(?:^|[^\d+.Ee-])-?\d{16}/u;
 const INTEGER = /^-?\d+$/u;
@@ -31,14 +37,13 @@ export type JsonPathEvaluator = (json: unknown) => unknown[];
  */
 export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
   /**
-   * Declare nothing of a JSONPath query: it can select several values, such as `$.tags[*]`, of the natural datatypes
-   * of their JSON types. A singular query of RFC 9535, such as `$.name`, selects at most one value, which is not
-   * recognized yet.
+   * Declare of every JSONPath query the natural datatypes of JSON values, but not that it is single-valued, as it can
+   * select several values, such as `$.tags[*]`; a singular query of RFC 9535, such as `$.name`, is not recognized yet.
    * @param _reference A JSONPath query.
-   * @return No facts.
+   * @return The facts, a new object for each call.
    */
   public getReferenceFacts(_reference: string): IMappingReferenceFacts {
-    return {};
+    return { naturalDatatypes: [ ...NATURAL_DATATYPES ]};
   }
 
   public async resolveRecords(mappingSourceData: IMappingSourceData): Promise<IMappingSourceRecords> {
@@ -137,7 +142,7 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
   }
 
   /**
-   * Convert a JSON value to a literal with its natural datatype.
+   * Convert a JSON value to a literal with its natural datatype, one of {@link NATURAL_DATATYPES}.
    * @param value A JSON value, in which an integer that does not fit a number is a bigint.
    * @param dataFactory The factory to create literals with.
    * @return The literal, or undefined for null.
@@ -146,7 +151,7 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
   public static toLiteral(value: unknown, dataFactory: ComunicaDataFactory): RDF.Literal | undefined {
     switch (typeof value) {
       case 'string':
-        return dataFactory.literal(value);
+        return dataFactory.literal(value, dataFactory.namedNode(XSD_STRING));
       case 'boolean':
         return dataFactory.literal(String(value), dataFactory.namedNode(XSD_BOOLEAN));
       case 'bigint':

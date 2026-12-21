@@ -20,18 +20,18 @@ const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
  */
 export class MappingSourceResolverCsv implements IMappingSourceResolver {
   /**
-   * What the resolver declares about every column: a row has one cell per column, which {@link getReferencedValues}
-   * gives as an xsd:string literal.
-   */
-  public static readonly COLUMN_FACTS: IMappingReferenceFacts = { isSingleValued: true, naturalDatatype: XSD_STRING };
-
-  /**
    * @param estimatedBytesPerRecord The assumed average size of a CSV record in bytes.
    */
   public constructor(public readonly estimatedBytesPerRecord: number) {}
 
+  /**
+   * Declare of every column that a row has one cell of it, which {@link getReferencedValues} gives as an xsd:string
+   * literal.
+   * @param _reference A column name.
+   * @return The facts, a new object for each call.
+   */
   public getReferenceFacts(_reference: string): IMappingReferenceFacts {
-    return MappingSourceResolverCsv.COLUMN_FACTS;
+    return { isSingleValued: true, naturalDatatypes: [ XSD_STRING ]};
   }
 
   public async resolveRecords(mappingSourceData: IMappingSourceData): Promise<IMappingSourceRecords> {
@@ -80,7 +80,8 @@ export class MappingSourceResolverCsv implements IMappingSourceResolver {
    * @param row The cells of a row by column name.
    * @param references The column names to select.
    * @param dataFactory The factory to create literals with.
-   * @return The referenced values of the row: at most one xsd:string literal per column, as {@link COLUMN_FACTS} says.
+   * @return The referenced values of the row: at most one xsd:string literal per column, as
+   *   {@link getReferenceFacts} declares.
    */
   public static getReferencedValues(
     row: Record<string, string>,

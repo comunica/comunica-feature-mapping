@@ -1,15 +1,48 @@
 import type { Algebra } from '@comunica/utils-algebra';
-import { FUNCTION_MAPPING_IRI_SAFE, FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
+import { AlgebraFactory } from '@comunica/utils-algebra';
+import {
+  datatypeString,
+  FUNCTION_MAPPING_IRI_SAFE,
+  FUNCTION_MAPPING_TO_IRI,
+  FUNCTION_MAPPING_TO_LITERAL,
+} from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
-import { XSD_STRING } from '@traqula/algebra-rml-alpha';
+import { DataFactory } from 'rdf-data-factory';
 import { equatePartsOfJoinKeys } from '../lib/equatePartsOfJoinKeys';
-import { AF, DF, literalOf, str, termOf, text } from './expressionBuilders';
+
+const DF = new DataFactory();
+const AF = new AlgebraFactory(DF);
 
 describe('equatePartsOfJoinKeys', () => {
   const [ x, y, z, key, otherKey, copy ] = [ 'x', 'y', 'z', 'key', 'otherKey', 'copy' ].map(name => DF.variable(name));
   const part = DF.variable('keyPart0');
 
-  const variable = termOf;
+  /**
+   * Create the expression of a variable or another term.
+   * @param term The term.
+   * @return The expression.
+   */
+  function variable(term: RDF.Term): Algebra.Expression {
+    return AF.createTermExpression(term);
+  }
+
+  /**
+   * Create the expression of fixed text.
+   * @param value The text.
+   * @return The expression.
+   */
+  function text(value: string): Algebra.Expression {
+    return AF.createTermExpression(DF.literal(value));
+  }
+
+  /**
+   * Create the STR of an expression.
+   * @param expression The expression.
+   * @return The STR.
+   */
+  function str(expression: Algebra.Expression): Algebra.Expression {
+    return AF.createOperatorExpression('str', [ expression ]);
+  }
 
   /**
    * Create a call of to-literal for an xsd:string.
@@ -17,7 +50,7 @@ describe('equatePartsOfJoinKeys', () => {
    * @return The call.
    */
   function stringOf(...parts: Algebra.Expression[]): Algebra.Expression {
-    return literalOf(XSD_STRING, ...parts);
+    return AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_LITERAL), [ variable(datatypeString), ...parts ]);
   }
 
   /**
@@ -167,6 +200,10 @@ describe('equatePartsOfJoinKeys', () => {
         AF.createExtend(AF.createValues([ y ], [{}]), key, stringOf(text('stop '), variable(y))),
       ]);
       expect(equateParts(join)).toEqual(join);
+    });
+
+    it('on a key of one part only, which is the text of that part', () => {
+      expectKept(term => stringOf(variable(term)));
     });
 
     it('on a key that an operand does not construct by a term generator', () => {

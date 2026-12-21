@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IGhbenchEntry } from '@comunica/utils-monorepo/lib/performanceComparison';
 import type * as RDF from '@rdfjs/types';
+import type { RdfStore } from 'rdf-stores';
 
 /**
  * A mapping to materialize, whose sources are relative to its directory.
@@ -53,11 +54,15 @@ export class MeasurementTimeoutError extends Error {
 export type Measure = (repositoryDirectory: string, instance: BenchmarkInstance) => Promise<Measurement>;
 
 /**
- * The part of the materialization engine that is measured, which any commit of the repository has.
+ * The part of the materialization engine that is measured, which any commit of the repository has,
+ * though commits before allowDuplicates ignore it.
  */
 interface MaterializeRmlModule {
   RmlEngine: new() => {
-    materialize: (mapping: string, options: { mappingDirectory: string }) => Promise<RDF.Stream & EventEmitter>;
+    materialize: (
+      mapping: string,
+      options: { mappingDirectory: string; allowDuplicates: boolean },
+    ) => Promise<RDF.Stream & EventEmitter>;
   };
 }
 
@@ -72,34 +77,36 @@ export function mappingDirectoryUrl(mappingFile: string): string {
 
 /**
  * Materialize a mapping with the engine of a repository, measuring from the start of the materialization,
- * after the engine is built, until its last quad is counted and, if a store is given, loaded into it.
+ * after the engine is built, until its last quad is counted or, if a store is given, loaded into it.
  * @param repositoryDirectory The directory of a built checkout of this repository, at any commit.
  * @param mappingFile The mapping, whose sources are relative to its directory.
- * @param store The store to load the quads into, if any.
+ * @param store The store to load the quads into, if any, which deduplicates them instead of the engine.
  * @return The measurement.
  */
 export async function measureMaterialization(
   repositoryDirectory: string,
   mappingFile: string,
-  store?: RDF.Store,
+  store?: RdfStore,
 ): Promise<Measurement> {
   // Resolved, as a relative path would be imported as a package
   const { RmlEngine } = <MaterializeRmlModule> await import(resolve(repositoryDirectory, 'engines', 'materialize-rml'));
   const mapping = readFileSync(mappingFile, 'utf8');
   const engine = new RmlEngine();
   const start = performance.now();
-  const quads = await engine.materialize(mapping, { mappingDirectory: mappingDirectoryUrl(mappingFile) });
+  const quads = await engine.materialize(mapping, {
+    mappingDirectory: mappingDirectoryUrl(mappingFile),
+    allowDuplicates: store !== undefined,
+  });
   let quadCount = 0;
-  quads.on('data', () => quadCount++);
   // The store has loaded the quads once its import ends
-  const loading = store?.import(quads) ?? quads;
+  const loading = store ? store.import(quads) : quads.on('data', () => quadCount++);
   await new Promise((onEnd, onError) => {
     // Kept, as a stream may emit more than one error
     quads.on('error', onError);
     loading.on('error', onError);
     loading.on('end', onEnd);
   });
-  return { durationMs: performance.now() - start, quadCount };
+  return { durationMs: performance.now() - start, quadCount: store?.size ?? quadCount };
 }
 
 /**

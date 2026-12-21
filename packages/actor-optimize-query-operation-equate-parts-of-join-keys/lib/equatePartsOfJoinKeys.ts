@@ -114,9 +114,13 @@ function getEqualPartTexts(
  * Get the expressions of the texts of the parts of a term generator that are no fixed text.
  * @param algebraFactory The factory to create the expressions with.
  * @param generator The term generator.
- * @return The expressions in order, or undefined if it has no such parts, or one of them has no expression.
+ * @return The expressions in order, or undefined if it has no such parts, one of them has no expression, or it has one
+ *   part only, whose text is the value of the key itself.
  */
 function getPartTexts(algebraFactory: AlgebraFactory, generator: TermGenerator): Algebra.Expression[] | undefined {
+  if (generator.parts.length < 2) {
+    return undefined;
+  }
   const partTexts = generator.parts
     .filter((part): part is VaryingValuePart => typeof part !== 'string')
     .map(part => createPartTextExpression(generator, part, algebraFactory));

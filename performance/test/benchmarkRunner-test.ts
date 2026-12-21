@@ -25,7 +25,7 @@ describe('benchmarkRunner', () => {
     });
 
     it('loads the quads into a store', async() => {
-      const store = createMaterializedRmlStore();
+      const store = await createMaterializedRmlStore();
 
       await expect(measureMaterialization(
         repositoryDirectory,

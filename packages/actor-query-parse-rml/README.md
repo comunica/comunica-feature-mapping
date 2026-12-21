@@ -29,15 +29,14 @@ A mapping that uses any other property of the RML vocabulary is rejected.
 Each graph of a mapping with named graphs, such as one in TriG (media type `application/trig`), is read as a mapping of its own.
 A generated graph `rml:defaultGraph` is the default graph.
 
-The actor works in these steps:
+The actor works in three steps:
 
 1. [`@traqula/algebra-rml-alpha`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/traqula-algebra-rml-alpha) translates the mapping into the RML algebra,
    and lowers that into constructs of SPARQL algebra with `SOURCE` operations.
    Each normalized triples map gives two constructs, one for the default graph and one for the other graphs,
    so its logical source is read twice ([#26](https://github.com/comunica/comunica-feature-mapping/issues/26)).
 2. `optimizeExpressions` rewrites the functions of the RML algebra in the constructs into functions that Comunica implements, as listed below.
-3. The constructs are simplified by facts that their owners declare, one fact per step, as described below.
-4. The constructs are combined into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
+3. The constructs are combined into a distinct union, which Comunica evaluates although SPARQL has no union of quads.
 
 A `SOURCE` operation only names its logical source, and is evaluated by
 [`@comunica/actor-query-operation-mapping-source`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-operation-mapping-source).
@@ -47,53 +46,6 @@ The resulting operation uses the functions of
 [`@comunica/actor-function-factory-expression-mapping-to-literal`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-expression-mapping-to-literal),
 [`@comunica/actor-function-factory-term-internal-blank-node`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-term-internal-blank-node) and
 [`@comunica/actor-function-factory-term-mapping-iri-safe`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-function-factory-term-mapping-iri-safe).
-
-## The simplifications by facts
-
-The actor knows nothing about a reference formulation itself.
-It asks the resolver of a reference formulation, from the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source),
-for what it declares about every value of a reference.
-The term generators `to-iri`, `to-literal` and `to-langstr` share their rules with `@comunica/utils-mapping`,
-which reads their calls as a `TermGenerator`: fixed text, and variables whose string values it inserts.
-
-Each step uses one fact. A referencing object map that joins `people.csv` with itself on the column `city` is lowered into:
-
-```text
-Join( SOURCE[people.csv](?a0 ← id, ?a1 ← city)   BIND(to-literal(xsd:string, ?a1) AS ?key),
-      SOURCE[people.csv](?a2 ← city, ?a3 ← city) BIND(to-literal(xsd:string, ?a3) AS ?key) )
-```
-
-| Step | Fact | Owner | Result |
-|---|---|---|---|
-| `mergeVariablesOfSingleValuedReferences` | A record has at most one value for the reference, so the variables that a `SOURCE` operation binds to it are the same. | the resolver: `isSingleValued` | `SOURCE(?a2 ← city) BIND(to-literal(xsd:string, ?a2) AS ?key)` |
-| `simplifyStringLiteralGeneratorsOfOneVaryingPart` | A `to-literal` of `xsd:string` is `STR`: `to-literal(xsd:string, ?x)` is `STR(?x)`. Only a call of one varying part, a variable or an opaque part, is replaced: one of more parts stays a term generator, whose parts the next step reads. | `TermGenerator` | `BIND(STR(?a1) AS ?key)` and `BIND(STR(?a2) AS ?key)` |
-| `equatePartsOfJoinKeys` | Two join keys of term generators with the same fixed text, whose value splits in one way, are equal exactly if their parts are. | `TermGenerator` | nothing here, see below |
-| `dropStrOfStringLiterals` | Every value is an `xsd:string` literal, which is its own string value: `sameTerm(?x, STR(?x))`. | the resolver: `naturalDatatype` | `BIND(?a1 AS ?key)` and `BIND(?a2 AS ?key)` |
-
-The join keys are then bound by copies of the variables of `city`, so
-[`@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-eliminate-redundant-self-joins)
-can drop the second operand, without knowing of CSV or of `to-literal`.
-
-**Join keys that stay calls.** A join key of the template `city {city}` in both `rml:childMap` and `rml:parentMap` is no copy:
-it stays `to-literal(xsd:string, "city ", ?a1)`.
-As a term generator, that is an `xsd:string` of the text `city ` and one part, whose text is `STR(?a1)`.
-Joining on two such keys is solving the word equation `"city " · X = "city " · Y`, which has the one solution `X = Y`.
-`equatePartsOfJoinKeys` writes that solution into the plan, next to the key:
-
-```text
-Join( SOURCE(?a0 ← id, ?a1 ← city) BIND(to-literal(xsd:string, "city ", ?a1) AS ?key) BIND(STR(?a1) AS ?keyPart),
-      SOURCE(?a2 ← city)           BIND(to-literal(xsd:string, "city ", ?a2) AS ?key) BIND(STR(?a2) AS ?keyPart) )
-```
-
-`dropStrOfStringLiterals` then makes `?keyPart` a copy over CSV, so that the second operand is dropped as before.
-The equation is solved by `sameTermsHaveSameParts` of `@comunica/utils-mapping`, which only answers when the answer is plain:
-a key of the template `{city}-{id}` is kept, as `a-b-c` is `a` and `b-c`, or `a-b` and `c`.
-The join keys of a referencing object map are always `xsd:string` concatenations, so only a key of one reference splits in one way.
-The check itself holds for any term generator: two `rml:IRI` templates `stop/{a}/{b}` split in one way, as their encoded parts never hold `/`.
-
-A fact that is not declared only costs its simplification.
-JSONPath declares neither fact of a reference, so only the second step applies to it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.
-A reference formulation that no actor supports declares nothing, and fails when its data is read.
 
 ## The rewrites of the functions
 
@@ -169,8 +121,7 @@ After installing, this package can be added to your engine's configuration as fo
     {
       "@id": "urn:comunica:default:query-parse/actors#rml",
       "@type": "ActorQueryParseRml",
-      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" },
-      "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" }
+      "mediatorRdfParse": { "@id": "urn:comunica:default:rdf-parse/mediators#parse" }
     }
   ]
 }
@@ -179,4 +130,3 @@ After installing, this package can be added to your engine's configuration as fo
 ### Config Parameters
 
 * `mediatorRdfParse`: A mediator over the [RDF Parse bus](https://github.com/comunica/comunica/tree/master/packages/bus-rdf-parse).
-* `mediatorResolveMappingSource`: A mediator over the [Resolve Mapping Source bus](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/bus-resolve-mapping-source), to ask reference formulations for what they declare.

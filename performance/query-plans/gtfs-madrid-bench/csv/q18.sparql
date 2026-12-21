@@ -53,19 +53,19 @@ SELECT ?longName ?route ?service ?serviceRule ?shortName ?trip WHERE {
       UNION {
         {
           SOURCE rml:CSV "TRIPS.csv" {
-            ?view7 "trip_id" .
-            ?view5 "service_id" .
+            ?view8 "trip_id" .
+            ?view6 "service_id" .
           }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view7 ) AS ?trip )
-          BIND( ?view5 AS ?view6 )
+          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view8 ) AS ?trip )
+          BIND( ?view6 AS ?view7 )
         }
         {
           SOURCE rml:CSV "CALENDAR_DATES.csv" {
-            ?view4 "service_id" .
+            ?view5 "service_id" .
           }
-          BIND( ?view4 AS ?view6 )
+          BIND( ?view5 AS ?view7 )
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view4 ) AS ?service )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view5 ) AS ?service )
       }
     }
   }

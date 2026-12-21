@@ -2,7 +2,9 @@
   "@context": [
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/runner/^5.0.0/components/context.jsonld",
 
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-apply-reference-facts/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins/^0.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-equate-parts-of-join-keys/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-fold-static-expressions/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-operations/^0.0.0/components/context.jsonld",
     "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-pull-up-extends/^0.0.0/components/context.jsonld",
@@ -12,6 +14,21 @@
   "@id": "urn:comunica:default:Runner",
   "@type": "Runner",
   "actors": [
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#equate-parts-of-join-keys",
+      "@type": "ActorOptimizeQueryOperationEquatePartsOfJoinKeys",
+      "beforeActors": [
+        { "@id": "urn:comunica:default:optimize-query-operation/actors#apply-reference-facts" }
+      ]
+    },
+    {
+      "@id": "urn:comunica:default:optimize-query-operation/actors#apply-reference-facts",
+      "@type": "ActorOptimizeQueryOperationApplyReferenceFacts",
+      "mediatorResolveMappingSource": { "@id": "urn:comunica:default:resolve-mapping-source/mediators#main" },
+      "beforeActors": [
+        { "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions" }
+      ]
+    },
     {
       "@id": "urn:comunica:default:optimize-query-operation/actors#push-down-assertions",
       "@type": "ActorOptimizeQueryOperationPushDownAssertions",

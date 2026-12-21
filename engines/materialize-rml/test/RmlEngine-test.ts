@@ -97,6 +97,20 @@ describe('System test: RmlEngine', () => {
       .toBeRdfIsomorphic([ 1, 2, 3 ].map(id => DF.quad(person(id), ex('a'), ex('b'))));
   });
 
+  it('should generate a quad once per row if duplicates are allowed', async() => {
+    const materialize = (allowDuplicates: boolean): Promise<RDF.Quad[]> => engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+<http://example.org/PersonMap> rml:logicalSource [ rml:source [ rml:root rml:MappingDirectory ; rml:path "people.csv" ] ] ;
+  rml:subjectMap [ rml:constant <http://example.org/people> ] ;
+  rml:predicateObjectMap [ rml:predicate <http://example.org/a> ; rml:object <http://example.org/b> ] .`, {
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+      allowDuplicates,
+    }).then(quads => quads.toArray());
+    const quad = DF.quad(ex('people'), ex('a'), ex('b'));
+    await expect(materialize(false)).resolves.toEqualRdfQuadArray([ quad ]);
+    await expect(materialize(true)).resolves.toEqualRdfQuadArray([ quad, quad, quad ]);
+  });
+
   it('should reject a mapping that generates an invalid IRI', async() => {
     const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .

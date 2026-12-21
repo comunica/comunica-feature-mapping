@@ -1538,8 +1538,9 @@ describe('assertionConjunction', () => {
       expect(collectedFrom(`sameTerm(${stops}, <ex://routes/1>) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
       expect(collectedFrom(`sameTerm(${stops}, ${routes}) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
       expect(collectedFrom(`sameTerm(${stops}, <ex://stops/1>) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
-      expect(collectedFrom(`sameTerm(${stops}, STR(?y)) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
-      expect(collectedFrom(`sameTerm(${stops}, STR(?x)) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
+      expect(collectedFrom(`sameTerm(${stops}, IRI(?y)) && sameTerm(?x, <ex://c>)`)?.residual).toBeDefined();
+      // A STR gives a literal, which is never an IRI
+      expect(collectedFrom(`sameTerm(${stops}, STR(?y)) && sameTerm(?x, <ex://c>)`)).toBeUndefined();
     });
 
     it('reads a template asserted to an IRI as the string value of its reference, in a conjunct only', () => {

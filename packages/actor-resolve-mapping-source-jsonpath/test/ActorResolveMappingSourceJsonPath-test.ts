@@ -57,8 +57,17 @@ describe('MappingSourceResolverJsonPath', () => {
   });
 
   describe('getReferenceFacts', () => {
-    it('should declare nothing about a query, which can select several values of several datatypes', () => {
-      expect(mappingSourceResolver.getReferenceFacts('$.tags[*]')).toEqual({});
+    it('should declare the natural datatypes of JSON values of a query, which can select several values', () => {
+      const naturalDatatypes = [ 'string', 'boolean', 'integer', 'double' ]
+        .map(name => `http://www.w3.org/2001/XMLSchema#${name}`);
+      expect(mappingSourceResolver.getReferenceFacts('$.tags[*]')).toEqual({ naturalDatatypes });
+    });
+
+    it('should give the values of the natural datatypes that it declares', () => {
+      const { naturalDatatypes } = mappingSourceResolver.getReferenceFacts('$.value');
+      const datatypeOf = (value: unknown): string => MappingSourceResolverJsonPath.toLiteral(value, DF)!.datatype.value;
+      expect([ 'a', true, 1, 1.5, 10n ].map(datatypeOf))
+        .toEqual([ ...naturalDatatypes!, naturalDatatypes![2] ]);
     });
   });
 

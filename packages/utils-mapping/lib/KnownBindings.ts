@@ -1,7 +1,9 @@
 import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
-import { DF } from './cpVars/rdfDatatypes';
+import { getReferenceFacts, isMappingSource } from './Algebra';
+import { isVariableExpression } from './cpVars/expressionHelpers';
+import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { termIsStaticTerm } from './cpVars/typeGuards';
 import { getGeneratedTermKind, getTermGenerator } from './TermGenerators';
 import type { Word } from './WordEquations';
@@ -38,14 +40,21 @@ export function getKnownBindingOfTerm(term: RDF.Term): KnownBinding | undefined 
 }
 
 /**
- * Get what an expression is known to give: the term without variables that it is, or the terms of a call of `to-iri`,
- * `to-literal` or `to-langstr`.
+ * Get what an expression is known to give: the term without variables that it is, the terms of a call of `to-iri`,
+ * `to-literal` or `to-langstr`, or the xsd:string literals of a STR.
  * @param expression An expression.
  * @return What it gives, or undefined if nothing is known.
  */
 export function getKnownBinding(expression: Algebra.Expression): KnownBinding | undefined {
   if (isKnownSubType(expression, Algebra.ExpressionTypes.TERM)) {
     return getKnownBindingOfTerm(expression.term);
+  }
+  if (isKnownSubType(expression, Algebra.ExpressionTypes.OPERATOR) && expression.operator === 'str') {
+    // The string value of an IRI or literal has the words of that term
+    const ofArgument = getKnownBinding(expression.args[0]);
+    return { termKind: DF.literal('', datatypeString), words: ofArgument && 'words' in ofArgument ?
+      ofArgument.words :
+        [[ undefined ]]};
   }
   // Comunica types its expressions more loosely than the SPARQL algebra that term generators read
   const generator = getTermGenerator(<SparqlAlgebra.Expression> expression);
@@ -98,8 +107,8 @@ export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): R
 }
 
 /**
- * Get what an operation binds its variables to, as far as a naive walk over filters, projections, joins and BINDs
- * finds, the operations with which a lowered mapping binds the terms of its term maps.
+ * Get what an operation binds its variables to, as far as a naive walk over filters, projections, joins, BINDs and
+ * SOURCE operations finds, the operations with which a lowered mapping binds the terms of its term maps.
  * @param operation An operation.
  * @return What it binds each of those variables to, if it binds them at all.
  */
@@ -113,9 +122,14 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
     return new Map([ ...getKnownBindings(operation.input) ].filter(([ name ]) => projected.has(name)));
   }
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
-    // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise
+    // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise, and a copy binds
+    // it to what the copied variable is bound to
     const knownBindings = getKnownBindings(operation.input);
-    const knownBinding = getKnownBinding(operation.expression);
+    // Comunica types its expressions more loosely than the SPARQL algebra
+    const expression = <SparqlAlgebra.Expression> operation.expression;
+    const knownBinding = isVariableExpression(expression) ?
+      knownBindings.get(expression.term.value) :
+      getKnownBinding(operation.expression);
     if (knownBinding) {
       knownBindings.set(operation.variable.value, knownBinding);
     }
@@ -123,6 +137,16 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
   }
   if (isKnownOperation(operation, Algebra.Types.JOIN)) {
     return getJoinKnownBindings(operation.input);
+  }
+  if (isMappingSource(operation)) {
+    // The values of a reference are literals of its natural datatypes, which its reference formulation declares, and a
+    // known binding is of one kind of term
+    return new Map(operation.references.flatMap(({ variable, reference }) => {
+      const { naturalDatatypes } = getReferenceFacts(operation, reference);
+      return naturalDatatypes?.length === 1 ?
+          [[ variable.value, { termKind: DF.literal('', DF.namedNode(naturalDatatypes[0])), words: [[ undefined ]]}]] :
+          [];
+    }));
   }
   return new Map();
 }
@@ -135,6 +159,9 @@ export function getKnownBindings(operation: Algebra.Operation): Map<string, Know
  */
 function getJoinKnownBindings(operands: Algebra.Operation[]): Map<string, KnownBinding> {
   const knownBindingsPerOperand = operands.map(getKnownBindings);
+  if (knownBindingsPerOperand.every(knownBindings => knownBindings.size === 0)) {
+    return new Map();
+  }
   const variablesPerOperand = operands.map(operand => algebraUtils.getVariableNames(operand));
   const knownBindings = new Map<string, KnownBinding>();
   for (const name of new Set(knownBindingsPerOperand.flatMap(operandBindings => [ ...operandBindings.keys() ]))) {

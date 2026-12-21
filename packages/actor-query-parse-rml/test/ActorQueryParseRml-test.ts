@@ -10,14 +10,12 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import { getOutermostConstructs, KeysQueryParseMapping } from '@comunica/utils-mapping';
-import { toSparqlWithMappingSources } from '@traqula/algebra-rml-alpha';
+import { KeysQueryParseMapping } from '@comunica/utils-mapping';
 import arrayifyStream from 'arrayify-stream';
 import { Parser } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { ActorQueryParseRml } from '../lib/ActorQueryParseRml';
-import { createMediatorResolveMappingSource } from './resolverMediators';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -55,7 +53,6 @@ describe('ActorQueryParseRml', () => {
       name: 'actor',
       bus: new Bus({ name: 'bus' }),
       mediatorRdfParse: <MediatorRdfParseHandle> mediatorRdfParse,
-      mediatorResolveMappingSource: createMediatorResolveMappingSource(),
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });
@@ -78,41 +75,6 @@ describe('ActorQueryParseRml', () => {
   });
 
   describe('run', () => {
-    /**
-     * Create a mapping with a referencing object map that joins a logical source with itself on `city`.
-     * @param referenceFormulation The reference formulation of the logical source, as Turtle.
-     * @param joinCondition The properties of the join condition, as Turtle.
-     * @return The mapping.
-     */
-    function joinMapping(referenceFormulation: string, joinCondition: string): string {
-      return `
-@prefix rml: <http://w3id.org/rml/> .
-@prefix ex: <http://example.org/> .
-ex:Source rml:source "people" ; rml:referenceFormulation ${referenceFormulation} .
-ex:PersonMap rml:logicalSource ex:Source ;
-  rml:subjectMap [ rml:template "http://example.org/person/{id}" ] ;
-  rml:predicateObjectMap [ rml:predicate ex:sameCity ; rml:objectMap [
-    rml:parentTriplesMap ex:CityMap ; rml:joinCondition [ ${joinCondition} ] ] ] .
-ex:CityMap rml:logicalSource ex:Source ;
-  rml:subjectMap [ rml:template "http://example.org/city/{city}" ] .`;
-    }
-
-    /**
-     * Translate the first construct of the referencing object map of {@link joinMapping}.
-     * @param referenceFormulation The reference formulation of the logical source, as Turtle.
-     * @param joinCondition The properties of the join condition, as Turtle, which joins on the references by default.
-     * @return The construct of the default graph, as SPARQL with SOURCE operations.
-     */
-    async function translateJoin(
-      referenceFormulation: string,
-      joinCondition = 'rml:child "city" ; rml:parent "city"',
-    ): Promise<string> {
-      const { operation } = await actor.run(createAction(joinMapping(referenceFormulation, joinCondition)));
-      return getOutermostConstructs(operation)
-        .map(construct => toSparqlWithMappingSources(construct))
-        .find(query => query.includes('sameCity'))!;
-    }
-
     const mapping = `
 @prefix rml: <http://w3id.org/rml/> .
 <http://example.org/PersonMap>
@@ -153,46 +115,6 @@ ex:CityMap rml:logicalSource ex:Source ;
       const serialized = JSON.stringify(operation);
       expect(serialized).toContain('"sourceUrl":"people.csv"');
       expect(serialized).not.toContain('scopedSource');
-    });
-
-    it('should simplify a join key over CSV into a copy, by what CSV declares and to-literal gives', async() => {
-      const query = await translateJoin('rml:CSV');
-      // The parent reads the column once, for its subject and for its join key
-      expect(query.match(/"city" \./gu)).toHaveLength(2);
-      // The join keys are the values themselves
-      expect(query).toContain('BIND( ?a1 AS ?a4 )');
-      expect(query).toContain('BIND( ?a2 AS ?a5 )');
-    });
-
-    it('should bind the part of a join key of a template, which determines the key', async() => {
-      const template = (property: string): string => `rml:${property} [ rml:template "city {city}" ]`;
-      const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
-      // Both operands construct the key `city {city}`, and they agree on it exactly if they agree on the city
-      expect(query.match(/"city "\^\^xsd:string , \?a\d \) AS \?a\d/gu)).toHaveLength(2);
-      // So both also bind the city, which is a copy of the value over CSV, and join on it too
-      expect(query).toContain('BIND( ?a1 AS ?keyPart0 )');
-      expect(query).toContain('BIND( ?a2 AS ?keyPart0 )');
-    });
-
-    it('should keep a join key of a template with several references, which can be equal for other values', async() => {
-      const template = (property: string): string => `rml:${property} [ rml:template "{city}-{id}" ]`;
-      const query = await translateJoin('rml:CSV', `${template('childMap')} ; ${template('parentMap')}`);
-      expect(query).not.toContain('keyPart');
-    });
-
-    it('should simplify a join key over JSONPath into a string value, as JSONPath declares nothing', async() => {
-      const query = await translateJoin('rml:JSONPath');
-      // The parent reads the query twice, as it can select several values
-      expect(query.match(/"city" \./gu)).toHaveLength(3);
-      // A to-literal of xsd:string is still STR, which is kept for values that are not all xsd:string literals
-      expect(query).toContain('BIND( STR( ?a1 ) AS ?a4 )');
-      expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
-    });
-
-    it('should not simplify by a reference formulation without resolver, which declares nothing', async() => {
-      const query = await translateJoin('<http://example.org/Unknown>');
-      expect(query.match(/"city" \./gu)).toHaveLength(3);
-      expect(query).toContain('BIND( STR( ?a3 ) AS ?a5 )');
     });
 
     it('should reject a mapping that is not valid', async() => {

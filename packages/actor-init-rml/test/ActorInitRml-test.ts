@@ -92,6 +92,21 @@ describe('ActorInitRml', () => {
       expect(context.get(KeysInitQuery.dataFactory)).toBe(DF);
     });
 
+    it('should evaluate the DISTINCT of the optimized operation, unless duplicates are allowed', async() => {
+      const distinct = AF.createDistinct(AF.createConstruct(AF.createValues([], [{}]), []));
+      mediatorOptimizeQueryOperation.mediate.mockResolvedValue({ operation: distinct });
+
+      await engine.materialize('mapping');
+      expect(mediatorQueryOperation.mediate.mock.calls[0][0].operation).toBe(distinct);
+      await engine.materialize('mapping', { allowDuplicates: true });
+      expect(mediatorQueryOperation.mediate.mock.calls[1][0].operation).toBe(distinct.input);
+    });
+
+    it('should evaluate an optimized operation without DISTINCT as is if duplicates are allowed', async() => {
+      await engine.materialize('mapping', { allowDuplicates: true });
+      expect(mediatorQueryOperation.mediate.mock.calls[0][0].operation).toBe('optimized');
+    });
+
     it('should explain the optimized constructs of a mapping', async() => {
       const pattern = AF.createPattern(DF.namedNode('ex:s'), DF.namedNode('ex:p'), DF.namedNode('ex:o'));
       const constructs = [
