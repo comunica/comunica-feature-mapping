@@ -20,6 +20,30 @@ export interface IMappingSourceResolver {
    * @return The referenced values of each record in the data.
    */
   resolveRecords: (mappingSourceData: IMappingSourceData) => Promise<IMappingSourceRecords>;
+  /**
+   * PROTOTYPE: split data into records that several operations read, each with references of its own.
+   */
+  openRecords?: (data: Omit<IMappingSourceData, 'references'>) => Promise<IMappingSourceRecordReader>;
+}
+
+/**
+ * PROTOTYPE: the data of a logical source, of which the records are read once, and references evaluated on them often.
+ */
+export interface IMappingSourceRecordReader {
+  recordCount?: QueryResultCardinality;
+  /**
+   * Start reading the records, which must keep the values of at least the given references.
+   */
+  start: (references: string[]) => AsyncIterator<unknown>;
+  /**
+   * Close the data without reading it.
+   */
+  close: () => void;
+  /**
+   * Create the function that evaluates references on a record, and the one to call when there are no more records.
+   */
+  createEvaluator: (references: string[]) =>
+  { evaluate: (record: unknown) => MappingReferencedValues; finish: () => void };
 }
 
 /**

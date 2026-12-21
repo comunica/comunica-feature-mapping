@@ -197,4 +197,25 @@ describe('MappingSourceResolverJsonPath', () => {
       expect(MappingSourceResolverJsonPath.parseJson(document)).toEqual(json);
     });
   });
+
+  describe('openRecords', () => {
+    it('should evaluate the references of several operations on the same records', async() => {
+      const data = Readable.from([ '[{"id":"1","tags":["a","b"]},null]' ]);
+      const reader = await mappingSourceResolver.openRecords({ data, iterator: '$[*]', context });
+      expect(reader.recordCount).toEqual({ type: 'exact', value: 2 });
+      const records = await reader.start([]).toArray();
+      expect(records.map(reader.createEvaluator([ '$.id' ]).evaluate)).toEqual([{ '$.id': [ DF.literal('1') ]}, {}]);
+      const tags = reader.createEvaluator([ '$.tags[*]' ]);
+      expect(records.map(tags.evaluate)).toEqual([{ '$.tags[*]': [ DF.literal('a'), DF.literal('b') ]}, {}]);
+      expect(tags.finish).not.toThrow();
+      expect(reader.close).not.toThrow();
+    });
+
+    it('should take the document as record without iterator, and reject an invalid reference', async() => {
+      const reader = await mappingSourceResolver.openRecords({ data: Readable.from([ '{"id":"1"}' ]), context });
+      const records = await reader.start([]).toArray();
+      expect(records.map(reader.createEvaluator([ '$.id' ]).evaluate)).toEqual([{ '$.id': [ DF.literal('1') ]}]);
+      expect(() => reader.createEvaluator([ '$[' ])).toThrow('Invalid JSONPath reference "$["');
+    });
+  });
 });

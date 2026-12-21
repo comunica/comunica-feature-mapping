@@ -25,6 +25,8 @@ import {
 import { MetadataValidationState } from '@comunica/utils-metadata';
 import type * as RDF from '@rdfjs/types';
 import { getLocalFileSize } from './getLocalFileSize';
+import type { ISharedScanReader } from './SharedScan';
+import { SharedScanBindings, SharedScans } from './SharedScan';
 
 const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 
@@ -43,6 +45,7 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     private readonly mappingSourceResolver: IMappingSourceResolver,
     private readonly mediatorDereference: MediatorDereference,
     private readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext,
+    private readonly sharedScans: SharedScans = new SharedScans(),
   ) {
     super();
   }
@@ -60,12 +63,72 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   public queryBindings(operation: Algebra.Operation, context: IActionContext): BindingsStream {
     const mappingSource = <MappingSource> operation;
     const variables = getMappingSourceVariables(mappingSource);
+    if (this.mappingSourceResolver.openRecords) {
+      return wrapPromisedBindingsStream(this.readSharedBindings(mappingSource, variables, context), variables);
+    }
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
     return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
   }
 
   public toString(): string {
     return `QuerySourceLogicalSource(${this.referenceValue})`;
+  }
+
+  /**
+   * PROTOTYPE: bind the referenced values over the scan that the operations of the query share.
+   */
+  protected async readSharedBindings(
+    mappingSource: MappingSource,
+    variables: RDF.Variable[],
+    context: IActionContext,
+  ): Promise<IBindingsStreamWithMetadata> {
+    const { iterator, references, recordVariable } = mappingSource;
+    const distinctReferences = [ ...new Set(references.map(({ reference }) => reference)) ];
+    const reader: ISharedScanReader = { wake: () => {
+      // Its bindings wake once they are created
+    } };
+    // This happens before anything asynchronous, so all operations that are evaluated at once join the same scan
+    const scan = this.sharedScans.join(
+      context.get(KeysInitQuery.queryExecutionScope),
+      mappingSource,
+      reader,
+      distinctReferences,
+      async() => {
+        const { data, url, headers } = await this.mediatorDereference.mediate({ url: this.referenceValue, context });
+        try {
+          const dataSize = await QuerySourceLogicalSource.getDataSize(url, headers);
+          return await this.mappingSourceResolver.openRecords!({ data, dataSize, iterator, context });
+        } catch (error: unknown) {
+          // The resolver may have left the data unread
+          (<{ destroy?: () => void }> data).destroy?.();
+          throw error;
+        }
+      },
+    );
+    try {
+      const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
+      const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
+      const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
+      const opened = await scan.opened;
+      const { evaluate, finish } = opened.createEvaluator(distinctReferences);
+      return {
+        bindingsStream: new SharedScanBindings(scan, reader, opened, evaluate, finish, (values, position) =>
+          QuerySourceLogicalSource.getRecordBindings(
+            values,
+            references,
+            bindingsFactory,
+            recordVariable ? [[ recordVariable, dataFactory.literal(String(position), xsdInteger) ]] : [],
+          )),
+        metadata: {
+          state: new MetadataValidationState(),
+          cardinality: QuerySourceLogicalSource.getCardinality(opened.recordCount),
+          variables: variables.map(variable => ({ variable, canBeUndef: false })),
+        },
+      };
+    } catch (error: unknown) {
+      scan.leave(reader);
+      throw error;
+    }
   }
 
   /**

@@ -51,6 +51,7 @@
     "@comunica/utils-bindings-factory": "^5.6.1",
     "@comunica/utils-mapping": "^0.0.0",
     "@comunica/utils-metadata": "^5.6.1",
-    "@rdfjs/types": "*"
+    "@rdfjs/types": "*",
+    "asynciterator": "^3.12.0"
   }
 }

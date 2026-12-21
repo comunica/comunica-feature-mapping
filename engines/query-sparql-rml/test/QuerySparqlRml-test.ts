@@ -126,6 +126,37 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
   });
 
+  it('should answer a query over one version of data that changes, and the next query over a new version', async() => {
+    let version = 0;
+    const server = createServer((request, response) => {
+      const isMapping = request.url === '/mapping.ttl';
+      response.setHeader('content-type', isMapping ? 'text/turtle' : 'text/csv');
+      if (!isMapping) {
+        version++;
+      }
+      response.end(isMapping ?
+        `@prefix rml: <http://w3id.org/rml/> . @prefix ex: <http://example.org/> .
+        ex:Map a rml:TriplesMap ;
+          rml:logicalSource [ rml:referenceFormulation rml:CSV ; rml:source [
+            a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "sensor.csv" ] ] ;
+          rml:subjectMap [ rml:template "http://example.org/sensor/{id}" ] ;
+          rml:predicateObjectMap [ rml:predicate ex:time ; rml:objectMap [ rml:reference "time" ] ] ;
+          rml:predicateObjectMap [ rml:predicate ex:value ; rml:objectMap [ rml:reference "value" ] ] .` :
+        `id,time,value\n1,time${version},value${version}\n`);
+    });
+    await new Promise<void>(resolve => server.listen(0, resolve));
+    try {
+      const value = `http://localhost:${(<AddressInfo> server.address()).port}/mapping.ttl`;
+      const query = 'SELECT ?time ?value WHERE { ?sensor ex:time ?time ; ex:value ?value }';
+      await expect(querySolutions(query, [{ type: 'rml', value }])).resolves
+        .toEqual([ 'time="time1" value="value1"' ]);
+      await expect(querySolutions(query, [{ type: 'rml', value }])).resolves
+        .toEqual([ 'time="time2" value="value2"' ]);
+    } finally {
+      server.close();
+    }
+  });
+
   describe('for a mapping with relative IRIs, in which two records generate the same quads', () => {
     const value = pathToFileURL(path.join(__dirname, 'assets/mapping.ttl')).href;
     const query = 'SELECT * WHERE { ?person a foaf:Person }';
