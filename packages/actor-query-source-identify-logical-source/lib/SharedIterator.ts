@@ -14,13 +14,8 @@ interface ILinkedItem<T> extends ILink<T> {
   item: T;
 }
 
-function ignoreEvent(): void {
-  // Nothing to do
-}
-
 /**
  * Reads an iterator once for several readers, which each get all of its items at their own pace.
- * A reader never waits for another one, as the two sides of a hash join would wait for each other forever.
  * Unlike AsyncIterator#clone, it frees items that every reader has read, closes the source, and gives an error to every
  * reader.
  */
@@ -37,25 +32,26 @@ export class SharedIterator<T> {
 
   /**
    * @param source The iterator to read.
-   * @param remainingReaders The number of readers that are to be created, after which items are not kept for new ones.
+   * @param remainingReaders The number of readers to create, after which items are not kept for new ones.
+   * @param maxLead The number of items that a reader can be ahead of another one before it waits for it. It must be
+   *   infinite if one reader can be read in full before another one, as in a hash join.
    */
-  public constructor(public readonly source: AsyncIterator<T>, private remainingReaders: number) {
-    const wakeReaders = (): void => {
-      for (const reader of this.readers) {
-        reader.readable = true;
-      }
-    };
-    source.on('readable', wakeReaders);
-    source.on('end', wakeReaders);
+  public constructor(
+    public readonly source: AsyncIterator<T>,
+    private remainingReaders: number,
+    private readonly maxLead: number,
+  ) {
+    source.on('readable', () => this.wakeReaders());
+    source.on('end', () => this.wakeReaders());
     source.on('error', (error: Error) => {
       this.error = error;
-      wakeReaders();
+      this.wakeReaders();
     });
   }
 
   /**
    * Check if new readers can still get all items.
-   * @return If not all expected readers were created.
+   * @return If not all expected readers were created, and the source was not closed early.
    */
   public acceptsReaders(): boolean {
     return this.start !== undefined;
@@ -64,10 +60,14 @@ export class SharedIterator<T> {
   /**
    * Create an iterator over all items of the source.
    * @return The iterator.
-   * @throws Error if all expected readers were created.
+   * @throws Error if new readers are not accepted.
    */
   public createReader(): AsyncIterator<T> {
-    const reader = this.addReader();
+    if (!this.start) {
+      throw new Error('The shared iterator does not accept new readers');
+    }
+    const reader = new SharedIteratorReader(this, this.start);
+    this.readers.add(reader);
     this.remainingReaders--;
     if (this.remainingReaders === 0) {
       this.start = undefined;
@@ -76,44 +76,46 @@ export class SharedIterator<T> {
   }
 
   /**
-   * Get the item after a link, which is read from the source if no reader was past the link yet.
-   * @param link The link to the first item, or the last item that a reader has read.
-   * @return The next item, or undefined if there is none yet or anymore.
+   * Read the next item of the source for a reader that has read all kept items.
+   * @param reader The reader.
+   * @return The item, or undefined if there is none yet or anymore, or if the reader has to wait for another one.
    */
-  public readAfter(link: ILink<T>): ILinkedItem<T> | undefined {
-    if (!link.next) {
-      const item = this.source.read();
-      if (item !== null) {
-        link.next = { item, next: undefined };
-      }
+  public readSource(reader: SharedIteratorReader<T>): ILinkedItem<T> | undefined {
+    const item = this.isTooFarAhead(reader) ? null : this.source.read();
+    if (item === null) {
+      return undefined;
     }
-    return link.next;
+    // A reader that waited for this one can continue
+    this.wakeReaders();
+    return { item, next: undefined };
   }
 
   /**
-   * Remove a reader that has ended. After the last one, the source is closed if no reader is still to be created, and
-   * read to its end otherwise, which closes it too.
+   * Remove a reader that has ended, and close the source if it was the last one.
    * @param reader The reader.
    */
   public removeReader(reader: SharedIteratorReader<T>): void {
     this.readers.delete(reader);
-    if (this.readers.size > 0 || this.source.done) {
-      return;
-    }
-    if (this.start && !this.error) {
-      this.addReader().on('error', ignoreEvent).on('data', ignoreEvent);
-    } else {
+    this.wakeReaders();
+    if (this.readers.size === 0 && !this.source.done) {
+      this.start = undefined;
       this.source.destroy();
     }
   }
 
-  private addReader(): SharedIteratorReader<T> {
-    if (!this.start) {
-      throw new Error('All expected readers of the shared iterator were created');
+  private isTooFarAhead(reader: SharedIteratorReader<T>): boolean {
+    for (const other of this.readers) {
+      if (reader.readCount - other.readCount >= this.maxLead) {
+        return true;
+      }
     }
-    const reader = new SharedIteratorReader(this, this.start);
-    this.readers.add(reader);
-    return reader;
+    return false;
+  }
+
+  private wakeReaders(): void {
+    for (const reader of this.readers) {
+      reader.readable = true;
+    }
   }
 }
 
@@ -121,6 +123,11 @@ export class SharedIterator<T> {
  * One reader of a {@link SharedIterator}.
  */
 class SharedIteratorReader<T> extends AsyncIterator<T> {
+  /**
+   * The number of items that were read.
+   */
+  public readCount = 0;
+
   /**
    * @param shared The iterator to read from.
    * @param position The link to the first item, and then the last item that was read.
@@ -134,9 +141,11 @@ class SharedIteratorReader<T> extends AsyncIterator<T> {
     if (this.done) {
       return null;
     }
-    const next = this.shared.readAfter(this.position);
-    if (next) {
+    this.position.next ??= this.shared.readSource(this);
+    if (this.position.next) {
+      const { next } = this.position;
       this.position = next;
+      this.readCount++;
       return next.item;
     }
     this.readable = false;

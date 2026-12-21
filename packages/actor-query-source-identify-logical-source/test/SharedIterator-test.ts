@@ -8,7 +8,7 @@ describe('SharedIterator', () => {
 
   beforeEach(() => {
     source = new ArrayIterator([ 0, 1, 2 ], { autoStart: false });
-    shared = new SharedIterator(source, 2);
+    shared = new SharedIterator(source, 2, Number.POSITIVE_INFINITY);
   });
 
   it('should give every item to each reader, also if one is done before another one starts', async() => {
@@ -27,12 +27,12 @@ describe('SharedIterator', () => {
     expect(shared.acceptsReaders()).toBe(true);
     shared.createReader();
     expect(shared.acceptsReaders()).toBe(false);
-    expect(() => shared.createReader()).toThrow('All expected readers of the shared iterator were created');
+    expect(() => shared.createReader()).toThrow('The shared iterator does not accept new readers');
   });
 
   it('should wake its readers when the source gives more items', async() => {
     const buffer = new BufferedIterator<number>({ autoStart: false });
-    shared = new SharedIterator(buffer, 2);
+    shared = new SharedIterator(buffer, 2, Number.POSITIVE_INFINITY);
     const results = [ shared.createReader().toArray(), shared.createReader().toArray() ];
     await new Promise(setImmediate);
     (<any> buffer)._push(0);
@@ -63,23 +63,31 @@ describe('SharedIterator', () => {
     expect(source.done).toBe(true);
   });
 
-  it('should read the rest of the source for expected readers if the others left early', async() => {
-    const first = shared.createReader();
-    expect(first.read()).toBe(0);
-    first.destroy();
-    await new Promise(setImmediate);
+  it('should not accept readers after it closed the source', () => {
+    shared.createReader().destroy();
     expect(source.done).toBe(true);
-    await expect(shared.createReader().toArray()).resolves.toEqual([ 0, 1, 2 ]);
+    expect(shared.acceptsReaders()).toBe(false);
   });
 
-  it('should give an error to expected readers if the others left before it', async() => {
-    const buffer = new BufferedIterator<number>({ autoStart: false });
-    shared = new SharedIterator(buffer, 2);
-    shared.createReader().destroy();
-    await new Promise(setImmediate);
-    buffer.emit('error', new Error('Broken source'));
-    await new Promise(setImmediate);
-    expect(buffer.done).toBe(true);
-    await expect(shared.createReader().toArray()).rejects.toThrow('Broken source');
+  describe('with a maximum lead', () => {
+    beforeEach(() => {
+      shared = new SharedIterator(source, 2, 1);
+    });
+
+    it('should let a reader wait until the other one has read the kept items', async() => {
+      const [ first, second ] = [ shared.createReader(), shared.createReader() ];
+      expect([ first.read(), first.read(), first.read() ]).toEqual([ 0, null, null ]);
+      expect([ second.read(), second.read(), second.read() ]).toEqual([ 0, 1, null ]);
+      await expect(Promise.all([ first.toArray(), second.toArray() ])).resolves.toEqual([[ 1, 2 ], [ 2 ]]);
+    });
+
+    it('should let a reader continue if the one that it waits for leaves', async() => {
+      const [ first, second ] = [ shared.createReader(), shared.createReader() ];
+      const items = first.toArray();
+      await new Promise(setImmediate);
+      expect(source.done).toBe(false);
+      second.destroy();
+      await expect(items).resolves.toEqual([ 0, 1, 2 ]);
+    });
   });
 });

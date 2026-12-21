@@ -13,6 +13,11 @@ import { SharedRecords } from '../lib/SharedRecords';
 const DF = new DataFactory();
 const AF = new AlgebraFactory();
 const MAF = new MappingAlgebraFactory();
+const path = AF.createPath(
+  DF.variable('subject'),
+  AF.createOneOrMorePath(AF.createLink(DF.namedNode('predicate'))),
+  DF.variable('object'),
+);
 
 describe('SharedRecords', () => {
   let sharedRecords: SharedRecords;
@@ -66,21 +71,52 @@ describe('SharedRecords', () => {
     expect(readRecords).toHaveBeenCalledTimes(4);
   });
 
-  it('should read again for an operation that is evaluated more often than planned', async() => {
+  it('should read again for an operation that is evaluated more often than planned, or not planned', async() => {
     const id = createSource('id');
-    const context = createContext(id);
+    for (const query of [ id, AF.createUnion([]) ]) {
+      readRecords.mockClear();
+      const context = createContext(query);
+      await getReferences(id, context);
+      await getReferences(id, context);
+      expect(readRecords).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('should not evaluate a query on the records that were read while it was optimized', async() => {
+    const [ id, name ] = [ createSource('id'), createSource('name') ];
+    const context = createContext(AF.createFilter(id, AF.createExistenceExpression(false, id)));
     await getReferences(id, context);
-    await getReferences(id, context);
+    await expect(getReferences(id, context.set(KeysInitQuery.query, AF.createUnion([ id, name ])))).resolves
+      .toEqual([ 'id', 'name' ]);
     expect(readRecords).toHaveBeenCalledTimes(2);
+  });
+
+  it.each<[string, boolean, (sources: MappingSource[]) => Algebra.Operation]>([
+    [ 'wait for each other in a union', true, sources =>
+      AF.createDistinct(AF.createUnion(sources.map(source => AF.createProject(source, [])))) ],
+    [ 'not wait for each other in a join', false, sources => AF.createUnion([ AF.createJoin(sources) ]) ],
+    [ 'not wait for each other next to a property path', false, sources => AF.createUnion([ ...sources, path ]) ],
+  ])('should let operations %s', async(_, isWaiting, createQuery) => {
+    readRecords.mockImplementation(async() => ({
+      referencedValues: new ArrayIterator(Array.from({ length: 2_000 }, () => ({})), { autoStart: false }),
+    }));
+    const sources = [ createSource('id'), createSource('name') ];
+    const context = createContext(createQuery(sources));
+    const [ first, second ] = await Promise.all(sources
+      .map(source => sharedRecords.getRecords(source, context, readRecords)));
+    let read = 0;
+    const end = new Promise(resolve => first.referencedValues.on('end', resolve));
+    first.referencedValues.on('data', () => read++);
+    await new Promise(setImmediate);
+    expect(read).toBe(isWaiting ? 1_000 : 2_000);
+    await expect(second.referencedValues.toArray()).resolves.toHaveLength(2_000);
+    await end;
+    expect(read).toBe(2_000);
   });
 
   it('should keep the records for the operations that a property path creates, by their references', async() => {
     const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(AF.createPath(
-      DF.variable('subject'),
-      AF.createOneOrMorePath(AF.createLink(DF.namedNode('predicate'))),
-      DF.variable('object'),
-    ));
+    const context = createContext(path);
     for (const source of [ id, name, id, name ]) {
       await getReferences(source, context);
     }

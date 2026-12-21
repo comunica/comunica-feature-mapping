@@ -3,7 +3,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { getMappingSources, holdsExpression, readsSameRecords } from '@comunica/utils-mapping';
+import { getMappingSources, holdsExpression, isMappingSource, readsSameRecords } from '@comunica/utils-mapping';
 import { wrap } from 'asynciterator';
 import { SharedIterator } from './SharedIterator';
 
@@ -13,9 +13,32 @@ import { SharedIterator } from './SharedIterator';
 export type RecordsReader = (references: string[]) => Promise<IMappingSourceRecords>;
 
 /**
+ * The number of records that a branch of a union can be ahead of another one, which are all kept in memory.
+ */
+const MAX_LEAD_IN_UNION = 1_000;
+
+/**
+ * The operations that read all their inputs while their output is read, so that no input waits for another one.
+ */
+const STREAMING_OPERATIONS: ReadonlySet<string> = new Set([
+  Algebra.Types.CONSTRUCT,
+  Algebra.Types.DISTINCT,
+  Algebra.Types.EXTEND,
+  Algebra.Types.FILTER,
+  Algebra.Types.PROJECT,
+  Algebra.Types.REDUCED,
+  Algebra.Types.SLICE,
+  Algebra.Types.UNION,
+]);
+
+/**
  * One read of the records of a logical source.
  */
 interface ISharedRead {
+  /**
+   * The query for which the records are read, which is not the optimized one for a read during its optimization.
+   */
+  query: Algebra.BaseOperation;
   /**
    * The SOURCE operation that started the read.
    */
@@ -53,11 +76,13 @@ export class SharedRecords {
     const sharedReads = this.sharedReadsPerQuery.get(queryExecution) ?? [];
     this.sharedReadsPerQuery.set(queryExecution, sharedReads);
 
-    let sharedRead = sharedReads.find(candidate => candidate.referencedValues.acceptsReaders() &&
+    const query = context.getSafe(KeysInitQuery.query);
+    let sharedRead = sharedReads.find(candidate => candidate.query === query &&
+      candidate.referencedValues.acceptsReaders() &&
       readsSameRecords(candidate.mappingSource, mappingSource) &&
       mappingSource.references.every(({ reference }) => candidate.references.has(reference)));
     if (!sharedRead) {
-      sharedRead = startSharedRead(mappingSource, context.getSafe(KeysInitQuery.query), readRecords);
+      sharedRead = startSharedRead(mappingSource, query, readRecords);
       sharedReads.push(sharedRead);
     }
     // The reader is created before waiting for the data, as the read may not accept it anymore afterwards
@@ -78,19 +103,40 @@ function startSharedRead(
   query: Algebra.Operation,
   readRecords: RecordsReader,
 ): ISharedRead {
-  const plannedSources = getMappingSources(query).filter(planned => readsSameRecords(planned, mappingSource));
+  const readsRecords = (source: MappingSource): boolean => readsSameRecords(source, mappingSource);
+  const plannedSources = getMappingSources(query).filter(readsRecords);
+  const isRepeated = isReadRepeatedly(mappingSource, query);
+  const isReadSideBySide = !isRepeated &&
+    getSourcesOfUnions(query).filter(readsRecords).length === plannedSources.length;
   const references = new Set([ mappingSource, ...plannedSources ]
     .flatMap(source => source.references.map(({ reference }) => reference)));
   const records = readRecords([ ...references ]);
   return {
+    query,
     mappingSource,
     references,
     recordCount: records.then(({ recordCount }) => recordCount),
     referencedValues: new SharedIterator(
       wrap(records.then(({ referencedValues }) => referencedValues)),
-      isReadRepeatedly(mappingSource, query) ? Number.POSITIVE_INFINITY : plannedSources.length,
+      // An operation that is not planned is the only reader
+      isRepeated ? Number.POSITIVE_INFINITY : Math.max(1, plannedSources.length),
+      isReadSideBySide ? MAX_LEAD_IN_UNION : Number.POSITIVE_INFINITY,
     ),
   };
+}
+
+/**
+ * Get the SOURCE operations that only unions combine, which are all read while the result of the query is read.
+ * @param operation An operation.
+ * @return The SOURCE operations, without those below an operation that can read one input in full before another one.
+ */
+function getSourcesOfUnions(operation: Algebra.Operation): MappingSource[] {
+  if (isMappingSource(operation)) {
+    return [ operation ];
+  }
+  return STREAMING_OPERATIONS.has(operation.type) ?
+    algebraUtils.getSubOperations(operation).flatMap(getSourcesOfUnions) :
+      [];
 }
 
 /**
