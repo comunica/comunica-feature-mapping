@@ -155,7 +155,8 @@ export function joinedMeta(inputs: readonly CPMeta[]): CPMeta {
 }
 
 /**
- * What an operation binds of some variables only, as a projection on them keeps.
+ * What an operation binds of some variables only, as a projection or grouping on them keeps. They are all in scope,
+ * also those the operation does not have in scope and so never binds.
  * @param meta - The metadata of the operation
  * @param names - The variables to keep
  * @returns the restricted metadata
@@ -163,7 +164,7 @@ export function joinedMeta(inputs: readonly CPMeta[]): CPMeta {
 function metaRestrictedTo(meta: CPMeta, names: SSet): CPMeta {
   return {
     cVars: intersectSets([ meta.cVars, names ]),
-    vRanges: new VRanges([ ...meta.vRanges ].filter(([ name ]) => names.has(name))),
+    vRanges: new VRanges([ ...names ].map(name => [ name, meta.vRanges.rangeOf(name) ])),
   };
 }
 
@@ -517,35 +518,31 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
       }
       return { cVars: left.cVars, vRanges: ranges };
     } case Types.PROJECT: {
-      const projected = new Set(op.variables.map(variable => variable.value));
-      // A projection only drops variables, so what it keeps still takes the values the input gave it -
-      // and dropping one is now dropping its key, which is what takes it out of scope.
-      return metaRestrictedTo(cpMetaOf(c, op.input), projected);
+      // A projection only drops variables, so what it keeps still takes the values the input gave it.
+      return metaRestrictedTo(cpMetaOf(c, op.input), new Set(op.variables.map(variable => variable.value)));
     } case Types.GROUP: {
       // Only the grouping keys and the aggregate targets survive the grouping. A key is certain only
       // when the input binds it certainly: grouping on an unbound variable yields a group in which it
       // stays unbound. An aggregate may raise an evaluation error, so its target is never certain.
-      const keys = new Set(op.variables.map(variable => variable.value));
       const input = cpMetaOf(c, op.input);
-      // A grouping key keeps holding the value of the input, an aggregate target what the aggregate computes.
-      // Only the keys and the aggregate targets stay in scope, and an aggregate writing over a key wins. A key is in
-      // scope also where the input never binds it, as over FILTER(FALSE).
-      const ranges = new VRanges([ ...keys ].map(name => [ name, input.vRanges.rangeOf(name) ]));
+      // A grouping key keeps holding the value of the input, an aggregate target what the aggregate computes,
+      // and an aggregate writing over a key wins.
+      const { cVars, vRanges } = metaRestrictedTo(input, new Set(op.variables.map(variable => variable.value)));
       for (const aggregate of op.aggregates) {
         const target = aggregate.variable.value;
-        ranges.set(target, rangeAfterWrite(target, c.expressionRange(c, aggregate, input), input));
+        vRanges.set(target, rangeAfterWrite(target, c.expressionRange(c, aggregate, input), input));
       }
       return {
         // COUNT is the one aggregate that cannot fail: it counts the bound, non-error values of its
         // argument, so it yields an integer.
         // All others can end up with an error value leaving their target unbound.
         cVars: unionSets([
-          intersectSets([ input.cVars, keys ]),
+          cVars,
           new Set(op.aggregates
             .filter(aggregate => aggregate.aggregator === 'count')
             .map(aggregate => aggregate.variable.value)),
         ]),
-        vRanges: ranges,
+        vRanges,
       };
     } case Types.VALUES: {
       // The column is spelled out, so its range is exactly the types it holds - the tightest this gets.

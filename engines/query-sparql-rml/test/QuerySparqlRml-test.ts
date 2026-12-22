@@ -340,6 +340,15 @@ describe('System test: QuerySparqlRml', () => {
       .toEqual([ 'name="Alice"@en person=http://example.org/person/1' ]);
   });
 
+  it('should join a BIND with a sub-SELECT that lists its variable without binding it', async() => {
+    const query = `SELECT ?name ?x WHERE {
+      { ?person foaf:name ?name BIND(ex:a AS ?x) }
+      { SELECT ?person ?x WHERE { ?person ex:livesIn ?city } }
+    }`;
+    await expect(querySolutions(query, [ mapping ])).resolves
+      .toEqual([ 'name="Alice"@en x=http://example.org/a', 'name="Carol, PhD"@en x=http://example.org/a' ]);
+  });
+
   it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {
     const operationTypes = await getPlanOperationTypes('SELECT * WHERE { ?person ex:livesIn+ ?city }', mapping);
     expect(operationTypes).toContain('path');

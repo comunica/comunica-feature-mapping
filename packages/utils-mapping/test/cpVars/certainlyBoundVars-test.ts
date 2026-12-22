@@ -10,7 +10,7 @@ import {
   rewriteInExistenceScopes,
   standardExpressionRange,
 } from '../../lib';
-import { iriRange } from '../../lib/cpVars/RangeSet';
+import { emptyRange, iriRange } from '../../lib/cpVars/RangeSet';
 import { parseQuery } from './sparql-util';
 
 const DF = new DataFactory();
@@ -64,6 +64,15 @@ describe('cpMetaOf', () => {
       const iri = AF.createValues([ x ], [{ x: DF.namedNode('ex://c') }]);
       expect(rangeOfX(AF.createJoin([ iri, column(true) ], false))).toEqual([]);
     });
+  });
+
+  it.each([
+    [ 'a projected variable', 'SELECT ?x WHERE { ?s ?p ?o }' ],
+    [ 'a group key', 'SELECT ?x WHERE { ?s ?p ?o } GROUP BY ?x' ],
+  ])('keeps %s its input does not have in scope in scope, yet never bound', (_, query) => {
+    const { cVars, vRanges } = cpMetaOf(c, parseQuery(query));
+    expect([ ...vRanges ]).toEqual([[ 'x', emptyRange ]]);
+    expect(cVars.size).toBe(0);
   });
 
   describe('an all-UNDEF column', () => {
