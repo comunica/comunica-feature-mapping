@@ -59,10 +59,11 @@ The record variable is an addition to Definition 6.
 A blank node map without expression needs it, as the position of a record identifies its blank node (`toRecordBNode` in [the README](./README.md#the-rml-algebra)).
 Whoever reads a logical source therefore has to give its records in the same order every time.
 
-The lowering gives no reference groups, which are another addition, for optimizers that merge `SOURCE` operations.
-A record binds each group whose references all have a value, and gives no solution if it binds none.
-So SOURCE(?a ← `id`) with the groups (?b ← `name`) and (?c ← `age`, ?d ← `unit`) gives ?b exactly for the records that SOURCE(?a ← `id`, ?b ← `name`) has a solution for,
-and ?c and ?d for those of SOURCE(?a ← `id`, ?c ← `age`, ?d ← `unit`).
+Groups of variables are another addition, for optimizers that merge `SOURCE` operations; the lowering gives none.
+A record binds each group that it has a value for each reference of, and gives no solution if it binds none.
+So SOURCE(?a ← `id`, ?b ← `name`, ?c ← `age`) with the groups (?a, ?b) and (?a, ?c) binds ?b for the records that SOURCE(?a ← `id`, ?b ← `name`) has a solution for,
+and ?c for those of SOURCE(?a ← `id`, ?c ← `age`).
+Without groups, all variables are one group.
 
 ## 3. The other operators
 

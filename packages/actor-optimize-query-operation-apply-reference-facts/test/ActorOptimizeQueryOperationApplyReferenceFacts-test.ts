@@ -7,8 +7,9 @@ import type { Algebra } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
 import { datatypeString } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
+import { mappingSourceOf } from '../../utils-mapping/test/mappingSourceOf';
 import { ActorOptimizeQueryOperationApplyReferenceFacts } from '../lib';
-import { AF, DF, MAF, mappingSourceOf, str, stringLiteralOf, termOf } from './expressionBuilders';
+import { AF, DF, MAF, str, stringLiteralOf, termOf } from './expressionBuilders';
 import '@comunica/utils-jest';
 
 /**

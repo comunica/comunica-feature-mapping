@@ -18,7 +18,7 @@ import type {
 import { gram } from '@traqula/rules-sparql-1-1';
 import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
 import { RML_NAMESPACE } from '../RmlVocabulary';
-import type { MappingSource, MappingSourceReference } from './MappingAlgebra';
+import type { MappingSource } from './MappingAlgebra';
 import { TypesMapping } from './TypesMapping';
 
 // Generates SPARQL queries from the SPARQL algebra of mappings, to read them: Traqula generates SPARQL algebra,
@@ -33,14 +33,6 @@ const PREFIXES: Record<string, string> = { rml: RML_NAMESPACE, xsd: 'http://www.
 type GraphPatternNotTriples = Exclude<Pattern, PatternBgp | { type: 'query' }>;
 
 /**
- * The AST of a reference of a SOURCE operation.
- */
-interface SourceReference {
-  variable: TermVariable;
-  reference: TermLiteralStr;
-}
-
-/**
  * The AST of a SOURCE operation.
  */
 interface PatternMappingSource extends Node {
@@ -49,8 +41,8 @@ interface PatternMappingSource extends Node {
   referenceFormulation: TermIriFull;
   sourceUrl: TermLiteralStr;
   iterator?: TermLiteralStr;
-  references: SourceReference[];
-  referenceGroups: SourceReference[][];
+  references: { variable: TermVariable; reference: TermLiteralStr }[];
+  referenceGroups: TermVariable[][];
   recordVariable?: TermVariable;
 }
 
@@ -80,16 +72,15 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
         const toVariable = (variable: Algebra.Pattern['subject']): TermVariable =>
           <TermVariable> SUBRULE(translateAlgTerm, variable);
         const toString = (value: string): TermLiteralStr => F.termLiteral(F.gen(), value);
-        const toReference = ({ variable, reference }: MappingSourceReference): SourceReference =>
-          ({ variable: toVariable(variable), reference: toString(reference) });
         const pattern: PatternMappingSource = {
           type: 'pattern',
           subType: 'mappingSource',
           referenceFormulation: F.termNamed(F.gen(), referenceFormulation),
           sourceUrl: toString(sourceUrl),
           iterator: iterator === undefined ? undefined : toString(iterator),
-          references: references.map(toReference),
-          referenceGroups: referenceGroups.map(group => group.map(toReference)),
+          references: references
+            .map(({ variable, reference }) => ({ variable: toVariable(variable), reference: toString(reference) })),
+          referenceGroups: referenceGroups.map(group => group.map(toVariable)),
           recordVariable: recordVariable && toVariable(recordVariable),
           loc: F.gen(),
         };
@@ -151,20 +142,6 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
           PRINT_WORD('.');
           NEW_LINE();
         };
-        const printReferences = (references: SourceReference[]): void => {
-          for (const { variable, reference } of references) {
-            printLine(variable, reference);
-          }
-        };
-        const printBlock = (printContent: () => void): void => {
-          c[traqulaIndentation] += indentInc;
-          PRINT_WORD('{');
-          NEW_LINE();
-          printContent();
-          c[traqulaIndentation] -= indentInc;
-          PRINT_ON_OWN_LINE('}');
-          NEW_LINE();
-        };
         F.printFilter(ast, () => {
           PRINT_ON_EMPTY('SOURCE ');
           SUBRULE(gram.iri, ast.referenceFormulation);
@@ -173,17 +150,28 @@ const generatorWithMappingSources = GeneratorBuilder.create(sparql12GeneratorBui
             PRINT_WORD('ITERATOR');
             SUBRULE(gram.rdfLiteral, ast.iterator);
           }
-          printBlock(() => {
-            printReferences(ast.references);
-            for (const group of ast.referenceGroups) {
-              PRINT_WORD('GROUP');
-              printBlock(() => printReferences(group));
+          c[traqulaIndentation] += indentInc;
+          PRINT_WORD('{');
+          NEW_LINE();
+          for (const { variable, reference } of ast.references) {
+            printLine(variable, reference);
+          }
+          for (const group of ast.referenceGroups) {
+            PRINT_WORD('GROUP');
+            for (const variable of group) {
+              SUBRULE(gram.var_, variable);
+              PRINT_WORD('');
             }
-            if (ast.recordVariable) {
-              PRINT_WORD('RECORD');
-              printLine(ast.recordVariable);
-            }
-          });
+            PRINT_WORD('.');
+            NEW_LINE();
+          }
+          if (ast.recordVariable) {
+            PRINT_WORD('RECORD');
+            printLine(ast.recordVariable);
+          }
+          c[traqulaIndentation] -= indentInc;
+          PRINT_ON_OWN_LINE('}');
+          NEW_LINE();
         });
       };
     },
@@ -217,8 +205,8 @@ function printIri(iri: string): string {
 /**
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
  * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
- * without ITERATOR if it has none, with `GROUP { ?v "<reference>" . }` in the block per group of references,
- * and with `RECORD ?r .` if it binds the position of each record to ?r.
+ * without ITERATOR if it has none, and with `GROUP ?v .` in the block per group of variables that a record binds
+ * together, and `RECORD ?r .` if it binds the position of each record to ?r.
  * A union without operands, which has no solutions, is written as VALUES without variables and rows.
  * @param operation The operation.
  * @return The query.

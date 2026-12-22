@@ -644,8 +644,8 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
 }
 
 /**
- * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables to a literal, in
- * every solution if it is outside groups, and any other operation possibly every variable it holds, at any term.
+ * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables to a literal,
+ * possibly if a record can lack it, and any other operation possibly every variable it holds, at any term.
  * @param op The operation.
  * @return What it binds.
  */

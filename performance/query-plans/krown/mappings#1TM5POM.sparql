@@ -2,26 +2,22 @@ CONSTRUCT {
   ?subject <http://example.com/p5> ?a1 .
   ?subject <http://example.com/p4> ?a3 .
   ?subject <http://example.com/p3> ?a5 .
-  ?subject <http://example.com/p1> ?a0 .
+  ?subject <http://example.com/p1> ?a6 .
   ?subject <http://example.com/p2> ?a9 .
 }
 WHERE {
   SOURCE rml:CSV "data.csv" {
+    ?a1 "p5" .
     ?a0 "p1" .
-    GROUP {
-      ?a1 "p5" .
-    }
-    GROUP {
-      ?a3 "p4" .
-    }
-    GROUP {
-      ?a5 "p3" .
-    }
-    GROUP {
-    }
-    GROUP {
-      ?a9 "p2" .
-    }
+    ?a3 "p4" .
+    ?a5 "p3" .
+    ?a6 "p1" .
+    ?a9 "p2" .
+    GROUP ?a1 ?a0 .
+    GROUP ?a3 ?a0 .
+    GROUP ?a5 ?a0 .
+    GROUP ?a6 ?a0 .
+    GROUP ?a9 ?a0 .
   }
   BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://ex.com/table/"^^xsd:string , ?a0 ) AS ?subject )
 }

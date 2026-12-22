@@ -14,7 +14,6 @@ import type { IActionContext, QueryResultCardinality } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
-import type { MappingSourceReference } from '@comunica/utils-mapping';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
@@ -117,32 +116,30 @@ describe('QuerySourceLogicalSource', () => {
   });
 
   it('should bind the groups that a record has all values of, and skip a record that has none', async() => {
-    const reference = (name: string): MappingSourceReference => ({ variable: DF.variable(name), reference: name });
-    const withGroups = (...referenceGroups: MappingSourceReference[][]): Algebra.Operation =>
-      <Algebra.Operation> { ...RAF.createMappingSource(logicalSource, [ reference('id') ]), referenceGroups };
+    const [ id, name, tag ] = [ 'id', 'name', 'tag' ].map(reference => DF.variable(reference));
+    const operation = <Algebra.Operation> {
+      ...RAF.createMappingSource(
+        logicalSource,
+        [ id, name, tag ].map(variable => ({ variable, reference: variable.value })),
+      ),
+      referenceGroups: [[ id, name ], [ id, name, tag ]],
+    };
     records = { referencedValues: new ArrayIterator<MappingReferencedValues>([
-      { id: [ DF.literal('1') ], name: [ DF.literal('n') ], tag: [ DF.literal('t') ]},
-      { id: [ DF.literal('2') ], tag: [ DF.literal('t') ]},
-      { name: [ DF.literal('n') ]},
-      { id: [ DF.literal('3') ]},
+      { id: [ DF.literal('1') ], name: [ DF.literal('n') ], tag: [ DF.literal('t'), DF.literal('u') ]},
+      { id: [ DF.literal('2') ], name: [ DF.literal('n') ]},
+      { id: [ DF.literal('3') ], tag: [ DF.literal('t') ]},
     ], { autoStart: false }) };
-    const bindingsStream = source
-      .queryBindings(withGroups([ reference('name') ], [ reference('tag'), reference('name') ]), context);
+    const bindingsStream = source.queryBindings(operation, context);
 
-    await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
-      variables: [
-        { variable: DF.variable('id'), canBeUndef: false },
-        { variable: DF.variable('name'), canBeUndef: true },
-        { variable: DF.variable('tag'), canBeUndef: true },
-        { variable: DF.variable('name'), canBeUndef: true },
-      ],
-    });
+    await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({ variables: [
+      { variable: id, canBeUndef: false },
+      { variable: name, canBeUndef: false },
+      { variable: tag, canBeUndef: true },
+    ]});
     await expect(bindingsStream).toEqualBindingsStream([
-      BF.bindings([
-        [ DF.variable('id'), DF.literal('1') ],
-        [ DF.variable('name'), DF.literal('n') ],
-        [ DF.variable('tag'), DF.literal('t') ],
-      ]),
+      BF.bindings([[ id, DF.literal('1') ], [ name, DF.literal('n') ], [ tag, DF.literal('t') ]]),
+      BF.bindings([[ id, DF.literal('1') ], [ name, DF.literal('n') ], [ tag, DF.literal('u') ]]),
+      BF.bindings([[ id, DF.literal('2') ], [ name, DF.literal('n') ]]),
     ]);
   });
 

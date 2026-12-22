@@ -1,9 +1,10 @@
 import type { Algebra } from '@comunica/utils-algebra';
 import { datatypeInteger, datatypeString, FUNCTION_MAPPING_TO_LITERAL } from '@comunica/utils-mapping';
 import { mappingCall } from '../../utils-mapping/test/mappingCall';
+import { mappingSourceOf } from '../../utils-mapping/test/mappingSourceOf';
 import { readSingleValuedReferencesOnce } from '../lib/readSingleValuedReferencesOnce';
 import { simplifyStringValues } from '../lib/simplifyStringValues';
-import { AF, DF, mappingSourceOf, str, stringLiteralOf, termOf } from './expressionBuilders';
+import { AF, DF, str, stringLiteralOf, termOf } from './expressionBuilders';
 
 describe('the simplifications by facts', () => {
   const [ a, b, c, key ] = [ 'a', 'b', 'c', 'key' ].map(name => DF.variable(name));
@@ -33,6 +34,11 @@ describe('the simplifications by facts', () => {
     it('should bind the other variables of a single-valued reference to copies of its representative', () => {
       const readOnce = { ...strings, references: references.slice(0, 2) };
       expect(readSingleValuedReferencesOnce(strings, AF)).toEqual(AF.createExtend(readOnce, c, termOf(a)));
+    });
+
+    it('should keep the variables of a SOURCE with groups, which can bind one of them without the other', () => {
+      const withGroups = { ...strings, referenceGroups: [[ a, b ], [ c ]]};
+      expect(readSingleValuedReferencesOnce(withGroups, AF)).toEqual(withGroups);
     });
 
     it('should keep the variables of a reference that can have several values', () => {

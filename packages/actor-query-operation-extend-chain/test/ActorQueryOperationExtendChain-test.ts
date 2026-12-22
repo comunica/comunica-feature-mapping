@@ -14,6 +14,7 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { UnboundVariableError } from '@comunica/utils-expression-evaluator';
+import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
 import { FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
@@ -21,7 +22,6 @@ import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { mappingCall } from '../../utils-mapping/test/mappingCall';
 import { ActorQueryOperationExtendChain } from '../lib';
-import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
@@ -92,6 +92,7 @@ describe('ActorQueryOperationExtendChain', () => {
         mediate: async({ algExpr }: { algExpr: Algebra.Expression }) =>
           ({ evaluate: async(bindings: Bindings) => evaluate(algExpr, bindings) }),
       },
+      mediatorMergeBindingsContext: getMockMediatorMergeBindingsContext(),
     });
     context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
   });

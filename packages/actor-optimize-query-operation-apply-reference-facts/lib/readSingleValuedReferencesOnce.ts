@@ -20,7 +20,9 @@ export function readSingleValuedReferencesOnce(
   const copies: { variable: RDF.Variable; representative: RDF.Variable }[] = [];
   const references = mappingSource.references.filter(({ variable, reference }) => {
     const representative = representatives.get(reference);
-    if (representative && getReferenceFacts(mappingSource, reference).isSingleValued) {
+    // The representative can be in another group, which a record can bind without this one
+    if (representative && !mappingSource.referenceGroups &&
+      getReferenceFacts(mappingSource, reference).isSingleValued) {
       copies.push({ variable, representative });
       return false;
     }

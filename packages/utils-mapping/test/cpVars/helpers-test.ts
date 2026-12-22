@@ -382,14 +382,17 @@ describe('binding analysis', () => {
     expect(cpMetaOf(c, <Algebra.Operation> <unknown> source).cVars).toEqual(new Set([ 'x', 'record' ]));
   });
 
-  it('binds the variables of a group of a SOURCE operation possibly', () => {
+  it('binds the variables of a SOURCE operation that are not in every group possibly', () => {
     const source = {
-      ...MAF.createMappingSource({ sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' }, []),
-      referenceGroups: [[{ variable: x, reference: 'x' }]],
+      ...MAF.createMappingSource(
+        { sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' },
+        [{ variable: x, reference: 'x' }, { variable: s, reference: 's' }],
+      ),
+      referenceGroups: [[ x, s ], [ x ]],
     };
     const meta = cpMetaOf(c, <Algebra.Operation> <unknown> source);
-    expect(meta.cVars).toEqual(new Set());
-    expect([ ...meta.vRanges.keys() ]).toEqual([ 'x' ]);
+    expect(meta.cVars).toEqual(new Set([ 'x' ]));
+    expect([ ...meta.vRanges.keys() ]).toEqual([ 'x', 's' ]);
   });
 
   it('binds the in-scope variables of another operation of an extension possibly', () => {

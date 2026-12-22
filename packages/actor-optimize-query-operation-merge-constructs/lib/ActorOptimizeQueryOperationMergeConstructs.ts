@@ -14,7 +14,7 @@ import { mergeConstructs } from './mergeConstructs';
 
 /**
  * A comunica Merge Constructs Optimize Query Operation Actor.
- * It merges the constructs of a union that give quads of the same subject from the same records.
+ * It merges the constructs of a union that read the same records, so that each record gives one solution.
  */
 export class ActorOptimizeQueryOperationMergeConstructs extends ActorOptimizeQueryOperation {
   public constructor(args: IActorOptimizeQueryOperationArgs) {

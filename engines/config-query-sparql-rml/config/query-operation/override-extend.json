@@ -13,7 +13,8 @@
       "overrideValue": {
         "@type": "ActorQueryOperationExtendChain",
         "mediatorQueryOperation": { "@id": "urn:comunica:default:query-operation/mediators#main" },
-        "mediatorExpressionEvaluatorFactory": { "@id": "urn:comunica:default:expression-evaluator-factory/mediators#main" }
+        "mediatorExpressionEvaluatorFactory": { "@id": "urn:comunica:default:expression-evaluator-factory/mediators#main" },
+        "mediatorMergeBindingsContext": { "@id": "urn:comunica:default:merge-bindings-context/mediators#main" }
       }
     }
   ]

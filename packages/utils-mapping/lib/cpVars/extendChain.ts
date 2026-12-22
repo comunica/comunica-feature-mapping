@@ -24,6 +24,9 @@ export interface ChainBind {
   extendNode: Algebra.Extend;
 }
 
+/** A bind on its own, without what an analysis knows of it. */
+export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
+
 /** An operation split into the maximal chain of peelable EXTENDs at its top and what is left below it. */
 export interface PeeledChain {
   /** The first operation that is not a peelable EXTEND: everything the chain stands on. */
@@ -73,7 +76,7 @@ export function peelExtends(
 export function replantExtends(
   c: TransformationContext,
   core: Algebra.Operation,
-  binds: readonly Pick<ChainBind, 'variable' | 'expression'>[],
+  binds: readonly Bind[],
 ): Algebra.Operation {
   // Fresh nodes throughout, never the {@link ChainBind.extendNode} the bind was read off: that one carries
   // a cached `CPMeta` describing a chain this one no longer is.

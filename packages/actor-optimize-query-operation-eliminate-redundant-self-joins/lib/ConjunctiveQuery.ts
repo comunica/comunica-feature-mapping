@@ -1,4 +1,4 @@
-import type { ChainBind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
+import type { Bind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
 import {
   collectVariableNames,
   cpMetaOf,
@@ -22,14 +22,10 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 /**
  * An operation that reads data and binds each of its variables: a quad pattern, or a SOURCE operation.
  * GRAPH, SERVICE and paths are not flattened yet: a GRAPH sets the graph of the patterns within, a SILENT SERVICE gives
- * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses.
+ * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses. Neither
+ * does it express a SOURCE with groups, which can leave variables unbound.
  */
 export type Atom = Algebra.Pattern | MappingSource;
-
-/**
- * A BIND, without its input.
- */
-export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
 
 /**
  * An operation as a conjunctive query: atoms, binds that compute variables from them, and conditions on both, all in
@@ -89,10 +85,12 @@ export function toConjunctiveQuery(
       case Algebra.Types.DISTINCT:
       case Algebra.Types.REDUCED:
         return flatten(current.input);
-      default:
-        return current.type === Algebra.Types.PATTERN || isMappingSource(current) ?
-            { atoms: [ current ], binds: [], conditions: []} :
+      default: {
+        const atom = <Algebra.Operation | MappingSource> current;
+        return atom.type === Algebra.Types.PATTERN || (isMappingSource(atom) && !atom.referenceGroups) ?
+            { atoms: [ atom ], binds: [], conditions: []} :
           undefined;
+      }
     }
   }
 

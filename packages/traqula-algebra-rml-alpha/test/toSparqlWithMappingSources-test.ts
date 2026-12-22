@@ -38,15 +38,13 @@ describe('toSparqlWithMappingSources', () => {
   });
 
   it('should write the groups of references of a SOURCE operation', () => {
-    const source = { ...people, references: [], referenceGroups: [ people.references, []]};
+    const source = { ...people, referenceGroups: [[ a0, a1 ], []]};
     expect(toSparqlWithMappingSources(AF.createProject(source, [ a0 ]))).toBe(`SELECT ?a0 WHERE {
   SOURCE rml:CSV "people.csv" {
-    GROUP {
-      ?a0 "id" .
-      ?a1 "city" .
-    }
-    GROUP {
-    }
+    ?a0 "id" .
+    ?a1 "city" .
+    GROUP ?a0 ?a1 .
+    GROUP .
   }
 }`);
   });

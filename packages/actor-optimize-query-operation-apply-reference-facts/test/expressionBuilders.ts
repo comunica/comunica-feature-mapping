@@ -1,7 +1,5 @@
-import type { IMappingReferenceFacts } from '@comunica/bus-resolve-mapping-source';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { MappingSource } from '@comunica/utils-mapping';
 import { datatypeString, FUNCTION_MAPPING_TO_LITERAL, MappingAlgebraFactory } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory } from 'rdf-data-factory';
@@ -37,22 +35,4 @@ export function str(expression: Algebra.Expression): Algebra.Expression {
  */
 export function stringLiteralOf(...parts: MappingArgument[]): Algebra.Expression {
   return <Algebra.Expression> mappingCall(FUNCTION_MAPPING_TO_LITERAL, datatypeString, ...parts);
-}
-
-/**
- * Create a SOURCE operation whose references carry the same facts.
- * @param referenceFormulation The reference formulation of its logical source.
- * @param references The references.
- * @param facts What the reference formulation declares about each reference.
- * @return The SOURCE operation.
- */
-export function mappingSourceOf(
-  referenceFormulation: string,
-  references: { variable: RDF.Variable; reference: string }[],
-  facts: IMappingReferenceFacts,
-): MappingSource {
-  const logicalSource = { sourceUrl: 'people.csv', referenceFormulation };
-  const mappingSource = <MappingSource> MAF.createMappingSource(logicalSource, references);
-  const referenceFacts = Object.fromEntries(references.map(({ reference }) => [ reference, facts ]));
-  return { ...mappingSource, metadata: { ...mappingSource.metadata, referenceFacts }};
 }

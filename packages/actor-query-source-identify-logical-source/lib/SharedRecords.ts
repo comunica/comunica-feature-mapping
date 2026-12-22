@@ -3,13 +3,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import {
-  getMappingSourceReferences,
-  getMappingSources,
-  holdsExpression,
-  isMappingSource,
-  readsSameRecords,
-} from '@comunica/utils-mapping';
+import { getMappingSources, holdsExpression, isMappingSource, readsSameRecords } from '@comunica/utils-mapping';
 import { wrap } from 'asynciterator';
 import { SharedIterator } from './SharedIterator';
 
@@ -86,7 +80,7 @@ export class SharedRecords {
     let sharedRead = sharedReads.find(candidate => candidate.query === query &&
       candidate.referencedValues.acceptsReaders() &&
       readsSameRecords(candidate.mappingSource, mappingSource) &&
-      getMappingSourceReferences(mappingSource).every(({ reference }) => candidate.references.has(reference)));
+      mappingSource.references.every(({ reference }) => candidate.references.has(reference)));
     if (!sharedRead) {
       sharedRead = startSharedRead(mappingSource, query, readRecords);
       sharedReads.push(sharedRead);
@@ -115,8 +109,7 @@ function startSharedRead(
   const isReadSideBySide = !isRepeated &&
     getSourcesOfUnions(query).filter(readsRecords).length === plannedSources.length;
   const references = new Set([ mappingSource, ...plannedSources ]
-    .flatMap(getMappingSourceReferences)
-    .map(({ reference }) => reference));
+    .flatMap(source => source.references.map(({ reference }) => reference)));
   const records = readRecords([ ...references ]);
   return {
     query,

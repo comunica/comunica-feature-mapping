@@ -47,26 +47,31 @@ export function isMappingSource(object: object): object is MappingSource {
 }
 
 /**
- * Get the references that a SOURCE operation evaluates on each record.
+ * Get the groups of references that a record binds together.
  * @param mappingSource The SOURCE operation.
- * @return Its references, and those of its groups.
+ * @return The references of each group, or one group with all references if it has no groups.
  */
-export function getMappingSourceReferences(mappingSource: MappingSourceBase): MappingSourceReference[] {
-  return [ mappingSource.references, ...mappingSource.referenceGroups ?? [] ].flat();
+export function getReferenceGroups(mappingSource: MappingSourceBase): MappingSourceReference[][] {
+  const { references, referenceGroups } = mappingSource;
+  return referenceGroups?.map((group) => {
+    const names = new Set(group.map(({ value }) => value));
+    return references.filter(({ variable }) => names.has(variable.value));
+  }) ?? [ references ];
 }
 
 /**
  * Get the variables that a SOURCE operation binds.
  * @param mappingSource The SOURCE operation.
- * @return The variables of its references and its record variable, of which a solution can leave those of groups
- *   unbound.
+ * @return The variables of its references, which are undefined in some solutions unless they are in every group, and
+ *   its record variable.
  */
 export function getMappingSourceVariables(mappingSource: MappingSourceBase): MetadataVariable[] {
-  const { references, referenceGroups = [], recordVariable } = mappingSource;
+  const { references, recordVariable } = mappingSource;
+  const groups = getReferenceGroups(mappingSource);
   return [
-    ...references.map(({ variable }) => ({ variable, canBeUndef: false })),
+    ...references.map(reference =>
+      ({ variable: reference.variable, canBeUndef: !groups.every(group => group.includes(reference)) })),
     ...recordVariable ? [{ variable: recordVariable, canBeUndef: false }] : [],
-    ...referenceGroups.flat().map(({ variable }) => ({ variable, canBeUndef: true })),
   ];
 }
 

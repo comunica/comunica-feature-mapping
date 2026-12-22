@@ -1,6 +1,8 @@
 import type { MediatorExpressionEvaluatorFactory } from '@comunica/bus-expression-evaluator-factory';
+import type { MediatorMergeBindingsContext } from '@comunica/bus-merge-bindings-context';
 import type { IActorQueryOperationTypedMediatedArgs } from '@comunica/bus-query-operation';
 import { ActorQueryOperationTypedMediated } from '@comunica/bus-query-operation';
+import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { failTest, passTestVoid } from '@comunica/core';
 import type {
@@ -12,7 +14,7 @@ import type {
   MetadataVariable,
 } from '@comunica/types';
 import { Algebra } from '@comunica/utils-algebra';
-import { bindingsToString } from '@comunica/utils-bindings-factory';
+import { BindingsFactory, bindingsToString } from '@comunica/utils-bindings-factory';
 import { isExpressionError } from '@comunica/utils-expression-evaluator';
 import type { ChainBind } from '@comunica/utils-mapping';
 import { getMappingFunctionVariableNames, operationTransformer, peelExtends } from '@comunica/utils-mapping';
@@ -26,10 +28,12 @@ import { groupIndependentBinds } from './groupIndependentBinds';
  */
 export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMediated<Algebra.Extend> {
   public readonly mediatorExpressionEvaluatorFactory: MediatorExpressionEvaluatorFactory;
+  public readonly mediatorMergeBindingsContext: MediatorMergeBindingsContext;
 
   public constructor(args: IActorQueryOperationExtendChainArgs) {
     super(args, Algebra.Types.EXTEND);
     this.mediatorExpressionEvaluatorFactory = args.mediatorExpressionEvaluatorFactory;
+    this.mediatorMergeBindingsContext = args.mediatorMergeBindingsContext;
   }
 
   public async testOperation(operation: Algebra.Extend): Promise<TestResult<IActorTest>> {
@@ -72,6 +76,8 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
     group: ChainBind[],
     context: IActionContext,
   ): Promise<BindingsStream> {
+    const bindingsFactory = await BindingsFactory
+      .create(this.mediatorMergeBindingsContext, context, context.getSafe(KeysInitQuery.dataFactory));
     const evaluators = await Promise.all(group.map(async({ expression }) => ({
       evaluator: await this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context }),
       requiredNames: getMappingFunctionVariableNames(expression),
@@ -82,8 +88,10 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
         // A record without a value gives no term, which is nothing to warn about, and raising an error for it is slow
         const terms = await Promise.all(evaluators.map(({ evaluator, requiredNames }) =>
           requiredNames.every(name => bindings.has(name)) ? this.evaluate(evaluator, bindings, context) : undefined));
-        push(group.reduce((extended, { variable }, index) =>
-          terms[index] ? extended.set(variable, terms[index]) : extended, bindings));
+        const entries = group.flatMap<[RDF.Variable, RDF.Term]>(({ variable }, index) =>
+          terms[index] ? [[ variable, terms[index] ]] : []);
+        // Merging copies the solution once, and never conflicts, as a bind only binds a variable that is not bound yet
+        push(bindings.merge(bindingsFactory.bindings(entries))!);
       } catch (error: unknown) {
         extendedStream.emit('error', error);
       }
@@ -145,4 +153,8 @@ export interface IActorQueryOperationExtendChainArgs extends IActorQueryOperatio
    * The mediator to create the evaluators of the expressions of the binds with.
    */
   mediatorExpressionEvaluatorFactory: MediatorExpressionEvaluatorFactory;
+  /**
+   * A mediator for creating binding context merge handlers
+   */
+  mediatorMergeBindingsContext: MediatorMergeBindingsContext;
 }

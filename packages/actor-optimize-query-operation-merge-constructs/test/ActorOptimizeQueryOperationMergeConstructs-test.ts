@@ -3,13 +3,12 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { MappingSource } from '@comunica/utils-mapping';
 import {
   createTransformationContext,
   FUNCTION_INTERNAL_BLANK_NODE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
-  MappingAlgebraFactory,
+  mapMappingSources,
   replantExtends,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -17,12 +16,12 @@ import { toSparqlWithMappingSources } from '@traqula/algebra-rml-alpha';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
 import { mappingCall } from '../../utils-mapping/test/mappingCall';
+import { mappingSourceOf } from '../../utils-mapping/test/mappingSourceOf';
 import { ActorOptimizeQueryOperationMergeConstructs } from '../lib';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
 const AF = new AlgebraFactory(DF);
-const MAF = new MappingAlgebraFactory(DF);
 const v = (name: string): RDF.Variable => DF.variable(name);
 const ex = (name: string): RDF.NamedNode => DF.namedNode(`ex:${name}`);
 const toIri = (name: string): Algebra.Expression => mappingCall(FUNCTION_MAPPING_TO_IRI, v(name));
@@ -48,13 +47,13 @@ interface IConstructParts {
 function createConstruct(parts: IConstructParts): Algebra.Construct {
   const { references, binds, quad, recordVariable, sourceUrl = 'people.csv', isSingleValued = true } = parts;
   const source = {
-    ...MAF.createMappingSource(
-      { sourceUrl, referenceFormulation: 'ex:CSV' },
+    ...mappingSourceOf(
+      'ex:CSV',
       Object.entries(references).map(([ name, reference ]) => ({ variable: v(name), reference })),
-      recordVariable,
+      { isSingleValued },
     ),
-    metadata: { referenceFacts: Object.fromEntries(Object.values(references)
-      .map(reference => [ reference, { isSingleValued }])) },
+    sourceUrl,
+    ...recordVariable && { recordVariable },
   };
   const input = replantExtends(
     createTransformationContext(AF),
@@ -65,7 +64,7 @@ function createConstruct(parts: IConstructParts): Algebra.Construct {
 }
 
 /**
- * The parts of a construct of a person with a reference as object, as a mapping gives it.
+ * The parts of a construct of the name of a person, as a mapping gives it.
  */
 const named: IConstructParts = {
   references: { a: 'id', b: 'name' },
@@ -94,7 +93,7 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
     await expect(actor.test({ operation: AF.createNop(), context })).resolves.toPassTestVoid();
   });
 
-  it('should merge constructs of the same subject, with a group for the other references of each', async() => {
+  it('should merge constructs over the same records, with variables per term and a group per construct', async() => {
     const merged = await mergeUnion(
       createConstruct(named),
       createConstruct({
@@ -102,80 +101,112 @@ describe('ActorOptimizeQueryOperationMergeConstructs', () => {
         binds: { s: toIri('c') },
         quad: [ v('s'), ex('type'), ex('Person') ],
       }),
+      // The subject is another term over the same reference
       createConstruct({
         references: { b: 'label', c: 'id', d: 'language' },
-        binds: { a: mappingCall(FUNCTION_MAPPING_TO_LANGSTR, v('d'), v('b')), t: toIri('c') },
+        binds: {
+          a: mappingCall(FUNCTION_MAPPING_TO_LANGSTR, v('d'), v('b')),
+          t: mappingCall(FUNCTION_MAPPING_TO_IRI, 'x', v('c')),
+        },
         quad: [ v('t'), ex('label'), v('a') ],
       }),
     );
     expect(toSparqlWithMappingSources(merged)).toBe(`CONSTRUCT {
   ?s <ex:name> ?b .
   ?s <ex:type> <ex:Person> .
-  ?s <ex:label> ?a0 .
+  ?t <ex:label> ?a0 .
 }
 WHERE {
   SOURCE <ex:CSV> "people.csv" {
+    ?b "name" .
     ?a "id" .
-    GROUP {
-      ?b "name" .
-    }
-    GROUP {
-    }
-    GROUP {
-      ?b0 "label" .
-      ?d "language" .
-    }
+    ?b0 "label" .
+    ?d "language" .
+    ?c "id" .
+    GROUP ?b ?a .
+    GROUP ?a .
+    GROUP ?b0 ?d ?c .
   }
   BIND( <internal://mapping/to-iri> ( ?a ) AS ?s )
   BIND( <internal://mapping/to-langstr> ( ?d , ?b0 ) AS ?a0 )
+  BIND( <internal://mapping/to-iri> ( "x"^^xsd:string , ?c ) AS ?t )
 }`);
   });
 
-  it('should merge constructs of the same constant, and of the same record', async() => {
-    const constant = { ...named, binds: {}, quad: <IConstructParts['quad']> [ ex('all'), ex('name'), v('b') ]};
-    const ofRecord = (record: string): IConstructParts => ({
-      references: { b: 'name' },
-      binds: { s: mappingCall(FUNCTION_INTERNAL_BLANK_NODE, v(record)) },
-      quad: named.quad,
+  it('should merge a construct that reads the position of a record with one that does not', async() => {
+    const ofRecord = (record: string): Algebra.Construct => createConstruct({
+      ...named,
+      binds: { s: toIri('a'), o: mappingCall(FUNCTION_INTERNAL_BLANK_NODE, v(record)) },
+      references: { a: 'id' },
+      quad: [ v('s'), ex('address'), v('o') ],
       recordVariable: v(record),
     });
-    await expect(mergeUnion(...[ constant, ofRecord('r'), constant, ofRecord('q') ].map(createConstruct)))
-      .resolves.toMatchObject({ input: [
-        { template: [{ subject: ex('all') }, { subject: ex('all') }]},
-        { template: [{ object: v('b') }, { object: v('b0') }], input: { input: { recordVariable: v('r') }}},
-      ]});
+    expect(toSparqlWithMappingSources(await mergeUnion(createConstruct(named), ofRecord('r'), ofRecord('q'))))
+      .toBe(`CONSTRUCT {
+  ?s <ex:name> ?b .
+  ?s <ex:address> ?o .
+  ?s <ex:address> ?o .
+}
+WHERE {
+  SOURCE <ex:CSV> "people.csv" {
+    ?b "name" .
+    ?a "id" .
+    GROUP ?b ?a .
+    GROUP ?a .
+    GROUP ?a .
+    RECORD ?r .
+  }
+  BIND( <internal://mapping/to-iri> ( ?a ) AS ?s )
+  BIND( <internal://blank> ( ?r ) AS ?o )
+}`);
   });
 
-  it('should merge around the operands that it keeps', async() => {
+  it('should read through copies, and keep the variables of terms over the same reference apart', async() => {
+    const copying = createConstruct({
+      references: { a: 'id' },
+      binds: {
+        b: AF.createTermExpression(v('a')),
+        s: toIri('b'),
+        o: mappingCall(FUNCTION_MAPPING_TO_IRI, 'x', v('b')),
+      },
+      quad: [ v('s'), v('b'), v('o') ],
+    });
+    await expect(mergeUnion(createConstruct(named), copying)).resolves.toMatchObject({
+      template: [{}, { subject: v('s'), predicate: v('a1'), object: v('o') }],
+    });
+  });
+
+  it('should keep the other operands of a union in place', async() => {
     const other = createConstruct({ ...named, sourceUrl: 'pets.csv' });
     await expect(mergeUnion(AF.createNop(), createConstruct(named), other, createConstruct(named))).resolves
       .toMatchObject({ input: [ AF.createNop(), { template: [{}, {}]}, other ]});
   });
 
-  const namedConstruct = createConstruct(named);
-  const namedSource = <MappingSource> <unknown> (<Algebra.Extend> namedConstruct.input).input;
   const withBinds = (binds: IConstructParts['binds']): Algebra.Construct => createConstruct({ ...named, binds });
   const withObject = (object: RDF.Quad_Object): Algebra.Construct =>
     createConstruct({ ...named, quad: [ v('s'), ex('name'), object ]});
-  const withInput = (input: Algebra.Operation): Algebra.Construct =>
-    AF.createConstruct(AF.createExtend(input, v('s'), toIri('a')), namedConstruct.template);
-  const mayBeUnbound = AF.createOperatorExpression('coalesce', [ AF.createTermExpression(v('b')) ]);
   it.each<[string, Algebra.Operation]>([
     [ 'an operation that is no construct', AF.createNop() ],
-    [ 'other references of the subject', createConstruct({ ...named, references: { a: 'key', b: 'name' }}) ],
-    [ 'another expression of the subject', withBinds({ s: mappingCall(FUNCTION_MAPPING_TO_IRI, 'x', v('a')) }) ],
-    [ 'a record variable', createConstruct({ ...named, recordVariable: v('r') }) ],
+    [ 'a construct over another operation', AF.createConstruct(AF.createNop(), []) ],
+    [ 'a construct over a SOURCE with groups', <Algebra.Operation> mapMappingSources(
+      createConstruct(named),
+      source => <Algebra.Operation> <unknown> { ...source, referenceGroups: [[ v('a') ]]},
+    ) ],
     [ 'references that can have several values', createConstruct({ ...named, isSingleValued: false }) ],
-    [ 'an unstable subject', withBinds({ s: AF.createOperatorExpression('uuid', []) }) ],
-    [ 'a subject that reads another bind', withBinds({ x: toIri('a'), s: toIri('x') }) ],
-    [ 'a bind that does not need its own references', withBinds({ s: toIri('a'), x: toIri('a') }) ],
-    [ 'a bind that may not need its own references', withBinds({ s: toIri('a'), x: mayBeUnbound }) ],
-    [ 'a quad that does not need its own references', withObject(v('a')) ],
-    [ 'a blank node in its template', withObject(DF.blankNode('b')) ],
-    [ 'several quads', { ...namedConstruct, template: [ ...namedConstruct.template, ...namedConstruct.template ]}],
-    [ 'an input other than a SOURCE', withInput(AF.createNop()) ],
-    [ 'groups', withInput(<Algebra.Operation> <unknown> { ...namedSource, referenceGroups: [[]]}) ],
+    [ 'a blank node in a template', withObject(DF.blankNode('b')) ],
+    [ 'a variable in a template that nothing binds', withObject(v('unbound')) ],
+    [ 'a quad that does not read every reference', withObject(v('a')) ],
+    [ 'a bind that reads another bind', withBinds({ x: toIri('a'), s: toIri('x') }) ],
+    [ 'a bind that reads nothing', withBinds({ s: toIri('a'), x: mappingCall(FUNCTION_MAPPING_TO_IRI, 'x') }) ],
+    [ 'a bind that may give a term without a value', withBinds({
+      s: toIri('a'),
+      x: AF.createOperatorExpression('coalesce', [ AF.createTermExpression(v('b')) ]),
+    }) ],
+    [ 'an unstable bind', withBinds({
+      s: mappingCall(FUNCTION_MAPPING_TO_IRI, v('a'), AF.createOperatorExpression('struuid', [])),
+    }) ],
   ])('should not merge %s', async(_, operand) => {
-    await expect(mergeUnion(namedConstruct, operand)).resolves.toEqual(AF.createUnion([ namedConstruct, operand ]));
+    const mergeable = createConstruct(named);
+    await expect(mergeUnion(mergeable, operand)).resolves.toEqual(AF.createUnion([ mergeable, operand ]));
   });
 });

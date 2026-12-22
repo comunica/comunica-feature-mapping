@@ -8,7 +8,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { AssertionView, ChainBind, TransformationContext } from '@comunica/utils-mapping';
+import type { AssertionView, Bind, ChainBind, TransformationContext } from '@comunica/utils-mapping';
 import {
   admitsTermSubstitution,
   collectVariableNames,
@@ -25,7 +25,7 @@ import {
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
-import type { Bind, ConjunctiveQuery } from './ConjunctiveQuery';
+import type { ConjunctiveQuery } from './ConjunctiveQuery';
 import { getDeterminedVariableNames, toConjunctiveQuery } from './ConjunctiveQuery';
 import type { Homomorphism } from './containment';
 import { bindsReadFor, findHomomorphism } from './containment';

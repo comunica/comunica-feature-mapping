@@ -604,8 +604,8 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
 
     it('should keep an operand whose SOURCE has groups, which can drop records', async() => {
       const withGroups: MappingSource = {
-        ...MAF.createMappingSource(logicalSource, idReference),
-        referenceGroups: [[{ variable: r, reference: 'age' }]],
+        ...MAF.createMappingSource(logicalSource, [ ...idReference, { variable: r, reference: 'name' }]),
+        referenceGroups: [[ a, r ]],
       };
       await expectUnchanged(AF.createJoin([
         distinctSubjects(withGroups),

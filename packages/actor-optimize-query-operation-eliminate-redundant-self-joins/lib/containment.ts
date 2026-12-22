@@ -1,4 +1,4 @@
-import type { MappingSource } from '@comunica/utils-mapping';
+import type { Bind, MappingSource } from '@comunica/utils-mapping';
 import {
   booleanConstantOf,
   collectVariableNames,
@@ -13,7 +13,7 @@ import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { QUAD_TERM_NAMES } from 'rdf-terms';
-import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
+import type { Atom, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
  * The term of one conjunctive query that each variable of another one maps to: its image.
@@ -252,8 +252,7 @@ function mapReferences(
   const withRecord = mappingSource.recordVariable ?
     target.recordVariable && extend(homomorphism, mappingSource.recordVariable, target.recordVariable) :
     homomorphism;
-  // The records that groups drop can give the target a solution
-  if (!withRecord || mappingSource.referenceGroups) {
+  if (!withRecord) {
     return [];
   }
   return mapEach(
