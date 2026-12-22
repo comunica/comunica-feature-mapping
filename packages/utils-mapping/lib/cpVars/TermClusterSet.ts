@@ -254,18 +254,9 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    * @returns whether something is left for it to be
    */
   public admitsRange(group: number, range: RangeSet = objectRange): boolean {
-    const resolved = this.resolveGroup(group);
-    const groupRange = this.rangeOf(resolved);
-    const pin = this.groupToPin[resolved];
-    if (pin === undefined) {
-      for (const termType of range) {
-        if (groupRange.has(termType)) {
-          return true;
-        }
-      }
-      return false;
-    }
-    return [ ...rangeOfPin(pin) ].every(termType => groupRange.has(termType) && range.has(termType));
+    // A pin narrowed the range to its own term type
+    const groupRange = this.rangeOf(group);
+    return [ ...range ].some(termType => groupRange.has(termType));
   }
 
   /**
@@ -428,7 +419,7 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
       done.add(resolved);
       return cyclic;
     };
-    const roots = this.acyclic ? touched : Object.keys(this.groupToValues).map(Number);
+    const roots = this.acyclic ? touched : this.groups();
     return roots.some(group => descendHasCycle(group));
   }
 

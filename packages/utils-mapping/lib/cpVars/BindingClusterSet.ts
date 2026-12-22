@@ -488,11 +488,8 @@ export class BindingClusterSet extends TermClusterSet<string> {
     const knownBinding = this.groupToKnownBinding[oldGroup];
     delete this.groupToKnownBinding[oldGroup];
     // The calls that read the old group read the new one from now on
-    const movedCalls = this.callsReading(oldGroup);
-    for (const [ signature ] of movedCalls) {
+    for (const [ signature, { call, group }] of this.callsReading(oldGroup)) {
       this.calls.delete(signature);
-    }
-    for (const [ , { call, group }] of movedCalls) {
       this.registerCall(call, group, work);
     }
     return this.learnKnownBinding(newGroup, knownBinding, work);

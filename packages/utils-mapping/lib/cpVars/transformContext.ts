@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import type { Algebra, AlgebraFactory } from '@traqula/algebra-transformations-1-2';
+import type { KnownBinding } from '../KnownBindings';
 import type { CPMeta, ScopedCPMeta } from './certainlyBoundVars';
 import { standardExpressionRange } from './certainlyBoundVars';
 import type { RangeSet } from './RangeSet';
@@ -23,6 +24,8 @@ export interface TransformationContext {
   ) => RangeSet;
   /** What each operation binds, as computed in the existence scope it is stored with. */
   cpMetaCache: WeakMap<object, ScopedCPMeta>;
+  /** What each operation is known to bind its variables to, as read in the existence scope it is stored with. */
+  knownBindingsCache: WeakMap<object, { knownBindings: ReadonlyMap<string, KnownBinding>; existenceScope?: CPMeta }>;
   /** While a pattern of an EXISTS is rewritten: what the solution it is evaluated for binds. */
   existenceScope?: CPMeta;
 }
@@ -49,6 +52,7 @@ export function createTransformationContext(algebraFactory: AlgebraFactory): Tra
     generalizedRdf: false,
     expressionRange: standardExpressionRange,
     cpMetaCache: new WeakMap(),
+    knownBindingsCache: new WeakMap(),
   };
 }
 

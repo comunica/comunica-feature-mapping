@@ -568,8 +568,14 @@ describe('utils-mapping', () => {
         .createTermExpression(DF.variable('stop')));
       const vRanges = new VRanges();
       vRanges.addAtTop([ 'stop' ]);
-      expect(getKnownBindings(child, { cVars: new Set(), vRanges })).toEqual(new Map());
-      expect(getKnownBindings(AF.createJoin([ child, child ]), { cVars: new Set(), vRanges })).toEqual(new Map());
+      const outside = { knownBindingsCache: new WeakMap() };
+      const inside = { ...outside, existenceScope: { cVars: new Set<string>(), vRanges }};
+      // What is cached outside the EXISTS does not hold in it
+      const known = getKnownBindings(child, outside);
+      expect(known).toEqual(new Map([[ 'stop', stopsBinding ], [ 'copy', stopsBinding ]]));
+      expect(getKnownBindings(child, outside)).toBe(known);
+      expect(getKnownBindings(child, inside)).toEqual(new Map());
+      expect(getKnownBindings(AF.createJoin([ child, child ]), inside)).toEqual(new Map());
     });
 
     it('should stop at any other operation', () => {

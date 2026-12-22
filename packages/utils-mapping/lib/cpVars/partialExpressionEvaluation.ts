@@ -1,6 +1,5 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { getKnownBinding, isKnownStringLiteral } from '../KnownBindings';
 import { getConstantGeneratedTerm, getStringValue, getToIriPartText } from '../TermGenerators';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
@@ -306,9 +305,8 @@ export function constantFoldOperator(
       }
       const [ left, right ] = args;
       // `=` is, worst case RDFterm-equal/ sameValue -- which raises a type error when *both* of its arguments
-      // are literals, and of different types. But, for IRIs, if not sameTerm, then false, and so for two strings.
-      if (isIriExpression(left) || isIriExpression(right) ||
-        args.every(arg => isKnownStringLiteral(getKnownBinding(arg)))) {
+      // are literals, and of different types. But, for IRIs, if not sameTerm, then false.
+      if (isIriExpression(left) || isIriExpression(right)) {
         return constantFoldOperator(c, 'sameterm', args, boundVariables);
       }
       // Everywhere else only the *positive* answer of `sameTerm` carries over: identical terms are

@@ -83,8 +83,9 @@ distinct
                                               join
                                                 join-inner(hash-def)
                                                   extend
-                                                    mappingsource
-                                                      mappingsource src:1
+                                                    filter
+                                                      mappingsource
+                                                        mappingsource src:1
                                                   extend
                                                     filter
                                                       mappingsource

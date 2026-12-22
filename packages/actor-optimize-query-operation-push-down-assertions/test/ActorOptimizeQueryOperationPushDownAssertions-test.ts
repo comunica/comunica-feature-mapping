@@ -7,6 +7,7 @@ import { createFilterFalse, createTransformationContext } from '@comunica/utils-
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { DataFactory } from 'rdf-data-factory';
+import { mappingSourceOf } from '../../actor-optimize-query-operation-apply-reference-facts/test/expressionBuilders';
 import { ActorOptimizeQueryOperationPushDownAssertions } from '../lib/ActorOptimizeQueryOperationPushDownAssertions';
 import '@comunica/utils-jest';
 
@@ -56,6 +57,22 @@ describe('ActorOptimizeQueryOperationPushDownAssertions', () => {
     const pruned = createFilterFalse(createTransformationContext(AF), branch('ex://shapes/1'));
     await expect(actor.run({ operation, context })).resolves.toEqual({
       operation: AF.createJoin([ AF.createUnion([ branch('ex://stops/1'), pruned ]), branch('ex://stops/1') ]),
+      context,
+    });
+  });
+
+  it('should filter a SOURCE on the constant that another operand binds a key to', async() => {
+    const [ id, key ] = [ 'id', 'key' ].map(name => DF.variable(name));
+    const mappingSource = mappingSourceOf('ex:csv', [{ variable: id, reference: 'id' }], {});
+    const literal = AF.createTermExpression(DF.literal('1'));
+    const constant = AF.createExtend(AF.createBgp([]), key, literal);
+    const operation = AF.createJoin([ AF.createExtend(mappingSource, key, AF.createTermExpression(id)), constant ]);
+    const filtered = AF.createFilter(mappingSource, AF.createOperatorExpression('sameterm', [
+      AF.createTermExpression(id),
+      literal,
+    ]));
+    await expect(actor.run({ operation, context })).resolves.toEqual({
+      operation: AF.createJoin([ AF.createExtend(filtered, key, literal), constant ]),
       context,
     });
   });

@@ -3,10 +3,10 @@ import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
 import { termToString } from 'rdf-string';
 import { getReferenceFacts, isMappingSource } from './Algebra';
-import type { CPMeta } from './cpVars/certainlyBoundVars';
 import { isOuterVariable } from './cpVars/existenceScopes';
 import { isVariableExpression } from './cpVars/expressionHelpers';
 import { datatypeString, DF } from './cpVars/rdfDatatypes';
+import type { TransformationContext } from './cpVars/transformContext';
 import { termIsStaticTerm } from './cpVars/typeGuards';
 import { isWellTyped } from './LexicalSpace';
 import type { TermGenerator } from './TermGenerators';
@@ -200,38 +200,75 @@ const TYPES_OF_OPERAND_SOLUTIONS = new Set<string>([
   Algebra.Types.UNION,
 ]);
 
+/** What {@link getKnownBindings} reads of a {@link TransformationContext}. */
+export type KnownBindingsContext = Pick<TransformationContext, 'existenceScope' | 'knownBindingsCache'>;
+
 /**
  * Get what an operation binds its variables to, as far as a naive walk finds over the operations with which a lowered
  * mapping binds the terms of its term maps, and those that a query puts above it.
  * @param operation An operation.
- * @param existenceScope The solution that an EXISTS around the operation is evaluated for, if any: its variables keep
- *   their values whatever a BIND in the operation binds them to.
+ * @param c The context, if any, which caches the walk per operation and existence scope: the variables of the solution
+ *   that an EXISTS is evaluated for keep their values whatever a BIND in the operation binds them to.
  * @return What it binds each of those variables to, if it binds them at all.
  */
-export function getKnownBindings(operation: Algebra.Operation, existenceScope?: CPMeta): Map<string, KnownBinding> {
+export function getKnownBindings(
+  operation: Algebra.Operation,
+  c?: KnownBindingsContext,
+): ReadonlyMap<string, KnownBinding> {
+  const context: KnownBindingsContext = c ?? { knownBindingsCache: new WeakMap() };
+  const { existenceScope, knownBindingsCache } = context;
+  let cached = knownBindingsCache.get(operation);
+  if (!cached || cached.existenceScope !== existenceScope) {
+    cached = { knownBindings: readKnownBindings(operation, context), existenceScope };
+    knownBindingsCache.set(operation, cached);
+  }
+  return cached.knownBindings;
+}
+
+/**
+ * Get what an expression is known to give over the solutions of an operation.
+ * @param expression An expression.
+ * @param input The operation, which binds the variables of the expression.
+ * @param c The context, as for {@link getKnownBindings}.
+ * @return What it gives, if it gives a value at all, or undefined if nothing is known.
+ */
+export function getKnownBindingOver(
+  expression: Algebra.Expression,
+  input: Algebra.Operation,
+  c?: KnownBindingsContext,
+): KnownBinding | undefined {
+  // Comunica types its expressions more loosely than the SPARQL algebra
+  const sparqlExpression = <SparqlAlgebra.Expression> expression;
+  return isVariableExpression(sparqlExpression) ?
+    getKnownBindings(input, c).get(sparqlExpression.term.value) :
+    getKnownBinding(expression);
+}
+
+/**
+ * Read what an operation binds its variables to, one step of the walk of {@link getKnownBindings}.
+ * @param operation An operation.
+ * @param c The context, with what the operations below it bind.
+ * @return What it binds each of those variables to, if it binds them at all.
+ */
+function readKnownBindings(operation: Algebra.Operation, c: KnownBindingsContext): ReadonlyMap<string, KnownBinding> {
   if (TYPES_OF_INPUT_SOLUTIONS.has(operation.type)) {
-    return getKnownBindings((<Algebra.Single> operation).input, existenceScope);
+    return getKnownBindings((<Algebra.Single> operation).input, c);
   }
   if (isKnownOperation(operation, Algebra.Types.PROJECT)) {
     const projected = new Set(operation.variables.map(variable => variable.value));
-    return new Map([ ...getKnownBindings(operation.input, existenceScope) ].filter(([ name ]) => projected.has(name)));
+    return new Map([ ...getKnownBindings(operation.input, c) ].filter(([ name ]) => projected.has(name)));
   }
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
     // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise, and a copy binds
     // it to what the copied variable is bound to
-    const knownBindings = getKnownBindings(operation.input, existenceScope);
-    // Comunica types its expressions more loosely than the SPARQL algebra
-    const expression = <SparqlAlgebra.Expression> operation.expression;
-    const knownBinding = isVariableExpression(expression) ?
-      knownBindings.get(expression.term.value) :
-      getKnownBinding(operation.expression);
-    if (knownBinding && !isOuterVariable(existenceScope, operation.variable.value)) {
-      knownBindings.set(operation.variable.value, knownBinding);
-    }
-    return knownBindings;
+    const knownBindings = getKnownBindings(operation.input, c);
+    const knownBinding = getKnownBindingOver(operation.expression, operation.input, c);
+    return knownBinding && !isOuterVariable(c.existenceScope, operation.variable.value) ?
+      new Map(knownBindings).set(operation.variable.value, knownBinding) :
+      knownBindings;
   }
   if (TYPES_OF_OPERAND_SOLUTIONS.has(operation.type)) {
-    return getKnownBindingsOfOperands((<Algebra.Multi> operation).input, existenceScope);
+    return getKnownBindingsOfOperands((<Algebra.Multi> operation).input, c);
   }
   if (isMappingSource(operation)) {
     // The values of a reference are literals of its natural datatypes, which its reference formulation declares
@@ -249,14 +286,14 @@ export function getKnownBindings(operation: Algebra.Operation, existenceScope?: 
  * Get what a join, OPTIONAL or union binds its variables to: a solution takes the binding of each variable from an
  * operand that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
  * @param operands The operands of the join, OPTIONAL or union.
- * @param existenceScope The solution that an EXISTS around it is evaluated for, if any.
+ * @param c The context, with what the operands bind.
  * @return For each variable that is kept, the union of what the operands bind it to.
  */
 function getKnownBindingsOfOperands(
   operands: Algebra.Operation[],
-  existenceScope: CPMeta | undefined,
+  c: KnownBindingsContext,
 ): Map<string, KnownBinding> {
-  const knownBindingsPerOperand = operands.map(operand => getKnownBindings(operand, existenceScope));
+  const knownBindingsPerOperand = operands.map(operand => getKnownBindings(operand, c));
   if (knownBindingsPerOperand.every(knownBindings => knownBindings.size === 0)) {
     return new Map();
   }
