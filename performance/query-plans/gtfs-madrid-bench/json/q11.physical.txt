@@ -28,28 +28,18 @@ project (calendarRule,endDate,service,startDate,trip)
                               mappingsource src:2
               join-inner(hash-undef)
                 join-inner(hash-undef)
-                  distinct
-                    project (calendarRule,endDate)
-                      extend
-                        mappingsource
-                          mappingsource src:1
                   join-inner(hash-undef)
-                    distinct
-                      project (service,calendarRule)
-                        extend
-                          join
-                            join-inner(hash-undef)
-                              extend
-                                mappingsource
-                                  mappingsource src:1
-                              extend
-                                mappingsource
-                                  mappingsource src:1
                     distinct
                       project (calendarRule,startDate)
                         extend
                           mappingsource
                             mappingsource src:1
+                    distinct
+                      project (calendarRule,endDate)
+                        extend
+                          mappingsource
+                            mappingsource src:1
+                  pattern (?service http://vocab.gtfs.org/terms#serviceRule ?calendarRule) src:3
                 distinct
                   project (service)
                     union
@@ -61,44 +51,14 @@ project (calendarRule,endDate,service,startDate,trip)
                           mappingsource src:2
     exists
       join compacted-occurrences:130
-        join-inner(multi-smallest)
-          join-inner(multi-smallest)
-            join-inner(hash-undef)
-              join-inner(hash-undef)
-                distinct
-                  project (service,calendarDateRule)
-                    join
-                      join-inner(nested-loop)
-                        values
-                        extend
-                          join
-                            join-inner(hash-undef)
-                              extend
-                                mappingsource
-                                  mappingsource src:2
-                              extend
-                                mappingsource
-                                  mappingsource src:2
-                distinct
-                  project (calendarDateRule)
-                    extend
-                      mappingsource
-                        mappingsource src:2
-              join-inner(hash-undef)
-                distinct
-                  project (calendarDateRule)
-                    extend
-                      filter
-                        mappingsource
-                          mappingsource src:2
-                distinct
-                  project (calendarDateRule)
-                    extend
-                      filter
-                        mappingsource
-                          mappingsource src:2
+        join-inner(empty)
+          pattern (http://transport.linkeddata.es/madrid/metro/services/4_I12 http://vocab.gtfs.org/terms#serviceRule ?calendarDateRule) src:3
+          pattern (?calendarDateRule http://www.w3.org/1999/02/22-rdf-syntax-ns#type http://vocab.gtfs.org/terms#CalendarDateRule) src:3
+          pattern (?calendarDateRule http://purl.org/dc/terms/date "2017-07-02"^^http://www.w3.org/2001/XMLSchema#date) src:3
+          pattern (?calendarDateRule http://vocab.gtfs.org/terms#dateAddition "false"^^http://www.w3.org/2001/XMLSchema#boolean) src:3
 
 sources:
   0: QuerySourceLogicalSource(TRIPS.json)
   1: QuerySourceLogicalSource(CALENDAR.json)
   2: QuerySourceLogicalSource(CALENDAR_DATES.json)
+  3: QuerySourceRdfJs(RdfStore)
