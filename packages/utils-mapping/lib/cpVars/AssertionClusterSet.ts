@@ -1,8 +1,10 @@
 import { objectRange } from './RangeSet';
 import type { RangeSet } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
+import { triplePositions } from './rdfDatatypes';
 import type { PinChildren } from './TermClusterSet';
 import { TermClusterSet } from './TermClusterSet';
+import { tripleTermConstruction } from './TermConstruction';
 
 /**
  * The {@link TermClusterSet} an {@link AssertionConjunction} is built on:
@@ -70,12 +72,8 @@ export class AssertionClusterSet extends TermClusterSet<string> {
       // It is already known to be a triple term
       return known;
     }
-    const children: PinChildren = {
-      subject: this.createPositionGroup('subject'),
-      predicate: this.createPositionGroup('predicate'),
-      object: this.createPositionGroup('object'),
-    };
-    if (this.setPin(resolved, { kind: 'triple', ...children })) {
+    const parts = triplePositions.map(position => this.createPositionGroup(position));
+    if (this.setPin(resolved, { kind: 'shape', construction: tripleTermConstruction, parts })) {
       return this.childrenOf(resolved)!;
     }
     return false;

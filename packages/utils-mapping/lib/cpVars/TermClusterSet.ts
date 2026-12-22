@@ -1,10 +1,9 @@
 import type * as RDF from '@rdfjs/types';
-import type { TermGenerator } from '../TermGenerators';
-import { getPartTextsGeneratingTerm, sameTermsHaveSamePartTexts } from '../TermGenerators';
 import { ClusterSet } from './ClusterSet';
-import { iriRange, literalRange, objectRange, RangeSet, tripleTermRange } from './RangeSet';
+import { objectRange, RangeSet } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
-import { DF, triplePositions } from './rdfDatatypes';
+import type { TermConstruction } from './TermConstruction';
+import { tripleTermConstruction } from './TermConstruction';
 
 /** The groups of the three positions of a triple term. */
 export type PinChildren = Readonly<Record<TriplePosition, number>>;
@@ -19,21 +18,12 @@ export type PinChildren = Readonly<Record<TriplePosition, number>>;
  */
 export type Pin = Shape | { kind: 'term'; term: RDF.Term };
 
-/** A term that decides its parts, each of which is a group in its own right. */
-export type Shape = TriplePin | GeneratorPin;
-
-/** The shape of a triple term, whose parts are its three positions. */
-type TriplePin = { kind: 'triple' } & PinChildren;
-
-/**
- * The shape of the term of a term generator whose value splits in one way ({@link sameTermsHaveSamePartTexts}), whose
- * parts are the texts of its varying parts, as xsd:string literals.
- */
-interface GeneratorPin {
-  kind: 'generator';
-  generator: TermGenerator;
-  /** The group of the text of each varying part, in order. */
-  partTexts: readonly number[];
+/** A term that a {@link TermConstruction} gives for its parts, each of which is a group in its own right. */
+export interface Shape {
+  kind: 'shape';
+  construction: TermConstruction;
+  /** The group of each part, in the order in which the construction takes them. */
+  parts: readonly number[];
 }
 
 /**
@@ -174,18 +164,15 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
    */
   public childrenOf(group: number): PinChildren | undefined {
     const pin = this.pinOf(group);
-    if (pin?.kind !== 'triple') {
+    if (pin?.kind !== 'shape' || pin.construction !== tripleTermConstruction) {
       return undefined;
     }
-    return {
-      subject: this.resolveGroup(pin.subject),
-      predicate: this.resolveGroup(pin.predicate),
-      object: this.resolveGroup(pin.object),
-    };
+    const [ subject, predicate, object ] = this.partsOf(group);
+    return { subject, predicate, object };
   }
 
   /**
-   * The parts of the shape a group is pinned to: the positions of a triple term, or the texts of a term generator.
+   * The parts of the shape a group is pinned to, such as the positions of a triple term.
    * @param group - The group to look up
    * @returns the groups, none when it is not pinned to a shape
    */
@@ -362,8 +349,9 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
     this.unregisterParts(group, currentPin);
     this.groupToPin[group] = keptPin;
     this.registerParts(group, keptPin);
-    // A pin is a range statement too, and the sharper one: a group pinned to a NamedNode holds nothing else.
-    return this.narrowRange(group, rangeOfPin(keptPin)) && this.entailByPin(group, pin, work);
+    // A pin is a range statement too, and the sharper one: a group pinned to a NamedNode holds nothing else. It is also
+    // what tells that no term has both of two shapes.
+    return this.narrowRange(group, rangeOfPin(pin)) && this.entailByPin(group, pin, work);
   }
 
   /**
@@ -544,10 +532,7 @@ export function childGroupsOf(children: PinChildren | undefined): number[] {
  * @returns the groups, empty for a pin that is a term
  */
 function partGroupsOf(pin: Pin | undefined): readonly number[] {
-  if (pin === undefined || pin.kind === 'term') {
-    return [];
-  }
-  return pin.kind === 'triple' ? childGroupsOf(pin) : pin.partTexts;
+  return pin?.kind === 'shape' ? pin.parts : [];
 }
 
 /**
@@ -556,19 +541,12 @@ function partGroupsOf(pin: Pin | undefined): readonly number[] {
  * @returns the term type of its term, or those of the terms of its shape
  */
 function rangeOfPin(pin: Pin): RangeSet {
-  switch (pin.kind) {
-    case 'term':
-      return new RangeSet([ pin.term.termType ]);
-    case 'triple':
-      return tripleTermRange;
-    case 'generator':
-      return pin.generator.kind === 'iri' ? iriRange : literalRange;
-  }
+  return pin.kind === 'term' ? new RangeSet([ pin.term.termType ]) : pin.construction.range;
 }
 
 /**
  * The meet of two pins on one group, a shape and a term or two shapes: one value spelt twice, whose parts are pairwise
- * equal too.
+ * equal too where both constructions decide the same parts.
  * @param left - One of the two pins
  * @param right - The other, no term if `left` is one
  * @returns what the group is left with plus what the meet entailed, or `false` on a contradiction
@@ -578,49 +556,28 @@ function meetPins(left: Pin, right: Pin): PinMeet | false {
     return meetPins(right, left);
   }
   if (right.kind === 'term') {
-    return left.kind === 'triple' ? meetTripleWithTerm(left, right.term) : meetGeneratorWithTerm(left, right.term);
+    return meetShapeWithTerm(left, right.term);
   }
-  if (left.kind === 'generator' && right.kind === 'generator' &&
-    !sameTermsHaveSamePartTexts(left.generator, right.generator)) {
-    // Both hold, but the parts of one are not those of the other
-    return { pin: left, entailed: []};
-  }
-  const rightParts = partGroupsOf(right);
-  return left.kind === right.kind && {
+  const partPairs = left.construction.decidesSamePartsAs(right.construction) ? left.parts : [];
+  return {
     pin: left,
-    entailed: partGroupsOf(left).map((part, index) => ({ kind: 'unify', left: part, right: rightParts[index] })),
+    entailed: partPairs.map((part, index) => ({ kind: 'unify', left: part, right: right.parts[index] })),
   };
 }
 
 /**
- * A triple term meeting a shape: the same decomposition two shapes are, with the positions already known.
- * @param shape - The shape the group carries, and the pin it keeps - its positions are groups other things
- * may be equal to, and the term reads back off a shape all of whose positions are decided
- * @param term - The term it has to agree with
- * @returns the pin and the pins its positions take, or `false` when the term is no triple term at all
+ * A term meeting a shape, whose parts it decides.
+ * @param shape - The shape the group carries, and the pin it keeps if no other shape has more to say of the term: its
+ * parts are groups other things may be equal to, and the term reads back off a shape all of whose parts are decided
+ * @param term - The term it has to agree with, and the pin the group keeps otherwise
+ * @returns the pin and the pins its parts take, or `false` when the term does not have the shape
  */
-function meetTripleWithTerm(shape: TriplePin, term: RDF.Term): PinMeet | false {
-  if (term.termType === 'Quad' && term.graph.termType === 'DefaultGraph') {
-    return {
-      pin: shape,
-      entailed: triplePositions.map(position =>
-        ({ kind: 'pin', group: shape[position], pin: { kind: 'term', term: term[position] }})),
-    };
-  }
-  return false;
-}
-
-/**
- * A term meeting the shape of a term generator, whose part texts it decides, as its value splits in one way.
- * @param shape - The shape the group carries
- * @param term - The term it has to agree with, and the pin the group keeps
- * @returns the pin and the pins the part texts take, or `false` when no part texts generate the term
- */
-function meetGeneratorWithTerm(shape: GeneratorPin, term: RDF.Term): PinMeet | false {
-  const partTexts = getPartTextsGeneratingTerm(shape.generator, term);
-  return partTexts !== undefined && {
-    pin: { kind: 'term', term },
-    entailed: partTexts.map((partText, index) =>
-      ({ kind: 'pin', group: shape.partTexts[index], pin: { kind: 'term', term: DF.literal(partText) }})),
+function meetShapeWithTerm(shape: Shape, term: RDF.Term): PinMeet | false {
+  const { construction, parts } = shape;
+  const partTerms = construction.getParts(term);
+  return partTerms !== undefined && {
+    pin: construction.coversRange ? shape : { kind: 'term', term },
+    entailed: partTerms.map((partTerm, index) =>
+      ({ kind: 'pin', group: parts[index], pin: { kind: 'term', term: partTerm }})),
   };
 }
