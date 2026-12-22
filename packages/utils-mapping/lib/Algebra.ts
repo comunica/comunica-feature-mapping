@@ -1,9 +1,8 @@
 import type { IMappingReferenceFacts } from '@comunica/bus-resolve-mapping-source';
-import type { IActionContext } from '@comunica/types';
+import type { IActionContext, MetadataVariable } from '@comunica/types';
 import type { AlgebraFactory } from '@comunica/utils-algebra';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
-import type * as RDF from '@rdfjs/types';
-import type { MappingSource as MappingSourceBase } from '@traqula/algebra-rml-alpha';
+import type { MappingSource as MappingSourceBase, MappingSourceReference } from '@traqula/algebra-rml-alpha';
 import { isSameLogicalSource, TypesMapping } from '@traqula/algebra-rml-alpha';
 
 // The SPARQL algebra of mappings is that of the RML algebra package, as that of Comunica is that of Traqula
@@ -48,13 +47,27 @@ export function isMappingSource(object: object): object is MappingSource {
 }
 
 /**
- * Get the variables that a SOURCE operation binds, in every solution.
+ * Get the references that a SOURCE operation evaluates on each record.
  * @param mappingSource The SOURCE operation.
- * @return The variables of its references, and its record variable.
+ * @return Its references, and those of its groups.
  */
-export function getMappingSourceVariables(mappingSource: MappingSourceBase): RDF.Variable[] {
-  const { references, recordVariable } = mappingSource;
-  return [ ...references.map(({ variable }) => variable), ...recordVariable ? [ recordVariable ] : [] ];
+export function getMappingSourceReferences(mappingSource: MappingSourceBase): MappingSourceReference[] {
+  return [ mappingSource.references, ...mappingSource.referenceGroups ?? [] ].flat();
+}
+
+/**
+ * Get the variables that a SOURCE operation binds.
+ * @param mappingSource The SOURCE operation.
+ * @return The variables of its references and its record variable, of which a solution can leave those of groups
+ *   unbound.
+ */
+export function getMappingSourceVariables(mappingSource: MappingSourceBase): MetadataVariable[] {
+  const { references, referenceGroups = [], recordVariable } = mappingSource;
+  return [
+    ...references.map(({ variable }) => ({ variable, canBeUndef: false })),
+    ...recordVariable ? [{ variable: recordVariable, canBeUndef: false }] : [],
+    ...referenceGroups.flat().map(({ variable }) => ({ variable, canBeUndef: true })),
+  ];
 }
 
 /**

@@ -111,6 +111,34 @@ describe('System test: RmlEngine', () => {
     await expect(materialize(true)).resolves.toEqualRdfQuadArray([ quad, quad, quad ]);
   });
 
+  it('should merge the maps of a subject without generating terms of records that lack a value', async() => {
+    // Each quad with an invalid IRI also needs a value that its record lacks
+    const quads = await engine.materialize(`
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:VisitMap rml:logicalSource ex:Visits ;
+  rml:subjectMap [ rml:reference "page" ] ;
+  rml:predicateObjectMap
+    [ rml:predicate ex:by ; rml:objectMap [ rml:reference "visitor" ] ] ,
+    [ rml:predicate ex:from ; rml:objectMap [ rml:reference "referrer" ; rml:termType rml:IRI ] ] .
+ex:VisitorMap rml:logicalSource ex:Visits ;
+  rml:subjectMap [ rml:template "http://example.org/visitor/{visitor}" ] ;
+  rml:predicateObjectMap
+    [ rml:predicateMap [ rml:reference "visitor" ] ; rml:objectMap [ rml:reference "page" ] ] ,
+    [ rml:predicate ex:from ; rml:objectMap [ rml:reference "referrer" ; rml:termType rml:IRI ] ] .
+ex:Visits rml:source [ rml:root rml:MappingDirectory ; rml:path "visits.csv" ] ; rml:referenceFormulation rml:CSV .`, {
+      baseIRI: 'http://example.org/',
+      mappingDirectory: `${pathToFileURL(assets).href}/`,
+    });
+    await expect(quads.toArray()).resolves.toBeRdfIsomorphic([
+      DF.quad(ex('home'), ex('by'), DF.literal('ann')),
+      DF.quad(ex('home'), ex('from'), ex('search')),
+      DF.quad(ex('visitor/ann'), ex('ann'), DF.literal('home')),
+      DF.quad(ex('visitor/ann'), ex('from'), ex('search')),
+      DF.quad(ex('visitor/invalid%20visitor'), ex('from'), ex('search')),
+    ]);
+  });
+
   it('should reject a mapping that generates an invalid IRI', async() => {
     const quads = await engine.materialize(`
 @prefix rml: <http://w3id.org/rml/> .

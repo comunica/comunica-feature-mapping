@@ -147,6 +147,7 @@
     "@comunica/actor-optimize-query-operation-apply-reference-facts": "^0.0.0",
     "@comunica/actor-optimize-query-operation-eliminate-redundant-self-joins": "^0.0.0",
     "@comunica/actor-optimize-query-operation-fold-static-expressions": "^0.0.0",
+    "@comunica/actor-optimize-query-operation-merge-constructs": "^0.0.0",
     "@comunica/actor-optimize-query-operation-prune-empty-operations": "^0.0.0",
     "@comunica/actor-optimize-query-operation-pull-up-extends": "^0.0.0",
     "@comunica/actor-optimize-query-operation-push-down-assertions": "^0.0.0",

@@ -252,7 +252,8 @@ function mapReferences(
   const withRecord = mappingSource.recordVariable ?
     target.recordVariable && extend(homomorphism, mappingSource.recordVariable, target.recordVariable) :
     homomorphism;
-  if (!withRecord) {
+  // The records that groups drop can give the target a solution
+  if (!withRecord || mappingSource.referenceGroups) {
     return [];
   }
   return mapEach(

@@ -30,6 +30,11 @@ export interface MappingSource extends Algebra.BaseOperation, RmlAlgebra.Logical
    */
   references: MappingSourceReference[];
   /**
+   * Groups of further references, if any. A record binds each group whose references all have a value, which an empty
+   * group always does, and gives no solution if it binds none.
+   */
+  referenceGroups?: MappingSourceReference[][];
+  /**
    * The variable bound to the position of each record, an xsd:integer from 0, if any, which the order of records of the
    * reference formulation keeps the same in every read.
    */

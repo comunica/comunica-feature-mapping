@@ -11,12 +11,13 @@ import type {
   BindingsStream,
   FragmentSelectorShape,
   IActionContext,
+  MetadataVariable,
   QueryResultCardinality,
 } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { FlatMappingIterator } from '@comunica/utils-iterator';
-import type { IBindingsStreamWithMetadata, MappingSource, MappingSourceReference } from '@comunica/utils-mapping';
+import type { IBindingsStreamWithMetadata, MappingSource } from '@comunica/utils-mapping';
 import {
   getMappingSourceVariables,
   QuerySourceBindingsOnly,
@@ -65,7 +66,10 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     const mappingSource = <MappingSource> operation;
     const variables = getMappingSourceVariables(mappingSource);
     // The data is fetched right away, as the metadata of the bindings is asked for before they are read
-    return wrapPromisedBindingsStream(this.readBindings(mappingSource, variables, context), variables);
+    return wrapPromisedBindingsStream(
+      this.readBindings(mappingSource, variables, context),
+      variables.map(({ variable }) => variable),
+    );
   }
 
   public toString(): string {
@@ -75,16 +79,16 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   /**
    * Bind the referenced values of the records, which the operations of a query share.
    * @param mappingSource The SOURCE operation, with its iterator, references and record variable.
-   * @param variables The variables that the operation binds.
+   * @param variables The variables that the operation binds, and which of them a solution can leave unbound.
    * @param context The query context.
-   * @return The bindings, which bind every variable, as a record without a value for a reference gives none.
+   * @return The bindings of every record that has the values the operation needs.
    */
   protected async readBindings(
     mappingSource: MappingSource,
-    variables: RDF.Variable[],
+    variables: MetadataVariable[],
     context: IActionContext,
   ): Promise<IBindingsStreamWithMetadata> {
-    const { iterator, references, recordVariable } = mappingSource;
+    const { iterator, recordVariable } = mappingSource;
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const bindingsFactory = await BindingsFactory.create(this.mediatorMergeBindingsContext, context, dataFactory);
     const xsdInteger = dataFactory.namedNode(XSD_INTEGER);
@@ -104,13 +108,13 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
               [];
           recordPosition++;
           return QuerySourceLogicalSource
-            .getRecordBindings(recordValues, references, bindingsFactory, recordEntries);
+            .getRecordBindings(recordValues, mappingSource, bindingsFactory, recordEntries);
         },
       ),
       metadata: {
         state: new MetadataValidationState(),
         cardinality: QuerySourceLogicalSource.getCardinality(records.recordCount),
-        variables: variables.map(variable => ({ variable, canBeUndef: false })),
+        variables,
       },
     };
   }
@@ -172,24 +176,32 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
   }
 
   /**
-   * Create the bindings of a single record, as the Cartesian product of the values of each reference,
+   * Create the bindings of a single record, as the Cartesian product of the values of each reference that it binds,
    * as the source operator of the RML algebra does (Definition 6 of https://arxiv.org/abs/2503.10385).
    * @param recordValues The referenced values of the record.
-   * @param references The references and the variables to bind their values to.
+   * @param mappingSource The references and their groups. Without groups, a record binds an empty one.
    * @param bindingsFactory The factory to create bindings with.
    * @param recordEntries The entries that every bindings object of the record has, such as its position.
-   * @return One bindings object per combination of values, so none if a reference has no values, as the product X_d
-   *   of Definition 6 is then empty (section 2 of the algebra-equivalence.md of @traqula/algebra-rml-alpha).
+   * @return One bindings object per combination of values, so none if a reference outside groups has no values, as the
+   *   product X_d of Definition 6 is then empty, or if it binds no group (section 2 of the algebra-equivalence.md of
+   *   @traqula/algebra-rml-alpha).
    */
   public static getRecordBindings(
     recordValues: MappingReferencedValues,
-    references: MappingSourceReference[],
+    mappingSource: Pick<MappingSource, 'references' | 'referenceGroups'>,
     bindingsFactory: BindingsFactory,
     recordEntries: [RDF.Variable, RDF.Term][],
   ): Bindings[] {
+    const { references, referenceGroups = [[]]} = mappingSource;
+    const boundGroups = referenceGroups
+      .filter(group => group.every(({ reference }) => recordValues[reference]?.length));
+    if (boundGroups.length === 0) {
+      return [];
+    }
+
     // The entries of each bindings object are collected first, as adding to a bindings object copies it
     let entryLists: [RDF.Variable, RDF.Term][][] = [[ ...recordEntries ]];
-    for (const { variable, reference } of references) {
+    for (const { variable, reference } of [ ...references, ...boundGroups.flat() ]) {
       const values = recordValues[reference];
       if (!values?.length) {
         return [];

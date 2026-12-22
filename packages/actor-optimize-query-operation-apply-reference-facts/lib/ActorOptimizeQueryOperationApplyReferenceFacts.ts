@@ -11,7 +11,7 @@ import { passTestVoid } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { getMappingSources, mapMappingSources } from '@comunica/utils-mapping';
+import { getMappingSourceReferences, getMappingSources, mapMappingSources } from '@comunica/utils-mapping';
 import { readSingleValuedReferencesOnce } from './readSingleValuedReferencesOnce';
 import { simplifyStringValues } from './simplifyStringValues';
 
@@ -92,7 +92,7 @@ function withReferenceFacts(
   mappingSource: MappingSource,
   resolver: IMappingSourceResolver | undefined,
 ): MappingSource {
-  const referenceFacts = Object.fromEntries(mappingSource.references
+  const referenceFacts = Object.fromEntries(getMappingSourceReferences(mappingSource)
     .map(({ reference }) => [ reference, resolver?.getReferenceFacts(reference) ?? {} ]));
   return { ...mappingSource, metadata: { ...mappingSource.metadata, referenceFacts }};
 }

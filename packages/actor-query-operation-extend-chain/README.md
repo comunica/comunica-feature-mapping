@@ -15,6 +15,9 @@ and never precedes a bind that reads its variable unbound.
 For example, the chain `A - B - C - D - E` in which `C` reads `A`, `E` reads `C` and `D` reads `B`
 is evaluated as `(A & B) - (C & D) - E`.
 
+A call of a mapping function without a value for one of its variables generates no term, so it is not evaluated,
+and gives no warning, unlike any other expression that errors.
+
 The chain stops below an `EXTEND` with a query source, which that source evaluates,
 and this actor does not take an `EXTEND` with a query source.
 

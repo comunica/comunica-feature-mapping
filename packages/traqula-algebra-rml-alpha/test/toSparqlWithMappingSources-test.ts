@@ -37,6 +37,20 @@ describe('toSparqlWithMappingSources', () => {
 }`);
   });
 
+  it('should write the groups of references of a SOURCE operation', () => {
+    const source = { ...people, references: [], referenceGroups: [ people.references, []]};
+    expect(toSparqlWithMappingSources(AF.createProject(source, [ a0 ]))).toBe(`SELECT ?a0 WHERE {
+  SOURCE rml:CSV "people.csv" {
+    GROUP {
+      ?a0 "id" .
+      ?a1 "city" .
+    }
+    GROUP {
+    }
+  }
+}`);
+  });
+
   it('should write the quads of a construct template in their graph, in order', () => {
     const city = DF.namedNode('http://example.org/city');
     const construct = AF.createConstruct(people, [

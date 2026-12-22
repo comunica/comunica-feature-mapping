@@ -14,10 +14,12 @@ import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { UnboundVariableError } from '@comunica/utils-expression-evaluator';
+import { FUNCTION_MAPPING_TO_IRI } from '@comunica/utils-mapping';
 import { assignOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
+import { mappingCall } from '../../utils-mapping/test/mappingCall';
 import { ActorQueryOperationExtendChain } from '../lib';
 import '@comunica/utils-jest';
 
@@ -180,6 +182,16 @@ describe('ActorQueryOperationExtendChain', () => {
         expect.stringContaining('Expression error for extend operation (Unbound variable'),
         { actor: 'actor', bindings: expect.any(String) },
       );
+    });
+
+    it('should leave a variable unbound without a warning if a mapping function lacks a value', async() => {
+      const warn = jest.fn();
+      jest.spyOn(Actor, 'getContextLogger').mockReturnValue(<any> { warn, isLevelEnabled: () => true });
+      const output = await run(chain([ 'a', mappingCall(FUNCTION_MAPPING_TO_IRI, DF.variable('unbound')) ]));
+
+      await expect(output.bindingsStream)
+        .toEqualBindingsStream([ '1', '2' ].map(s => BF.bindings([[ DF.variable('s'), DF.literal(s) ]])));
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it('should emit any other error', async() => {

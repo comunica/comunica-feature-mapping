@@ -602,6 +602,17 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       ]));
     });
 
+    it('should keep an operand whose SOURCE has groups, which can drop records', async() => {
+      const withGroups: MappingSource = {
+        ...MAF.createMappingSource(logicalSource, idReference),
+        referenceGroups: [[{ variable: r, reference: 'age' }]],
+      };
+      await expectUnchanged(AF.createJoin([
+        distinctSubjects(withGroups),
+        subjectsAndNames(MAF.createMappingSource(logicalSource, idAndNameReferences)),
+      ]));
+    });
+
     it('should keep an operand whose SOURCE reads other records than that of the other one', async() => {
       for (const other of [
         { ...logicalSource, sourceUrl: 'other.csv' },

@@ -18,6 +18,7 @@ import {
   foldsToConstantTerm,
   freshVarGenerator,
   FUNCTION_MAPPING_TO_IRI,
+  getMappingFunctionVariableNames,
   holdsExistence,
   intersectSets,
   isBooleanValued,
@@ -352,6 +353,16 @@ describe('terms, ranges and sets', () => {
     expect(intersectSets([])).toEqual(new Set());
   });
 
+  it('collects the variables that a call of a mapping function needs', () => {
+    const toIri = (...args: Algebra.Expression[]): Algebra.Expression =>
+      AF.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_TO_IRI), args);
+    const coalesce = AF.createOperatorExpression('coalesce', [ term(DF.variable('y')) ]);
+    expect(getMappingFunctionVariableNames(toIri(term(x), toIri(term(DF.variable('z'))), coalesce)))
+      .toEqual([ 'x', 'z' ]);
+    expect(getMappingFunctionVariableNames(AF.createNamedExpression(DF.namedNode('ex:f'), [ term(x) ]))).toEqual([]);
+    expect(getMappingFunctionVariableNames(term(x))).toEqual([]);
+  });
+
   it('gives any term for an expression it does not know', () => {
     expect(standardExpressionRange(c, AF.createWildcardExpression())).toBe(objectRange);
     expect(standardExpressionRange(c, term(x))).toBe(objectRange);
@@ -369,6 +380,16 @@ describe('binding analysis', () => {
       DF.variable('record'),
     );
     expect(cpMetaOf(c, <Algebra.Operation> <unknown> source).cVars).toEqual(new Set([ 'x', 'record' ]));
+  });
+
+  it('binds the variables of a group of a SOURCE operation possibly', () => {
+    const source = {
+      ...MAF.createMappingSource({ sourceUrl: 'people.csv', referenceFormulation: 'ex:csv' }, []),
+      referenceGroups: [[{ variable: x, reference: 'x' }]],
+    };
+    const meta = cpMetaOf(c, <Algebra.Operation> <unknown> source);
+    expect(meta.cVars).toEqual(new Set());
+    expect([ ...meta.vRanges.keys() ]).toEqual([ 'x' ]);
   });
 
   it('binds the in-scope variables of another operation of an extension possibly', () => {

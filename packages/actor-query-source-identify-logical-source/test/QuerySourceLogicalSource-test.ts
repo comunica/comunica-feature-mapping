@@ -11,8 +11,10 @@ import type {
 import { KeysInitQuery } from '@comunica/context-entries';
 import { ActionContext } from '@comunica/core';
 import type { IActionContext, QueryResultCardinality } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMockMediatorMergeBindingsContext } from '@comunica/utils-jest';
+import type { MappingSourceReference } from '@comunica/utils-mapping';
 import { MappingAlgebraFactory, TypesMapping } from '@comunica/utils-mapping';
 import { getMetadataBindings } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
@@ -110,6 +112,36 @@ describe('QuerySourceLogicalSource', () => {
         [ DF.variable('id'), DF.literal('1') ],
         [ DF.variable('sameId'), DF.literal('1') ],
         [ DF.variable('tag'), DF.literal('b') ],
+      ]),
+    ]);
+  });
+
+  it('should bind the groups that a record has all values of, and skip a record that has none', async() => {
+    const reference = (name: string): MappingSourceReference => ({ variable: DF.variable(name), reference: name });
+    const withGroups = (...referenceGroups: MappingSourceReference[][]): Algebra.Operation =>
+      <Algebra.Operation> { ...RAF.createMappingSource(logicalSource, [ reference('id') ]), referenceGroups };
+    records = { referencedValues: new ArrayIterator<MappingReferencedValues>([
+      { id: [ DF.literal('1') ], name: [ DF.literal('n') ], tag: [ DF.literal('t') ]},
+      { id: [ DF.literal('2') ], tag: [ DF.literal('t') ]},
+      { name: [ DF.literal('n') ]},
+      { id: [ DF.literal('3') ]},
+    ], { autoStart: false }) };
+    const bindingsStream = source
+      .queryBindings(withGroups([ reference('name') ], [ reference('tag'), reference('name') ]), context);
+
+    await expect(getMetadataBindings(bindingsStream)()).resolves.toMatchObject({
+      variables: [
+        { variable: DF.variable('id'), canBeUndef: false },
+        { variable: DF.variable('name'), canBeUndef: true },
+        { variable: DF.variable('tag'), canBeUndef: true },
+        { variable: DF.variable('name'), canBeUndef: true },
+      ],
+    });
+    await expect(bindingsStream).toEqualBindingsStream([
+      BF.bindings([
+        [ DF.variable('id'), DF.literal('1') ],
+        [ DF.variable('name'), DF.literal('n') ],
+        [ DF.variable('tag'), DF.literal('t') ],
       ]),
     ]);
   });

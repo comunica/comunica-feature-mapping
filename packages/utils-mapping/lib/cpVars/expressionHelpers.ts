@@ -345,6 +345,19 @@ export function asksBoundOfVariable(expression: Algebra.Expression, name: string
 }
 
 /**
+ * Get the variables that a call of a mapping function needs, as it gives no term if one of them is unbound.
+ * @param expression - The expression to read
+ * @returns the names of its variable arguments and of those of nested calls, none for any other expression
+ */
+export function getMappingFunctionVariableNames(expression: Algebra.Expression): string[] {
+  if (expression.subType !== Algebra.ExpressionTypes.NAMED || !MAPPING_FUNCTION_SIGNATURES.has(expression.name.value)) {
+    return [];
+  }
+  return expression.args.flatMap(argument =>
+    isVariableExpression(argument) ? [ argument.term.value ] : getMappingFunctionVariableNames(argument));
+}
+
+/**
  * Whether an expression is a variable, as a term expression.
  * @param expression - The expression to check
  * @returns whether it is a term expression holding a variable

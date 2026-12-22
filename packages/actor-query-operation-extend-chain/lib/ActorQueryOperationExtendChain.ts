@@ -15,7 +15,7 @@ import { Algebra } from '@comunica/utils-algebra';
 import { bindingsToString } from '@comunica/utils-bindings-factory';
 import { isExpressionError } from '@comunica/utils-expression-evaluator';
 import type { ChainBind } from '@comunica/utils-mapping';
-import { operationTransformer, peelExtends } from '@comunica/utils-mapping';
+import { getMappingFunctionVariableNames, operationTransformer, peelExtends } from '@comunica/utils-mapping';
 import { canExpressionBeUndef, getOperationSource, getSafeBindings } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { groupIndependentBinds } from './groupIndependentBinds';
@@ -72,12 +72,16 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
     group: ChainBind[],
     context: IActionContext,
   ): Promise<BindingsStream> {
-    const evaluators = await Promise.all(group.map(({ expression }) =>
-      this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context })));
+    const evaluators = await Promise.all(group.map(async({ expression }) => ({
+      evaluator: await this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context }),
+      requiredNames: getMappingFunctionVariableNames(expression),
+    })));
     const transform = async(bindings: Bindings, done: () => void, push: (extended: Bindings) => void):
     Promise<void> => {
       try {
-        const terms = await Promise.all(evaluators.map(evaluator => this.evaluate(evaluator, bindings, context)));
+        // A record without a value gives no term, which is nothing to warn about, and raising an error for it is slow
+        const terms = await Promise.all(evaluators.map(({ evaluator, requiredNames }) =>
+          requiredNames.every(name => bindings.has(name)) ? this.evaluate(evaluator, bindings, context) : undefined));
         push(group.reduce((extended, { variable }, index) =>
           terms[index] ? extended.set(variable, terms[index]) : extended, bindings));
       } catch (error: unknown) {

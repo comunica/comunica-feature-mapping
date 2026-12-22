@@ -644,15 +644,18 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
 }
 
 /**
- * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables to a literal in
- * every solution, and any other operation possibly every variable it holds, at any term.
+ * Get what an operation of a type outside the SPARQL algebra binds: a SOURCE each of its variables to a literal, in
+ * every solution if it is outside groups, and any other operation possibly every variable it holds, at any term.
  * @param op The operation.
  * @return What it binds.
  */
 function extensionOperationMeta(op: object): CPMeta {
   if (isMappingSource(op)) {
-    const vRanges = new VRanges(getMappingSourceVariables(op).map(variable => [ variable.value, literalRange ]));
-    return { cVars: new Set(vRanges.keys()), vRanges };
+    const variables = getMappingSourceVariables(op);
+    return {
+      cVars: new Set(variables.filter(({ canBeUndef }) => !canBeUndef).map(({ variable }) => variable.value)),
+      vRanges: new VRanges(variables.map(({ variable }) => [ variable.value, literalRange ])),
+    };
   }
   const vRanges = new VRanges();
   vRanges.addAtTop(collectVariableNames(operationTransformer, op));
