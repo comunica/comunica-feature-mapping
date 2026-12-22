@@ -21,6 +21,12 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 
 /**
+ * The number of constructs to merge into one at most. Each adds up to four nested EXTENDs, one per term of a quad, and
+ * algebra transformers overflow the stack on about 2500 of them.
+ */
+const MAX_MERGED_CONSTRUCTS = 250;
+
+/**
  * A construct over a SOURCE that can be merged with others over the same records.
  */
 interface SourceConstruct {
@@ -58,8 +64,8 @@ export function mergeConstructs(c: TransformationContext, operands: Algebra.Oper
   const merges: { operand: Algebra.Operation; constructs: SourceConstruct[] }[] = [];
   for (const operand of operands) {
     const construct = toSourceConstruct(c, operand);
-    const merge = construct &&
-      merges.find(({ constructs: [ first ] }) => first && readsSameRecords(first.source, construct.source));
+    const merge = construct && merges.find(({ constructs }) => constructs.length > 0 &&
+      constructs.length < MAX_MERGED_CONSTRUCTS && readsSameRecords(constructs[0].source, construct.source));
     if (merge) {
       merge.constructs.push(construct);
     } else {

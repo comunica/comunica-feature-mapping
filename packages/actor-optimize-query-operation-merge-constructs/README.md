@@ -26,6 +26,7 @@ which keeps the data errors the same.
 
 Only constructs over binds of a `SOURCE` are merged, so none with a join or a filter,
 and only if their references are single-valued, as the values of several references would otherwise be combined.
+At most 250 constructs become one, as algebra transformers overflow the stack on deeply nested binds.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

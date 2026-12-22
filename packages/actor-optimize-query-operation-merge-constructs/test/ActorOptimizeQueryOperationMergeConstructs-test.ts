@@ -176,6 +176,12 @@ WHERE {
     });
   });
 
+  it('should merge at most 250 constructs into one, as each nests its binds', async() => {
+    const merged = await mergeUnion(...Array.from({ length: 501 }, () => createConstruct(named)));
+    expect((<Algebra.Union> merged).input.map(operand => (<Algebra.Construct> operand).template.length))
+      .toEqual([ 250, 250, 1 ]);
+  });
+
   it('should keep the other operands of a union in place', async() => {
     const other = createConstruct({ ...named, sourceUrl: 'pets.csv' });
     await expect(mergeUnion(AF.createNop(), createConstruct(named), other, createConstruct(named))).resolves
