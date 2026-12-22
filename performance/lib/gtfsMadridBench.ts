@@ -72,6 +72,8 @@ export const GTFS_MADRID_BENCH_FORMATS: Record<string, GtfsMadridBenchFormat> = 
       'q7',
       // COUNT(DISTINCT), over a class next to properties of its triples map
       'q10',
+      // NOT EXISTS, on a date without exceptions, so it excludes no solution
+      'q11',
       // Aggregation over four triples maps
       'q12',
       // A join of a triples map with itself
@@ -87,13 +89,15 @@ export const GTFS_MADRID_BENCH_FORMATS: Record<string, GtfsMadridBenchFormat> = 
   json: {
     harnessMappingPath: 'mappings/gtfs-json.rml.ttl',
     suite: 'GTFS-Madrid-Bench JSON',
-    // The queries whose solutions the JSON types change, and an ORDER BY over joins; not q1, as JSONPath declares no
-    // facts that remove its self-join of the shapes
+    // The queries whose solutions the JSON types change, a NOT EXISTS, and an ORDER BY over joins; not q1, as JSONPath
+    // declares no facts that remove its self-join of the shapes
     queryNames: [
       // FILTER on an IRI of a template of an integer, with doubles in the solutions
       'q3',
       // FILTER on an IRI of a template, and a constant IRI of a template of an integer, with doubles in the solutions
       'q7',
+      // NOT EXISTS, on a date without exceptions, so it excludes no solution
+      'q11',
       // ORDER BY integers, over joins of three triples maps
       'q14',
       // UNION, which the solutions reach, as JSON gives "true" rather than "1" as the boolean of Sunday
@@ -219,7 +223,7 @@ const GTFS_MADRID_BENCH_JSON_COLUMN_TYPES: Record<string, JsonColumnType> = {
 /**
  * The measured queries with parameters, which the benchmark instantiates for its original data, the data at scale 1.
  */
-const GTFS_MADRID_BENCH_QUERY_NAMES_WITH_PARAMETERS = new Set([ 'q7' ]);
+const GTFS_MADRID_BENCH_QUERY_NAMES_WITH_PARAMETERS = new Set([ 'q7', 'q11' ]);
 
 /**
  * Get the path of a measured query in the harness of GTFS-Madrid-Bench.
