@@ -759,16 +759,14 @@ function pushIntoNamedOperation(
       // has already fixed it to `c` - so joining `{?g ↦ c}` back on would change nothing.
       return selected;
     }
-    if (vRanges.canBind(nameVar)) {
-      // `P` binds `?g` in some solutions and not others, so the join has to stay one: an EXTEND raises an
-      // error on a variable that is already bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
-      // Read as `canBind` rather than as scope: `?g` may be *declared* below and bindable by nothing
-      // there, and then no solution of `P` can be the one the EXTEND would raise on.
+    if (vRanges.has(nameVar)) {
+      // `P` has `?g` in scope without binding it certainly, so the join has to stay one: an EXTEND raises an
+      // error on a variable in scope, also if it is never bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
       // This JOIN is required because we DO NOT CHANGE pVars/ cVars.
       // TODO(future): we could provide a transformation that recognizes a BIND/VALUES join with a cVar join
       return AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), nameBinding) ], false);
     }
-    // `P` never binds `?g`, so the join only ever adds the binding, which is what an EXTEND does.
+    // `P` does not have `?g` in scope, so the join only ever adds the binding, which is what an EXTEND does.
     return bindAssertedTerms(c, selected, nameBinding);
   }
 

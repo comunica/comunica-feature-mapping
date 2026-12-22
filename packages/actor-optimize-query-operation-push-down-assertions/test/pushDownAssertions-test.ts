@@ -562,6 +562,24 @@ describe('pushDownAssertions', () => {
       );
     });
 
+    it('joins the name back onto a GRAPH whose sub-SELECT lists it without binding it', () => {
+      expectTransform(
+        'SELECT * WHERE { GRAPH ?g { SELECT ?s ?g WHERE { ?s :p ?o } } FILTER(sameTerm(?g, :c)) }',
+        `SELECT ?g ?s WHERE {
+  GRAPH <ex://c> {
+    {
+      SELECT ?s ?g WHERE {
+        ?s <ex://p> ?o .
+      }
+    }
+  }
+  {
+    BIND( <ex://c> AS ?g )
+  }
+}`,
+      );
+    });
+
     it('keeps a term type test of the name of a GRAPH above it', () => {
       expectStableTransform(
         'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(isIRI(?g)) }',
