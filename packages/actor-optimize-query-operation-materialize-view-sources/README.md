@@ -17,6 +17,7 @@ unfolds the other patterns over the view, so this actor must run before it, and 
 
 Only the quads of the graphs that these read are loaded. Another pattern or path step of the query reads the store too if all its quads are loaded.
 The store only lives as long as the plan of the query, so it is never out of date.
+It is loaded in full while the query is optimized, so a query with a `LIMIT` waits for that too, and a source that never ends can not be read repeatedly.
 
 What is read once is not materialized, however many patterns there are. The optimizers prune most of the view for the patterns of a join,
 while a store needs all quads of each pattern.

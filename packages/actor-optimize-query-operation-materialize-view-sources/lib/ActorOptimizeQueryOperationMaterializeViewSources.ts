@@ -10,11 +10,9 @@ import { KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@com
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { getOperationView } from '@comunica/utils-mapping';
-import { assignOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
+import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import { getView } from '@comunica/utils-mapping';
+import { assignOperationSource, getOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
 import { promisifyEventEmitter } from 'event-emitter-promisify';
 import { RdfStore } from 'rdf-stores';
 import { getRepeatedPatterns, isCovered, mapQuadReaders } from './quadReaders';
@@ -45,15 +43,26 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     if (patternsPerView.size === 0) {
       return { operation, context };
     }
-    const materializations = new Map(await Promise.all([ ...patternsPerView ].map(async([ view, patterns ]) =>
-      <const> [ view, { patterns, source: await this.materialize(view, patterns, context) }])));
+    // Comunica applies a dataset clause to the graphs of an operation when it evaluates it, so any graph can be read
+    const loadContext = algebraUtils.hasOperationType(operation, [ Algebra.Types.FROM ]) ?
+      context.set(KeysQueryOperation.unionDefaultGraph, true) :
+      context;
+    const stores = new Map<IQuerySourceWrapper, IQuerySourceWrapper>();
+    // The views are loaded one after another, so that none is still being loaded after another one has failed
+    for (const [ view, patterns ] of patternsPerView) {
+      stores.set(view, await this.materialize(view, patterns, loadContext));
+    }
     return {
       operation: mapQuadReaders(operation, dataFactory, (reader, pattern) => {
-        const view = getOperationView(reader);
-        const materialization = view && materializations.get(view);
-        return materialization && isCovered(pattern, materialization.patterns) ?
-          assignOperationSource(reader, materialization.source) :
-          reader;
+        const view = getOperationSource(reader);
+        const store = view && stores.get(view);
+        if (!store || !isCovered(pattern, patternsPerView.get(view)!)) {
+          return reader;
+        }
+        return assignOperationSource(reader, pattern.graph.termType === 'DefaultGraph' ?
+          store :
+          // An RDF/JS source of which the default graph is a union also gives its quads for a graph variable
+            { ...store, context: store.context!.set(KeysQueryOperation.unionDefaultGraph, false) });
       }),
       context,
     };
@@ -61,26 +70,31 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
 
   /**
    * Load quads of a view into a store.
-   * @param view The view.
+   * @param view The query source that is a view.
    * @param patterns The patterns of the quads.
-   * @param context The query context.
-   * @return The store as a query source.
+   * @param queryContext The query context.
+   * @return The store as a query source, with the context of the view.
    */
   private async materialize(
-    view: IQuerySourceView,
+    view: IQuerySourceWrapper,
     patterns: Algebra.Pattern[],
-    context: IActionContext,
+    queryContext: IActionContext,
   ): Promise<IQuerySourceWrapper> {
+    const viewContext = view.context ?? new ActionContext();
+    const context = queryContext.merge(viewContext);
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const algebraFactory = new AlgebraFactory(dataFactory);
     // If the default graph is the union of all graphs, all are loaded for it, with each quad in its own graph
-    const unionGraphs = [ dataFactory.defaultGraph(), dataFactory.variable('graph') ];
-    const loadedPatterns = patterns.flatMap(({ subject, predicate, object, graph }) =>
-      (context.get(KeysQueryOperation.unionDefaultGraph) && graph.termType !== 'NamedNode' ? unionGraphs : [ graph ])
-        .map(loadedGraph => algebraFactory.createPattern(subject, predicate, object, loadedGraph)));
+    const defaultGraphs = context.get(KeysQueryOperation.unionDefaultGraph) ?
+        [ dataFactory.defaultGraph(), dataFactory.variable('graph') ] :
+        [ dataFactory.defaultGraph() ];
     const unfoldContext = context.delete(KeysQueryOperation.unionDefaultGraph);
-    const operation = algebraFactory.createUnion(loadedPatterns
-      .map(pattern => algebraFactory.createConstruct(view.unfoldPattern(pattern, unfoldContext), [ pattern ])));
+    const operation = algebraFactory.createUnion(patterns
+      .flatMap(({ subject, predicate, object, graph: patternGraph }) =>
+        (patternGraph.termType === 'DefaultGraph' ? defaultGraphs : [ patternGraph ])
+          .map(graph => algebraFactory.createPattern(subject, predicate, object, graph)))
+      .map(pattern => algebraFactory
+        .createConstruct(getView(view.source)!.unfoldPattern(pattern, unfoldContext), [ pattern ])));
 
     const { quadStream } = getSafeQuads(await this.mediatorQueryOperation.mediate({
       operation,
@@ -93,7 +107,7 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     await promisifyEventEmitter(store.import(quadStream));
     // Comunica 5.6.1 removes the links of a path that have no quads in the default graph, even if the path is in
     // another graph, but none of a source that it traverses
-    const sourceContext = new ActionContext().set(KeysQuerySourceIdentify.traverse, true);
+    const sourceContext = viewContext.set(KeysQuerySourceIdentify.traverse, true);
     const { querySource } = await this.mediatorQuerySourceIdentify
       .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store, context: sourceContext }, context });
     return querySource;

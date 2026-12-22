@@ -22,7 +22,8 @@ A source with a reference formulation that no actor supports is rejected before 
 
 ## Shared records
 
-The `SOURCE` operations of a query that read the same records share one read of the data, so a query is answered over one version of it.
+The `SOURCE` operations of a query that read the same records share one read of the data, so they are answered over one version of it.
+What [`@comunica/actor-optimize-query-operation-materialize-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-materialize-view-sources) loads into a store before that is read separately.
 The optimized query tells which references they need, so the values of all of them are selected at once.
 
 * A union reads its operations side by side, so an operation that is far ahead waits, and few records stay in memory.

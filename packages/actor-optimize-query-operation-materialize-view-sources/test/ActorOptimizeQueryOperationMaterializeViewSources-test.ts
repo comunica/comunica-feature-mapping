@@ -1,9 +1,14 @@
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { IActionQueryOperation, MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { IActionQuerySourceIdentify, MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
+import { KeysHttp, KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
-import type { IActionContext, IQueryOperationResultQuads, IQuerySource } from '@comunica/types';
+import type {
+  IActionContext,
+  IQueryOperationResultQuads,
+  IQuerySource,
+  IQuerySourceWrapper,
+} from '@comunica/types';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
@@ -27,6 +32,7 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
   let actor: ActorOptimizeQueryOperationMaterializeViewSources;
   let context: IActionContext;
   let view: IQuerySourceView;
+  let viewWrapper: IQuerySourceWrapper;
   let unfoldPattern: jest.Mock<Algebra.Operation, [Algebra.Pattern, IActionContext]>;
   let mediateQueryOperation: jest.Mock<Promise<IQueryOperationResultQuads>, [IActionQueryOperation]>;
   let quads: RDF.Quad[];
@@ -34,6 +40,7 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
   beforeEach(() => {
     unfoldPattern = jest.fn<Algebra.Operation, [Algebra.Pattern, IActionContext]>(() => AF.createNop());
     view = <IQuerySourceView> <Pick<IQuerySourceView, 'unfoldPattern'>> { unfoldPattern };
+    viewWrapper = { source: view };
     quads = [ DF.quad(node, a, node) ];
     mediateQueryOperation = jest.fn<Promise<IQueryOperationResultQuads>, [IActionQueryOperation]>(async() => ({
       type: 'quads',
@@ -58,7 +65,7 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       .set(KeysInitQuery.query, AF.createNop());
   });
 
-  const onView = <T extends Algebra.Operation>(operation: T): T => assignOperationSource(operation, { source: view });
+  const onView = <T extends Algebra.Operation>(operation: T): T => assignOperationSource(operation, viewWrapper);
   const link = (iri: RDF.NamedNode): Algebra.Link => onView(AF.createLink(iri));
   const nps = (iri: RDF.NamedNode): Algebra.Nps => onView(AF.createNps([ iri ]));
 
@@ -191,18 +198,46 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     expect((await bindingsStream.toArray()).map(bindings => bindings.get(varO))).toEqual([ b, node ]);
   });
 
-  it('should load the quads of all graphs, each into its own, if the default graph is their union', async() => {
-    context = context.set(KeysQueryOperation.unionDefaultGraph, true);
-    await expect(materialize(AF.createJoin([
+  it.each<[string, (operation: Algebra.Operation) => Algebra.Operation]>([
+    [ 'the context of the query makes the default graph their union', (operation) => {
+      context = context.set(KeysQueryOperation.unionDefaultGraph, true);
+      return operation;
+    } ],
+    [ 'the context of the view makes the default graph their union', (operation) => {
+      viewWrapper.context = new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true);
+      return operation;
+    } ],
+    [ 'the query has a dataset clause', operation => AF.createFrom(operation, [ node ], []) ],
+  ])('should load the quads of all graphs, each into its own, if %s', async(_, prepare) => {
+    await expect(materialize(prepare(AF.createJoin([
       AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
       AF.createPath(varS, AF.createOneOrMorePath(link(b)), varO, node),
-    ]))).resolves.toEqual({
+    ])))).resolves.toEqual({
       loaded: [ '? ex:a ?', '? ex:a ? ?', '? ex:b ? ex:node' ],
       readers: [ 'link ex:a', 'link ex:b' ],
     });
     for (const [ , unfoldContext ] of unfoldPattern.mock.calls) {
       expect(unfoldContext.has(KeysQueryOperation.unionDefaultGraph)).toBe(false);
     }
+  });
+
+  it('should read the store in the context of the view, and only let the default graph be a union', async() => {
+    viewWrapper.context = new ActionContext()
+      .set(KeysHttp.auth, 'user:password')
+      .set(KeysQueryOperation.unionDefaultGraph, true);
+    const { operation } = await actor.run({
+      operation: AF.createFilter(AF.createNop(), AF.createExistenceExpression(false, AF.createJoin([
+        onView(AF.createPattern(varS, a, varO)),
+        onView(AF.createPattern(varS, a, varO, varG)),
+      ]))),
+      context,
+    });
+    const join = <Algebra.Join> (<Algebra.ExistenceExpression> (<Algebra.Filter> operation).expression).input;
+    const contexts = join.input.map(pattern => getOperationSource(pattern)!.context!);
+    expect(contexts.map(sourceContext => sourceContext.get(KeysHttp.auth)))
+      .toEqual([ 'user:password', 'user:password' ]);
+    expect(contexts.map(sourceContext => sourceContext.get(KeysQueryOperation.unionDefaultGraph)))
+      .toEqual([ true, false ]);
   });
 
   it('should fail and stop reading if the quads can not be generated', async() => {

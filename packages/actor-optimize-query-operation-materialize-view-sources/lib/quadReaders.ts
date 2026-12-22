@@ -1,7 +1,7 @@
-import type { ComunicaDataFactory } from '@comunica/types';
+import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { getOperationView, termIsStaticTerm } from '@comunica/utils-mapping';
+import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { matchPatternComplete } from 'rdf-terms';
 
@@ -60,20 +60,20 @@ export function mapQuadReaders(
  * for all nodes of a graph, and for the EXISTS of each solution.
  * @param operation An operation.
  * @param dataFactory The factory to create variables with.
- * @return The patterns per view, of which none covers another one. Views without any are left out.
+ * @return The patterns per source that is a view, of which none covers another one. Views without any are left out.
  */
 export function getRepeatedPatterns(
   operation: Algebra.Operation,
   dataFactory: ComunicaDataFactory,
-): Map<IQuerySourceView, Algebra.Pattern[]> {
+): Map<IQuerySourceWrapper, Algebra.Pattern[]> {
   const algebraFactory = new AlgebraFactory(dataFactory);
-  const patternsPerView = new Map<IQuerySourceView, Algebra.Pattern[]>();
+  const patternsPerView = new Map<IQuerySourceWrapper, Algebra.Pattern[]>();
   const generalize = (term: RDF.Term, name: string): RDF.Term =>
     termIsStaticTerm(term) ? term : dataFactory.variable(name);
   const addPatterns = (repeated: Algebra.Operation, readsAllNodes: boolean): void => {
     mapQuadReaders(repeated, dataFactory, (reader, { subject, predicate, object, graph }) => {
-      const view = getOperationView(reader);
-      if (view) {
+      if (getOperationView(reader)) {
+        const view = getOperationSource(reader)!;
         const pattern = algebraFactory.createPattern(
           generalize(subject, 'subject'),
           readsAllNodes ? dataFactory.variable('predicate') : generalize(predicate, 'predicate'),

@@ -126,6 +126,7 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a property path of zero steps', 'SELECT * WHERE { ?subject ex:livesIn* ?object }' ],
     [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
     [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
+    [ 'a property path over a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }' ],
     [ 'a filter on patterns that do not exist', `
       SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
     [ 'a filter on a property path that exists', `
@@ -147,6 +148,19 @@ describe('System test: QuerySparqlRml', () => {
     const solutions = await querySolutions(getQuery('ex:address'), [ mapping ]);
     expect(solutions.length).toBeGreaterThan(0);
     await expect(querySolutions(getQuery('(ex:address|ex:unknown)+'), [ mapping ])).resolves.toEqual(solutions);
+  });
+
+  it('should apply the context of a source to a property path, such as a union default graph', async() => {
+    const query = 'SELECT * WHERE { ?person ex:address+ ?address }';
+    const expected = await querySolutions(query, [ materialized ], true);
+    expect(expected.length).toBeGreaterThan(0);
+    await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph: true }}])).resolves
+      .toEqual(expected);
+  });
+
+  it('should not match a graph variable with the default graph, also if that is the union of all graphs', async() => {
+    const query = 'SELECT * WHERE { GRAPH ?graph { ?person ex:livesIn+ ?city } }';
+    await expect(querySolutions(query, [ mapping ], true)).resolves.toEqual([]);
   });
 
   // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
