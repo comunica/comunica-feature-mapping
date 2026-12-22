@@ -163,6 +163,17 @@ export function joinedMeta(inputs: readonly CPMeta[]): CPMeta {
 }
 
 /**
+ * What an operation that binds some variables in every solution binds.
+ * @param names - The variables
+ * @param range - The term types each of them can take
+ * @returns the metadata
+ */
+function certainMeta(names: Iterable<string>, range: RangeSet): CPMeta {
+  const cVars = new Set(names);
+  return { cVars, vRanges: new VRanges([ ...cVars ].map(name => [ name, range ])) };
+}
+
+/**
  * What a projection or grouping of an operation on some variables binds. They are all in scope, also those the
  * operation does not have in scope and so never binds.
  * @param meta - The metadata of the operation
@@ -602,32 +613,14 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
       return { cVars: differenceSets(unionSets([ input.cVars, new Set(implied.keys()) ]), unbound), vRanges: ranges };
     } case Types.GRAPH: {
       // Asserting on the graph variable selects one graph, so it is in scope above the GRAPH.
-      const input = cpMetaOf(c, op.input);
-      const graphVars = termVars(op.name);
-      // The graph variable is bound to the name of a graph, which is a NamedNode or a BlankNode - the
-      // join with `{?g ↦ uᵢ}` binds it in every solution, so that much always holds.
-      //
-      // What the *pattern* says about it only holds on top of that where the pattern binds it certainly.
-      // Where it does not, the solutions leaving it unbound down there take the graph name and nothing
-      // else, so `P`'s range does not narrow: `GRAPH ?g { ?x ?p ?o OPTIONAL { VALUES (?x ?g) { (:a "l") } } }`
-      // binds `?g` to a graph name whenever the OPTIONAL misses, where intersecting reports it as never bound.
-      const ranges = new VRanges(input.vRanges);
-      for (const name of graphVars) {
-        if (input.cVars.has(name)) {
-          ranges.narrow(name, graphRange);
-        } else {
-          ranges.set(name, graphRange);
-        }
-      }
-      return { cVars: unionSets([ input.cVars, graphVars ]), vRanges: ranges };
+      // The join with `{?g ↦ uᵢ}` binds it in every solution, to a graph name also where the pattern leaves it unbound.
+      return joinedMeta([ cpMetaOf(c, op.input), certainMeta(termVars(op.name), graphRange) ]);
     } case Types.SERVICE: {
       const input = cpMetaOf(c, op.input);
-      const ranges = new VRanges(input.vRanges);
-      for (const name of termVars(op.name)) {
-        ranges.narrow(name, serviceNameRange);
-      }
+      // The name joins with the pattern as that of a GRAPH does.
+      const { vRanges } = joinedMeta([ input, certainMeta(termVars(op.name), serviceNameRange) ]);
       // A SILENT service that fails is replaced by a single empty solution, so no variable is certain.
-      return { cVars: op.silent ? new Set<string>() : input.cVars, vRanges: ranges };
+      return { cVars: op.silent ? new Set<string>() : input.cVars, vRanges };
     }
     case Types.DISTINCT:
     case Types.REDUCED:
@@ -652,8 +645,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
  */
 function extensionOperationMeta(op: object): CPMeta {
   if (isMappingSource(op)) {
-    const vRanges = new VRanges(getMappingSourceVariables(op).map(variable => [ variable.value, literalRange ]));
-    return { cVars: new Set(vRanges.keys()), vRanges };
+    return certainMeta(getMappingSourceVariables(op).map(variable => variable.value), literalRange);
   }
   const vRanges = new VRanges();
   vRanges.addAtTop(collectVariableNames(operationTransformer, op));

@@ -76,6 +76,14 @@ describe('cpMetaOf', () => {
     expect(cVars.size).toBe(0);
   });
 
+  it.each([
+    [ 'GRAPH', [ 'BlankNode', 'NamedNode' ]],
+    [ 'SERVICE', [ 'NamedNode' ]],
+  ])('binds the name of a %s to any name where its sub-SELECT lists it without binding it', (keyword, range) => {
+    const operation = parseQuery(`SELECT * WHERE { ${keyword} ?x { SELECT ?s ?x WHERE { ?s ?p ?o } } }`);
+    expect(rangeOfX(operation)).toEqual(range);
+  });
+
   describe('an all-UNDEF column', () => {
     it('is in scope yet never bound, which the scope alone could not say', () => {
       const meta = cpMetaOf(c, column(false));
