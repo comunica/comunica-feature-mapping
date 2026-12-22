@@ -31,8 +31,10 @@ project (calendarRule,endDate,service,startDate,trip)
                   distinct
                     project (calendarRule,endDate)
                       extend
-                        mappingsource
-                          mappingsource src:1
+                        filter
+                          extend
+                            mappingsource
+                              mappingsource src:1
                   join-inner(hash-undef)
                     distinct
                       project (service,calendarRule)
@@ -48,8 +50,10 @@ project (calendarRule,endDate,service,startDate,trip)
                     distinct
                       project (calendarRule,startDate)
                         extend
-                          mappingsource
-                            mappingsource src:1
+                          filter
+                            extend
+                              mappingsource
+                                mappingsource src:1
                 distinct
                   project (service)
                     union

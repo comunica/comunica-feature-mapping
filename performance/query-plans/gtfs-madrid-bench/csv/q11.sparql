@@ -61,22 +61,30 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?startDate ) WHERE {
-      SOURCE rml:CSV "CALENDAR.csv" {
-        ?view1 "service_id" .
-        ?view0 "start_date" .
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ?startDate WHERE {
+      {
+        SOURCE rml:CSV "CALENDAR.csv" {
+          ?view1 "service_id" .
+          ?view0 "start_date" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?startDate )
       }
+      FILTER ( ( ?startDate < "2017-07-02"^^xsd:date ) )
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?endDate ) WHERE {
-      SOURCE rml:CSV "CALENDAR.csv" {
-        ?view1 "service_id" .
-        ?view0 "end_date" .
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ?endDate WHERE {
+      {
+        SOURCE rml:CSV "CALENDAR.csv" {
+          ?view1 "service_id" .
+          ?view0 "end_date" .
+        }
+        BIND( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?endDate )
       }
+      FILTER ( ( ?endDate > "2017-07-02"^^xsd:date ) )
     }
   }
-  FILTER ( ( NOT EXISTS {
+  FILTER ( NOT EXISTS {
     {
       SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view4 ) AS ?service ) ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view4 , "-"^^xsd:string , ?view5 ) AS ?calendarDateRule ) WHERE {
         SOURCE rml:CSV "CALENDAR_DATES.csv" {
@@ -113,5 +121,5 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
       }
     }
   }
-  && ( ( ?startDate < "2017-07-02"^^xsd:date ) && ( ?endDate > "2017-07-02"^^xsd:date ) ) ) )
+  )
 }
