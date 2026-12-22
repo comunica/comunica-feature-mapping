@@ -14,13 +14,11 @@ import {
 import { FUNCTION_MAPPING_IRI_SAFE } from '../MappingFunctionNames';
 import type { TermGenerator, VaryingValuePart } from '../TermGenerators';
 import {
-  generateTermOfPartTexts,
   getPartEncoding,
   getStringValuePart,
   getTermGenerator,
   getVaryingParts,
   isOpaqueValuePart,
-  sameTermsHaveSamePartTexts,
 } from '../TermGenerators';
 import { encodeForIri } from '../ValueEncoding';
 import { constantFoldOperator, exprAsGroundedTerm } from './partialExpressionEvaluation';
@@ -28,6 +26,8 @@ import type { RangeSet } from './RangeSet';
 import { DF, triplePositions } from './rdfDatatypes';
 import type { GroupConstraint, Pin } from './TermClusterSet';
 import { TermClusterSet } from './TermClusterSet';
+import type { TermConstruction } from './TermConstruction';
+import { GeneratedTermConstruction, tripleTermConstruction } from './TermConstruction';
 import type { TransformationContext } from './transformContext';
 
 /**
@@ -255,8 +255,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
       case 'Variable':
         return groupOfVariable(term.value);
       case 'Quad':
-        return this.getGroupOfTriple(triplePositions
-          .map(position => this.getGroupOfTerm(term[position], groupOfVariable)));
+        return this.getGroupOfConstruction(
+          tripleTermConstruction,
+          triplePositions.map(position => this.getGroupOfTerm(term[position], groupOfVariable)),
+        );
       default:
         return this.getGroupPinnedTo({ kind: 'term', term });
     }
@@ -286,7 +288,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
       case 'str':
         return this.getGroupOfStringValue(args[0]);
       case 'triple':
-        return this.getGroupOfTriple(args);
+        return this.getGroupOfConstruction(tripleTermConstruction, args);
       default:
         return this.getGroupOfCall(callOfOperator(this.c, expression.operator, args));
     }
@@ -304,9 +306,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
     if (getStringValuePart(generator) !== undefined) {
       return partTexts[0];
     }
-    const group = sameTermsHaveSamePartTexts(generator, generator) ?
-      this.getGroupPinnedTo({ kind: 'generator', generator, partTexts }) :
-      this.getGroupOfCall(callOfGenerator(generator, partTexts));
+    const group = this.getGroupOfConstruction(new GeneratedTermConstruction(generator), partTexts);
     return this.assertKnownBindingOfGroup(group, getKnownBindingOfGenerator(generator));
   }
 
@@ -356,13 +356,15 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Gets the group of a triple term.
-   * @param positions - The groups of its subject, predicate and object
+   * Gets the group of a term that is constructed, which has a shape if the term decides its parts.
+   * @param construction - The construction
+   * @param parts - The groups of its parts
    * @returns the group
    */
-  private getGroupOfTriple(positions: number[]): number {
-    const [ subject, predicate, object ] = positions;
-    return this.getGroupPinnedTo({ kind: 'triple', subject, predicate, object });
+  private getGroupOfConstruction(construction: TermConstruction, parts: readonly number[]): number {
+    return construction.decidesSamePartsAs(construction) ?
+      this.getGroupPinnedTo({ kind: 'shape', construction, parts }) :
+      this.getGroupOfCall(callOfConstruction(construction, parts));
   }
 
   /**
@@ -403,14 +405,9 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the call
    */
   private callOfPin(pin: Pin): StableCall {
-    switch (pin.kind) {
-      case 'term':
-        return { functionName: `constant ${termToString(pin.term)}`, args: []};
-      case 'triple':
-        return callOfOperator(this.c, 'triple', [ pin.subject, pin.predicate, pin.object ]);
-      case 'generator':
-        return callOfGenerator(pin.generator, pin.partTexts);
-    }
+    return pin.kind === 'term' ?
+        { functionName: `constant ${termToString(pin.term)}`, args: []} :
+      callOfConstruction(pin.construction, pin.parts);
   }
 
   /**
@@ -576,16 +573,15 @@ function callOfOperator(c: TransformationContext, operator: string, args: readon
 }
 
 /**
- * Gets the call that generates the term of a term generator from the texts of its varying parts.
- * @param generator - The term generator
- * @param partTexts - The groups of those texts
- * @returns the call, whose function is the generator without its varying parts
+ * Gets the call that constructs a term.
+ * @param construction - The construction
+ * @param parts - The groups of its parts
+ * @returns the call
  */
-function callOfGenerator(generator: TermGenerator, partTexts: readonly number[]): StableCall {
-  const parts = generator.parts.map(part => typeof part === 'string' ? part : null);
+function callOfConstruction(construction: TermConstruction, parts: readonly number[]): StableCall {
   return {
-    functionName: JSON.stringify({ ...generator, parts }),
-    args: partTexts,
-    evaluate: terms => generateTermOfPartTexts(generator, terms.map(term => term.value)),
+    functionName: construction.functionName,
+    args: parts,
+    evaluate: terms => construction.construct(terms),
   };
 }
