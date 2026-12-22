@@ -226,6 +226,17 @@ describe('pushDownAssertions', () => {
   FILTER ( FALSE )
 }`,
       );
+      // Also where only the terms of a row together do not
+      expectStableTransform(
+        'SELECT * WHERE { VALUES (?x ?y) { (:a :b) (:b :a) } FILTER(sameTerm(?x, ?y)) }',
+        `SELECT ?x ?y WHERE {
+  VALUES( ?x ?y ){
+    ( <ex://a> <ex://b> )
+    ( <ex://b> <ex://a> )
+  }
+  FILTER ( FALSE )
+}`,
+      );
     });
   });
 
