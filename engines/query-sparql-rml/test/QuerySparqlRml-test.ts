@@ -123,6 +123,13 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a class next to properties of its triples map', `
       SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name ; ex:id ?id }` ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
+    [ 'a property path of zero steps', 'SELECT * WHERE { ?subject ex:livesIn* ?object }' ],
+    [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
+    [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
+    [ 'a filter on patterns that do not exist', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
+    [ 'a filter on a property path that exists', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:livesIn+/ex:country "Belgium" } }` ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
     [ 'the union of all graphs as default graph', 'SELECT * WHERE { ?person ex:address ?address }', {
@@ -135,15 +142,12 @@ describe('System test: QuerySparqlRml', () => {
   });
 
   // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
-  // them, see https://github.com/comunica/comunica/issues/1643. The EXISTS waits for Comunica to keep the BIND of
-  // a variable that the solution of the EXISTS already binds.
+  // them, see https://github.com/comunica/comunica/issues/1643.
   // eslint-disable-next-line jest/no-disabled-tests
   it.skip.each([
     [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
     [ 'a named graph of a dataset clause', `
       SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
-    [ 'a filter on patterns that do not exist', `
-      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {
     const expected = await querySolutions(query, [ materialized ]);
     expect(expected.length).toBeGreaterThan(0);

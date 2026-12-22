@@ -32,7 +32,9 @@ Identified sources are cached, so this happens once per mapping, not once per qu
 
 **Unfolding.** The patterns of a query are unfolded while it is optimized, by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
-Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
+The quads that a query reads repeatedly, such as for a recursive property path, are loaded into a store before that, by
+[`@comunica/actor-optimize-query-operation-materialize-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-materialize-view-sources).
+The patterns of the remaining paths, such as `ex:p?` from a known node, are unfolded when they are evaluated.
 A pattern only unfolds into the view definitions that may generate a matching quad.
 The optimized head holds the constants, such as a predicate or class,
 and the unification of a pattern with a head knows the IRIs of the templates that the body binds head variables to, such as `http://example.org/stops/{stop_id}`.

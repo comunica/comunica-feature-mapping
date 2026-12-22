@@ -1,3 +1,4 @@
+import { QuerySourceSkolemized } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActionContext } from '@comunica/core';
 import type {
   Bindings,
@@ -39,6 +40,7 @@ import {
   mapMappingSources,
   isMappingSource,
   IRI_VALUE_ENCODINGS,
+  getOperationView,
   isQuerySourceView,
   KeysQueryParseMapping,
   mapOperationVariables,
@@ -245,6 +247,19 @@ describe('utils-mapping', () => {
       expect(isQuerySourceView(<IQuerySourceView> view)).toBe(true);
       expect(isQuerySourceView(createQuerySource('data.csv'))).toBe(false);
       expect(isQuerySourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBe(false);
+    });
+  });
+
+  describe('getOperationView', () => {
+    it('should give the view that an operation is assigned to, also if its blank nodes are skolemized', () => {
+      const view = <IQuerySourceView> <Pick<IQuerySourceView, 'unfoldPattern'>> { unfoldPattern: jest.fn() };
+      const operation = new AlgebraFactory(DF).createNop();
+      const getViewOf = (source: IQuerySource): IQuerySourceView | undefined =>
+        getOperationView(assignOperationSource(operation, { source }));
+      expect(getViewOf(view)).toBe(view);
+      expect(getViewOf(new QuerySourceSkolemized(view, '0'))).toBe(view);
+      expect(getViewOf(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getOperationView(operation)).toBeUndefined();
     });
   });
 

@@ -3,7 +3,13 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { getMappingSources, holdsExpression, isMappingSource, readsSameRecords } from '@comunica/utils-mapping';
+import {
+  getMappingSources,
+  getOperationView,
+  holdsExpression,
+  isMappingSource,
+  readsSameRecords,
+} from '@comunica/utils-mapping';
 import { wrap } from 'asynciterator';
 import { SharedIterator } from './SharedIterator';
 
@@ -140,14 +146,28 @@ function getSourcesOfUnions(operation: Algebra.Operation): MappingSource[] {
 }
 
 /**
+ * Check if a query has a property path over a view, whose steps are only unfolded while the path is evaluated.
+ * @param query The optimized query.
+ * @return If a step of a path is assigned to a view.
+ */
+function unfoldsPathSteps(query: Algebra.Operation): boolean {
+  let unfoldsStep = false;
+  const visitStep = { visitor: (step: Algebra.Operation): void => {
+    unfoldsStep ||= getOperationView(step) !== undefined;
+  } };
+  algebraUtils.visitOperation(query, { [Algebra.Types.LINK]: visitStep, [Algebra.Types.NPS]: visitStep });
+  return unfoldsStep;
+}
+
+/**
  * Check if a query can read the records of a SOURCE operation more often than it plans.
  * @param mappingSource The SOURCE operation.
  * @param query The optimized query.
- * @return If the query has a property path, which creates operations while it is evaluated, or an EXISTS that reads the
+ * @return If the query creates operations for a property path while it is evaluated, or has an EXISTS that reads the
  *   records, which is evaluated for each solution.
  */
 function isReadRepeatedly(mappingSource: MappingSource, query: Algebra.Operation): boolean {
-  return algebraUtils.hasOperationType(query, [ Algebra.Types.PATH ]) ||
+  return unfoldsPathSteps(query) ||
     holdsExpression(<Parameters<typeof holdsExpression>[0]> query, expression =>
       expression.subType === Algebra.ExpressionTypes.EXISTENCE &&
       getMappingSources(expression.input).some(planned => readsSameRecords(planned, mappingSource)));

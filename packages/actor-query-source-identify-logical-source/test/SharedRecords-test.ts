@@ -4,8 +4,9 @@ import { ActionContext } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { MappingSource } from '@comunica/utils-mapping';
+import type { IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
 import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { assignOperationSource } from '@comunica/utils-query-operation';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { SharedRecords } from '../lib/SharedRecords';
@@ -13,11 +14,17 @@ import { SharedRecords } from '../lib/SharedRecords';
 const DF = new DataFactory();
 const AF = new AlgebraFactory();
 const MAF = new MappingAlgebraFactory();
-const path = AF.createPath(
-  DF.variable('subject'),
-  AF.createOneOrMorePath(AF.createLink(DF.namedNode('predicate'))),
-  DF.variable('object'),
-);
+function createPath(source: Partial<IQuerySourceView>): Algebra.Path {
+  return AF.createPath(
+    DF.variable('subject'),
+    AF.createOneOrMorePath(
+      assignOperationSource(AF.createLink(DF.namedNode('predicate')), { source: <IQuerySourceView> source }),
+    ),
+    DF.variable('object'),
+  );
+}
+const viewPath = createPath({ unfoldPattern: jest.fn() });
+const storePath = createPath({ referenceValue: 'store' });
 
 describe('SharedRecords', () => {
   let sharedRecords: SharedRecords;
@@ -95,7 +102,9 @@ describe('SharedRecords', () => {
     [ 'wait for each other in a union', true, sources =>
       AF.createDistinct(AF.createUnion(sources.map(source => AF.createProject(source, [])))) ],
     [ 'not wait for each other in a join', false, sources => AF.createUnion([ AF.createJoin(sources) ]) ],
-    [ 'not wait for each other next to a property path', false, sources => AF.createUnion([ ...sources, path ]) ],
+    [ 'not wait for each other next to a path over a view', false, sources =>
+      AF.createUnion([ ...sources, viewPath ]) ],
+    [ 'wait for each other next to a path over a store', true, sources => AF.createUnion([ ...sources, storePath ]) ],
   ])('should let operations %s', async(_, isWaiting, createQuery) => {
     readRecords.mockImplementation(async() => ({
       referencedValues: new ArrayIterator(Array.from({ length: 2_000 }, () => ({})), { autoStart: false }),
@@ -116,7 +125,7 @@ describe('SharedRecords', () => {
 
   it('should keep the records for the operations that a property path creates, by their references', async() => {
     const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(path);
+    const context = createContext(viewPath);
     for (const source of [ id, name, id, name ]) {
       await getReferences(source, context);
     }

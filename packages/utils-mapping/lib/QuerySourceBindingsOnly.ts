@@ -1,4 +1,10 @@
-import type { BindingsStream, FragmentSelectorShape, IActionContext, IQuerySource } from '@comunica/types';
+import type {
+  BindingsStream,
+  FragmentSelectorShape,
+  IActionContext,
+  IQuerySource,
+  QuerySourceReference,
+} from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { AsyncIterator } from 'asynciterator';
@@ -7,7 +13,7 @@ import type { AsyncIterator } from 'asynciterator';
  * A query source that only evaluates operations into bindings, and rejects construct, ask and update operations.
  */
 export abstract class QuerySourceBindingsOnly implements IQuerySource {
-  public abstract readonly referenceValue: string;
+  public abstract readonly referenceValue: QuerySourceReference;
 
   public abstract getFilterFactor(context: IActionContext): Promise<number>;
 

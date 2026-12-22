@@ -192,6 +192,7 @@
     "@comunica/actor-optimize-query-operation-join-bgp": "^5.6.1",
     "@comunica/actor-optimize-query-operation-join-connected": "^5.6.1",
     "@comunica/actor-optimize-query-operation-leftjoin-expression-pushdown": "^5.6.1",
+    "@comunica/actor-optimize-query-operation-materialize-view-sources": "^0.0.0",
     "@comunica/actor-optimize-query-operation-path-to-patterns": "^5.6.1",
     "@comunica/actor-optimize-query-operation-prune-empty-operations": "^0.0.0",
     "@comunica/actor-optimize-query-operation-prune-empty-source-operations": "^5.6.1",
