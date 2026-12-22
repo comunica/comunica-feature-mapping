@@ -14,6 +14,8 @@ and so does a `STR(?id) = "2"` of the query.
 Such a condition is an assertion of its own where the operation below decides the term: `sameTerm(?id, "2")` where `?id` is an `xsd:string` literal,
 or where only one natural datatype of its reference admits that text, as `xsd:string` is the only one of JSON that admits `"stop 2"`. If none does, the filter is empty.
 An opaque part, such as a nested call, gets a condition on its string value too.
+A condition that is no assertion, such as `STR(?o) = "stop 2"` over patterns of several mappings, goes into the branches of the unions below it, as what a branch binds may decide it:
+it becomes an assertion in the one, and empties the other.
 The term that a join operand binds a key to in every solution, also through copies and calls on constants, is asserted on the operands it is joined with, where the pushdown writes it into a pattern, VALUES or BIND or brings it to a `SOURCE`, rather than leaving a filter above a SLICE or aggregate.
 Last, it empties each union branch and join operand that has no solutions, or that binds a join key to another term type or template than every branch of an operand it is joined with.
 Both take the left operand of an `OPTIONAL` or `MINUS` for its right operand only.

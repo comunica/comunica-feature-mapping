@@ -2977,20 +2977,21 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
-    it('leaves a disjunction over two different accesses where it is', () => {
+    it('reads no assertion of a disjunction over two different accesses', () => {
       // A row the condition keeps need satisfy only one of the disjuncts, so it says nothing about either
-      // access on its own - and an accessor is an access other than the variable it reads. So it stays above
-      // the UNION an assertion would have gone into both branches of.
+      // access on its own - and an accessor is an access other than the variable it reads. So each branch of the
+      // UNION takes it as the condition it is.
       expectStableTransform(
         'SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o } FILTER(isIRI(?s) || isIRI(?o)) }',
         `SELECT ?o ?s WHERE {
   {
     ?s <ex://p> ?o .
+    FILTER ( ( ISIRI( ?s ) || ISIRI( ?o ) ) )
   }
   UNION {
     ?s <ex://q> ?o .
+    FILTER ( ( ISIRI( ?s ) || ISIRI( ?o ) ) )
   }
-  FILTER ( ( ISIRI( ?s ) || ISIRI( ?o ) ) )
 }`,
       );
       expectStableTransform(
@@ -2998,11 +2999,12 @@ GROUP BY ?x ( ?x AS ?y )`,
         `SELECT ?o ?s WHERE {
   {
     ?s <ex://p> ?o .
+    FILTER ( ( ISIRI( ?o ) || ISIRI( SUBJECT( ?o ) ) ) )
   }
   UNION {
     ?s <ex://q> ?o .
+    FILTER ( ( ISIRI( ?o ) || ISIRI( SUBJECT( ?o ) ) ) )
   }
-  FILTER ( ( ISIRI( ?o ) || ISIRI( SUBJECT( ?o ) ) ) )
 }`,
       );
     });
@@ -4000,6 +4002,87 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
   });
 
+  describe('conditions that are no assertions', () => {
+    // Only the first branch may bind ?o to a term with the string value of the condition
+    const union = '{ { ?s :p ?o } UNION { VALUES ?o { :b } ?s :q ?o } }';
+    const condition = 'STR(?o) = "a"';
+
+    /**
+     * How often the pass writes a condition that filters a group graph pattern once.
+     * @param where - The group graph pattern
+     * @param filter - The condition
+     * @returns the number of times, one per union branch that takes it
+     */
+    function countAfterPass(where: string, filter = condition): number {
+      const written = filter.slice(0, filter.indexOf('('));
+      return transform(`SELECT * WHERE { ${where} FILTER(${filter}) }`).split(`${written}(`).length - 1;
+    }
+
+    it('go into the branches of a union, where what a branch binds may decide them', () => {
+      expectTransform(
+        `SELECT * WHERE { ${union} FILTER(${condition}) }`,
+        `SELECT ?o ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+    FILTER ( ( STR( ?o ) = "a" ) )
+  }
+  UNION {
+    {
+      VALUES ?o {
+        <ex://b>
+      }
+      {
+        ?s <ex://q> <ex://b> .
+        BIND( <ex://b> AS ?o )
+      }
+      FILTER ( ( STR( ?o ) = "a" ) )
+    }
+    FILTER ( FALSE )
+  }
+}`,
+      );
+    });
+
+    it('go through what a filter on their variables swaps places with', () => {
+      for (const where of [
+        `{ SELECT DISTINCT ?s ?o WHERE { ${union} } ORDER BY ?s }`,
+        `{ SELECT REDUCED ?s ?o WHERE { ${union} } }`,
+        `${union} BIND(STRLEN(?s) AS ?n)`,
+        `${union} ?s :r ?t`,
+        `${union} OPTIONAL { ?s :r ?t }`,
+        `${union} MINUS { ?s :r ?o }`,
+        `${union} FILTER(?s != ?o)`,
+        `${union} FILTER(sameTerm(?s, :c))`,
+      ]) {
+        expect(countAfterPass(where)).toBe(2);
+      }
+    });
+
+    it('go into the unions of every operand of a join that binds their variables, and into nested ones', () => {
+      expect(countAfterPass(`${union} { { ?t :p ?o } UNION { ?t :q ?o } }`)).toBe(4);
+      expect(countAfterPass(`{ ${union} UNION { ?s :r ?o } }`)).toBe(3);
+    });
+
+    it('stay above what gives their variables other values', () => {
+      for (const where of [
+        `?s :r ?t { SELECT ?s WHERE { ${union} } }`,
+        `{ SELECT ?s ?o WHERE { ${union} } LIMIT 1 }`,
+        '{ { ?s :p ?t } UNION { ?s :q ?t } } BIND(IRI(?t) AS ?o)',
+        `?s :r ?t OPTIONAL ${union}`,
+        `?s :r ?o MINUS ${union}`,
+        '{ { ?s :p ?t } UNION { ?s :q ?o } } { { ?s :p ?t } UNION { ?s :r ?o } }',
+      ]) {
+        expect(countAfterPass(where)).toBeLessThan(2);
+      }
+    });
+
+    it('stay above a union if they may differ between evaluations, or read the solution of an EXISTS', () => {
+      expect(countAfterPass(union, 'RAND() < 0.5')).toBe(1);
+      expect(transform(`SELECT * WHERE { ?x :r ?o FILTER EXISTS { ${union} FILTER(STRLEN(?s) > STRLEN(?o)) } }`)
+        .split('STRLEN( ?s )')).toHaveLength(2);
+    });
+  });
+
   describe('semantic equivalence (evaluation)', () => {
     /** Comunica without the optimizations of mappings, which would rewrite the original query too. */
     let engine: QueryEngineBase;
@@ -4056,6 +4139,20 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         VALUES (?x) { (:a) (:b) }
         FILTER(sameTerm(?x, :a))
       }`, 1);
+    });
+
+    it('gives the same solutions for a condition in the branches of a union', async() => {
+      const union = '{ { ?x :p ?y } UNION { ?x :q ?y } UNION { ?x :r ?z } }';
+      for (const [ where, count ] of <const> [
+        [ `${union} FILTER(STRLEN(STR(?y)) > 0)`, 2 ],
+        [ `${union} FILTER(!BOUND(?y))`, 1 ],
+        [ `${union} FILTER(COALESCE(?y, ?x) = ?x)`, 1 ],
+        [ `${union} OPTIONAL { ?x :step ?y } FILTER(STRLEN(STR(?y)) > 0)`, 4 ],
+        [ `${union} ?x :step ?y FILTER(COALESCE(STR(?z), "") != STR(?y))`, 2 ],
+        [ `{ SELECT DISTINCT ?x ?y WHERE { ${union} } } FILTER(?x != ?y || !BOUND(?y))`, 3 ],
+      ]) {
+        await assertEquivalent(`SELECT * WHERE { ${where} }`, count);
+      }
     });
 
     it('matches a condition in an EXISTS against the solution it is evaluated for', async() => {
