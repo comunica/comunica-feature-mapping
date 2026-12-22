@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797948667054,
+  "lastUpdate": 1797948669772,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -6551,6 +6551,144 @@ window.BENCHMARK_DATA = {
             "value": 0.04236568851992389,
             "unit": "ratio to reference",
             "extra": "Current: 285.5 ms, materialization and materialized: 6738.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9dc67a9e8412b87f7c334632fae731c0031255d1",
+          "message": "Bump asynciterator to 3.12.1 (#84)\n\nIts wrapped iterators missed a readable event that followed one without items, so the materialization of a source with\nmissing values could stop without giving its quads or an error.",
+          "timestamp": "2026-12-22T14:28:07+01:00",
+          "tree_id": "da6b630a109bea86fda7deacb8959f75289c18e9",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/9dc67a9e8412b87f7c334632fae731c0031255d1"
+        },
+        "date": 1797948669300,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 5.0648330058939095,
+            "unit": "ratio to reference",
+            "extra": "Current: 3867 ms, materialized: 763.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5495315823913346,
+            "unit": "ratio to reference",
+            "extra": "Current: 3867 ms, materialization and materialized: 7036.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 3.0265486725663715,
+            "unit": "ratio to reference",
+            "extra": "Current: 171 ms, materialized: 56.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.027014635400532613,
+            "unit": "ratio to reference",
+            "extra": "Current: 171 ms, materialization and materialized: 6329.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 8.01639344262295,
+            "unit": "ratio to reference",
+            "extra": "Current: 244.5 ms, materialized: 30.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.03878550020613756,
+            "unit": "ratio to reference",
+            "extra": "Current: 244.5 ms, materialization and materialized: 6303.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 9.2,
+            "unit": "ratio to reference",
+            "extra": "Current: 138 ms, materialized: 15 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.02194516121184016,
+            "unit": "ratio to reference",
+            "extra": "Current: 138 ms, materialization and materialized: 6288.4 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.557213930348259,
+            "unit": "ratio to reference",
+            "extra": "Current: 357.5 ms, materialized: 100.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.056088089979193,
+            "unit": "ratio to reference",
+            "extra": "Current: 357.5 ms, materialization and materialized: 6373.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 9.444444444444445,
+            "unit": "ratio to reference",
+            "extra": "Current: 42.5 ms, materialized: 4.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.0067697773331893505,
+            "unit": "ratio to reference",
+            "extra": "Current: 42.5 ms, materialization and materialized: 6277.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.8457831325301205,
+            "unit": "ratio to reference",
+            "extra": "Current: 175.5 ms, materialized: 207.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.027079563097582176,
+            "unit": "ratio to reference",
+            "extra": "Current: 175.5 ms, materialization and materialized: 6480.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 3.5454545454545454,
+            "unit": "ratio to reference",
+            "extra": "Current: 19.5 ms, materialized: 5.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.0031056384356824792,
+            "unit": "ratio to reference",
+            "extra": "Current: 19.5 ms, materialization and materialized: 6278.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 6.135922330097087,
+            "unit": "ratio to reference",
+            "extra": "Current: 316 ms, materialized: 51.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04996124684740936,
+            "unit": "ratio to reference",
+            "extra": "Current: 316 ms, materialization and materialized: 6324.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
           },
           {
             "name": "Omitted instances vs materialized",
