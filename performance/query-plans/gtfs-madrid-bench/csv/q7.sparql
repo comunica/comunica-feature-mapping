@@ -97,12 +97,15 @@ SELECT DISTINCT ?routeShortName ?routeDescription ?tripShortName ?stopDescriptio
     {
       SELECT DISTINCT ?trip WHERE {
         {
-          SOURCE rml:CSV "TRIPS.csv" {
-            ?view3 "trip_id" .
-            ?view1 "route_id" .
+          {
+            SOURCE rml:CSV "TRIPS.csv" {
+              ?view3 "trip_id" .
+              ?view1 "route_id" .
+            }
+            FILTER ( SAMETERM( ?view1 , "4__1___"^^xsd:string ) )
           }
           BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view3 ) AS ?trip )
-          BIND( ?view1 AS ?view2 )
+          BIND( "4__1___"^^xsd:string AS ?view2 )
         }
         {
           {

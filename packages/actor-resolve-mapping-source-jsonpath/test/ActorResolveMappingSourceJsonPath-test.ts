@@ -57,10 +57,11 @@ describe('MappingSourceResolverJsonPath', () => {
   });
 
   describe('getReferenceFacts', () => {
-    it('should declare the natural datatypes of JSON values of a query, which can select several values', () => {
+    it('should declare the natural datatypes of JSON values, and if a query is single-valued', () => {
       const naturalDatatypes = [ 'string', 'boolean', 'integer', 'double' ]
         .map(name => `http://www.w3.org/2001/XMLSchema#${name}`);
-      expect(mappingSourceResolver.getReferenceFacts('$.tags[*]')).toEqual({ naturalDatatypes });
+      expect(mappingSourceResolver.getReferenceFacts('$.name')).toEqual({ isSingleValued: true, naturalDatatypes });
+      expect(mappingSourceResolver.getReferenceFacts('$.tags[*]')).toEqual({ isSingleValued: false, naturalDatatypes });
     });
 
     it('should give the values of the natural datatypes that it declares', () => {
@@ -68,6 +69,29 @@ describe('MappingSourceResolverJsonPath', () => {
       const datatypeOf = (value: unknown): string => MappingSourceResolverJsonPath.toLiteral(value, DF)!.datatype.value;
       expect([ 'a', true, 1, 1.5, 10n ].map(datatypeOf))
         .toEqual([ ...naturalDatatypes!, naturalDatatypes![2] ]);
+    });
+  });
+
+  describe('isSingularQuery', () => {
+    it('should accept queries that only select by names and indexes', () => {
+      for (const query of [ '$', '$.name', '$["first name"]', '$.tags[0]', '$.tags[-1].name', '$[key-dash]' ]) {
+        expect(MappingSourceResolverJsonPath.isSingularQuery(query)).toBe(true);
+      }
+    });
+
+    it('should reject queries that may select several values, and invalid ones', () => {
+      for (const query of [
+        '$.*',
+        '$[*]',
+        '$..name',
+        '$.tags[0, 1]',
+        '$.tags[0:1]',
+        '$.tags[?@ == "a"]',
+        '$.tags[*].name',
+        'name',
+      ]) {
+        expect(MappingSourceResolverJsonPath.isSingularQuery(query)).toBe(false);
+      }
     });
   });
 

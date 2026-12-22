@@ -126,7 +126,7 @@ export function toConjunctiveQuery(
 function groupEqualValues(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
   const groups = new BindingClusterSet(c);
   for (const atom of query.atoms) {
-    const knownBindings = getKnownBindings(atom);
+    const knownBindings = getKnownBindings(atom, c);
     for (const name of collectVariableNames(c.astTransformer, atom)) {
       groups.assertKnownBinding(name, knownBindings.get(name));
     }

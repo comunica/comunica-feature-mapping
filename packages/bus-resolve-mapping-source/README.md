@@ -27,7 +27,7 @@ The resolver creates the values, so it is the one to say (`IMappingReferenceFact
 
 | Fact | Meaning | CSV | JSONPath |
 |---|---|---|---|
-| `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | not declared: `$.tags[*]` selects several |
+| `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | for a singular query: `$.name`, but not `$.tags[*]`, which selects several |
 | `naturalDatatypes` | Every value is a well-typed literal of one of these natural datatypes. | `xsd:string` | `xsd:string`, `xsd:boolean`, `xsd:integer` and `xsd:double` |
 
 Both are in one object, so that what a resolver declares can not drift from the values it gives.
@@ -57,7 +57,7 @@ The order of the entries is the same every time for the same data and iterator,
 as the `eval` of a source type in the [RML algebra](https://arxiv.org/abs/2503.10385) is a function to a sequence (Definition 4).
 
 The logical source numbers the records in that order, and a blank node map without expression uses that number to identify a record.
-Each normalized triples map of a mapping reads the data on its own, so the numbers have to agree between reads.
+A query can read the data more than once, such as for a property path, so the numbers have to agree between reads.
 
 If a resolver breaks this, or the data changes between reads, only those blank nodes go wrong:
 the triples of one record can get several blank nodes, or the triples of different records one.

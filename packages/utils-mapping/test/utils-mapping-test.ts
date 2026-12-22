@@ -566,13 +566,30 @@ describe('utils-mapping', () => {
         .toEqual(new Map());
     });
 
-    it('should know nothing of a BIND of a variable of the solution of an EXISTS, nor of a copy of it', () => {
+    it('should know nothing of a variable of the solution of an EXISTS, nor of a copy of it', () => {
       const child = AF.createExtend(bindStop(dataOf('id'), 'stop'), DF.variable('copy'), AF
         .createTermExpression(DF.variable('stop')));
       const vRanges = new VRanges();
       vRanges.addAtTop([ 'stop' ]);
-      expect(getKnownBindings(child, { cVars: new Set(), vRanges })).toEqual(new Map());
-      expect(getKnownBindings(AF.createJoin([ child, child ]), { cVars: new Set(), vRanges })).toEqual(new Map());
+      const outside = { knownBindingsCache: new WeakMap() };
+      const inside = { ...outside, existenceScope: { cVars: new Set<string>(), vRanges }};
+      // What is cached outside the EXISTS does not hold in it
+      const known = getKnownBindings(child, outside);
+      expect(known).toEqual(new Map([[ 'stop', stopsBinding ], [ 'copy', stopsBinding ]]));
+      expect(getKnownBindings(child, outside)).toBe(known);
+      expect(getKnownBindings(child, inside)).toEqual(new Map());
+      expect(getKnownBindings(AF.createJoin([ child, child ]), inside)).toEqual(new Map());
+      // An operand that does not bind it leaves it the value of the solution, whatever the other one binds it to
+      const mappingSource = <MappingSource> RAF.createMappingSource(
+        { sourceUrl: 'stops.csv', referenceFormulation: 'ex:CSV' },
+        [{ variable: DF.variable('stop'), reference: 'stop' }, { variable: DF.variable('name'), reference: 'name' }],
+      );
+      const facts = { naturalDatatypes: [ datatypeString.value ]};
+      const strings = { ...mappingSource, metadata: { referenceFacts: { stop: facts, name: facts }}};
+      for (const operation of [ AF.createUnion([ strings, dataOf('id') ]), AF.createLeftJoin(dataOf('id'), strings) ]) {
+        expect([ ...getKnownBindings(operation, outside).keys() ]).toEqual([ 'stop', 'name' ]);
+        expect([ ...getKnownBindings(operation, inside).keys() ]).toEqual([ 'name' ]);
+      }
     });
 
     it('should stop at any other operation', () => {

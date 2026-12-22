@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { RequestListener } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
@@ -21,6 +22,20 @@ const mapping: QuerySourceUnidentified = { type: 'rml', value: pathToFileURL(map
 const prefixes = `
 PREFIX ex: <http://example.org/>
 PREFIX foaf: <http://xmlns.com/foaf/0.1/>`;
+// A mapping of the links and versions of nodes, in a CSV file next to it
+const NODES_MAPPING = `
+@prefix rml: <http://w3id.org/rml/> .
+@prefix ex: <http://example.org/> .
+ex:Map a rml:TriplesMap ;
+  rml:logicalSource [
+    rml:referenceFormulation rml:CSV ;
+    rml:source [ a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "nodes.csv" ]
+  ] ;
+  rml:subjectMap [ rml:template "http://example.org/node{id}" ] ;
+  rml:predicateObjectMap [
+    rml:predicate ex:next ; rml:objectMap [ rml:template "http://example.org/node{next}" ]
+  ] ;
+  rml:predicateObjectMap [ rml:predicate ex:version ; rml:objectMap [ rml:reference "version" ] ] .`;
 
 describe('System test: QuerySparqlRml', () => {
   let engine: QueryEngine;
@@ -46,21 +61,30 @@ describe('System test: QuerySparqlRml', () => {
   }
 
   /**
-   * Serve a Turtle document over HTTP while a test runs.
-   * @param turtle The document.
-   * @param test The test, which gets the URL of the document.
+   * Run an HTTP server while a test runs.
+   * @param listener Handles the requests.
+   * @param test The test, which gets the URL of the server.
    */
-  async function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
-    const server = createServer((_, response) => {
-      response.setHeader('content-type', 'text/turtle');
-      response.end(turtle);
-    });
+  async function withServer(listener: RequestListener, test: (url: string) => Promise<void>): Promise<void> {
+    const server = createServer(listener);
     await new Promise<void>(resolve => server.listen(0, resolve));
     try {
       await test(`http://localhost:${(<AddressInfo> server.address()).port}/`);
     } finally {
       server.close();
     }
+  }
+
+  /**
+   * Serve a Turtle document over HTTP while a test runs.
+   * @param turtle The document.
+   * @param test The test, which gets the URL of the document.
+   */
+  function withServedTurtle(turtle: string, test: (url: string) => Promise<void>): Promise<void> {
+    return withServer((_, response) => {
+      response.setHeader('content-type', 'text/turtle');
+      response.end(turtle);
+    }, test);
   }
 
   beforeAll(async() => {
@@ -124,6 +148,62 @@ describe('System test: QuerySparqlRml', () => {
     const expected = await querySolutions(query, [ materialized ]);
     expect(expected.length).toBeGreaterThan(0);
     await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
+  });
+
+  it.each<[string, string, (version: number) => string[]]>([
+    [ 'a join', 'SELECT ?version WHERE { ?node ex:next ex:node3 ; ex:version ?version }', version =>
+      [ `version="v${version}"` ] ],
+    [ 'an optional', `
+      SELECT ?version WHERE { ?node ex:next ex:node3 OPTIONAL { ?node ex:version ?version } }`, version =>
+      [ `version="v${version}"` ] ],
+    [ 'a property path', 'SELECT * WHERE { ?node ex:next+ ex:node3 }', () =>
+      [ 'node=http://example.org/node1', 'node=http://example.org/node2' ] ],
+    [ 'a NOT EXISTS', `
+      SELECT ?number WHERE { VALUES ?number { "1" "2" } FILTER NOT EXISTS { ?node ex:next ex:node4 } }`, () =>
+      [ 'number="1"', 'number="2"' ] ],
+  ])('should answer %s over one read of changing data, and read it again for the next query', async(
+    _,
+    query,
+    getSolutions,
+  ) => {
+    let reads = 0;
+    await withServer((request, response) => {
+      if (request.url === '/mapping.ttl') {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(NODES_MAPPING);
+      } else {
+        reads++;
+        response.end(`id,next,version\n1,2,v${reads}\n2,3,v${reads}\n`);
+      }
+    }, async(url) => {
+      for (const version of [ 1, 2 ]) {
+        await expect(querySolutions(query, [{ type: 'rml', value: `${url}mapping.ttl` }])).resolves
+          .toEqual(getSolutions(version));
+        expect(reads).toBe(version);
+      }
+    });
+  });
+
+  it('should close a source of which the query needs no more records', async() => {
+    let isClosed = false;
+    await withServer((request, response) => {
+      if (request.url === '/mapping.ttl') {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(NODES_MAPPING);
+      } else {
+        // The response never ends
+        response.on('close', () => {
+          isClosed = true;
+        });
+        response.write('id,next,version\n1,2,v1\n2,3,v1\n');
+      }
+    }, async(url) => {
+      const sources = [{ type: 'rml', value: `${url}mapping.ttl` }];
+      await expect(querySolutions('SELECT * WHERE { ?node ex:next ex:node2 } LIMIT 1', sources)).resolves
+        .toEqual([ 'node=http://example.org/node1' ]);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(isClosed).toBe(true);
+    });
   });
 
   describe('for a mapping with relative IRIs, in which two records generate the same quads', () => {

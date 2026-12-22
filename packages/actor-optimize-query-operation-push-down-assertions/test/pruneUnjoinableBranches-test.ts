@@ -501,6 +501,27 @@ describe('pruneUnjoinableBranches', () => {
     });
   });
 
+  it('should empty a union branch without solutions, also without join partners', () => {
+    expectPruned(
+      'SELECT * WHERE { { ?x :p ?y } UNION { BIND("a" AS ?x) BIND(?x AS ?y) FILTER(sameTerm(?y, "b")) } }',
+      `SELECT ?x ?y WHERE {
+  {
+    ?x <ex://p> ?y .
+  }
+  UNION {
+    {
+      {
+        BIND( "a" AS ?x )
+        BIND( ?x AS ?y )
+      }
+      FILTER ( SAMETERM( ?y , "b" ) )
+    }
+    FILTER ( FALSE )
+  }
+}`,
+    );
+  });
+
   it('should read no term of a variable that a filter does not fix to one', () => {
     expectUnchanged('SELECT * WHERE { { ?x :p ?y FILTER(sameTerm(?x, ?y)) } { BIND(<ex://a> AS ?x) } }');
     expectUnchanged('SELECT * WHERE { { ?x :p ?y FILTER(?y != 1) } { BIND(<ex://a> AS ?x) } }');

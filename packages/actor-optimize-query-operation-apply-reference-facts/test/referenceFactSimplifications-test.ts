@@ -112,17 +112,24 @@ describe('the simplifications by facts', () => {
     it('should read the STR of a variable within an EXISTS by what the pattern of the EXISTS binds', () => {
       const readsString = (value: Algebra.Expression): Algebra.Expression =>
         AF.createOperatorExpression('sameterm', [ value, termOf(DF.literal('ex:o')) ]);
-      const withinExists = (pattern: Algebra.Operation): Algebra.Operation => AF.createFilter(strings, AF
-        .createExistenceExpression(false, AF.createFilter(pattern, readsString(str(termOf(a))))));
+      const withinExists = (outer: Algebra.Operation, pattern: Algebra.Operation, value = str(termOf(a))):
+      Algebra.Operation => AF.createFilter(outer, AF
+        .createExistenceExpression(false, AF.createFilter(pattern, readsString(value))));
       // A pattern of the EXISTS that binds ?a otherwise keeps the STR, also where the outer ?a is an xsd:string literal
-      const otherwise = withinExists(AF.createPattern(b, DF.namedNode('ex:p'), a));
+      const otherwise = withinExists(strings, AF.createPattern(b, DF.namedNode('ex:p'), a));
       expect(simplified(otherwise)).toEqual(otherwise);
-      const ofStrings = AF.createFilter(strings, readsString(termOf(a)));
-      expect(simplified(withinExists(strings)))
-        .toEqual(AF.createFilter(strings, AF.createExistenceExpression(false, ofStrings)));
-      // A BIND of the outer ?a does not change its value, so ?a may be any other term with that STR
-      const boundAgain = withinExists(AF.createExtend(lists, a, termOf(DF.literal('ex:o'))));
-      expect(simplified(boundAgain)).toEqual(boundAgain);
+      const outerWithoutA = AF.createPattern(key, DF.namedNode('ex:p'), key);
+      expect(simplified(withinExists(outerWithoutA, strings)))
+        .toEqual(withinExists(outerWithoutA, strings, termOf(a)));
+      // The pattern does not change the value of an outer ?a, which may be any other term with that STR
+      const outerA = AF.createPattern(key, DF.namedNode('ex:p'), a);
+      for (const pattern of [
+        AF.createExtend(lists, a, termOf(DF.literal('ex:o'))),
+        AF.createUnion([ strings, AF.createPattern(key, DF.namedNode('ex:p'), key) ]),
+      ]) {
+        const boundAgain = withinExists(outerA, pattern);
+        expect(simplified(boundAgain)).toEqual(boundAgain);
+      }
     });
 
     it('should keep the STR of a variable that another operand of a join binds to other values', () => {

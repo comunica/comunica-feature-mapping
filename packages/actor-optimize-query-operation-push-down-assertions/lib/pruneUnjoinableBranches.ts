@@ -64,7 +64,8 @@ export function pruneUnjoinableBranches(
 }
 
 /**
- * Replace a union branch or join operand by FILTER(false) if it never joins with a join partner, or else prune it.
+ * Replace a union branch or join operand by FILTER(false) if it has no solutions or never joins with a join partner, or
+ * else prune it.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The union branch or join operand.
  * @param partners Its join partners.
@@ -75,9 +76,6 @@ function pruneBranch(
   operation: Algebra.Operation,
   partners: JoinPartner[],
 ): Algebra.Operation {
-  if (partners.length === 0) {
-    return pruneUnjoinableBranches(c, operation, partners);
-  }
   if (isFilterFalse(operation)) {
     return operation;
   }
