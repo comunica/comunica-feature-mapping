@@ -207,8 +207,9 @@ export type KnownBindingsContext = Pick<TransformationContext, 'existenceScope' 
  * Get what an operation binds its variables to, as far as a naive walk finds over the operations with which a lowered
  * mapping binds the terms of its term maps, and those that a query puts above it.
  * @param operation An operation.
- * @param c The context, if any, which caches the walk per operation and existence scope: the variables of the solution
- *   that an EXISTS is evaluated for keep their values whatever a BIND in the operation binds them to.
+ * @param c The context, if any, which caches the walk per operation and existence scope: nothing is known of the
+ *   variables of the solution that an EXISTS is evaluated for, as a BIND of one, or a union branch without it, leaves
+ *   it its value.
  * @return What it binds each of those variables to, if it binds them at all.
  */
 export function getKnownBindings(
@@ -219,7 +220,9 @@ export function getKnownBindings(
   const { existenceScope, knownBindingsCache } = context;
   let cached = knownBindingsCache.get(operation);
   if (!cached || cached.existenceScope !== existenceScope) {
-    cached = { knownBindings: readKnownBindings(operation, context), existenceScope };
+    const knownBindings = new Map([ ...readKnownBindings(operation, context) ]
+      .filter(([ name ]) => !isOuterVariable(existenceScope, name)));
+    cached = { knownBindings, existenceScope };
     knownBindingsCache.set(operation, cached);
   }
   return cached.knownBindings;
@@ -263,9 +266,7 @@ function readKnownBindings(operation: Algebra.Operation, c: KnownBindingsContext
     // it to what the copied variable is bound to
     const knownBindings = getKnownBindings(operation.input, c);
     const knownBinding = getKnownBindingOver(operation.expression, operation.input, c);
-    return knownBinding && !isOuterVariable(c.existenceScope, operation.variable.value) ?
-      new Map(knownBindings).set(operation.variable.value, knownBinding) :
-      knownBindings;
+    return knownBinding ? new Map(knownBindings).set(operation.variable.value, knownBinding) : knownBindings;
   }
   if (TYPES_OF_OPERAND_SOLUTIONS.has(operation.type)) {
     return getKnownBindingsOfOperands((<Algebra.Multi> operation).input, c);
