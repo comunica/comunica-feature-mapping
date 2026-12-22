@@ -681,7 +681,7 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
       );
     });
 
-    it('selects the endpoint of a SERVICE that is joined with what binds its name', () => {
+    it('leaves a SERVICE to the join with what binds its name', () => {
       expectStableTransform(
         'SELECT * WHERE { ?d :at ?e SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>)) }',
         `SELECT ?d ?e ?x ?y WHERE {
@@ -689,35 +689,29 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
     ?d <ex://at> <ex://endpoint> .
     BIND( <ex://endpoint> AS ?e )
   }
-  {
-    SERVICE <ex://endpoint> {
-      ?x <ex://p> ?y .
-    }
-    BIND( <ex://endpoint> AS ?e )
+  SERVICE ?e {
+    ?x <ex://p> ?y .
   }
 }`,
       );
     });
 
-    it('empties a SERVICE that is joined on a name that is no IRI', () => {
-      expectTransform(
-        'SELECT * WHERE { ?d :at ?e SERVICE ?e { ?x :p ?y } FILTER(isBLANK(?e)) }',
-        `SELECT ?d ?e ?x ?y WHERE {
+    it('never selects the endpoint of a SERVICE by the term that an operand it is joined with binds', () => {
+      const query = `SELECT ?d ?e ?x ?y WHERE {
   {
-    {
-      ?d <ex://at> ?e .
-      FILTER ( ISBLANK( ?e ) )
-    }
-    FILTER ( FALSE )
+    ?d <ex://p> ?y .
+    BIND( <ex://endpoint> AS ?e )
   }
   {
     SERVICE ?e {
       ?x <ex://p> ?y .
     }
-    FILTER ( FALSE )
   }
-}`,
-      );
+  UNION {
+    ?x <ex://at> ?e .
+  }
+}`;
+      expectStableTransform(query, query);
     });
 
     it('keeps one variable bound above a SILENT SERVICE, whose failure gives the solution binding nothing', () => {

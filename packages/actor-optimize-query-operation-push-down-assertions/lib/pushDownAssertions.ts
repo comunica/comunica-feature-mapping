@@ -736,14 +736,7 @@ function pushIntoNamedOperation(
   }
   const assertedName = assertions.get(nameVar);
 
-  // A SERVICE is only evaluated for solutions that bind its name, so none are left where it is asserted to be unbound.
-  // A GRAPH certainly binds its name, so it gets neither this nor the weak form.
-  if (assertedName?.subType === 'unbound') {
-    return createFilterFalse(c, op);
-  }
-  // For the same reason, the weak form selects an endpoint as the strong one does. If it stayed above the SERVICE,
-  // no bind join could bind the name.
-  if ((assertedName?.subType === 'strong' || assertedName?.subType === 'weak') && !targetIsAccess(assertedName.term) &&
+  if (assertedName?.subType === 'strong' && !targetIsAccess(assertedName.term) &&
     isAssertableTerm(assertedName.term) &&
     // A term outside `?g`'s range has already emptied the plan in `normalisedFor`, so what can still be
     // asserted here is a graph name: a NamedNode, or the BlankNode a dataset may equally name a graph by.
@@ -837,9 +830,9 @@ function pushIntoJoin(
   // An operand takes what it certainly binds, or what nothing else can bind; it takes the weakened form
   // of anything else it can bind, which the join consumes; and it *connects* what it takes, join
   // compatibility being what enforces an equality between two accesses it binds on the output.
-  const placed = placeOverTargets(assertions, operands.map(operand => ({
+  const placed = placeOverTargets(assertions, operands.map((operand, index) => ({
     licensed: name => operand.cVars.has(name) || binderCountOf(name) === (operand.vRanges.canBind(name) ? 1 : 0),
-    admitsWeakened: name => operand.vRanges.canBind(name),
+    admitsWeakened: name => operand.vRanges.canBind(name) && !readsServiceName(join.input[index], name),
     mayBind: name => operand.vRanges.canBind(name),
     connects: true,
   })));
@@ -1000,12 +993,24 @@ function assertConstants(
   const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
   const assertions = new AssertionConjunction(c);
   for (const [ name, term ] of constants) {
-    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name)) {
+    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name) && !readsServiceName(operand, name)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
     }
   }
   return assertionFilter(c, operand, assertions);
+}
+
+/**
+ * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
+ * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
+ * @param operation - The operation
+ * @param name - The name of the variable
+ * @returns whether it holds one
+ */
+function readsServiceName(operation: Algebra.Operation, name: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
+    algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
 }
 
 /**

@@ -366,6 +366,32 @@ describe('System test: QuerySparqlRml', () => {
       });
     });
 
+    it('should query the service that a filter fixes the variable name to', async() => {
+      await withServedTurtle(serviceTurtle, async(service) => {
+        const query = `SELECT ?s WHERE {
+          VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
+        }`;
+        const bindings = await engine
+          .queryBindings(`${prefixes}\n${query}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
+        await expect(bindings.toArray()).resolves.toHaveLength(1);
+      });
+    });
+
+    it('should not query a service that another operand names if variable names are not allowed', async() => {
+      let requests = 0;
+      await withServer((_request, response) => {
+        requests++;
+        response.end();
+      }, async(service) => {
+        const query = `SELECT * WHERE {
+          { ?person foaf:name ?name BIND(<${service}> AS ?service) }
+          { { SERVICE ?service { ?s ?p ?o } } UNION { ?person ex:livesIn ?service } }
+        }`;
+        await expect(querySolutions(query, [ mapping ])).rejects.toThrow('not allowed by default');
+        expect(requests).toBe(0);
+      });
+    });
+
     it('should not unfold the mapping into the patterns of the service', async() => {
       await withServedTurtle(serviceTurtle, async(service) => {
         // The SERVICE clause becomes its pattern, assigned to the service
