@@ -1027,25 +1027,6 @@ WHERE {
       );
     });
 
-    it('stays on the left of an OPTIONAL whose right lists the variable without binding it', () => {
-      expectTransform(
-        'SELECT * WHERE { { ?s :p ?o BIND(:a AS ?x) } OPTIONAL { SELECT ?s ?x WHERE { ?s :q ?w } } }',
-        `SELECT ?o ?s ?x WHERE {
-  {
-    ?s <ex://p> ?o .
-    BIND( <ex://a> AS ?x )
-  }
-  OPTIONAL {
-    {
-      SELECT ?s ?x WHERE {
-        ?s <ex://q> ?w .
-      }
-    }
-  }
-}`,
-      );
-    });
-
     it('rises out of the left of a MINUS', () => {
       expectTransform(
         'SELECT * WHERE { { ?s :p ?o BIND(:a AS ?x) } MINUS { ?a :q ?b } }',

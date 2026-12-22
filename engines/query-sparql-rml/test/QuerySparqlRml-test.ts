@@ -118,6 +118,10 @@ describe('System test: QuerySparqlRml', () => {
       SELECT ?name ?city WHERE {
         ?person foaf:name ?name OPTIONAL { ?person ex:livesIn ?city } FILTER(?name != "Alice"@en)
       }` ],
+    [ 'a bind next to a sub-SELECT that lists its variable without binding it', `
+      SELECT ?name ?x WHERE {
+        { ?person foaf:name ?name BIND(ex:a AS ?x) } { SELECT ?person ?x WHERE { ?person ex:livesIn ?city } }
+      }` ],
     [ 'an aggregate', 'SELECT ?p (COUNT(*) AS ?count) WHERE { ?s ?p ?o } GROUP BY ?p' ],
     [ 'a quad that several records generate', 'SELECT * WHERE { ?city ex:country "Belgium" . ?s a foaf:Person }' ],
     [ 'a class next to properties of its triples map', `
@@ -338,15 +342,6 @@ describe('System test: QuerySparqlRml', () => {
     expect(operationTypes).not.toContain('join');
     await expect(querySolutions(query, [ mapping ])).resolves
       .toEqual([ 'name="Alice"@en person=http://example.org/person/1' ]);
-  });
-
-  it('should join a BIND with a sub-SELECT that lists its variable without binding it', async() => {
-    const query = `SELECT ?name ?x WHERE {
-      { ?person foaf:name ?name BIND(ex:a AS ?x) }
-      { SELECT ?person ?x WHERE { ?person ex:livesIn ?city } }
-    }`;
-    await expect(querySolutions(query, [ mapping ])).resolves
-      .toEqual([ 'name="Alice"@en x=http://example.org/a', 'name="Carol, PhD"@en x=http://example.org/a' ]);
   });
 
   it('should not unfold the mapping into a recursive path, which is evaluated over the view', async() => {

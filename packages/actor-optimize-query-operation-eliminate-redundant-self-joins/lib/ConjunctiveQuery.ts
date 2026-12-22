@@ -54,7 +54,7 @@ export interface ConjunctiveQuery {
  * @param c The context, with the binding analysis.
  * @param operation The operation.
  * @return The conjunctive query, or undefined if the operation holds any other operation, an expression that may
- *   differ between evaluations or reads a variable its input never binds, or a bind of a variable that is bound
+ *   differ between evaluations or reads a variable that its input never binds, or a bind of a variable that is bound
  *   elsewhere too.
  */
 export function toConjunctiveQuery(
@@ -70,7 +70,7 @@ export function toConjunctiveQuery(
       case Algebra.Types.BGP:
         return conjoin(current.patterns.map(flatten));
       case Algebra.Types.FILTER:
-        return readsOnlyVariablesOfInput(c, current) ?
+        return readsOnlyBindableVariables(c, current) ?
           conjoin([
             flatten(current.input),
             { atoms: [], binds: [], conditions: splitConjunction(current.expression) },
@@ -78,7 +78,7 @@ export function toConjunctiveQuery(
           undefined;
       case Algebra.Types.EXTEND: {
         const { variable, expression } = current;
-        return readsOnlyVariablesOfInput(c, current) ?
+        return readsOnlyBindableVariables(c, current) ?
           conjoin([ flatten(current.input), { atoms: [], binds: [{ variable, expression }], conditions: []}]) :
           undefined;
       }
@@ -203,13 +203,13 @@ function conjoin(queries: (ConjunctiveQuery | undefined)[]): ConjunctiveQuery | 
 
 /**
  * Check if the expression of a filter or bind gives the same value wherever its solution ends up in a conjunctive
- * query: it is a function of its variables, which its input can bind, so no other atom or bind gives them a value.
+ * query: it is a function of its variables, which an atom or bind of its input binds, so they have the same value
+ * everywhere.
  * @param c The context, with the binding analysis.
  * @param reader The filter or bind.
  * @return If it does.
  */
-function readsOnlyVariablesOfInput(c: TransformationContext, reader: Algebra.Filter | Algebra.Extend): boolean {
-  // Being in scope does not suffice: a projection may list a variable that only another operand of a join binds
+function readsOnlyBindableVariables(c: TransformationContext, reader: Algebra.Filter | Algebra.Extend): boolean {
   const { vRanges } = cpMetaOf(c, reader.input);
   return isStableExpression(c, reader.expression) &&
     [ ...collectVariableNames(c.astTransformer, reader.expression) ].every(name => vRanges.canBind(name));

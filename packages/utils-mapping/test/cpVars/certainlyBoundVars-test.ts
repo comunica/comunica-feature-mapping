@@ -69,9 +69,10 @@ describe('cpMetaOf', () => {
   it.each([
     [ 'a projected variable', 'SELECT ?x WHERE { ?s ?p ?o }' ],
     [ 'a group key', 'SELECT ?x WHERE { ?s ?p ?o } GROUP BY ?x' ],
-  ])('keeps %s its input does not have in scope in scope, yet never bound', (_, query) => {
+  ])('keeps %s that its input lacks in scope, yet never bound', (_, query) => {
     const { cVars, vRanges } = cpMetaOf(c, parseQuery(query));
     expect([ ...vRanges ]).toEqual([[ 'x', emptyRange ]]);
+    expect(vRanges.bindableNames()).toEqual([]);
     expect(cVars.size).toBe(0);
   });
 

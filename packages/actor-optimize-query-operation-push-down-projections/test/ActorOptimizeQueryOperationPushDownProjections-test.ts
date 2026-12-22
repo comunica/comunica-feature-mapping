@@ -161,6 +161,20 @@ LIMIT 1`,
     );
   });
 
+  it('should drop a bind of a variable that nothing projects and another operand lists without binding it', async() => {
+    await expectPushedDown(
+      'SELECT ?s WHERE { { ?s :p ?o BIND(:a AS ?x) } { SELECT ?s ?x WHERE { ?s :q ?w } } }',
+      `SELECT ?s WHERE {
+  ?s <ex://p> ?o .
+  {
+    SELECT ?s WHERE {
+      ?s <ex://q> ?w .
+    }
+  }
+}`,
+    );
+  });
+
   it('should keep the projection below a DISTINCT, and a bind right below it', async() => {
     await expectPushedDown(
       'SELECT ?s WHERE { { SELECT DISTINCT ?s ?o WHERE { ?s :p ?o BIND(:a AS ?x) } } }',
