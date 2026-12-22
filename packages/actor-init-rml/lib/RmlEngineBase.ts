@@ -91,7 +91,8 @@ export class RmlEngineBase {
       queryFormat: { language: 'rml', version: '1.0' },
       context,
     });
-    return this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation, context });
+    const optimized = await this.actorInitRml.mediatorOptimizeQueryOperation.mediate({ operation, context });
+    return { ...optimized, context: optimized.context.set(KeysInitQuery.query, optimized.operation) };
   }
 
   /**
@@ -103,7 +104,8 @@ export class RmlEngineBase {
     let context = (options.context ?? new ActionContext())
       .setDefault(KeysInitQuery.dataFactory, DF)
       .setDefault(KeysInitQuery.queryTimestamp, new Date())
-      .setDefault(KeysInitQuery.functionArgumentsCache, this.functionArgumentsCache);
+      .setDefault(KeysInitQuery.functionArgumentsCache, this.functionArgumentsCache)
+      .set(KeysInitQuery.queryExecutionScope, {});
     if (options.baseIRI !== undefined) {
       context = context.set(KeysInitQuery.baseIRI, options.baseIRI);
     }
