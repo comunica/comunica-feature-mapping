@@ -94,12 +94,12 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
       }
     }
     {
-      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view8 , "-"^^xsd:string , ?view7 ) AS ?calendarDateRule ) WHERE {
+      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view8 , "-"^^xsd:string , "2017-07-02"^^xsd:string ) AS ?calendarDateRule ) WHERE {
         SOURCE rml:CSV "CALENDAR_DATES.csv" {
           ?view8 "service_id" .
           ?view7 "date" .
         }
-        FILTER ( SAMETERM( STR( ?view7 ) , "2017-07-02"^^xsd:string ) )
+        FILTER ( SAMETERM( ?view7 , "2017-07-02"^^xsd:string ) )
       }
     }
     {
@@ -109,7 +109,7 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
           ?view10 "date" .
           ?view8 "exception_type" .
         }
-        FILTER ( SAMETERM( STR( ?view8 ) , "false"^^xsd:string ) )
+        FILTER ( SAMETERM( ?view8 , "false"^^xsd:string ) )
       }
     }
   }
