@@ -8,10 +8,8 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { AssertionView, TransformationContext } from '@comunica/utils-mapping';
+import type { TransformationContext } from '@comunica/utils-mapping';
 import {
-  admitsTermSubstitution,
-  collectVariableNames,
   cpMetaOf,
   createTransformationContext,
   expressionsEvaluatedBy,
@@ -20,9 +18,7 @@ import {
   isSubsetOf,
   leaveExistencePatterns,
   replantExtends,
-  substituteInExpression,
 } from '@comunica/utils-mapping';
-import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import type { Bind, ConjunctiveQuery } from './ConjunctiveQuery';
@@ -53,7 +49,6 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
     return {
       operation: eliminateRedundantSelfJoins(
         context,
-        name => dataFactory.variable(name),
         <Algebra.Operation> action.operation,
       ),
       context: action.context,
@@ -119,16 +114,14 @@ Set<Algebra.Operation> {
 }
 
 /**
- * Drop each operand of a join that another operand implies, bottom-up, and bind its other variables to a constant or
- * variable of the group of that operand that they map onto, or compute them.
+ * Drop each operand of a join that another operand implies, bottom-up, and compute its other variables from those that
+ * that operand binds in every solution.
  * @param c The context, with the binding analysis.
- * @param createVariable Creates the variable of a name.
  * @param operation The operation.
  * @return The operation without redundant operands.
  */
 function eliminateRedundantSelfJoins(
   c: TransformationContext,
-  createVariable: (name: string) => RDF.Variable,
   operation: Algebra.Operation,
 ): Algebra.Operation {
   const joinsWithIgnoredDuplicates = getJoinsWithIgnoredDuplicates(c, operation);
@@ -141,8 +134,8 @@ function eliminateRedundantSelfJoins(
   };
 
   /**
-   * Get the binds that replace an operand that another operand implies: each variable that is not shared is bound to a
-   * constant or variable of the group of the other operand that it maps onto, or computed by its own bind.
+   * Get the binds that replace an operand that another operand implies: each variable that is not shared is computed
+   * from the variables that the other operand binds in every solution.
    * @param query The conjunctive query of the operand.
    * @param names The variables of the operand.
    * @param sharedNames Those that the other operands of the join bind too.
@@ -164,85 +157,11 @@ function eliminateRedundantSelfJoins(
     if (!homomorphism) {
       return;
     }
-    // The join can read an image as the constant that it is, or as one of its variables: the representative of those
-    // that the other operand binds in every solution, as the names that it hides are its own, or else the first one
-    // that a replacement bind binds
-    const { groups } = otherQuery;
-    const boundGroups = groups.restrictedTo(otherCVars);
-    const replacementBinds: Bind[] = [];
-    const replacementVariables = new Map<number, RDF.Variable>();
-    const getImage = (name: string): number => groups.resolveGroup(homomorphism.get(name)!);
-    const getAvailableTerms = (name: string): RDF.Term[] => {
-      const image = getImage(name);
-      const representativeName = boundGroups.representativeOf(image);
-      return [
-        groups.knownTermOf(image),
-        representativeName === undefined ? replacementVariables.get(image) : createVariable(representativeName),
-      ].filter(term => term !== undefined);
-    };
-    const addReplacementBind = (variable: RDF.Variable, expression: Algebra.Expression): void => {
-      replacementBinds.push({ variable, expression });
-      const image = getImage(variable.value);
-      if (!replacementVariables.has(image)) {
-        replacementVariables.set(image, variable);
-      }
-    };
-
-    const unavailableNames = new Set<string>();
-    for (const name of names) {
-      const [ term ] = getAvailableTerms(name);
-      if (!term) {
-        unavailableNames.add(name);
-      } else if (!sharedNames.has(name)) {
-        addReplacementBind(createVariable(name), c.AF.createTermExpression(term));
-      }
-    }
-    // The binds are in evaluation order, so those of the variables that a bind reads are replaced before it
-    for (const { variable, expression } of query.binds) {
-      if (unavailableNames.delete(variable.value)) {
-        const [ term ] = getAvailableTerms(variable.value);
-        const replacement = term ?
-          c.AF.createTermExpression(term) :
-          substituteAvailableTerms(expression, otherCVars, getAvailableTerms);
-        if (!replacement) {
-          return;
-        }
-        addReplacementBind(variable, replacement);
-      }
-    }
-    // A variable of an atom has no bind that computes it
-    return unavailableNames.size === 0 ? replacementBinds : undefined;
-  }
-
-  /**
-   * Substitute the variables that a bind of a dropped operand reads by terms that the join can read their images as, as
-   * an assertion is substituted into an expression: by a term such as the text that `to-iri` inserts for an encoded
-   * part, or by another variable.
-   * @param expression The expression of the bind.
-   * @param otherCVars The variables that the other operand binds in every solution, unlike those of a replacement bind,
-   *   which an error leaves unbound.
-   * @param getAvailableTerms Gets the terms that the join can read the image of a variable as.
-   * @return The expression over the other operand, or undefined if the expression admits no available term for a
-   *   variable.
-   */
-  function substituteAvailableTerms(
-    expression: Algebra.Expression,
-    otherCVars: ReadonlySet<string>,
-    getAvailableTerms: (name: string) => RDF.Term[],
-  ): Algebra.Expression | undefined {
-    const substitution = new Map([ ...collectVariableNames(c.astTransformer, expression) ]
-      .map(name => [ name, getAvailableTerms(name).find(term =>
-        term.termType === 'Variable' || admitsTermSubstitution(c, expression, name, term, true)) ]));
-    if ([ ...substitution.values() ].includes(undefined)) {
-      return;
-    }
-    const assertions: AssertionView = {
-      resolve: ({ name, positions }) => positions.length === 0 ? substitution.get(name) : undefined,
-      bound: new Set([ ...substitution ]
-        .filter(([ , term ]) => term?.termType !== 'Variable' || otherCVars.has(term.value))
-        .map(([ name ]) => name)),
-    };
-    return substituteInExpression(c, expression, assertions, new Set());
+    // The names that the other operand hides are its own
+    return otherQuery.groups.computeVariables(
+      new Map([ ...names ].filter(name => !sharedNames.has(name)).map(name => [ name, homomorphism.get(name)! ])),
+      otherCVars,
+    );
   }
 
   /**

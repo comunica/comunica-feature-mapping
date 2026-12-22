@@ -3,6 +3,7 @@ import {
   BindingClusterSet,
   collectVariableNames,
   cpMetaOf,
+  DF,
   freshVarGenerator,
   getKnownBindings,
   isMappingSource,
@@ -113,7 +114,7 @@ export function toConjunctiveQuery(
   if (!query || !bindsOnlyUnboundVariables(c, query)) {
     return undefined;
   }
-  const groups = groupEqualValues(c, query);
+  const groups = groupEqualValues(c, query, cpMetaOf(c, operation).cVars);
   return groups.isContradictory ? undefined : { ...query, groups };
 }
 
@@ -121,9 +122,14 @@ export function toConjunctiveQuery(
  * Group the values that are equal in each solution of a conjunctive query, by its atoms, binds and conditions.
  * @param c The context, with the factory.
  * @param query The parts of the conjunctive query.
+ * @param boundNames The variables that each of its solutions binds.
  * @return The groups, which hold all of its variables.
  */
-function groupEqualValues(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
+function groupEqualValues(
+  c: TransformationContext,
+  query: ConjunctiveQueryParts,
+  boundNames: Iterable<string>,
+): BindingClusterSet {
   const groups = new BindingClusterSet(c);
   for (const atom of query.atoms) {
     const knownBindings = getKnownBindings(atom, c);
@@ -139,6 +145,9 @@ function groupEqualValues(c: TransformationContext, query: ConjunctiveQueryParts
     if (operands) {
       groups.equate(...operands);
     }
+  }
+  for (const name of boundNames) {
+    groups.assertBound(c.AF.createTermExpression(DF.variable(name)));
   }
   return groups;
 }

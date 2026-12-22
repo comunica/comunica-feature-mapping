@@ -272,6 +272,12 @@ export function constantFoldOperator(
       }
       break;
     }
+    case 'bound':
+      // A term in place of a variable, as a value that is known to be that term is bound
+      if (args.length === 1 && exprAsGroundedTerm(args[0]) !== undefined) {
+        return createBooleanExpression(c, true);
+      }
+      break;
     case 'str': {
       // The string value of an IRI or literal, as a condition on the string value of a variable reads it
       const groundedTerm = args.length === 1 ? exprAsGroundedTerm(args[0]) : undefined;

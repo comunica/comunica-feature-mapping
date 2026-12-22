@@ -236,12 +236,19 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   ?s <ex://name> ?name .
 }`,
       );
-      await expectKept(`SELECT DISTINCT * WHERE {
-        { SELECT ?key ?b WHERE {
-          ?t :city ?city BIND(?city AS ?key) BIND(STR(?city) AS ?hidden) BIND(UCASE(?hidden) AS ?b)
-        } }
-        { ?s :city ?c BIND(?c AS ?key) }
-      }`);
+      // A bind that the dropped operand hides is written out where another one reads it
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?key ?b WHERE {
+            ?t :city ?city BIND(?city AS ?key) BIND(STR(?city) AS ?hidden) BIND(UCASE(?hidden) AS ?b)
+          } }
+          { ?s :city ?c BIND(?c AS ?key) }
+        }`,
+        `SELECT DISTINCT ( UCASE( STR( ?c ) ) AS ?b ) ?c ?key ?s WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
       // ?hidden maps onto the group of ?key, so its copy is bound to a variable of that group
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
@@ -279,7 +286,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
             BIND(?hidden AS ?copy)
           } }
         }`,
-        `SELECT DISTINCT ( UCASE( ?key ) AS ?upper ) ?key ( LCASE( ?upper ) AS ?lower ) ?s ( ?upper AS ?copy ) WHERE {
+        `SELECT DISTINCT ( UCASE( ?key ) AS ?upper ) ?key ( ?upper AS ?copy ) ?s ( LCASE( ?upper ) AS ?lower ) WHERE {
   ?s <ex://city> ?key .
 }`,
       );
@@ -316,6 +323,18 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
           } }
         }`,
         `SELECT DISTINCT ( <ex://p/a%20b> AS ?iri ) ?key ?s WHERE {
+  ?s <ex://name> "a b" .
+  BIND( "a b" AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name "a b" BIND("a b" AS ?key)
+          { SELECT ?s ?key ?iri WHERE {
+            ?s :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://p/", ?n, "/", ?s) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://p/" , "a%20b" , "/" , ?s ) AS ?iri ) ?key ?s WHERE {
   ?s <ex://name> "a b" .
   BIND( "a b" AS ?key )
 }`,
@@ -357,16 +376,16 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     });
 
     it('should not take a variable that the other operand hides for one that the dropped operand computes', async() => {
-      // ?x maps onto the hidden ?q of the other operand, which its conjunctive query names like ?hidden0 here, so the
-      // first operand stays, and implies the second one instead
+      // ?x maps onto the hidden ?q of the other operand, which its conjunctive query names like ?hidden0 here, so it is
+      // read from ?t instead
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { SELECT ?s ?t ?x ?hidden0 WHERE { ?s :p ?x BIND(TRIPLE(:a, :b, ?x) AS ?t) BIND(STR(?s) AS ?hidden0) } }
           { SELECT ?s ?t WHERE { ?s :p ?q BIND(TRIPLE(:a, :b, ?q) AS ?t) } }
         }`,
-        `SELECT DISTINCT ?hidden0 ?s ?t ?x WHERE {
-  SELECT ?s ( TRIPLE( <ex://a> , <ex://b> , ?x ) AS ?t ) ?x ( STR( ?s ) AS ?hidden0 ) WHERE {
-    ?s <ex://p> ?x .
+        `SELECT DISTINCT ( OBJECT( ?t ) AS ?x ) ?s ?t ( STR( ?s ) AS ?hidden0 ) WHERE {
+  SELECT ?s ( TRIPLE( <ex://a> , <ex://b> , ?q ) AS ?t ) WHERE {
+    ?s <ex://p> ?q .
   }
 }`,
       );
@@ -582,11 +601,108 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
-    it('should keep an operand with variables that map onto variables the other operand may leave unbound', async() => {
-      await expectKept(`SELECT DISTINCT * WHERE {
-        { SELECT ?s ?key WHERE { ?s :city ?c BIND(TRIPLE(:a, :b, ?c) AS ?key) } }
-        { SELECT ?city ?key WHERE { ?t :city ?city BIND(TRIPLE(:a, :b, ?city) AS ?key) } }
-      }`);
+    it('should take a variable that maps onto a hidden constant for a bound one', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?key WHERE { ?s :city ?c BIND(TRIPLE(:a, :b, ?c) AS ?key) FILTER(sameTerm(?c, :Ghent)) } }
+          { SELECT ?key ?bound WHERE { ?t :city ?city BIND(TRIPLE(:a, :b, ?city) AS ?key) BIND(BOUND(?city) AS ?bound) } }
+        }`,
+        `SELECT DISTINCT ( TRUE AS ?bound ) ?key ?s WHERE {
+  SELECT ?s ?key WHERE {
+    {
+      ?s <ex://city> ?c .
+      BIND( TRIPLE( <ex://a> , <ex://b> , ?c ) AS ?key )
+    }
+    FILTER ( SAMETERM( ?c , <ex://Ghent> ) )
+  }
+}`,
+      );
+    });
+
+    it('should read a variable that the other operand hides from a triple term that it always binds', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?key WHERE { ?s :city ?c BIND(TRIPLE(:a, :b, ?c) AS ?key) } }
+          { SELECT ?city ?key WHERE { ?t :city ?city BIND(TRIPLE(:a, :b, ?city) AS ?key) } }
+        }`,
+        `SELECT DISTINCT ( OBJECT( ?key ) AS ?city ) ?key ?s WHERE {
+  SELECT ?s ( TRIPLE( <ex://a> , <ex://b> , ?c ) AS ?key ) WHERE {
+    ?s <ex://city> ?c .
+  }
+}`,
+      );
+      // Also from one within it
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?key WHERE { ?s :city ?c BIND(TRIPLE(:a, :b, TRIPLE(:c, :d, ?c)) AS ?key) } }
+          { SELECT ?name ?key WHERE {
+            ?t :city ?city BIND(TRIPLE(:a, :b, TRIPLE(:c, :d, ?city)) AS ?key) BIND(STR(?city) AS ?name)
+          } }
+        }`,
+        `SELECT DISTINCT ?key ( STR( OBJECT( OBJECT( ?key ) ) ) AS ?name ) ?s WHERE {
+  SELECT ?s ( TRIPLE( <ex://a> , <ex://b> , TRIPLE( <ex://c> , <ex://d> , ?c ) ) AS ?key ) WHERE {
+    ?s <ex://city> ?c .
+  }
+}`,
+      );
+    });
+
+    it('should only read a variable from a triple term that is always bound', async() => {
+      // Where ?c is no subject, ?pair is unbound, but ?name is not
+      const createQuery = (condition: string): string => `SELECT DISTINCT * WHERE {
+        { SELECT ?key ?pair WHERE {
+          ?s :city ?c BIND(TRIPLE(?c, :b, ?c) AS ?pair) BIND(<internal://mapping/to-literal>(:type, "city ", ?c) AS ?key)
+          FILTER(${condition})
+        } }
+        { SELECT ?key ?name WHERE {
+          ?t :city ?city BIND(<internal://mapping/to-literal>(:type, "city ", ?city) AS ?key) FILTER(BOUND(?key))
+          BIND(STR(?city) AS ?name)
+        } }
+      }`;
+      await expectKept(createQuery('BOUND(?key)'));
+      await expectEliminated(createQuery('BOUND(?key) && BOUND(?pair)'), `SELECT DISTINCT ?key ( STR( SUBJECT( ?pair ) ) AS ?name ) ?pair WHERE {
+  SELECT ?key ?pair WHERE {
+    {
+      ?s <ex://city> ?c .
+      BIND( TRIPLE( ?c , <ex://b> , ?c ) AS ?pair )
+      BIND( <internal://mapping/to-literal> ( <ex://type> , "city " , ?c ) AS ?key )
+    }
+    FILTER ( ( BOUND( ?key ) && BOUND( ?pair ) ) )
+  }
+}`);
+    });
+
+    it('should not encode a variable in place of a part that to-iri inserts as it is', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?key BIND(UCASE(?key) AS ?upper) FILTER(BOUND(?upper)) }
+          { SELECT ?key ?iri WHERE {
+            ?t :city ?key BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://t/", UCASE(?key), "/", ?key) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://t/" , STR( ?upper ) , "/" , ?key ) AS ?iri ) ?key ?s ?upper WHERE {
+  {
+    ?s <ex://city> ?key .
+    BIND( UCASE( ?key ) AS ?upper )
+  }
+  FILTER ( BOUND( ?upper ) )
+}`,
+      );
+    });
+
+    it('should keep an operand with a variable that takes too many calls to compute', async() => {
+      // Each hidden bind reads the previous one twice, so writing them out doubles the calls
+      const createQuery = (length: number): string => `SELECT DISTINCT * WHERE {
+        { ?s :city ?h0 }
+        { SELECT ?h0 ?last WHERE {
+          ?t :city ?h0 ${Array.from({ length }, (_, i) => `BIND(CONCAT(?h${i}, ?h${i}) AS ?h${i + 1})`).join(' ')}
+          BIND(STR(?h${length}) AS ?last)
+        } }
+      }`;
+      await expectEliminated(createQuery(2), `SELECT DISTINCT ?h0 ( STR( CONCAT( CONCAT( ?h0 , ?h0 ) , CONCAT( ?h0 , ?h0 ) ) ) AS ?last ) ?s WHERE {
+  ?s <ex://city> ?h0 .
+}`);
+      await expectKept(createQuery(30));
     });
 
     it('should map a variable onto one that the other operand binds to the same term as a hidden one', async() => {
@@ -689,11 +805,17 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       );
     });
 
-    it('should keep an operand with a variable that maps onto a triple term of variables', async() => {
-      await expectKept(`SELECT DISTINCT * WHERE {
-        { ?s :p <<( ?a :b ?c )>> BIND(TRIPLE(:a, :b, <<( ?a :b ?c )>>) AS ?key) }
-        { SELECT ?key ?x WHERE { ?t :p ?x BIND(TRIPLE(:a, :b, ?x) AS ?key) } }
-      }`);
+    it('should construct a variable that maps onto a triple term of variables', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p <<( ?a :b ?c )>> BIND(TRIPLE(:a, :b, <<( ?a :b ?c )>>) AS ?key) }
+          { SELECT ?key ?x WHERE { ?t :p ?x BIND(TRIPLE(:a, :b, ?x) AS ?key) } }
+        }`,
+        `SELECT DISTINCT ?a ?c ?key ?s ( TRIPLE( ?a , <ex://b> , ?c ) AS ?x ) WHERE {
+  ?s <ex://p> <<( ?a <ex://b> ?c )>> .
+  BIND( TRIPLE( <ex://a> , <ex://b> , <<( ?a <ex://b> ?c )>> ) AS ?key )
+}`,
+      );
     });
 
     it('should keep an operand whose conditions contradict its binds', async() => {
