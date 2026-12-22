@@ -72,7 +72,6 @@ describe('cpMetaOf', () => {
   ])('keeps %s that its input lacks in scope, yet never bound', (_, query) => {
     const { cVars, vRanges } = cpMetaOf(c, parseQuery(query));
     expect([ ...vRanges ]).toEqual([[ 'x', emptyRange ]]);
-    expect(vRanges.bindableNames()).toEqual([]);
     expect(cVars.size).toBe(0);
   });
 

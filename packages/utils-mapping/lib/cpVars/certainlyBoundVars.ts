@@ -68,14 +68,6 @@ export class VRanges extends Map<string, RangeSet> {
   }
 
   /**
-   * The variables some solution here can bind, out of all those in scope.
-   * @returns their names
-   */
-  public bindableNames(): string[] {
-    return [ ...this.keys() ].filter(name => this.canBind(name));
-  }
-
-  /**
    * Brings `name` into scope and narrows what is known about it: the variable has to satisfy both.
    * @param name - The variable to narrow
    * @param range - The term types it also has to satisfy

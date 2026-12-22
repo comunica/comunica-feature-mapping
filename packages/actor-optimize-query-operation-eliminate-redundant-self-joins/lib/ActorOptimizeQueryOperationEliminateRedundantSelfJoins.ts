@@ -172,8 +172,8 @@ function eliminateRedundantSelfJoins(
   /**
    * Plan how an operand binds its other variables once dropped, which does not depend on the operand that implies it.
    * @param query The conjunctive query of the operand.
-   * @param names The variables that the operand can bind.
-   * @param sharedNames Those that the other operands have in scope too.
+   * @param names The variables of the operand.
+   * @param sharedNames Those that the other operands bind too.
    * @return The plan, or undefined if the shared variables do not determine the others, or a bind would bind a
    *   variable that a projection hides.
    */
@@ -271,9 +271,8 @@ function eliminateRedundantSelfJoins(
         continue;
       }
       const { cVars, vRanges } = cpMetaOf(c, operand);
-      const names = vRanges.bindableNames();
+      const names = [ ...vRanges.keys() ];
       const others = kept.filter(other => other !== operand);
-      // Also what the others never bind, as a replacement bind above them may not bind a variable in scope
       const otherNames = new Set(others.flatMap(other => [ ...cpMetaOf(c, other).vRanges.keys() ]));
       const sharedNames = new Set(names.filter(name => otherNames.has(name)));
       const query = isSubsetOf(sharedNames, cVars) ? conjunctiveQueryOf(operand) : undefined;

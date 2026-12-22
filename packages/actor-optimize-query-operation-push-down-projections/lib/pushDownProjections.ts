@@ -147,7 +147,7 @@ function pushDownIntoOperands(
   const seen = new Set<string>();
   const shared = new Set<string>();
   for (const operand of operands) {
-    for (const name of cpMetaOf(c, operand).vRanges.bindableNames()) {
+    for (const name of cpMetaOf(c, operand).vRanges.keys()) {
       (seen.has(name) ? shared : seen).add(name);
     }
   }
