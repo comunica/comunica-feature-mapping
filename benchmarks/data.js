@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797948669772,
+  "lastUpdate": 1797957731152,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -5496,6 +5496,198 @@ window.BENCHMARK_DATA = {
           },
           {
             "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "747b49aade296cfb9675fc8ca75c3d7d089d8aeb",
+          "message": "Measure GTFS-Madrid-Bench q11 in CI (#87)\n\nq11 is the only query of the benchmark with a NOT EXISTS, a feature that no\nmeasured query has yet. As q7, it has a parameter, so it is taken from the\ninstances for the original data.",
+          "timestamp": "2026-12-22T17:04:19+01:00",
+          "tree_id": "a14573cc09a52238a5dc0b8f58e1cdcdb6dec6dd",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/747b49aade296cfb9675fc8ca75c3d7d089d8aeb"
+        },
+        "date": 1797957730594,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.6872273388269511,
+            "unit": "ratio to reference",
+            "extra": "Current: 2835.5 ms, 2cfac35: 4126 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3091557669441142,
+            "unit": "ratio to reference",
+            "extra": "Current: 130 ms, 61959ba: 420.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.20866141732283464,
+            "unit": "ratio to reference",
+            "extra": "Current: 159 ms, 61959ba: 762 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.2727272727272727,
+            "unit": "ratio to reference",
+            "extra": "Current: 112.5 ms, 61959ba: 412.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.3817097415506958,
+            "unit": "ratio to reference",
+            "extra": "Current: 288 ms, 61959ba: 754.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.11468531468531469,
+            "unit": "ratio to reference",
+            "extra": "Current: 41 ms, 61959ba: 357.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.039307031591206874,
+            "unit": "ratio to reference",
+            "extra": "Current: 135 ms, 61959ba: 3434.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04028436018957346,
+            "unit": "ratio to reference",
+            "extra": "Current: 17 ms, 61959ba: 422 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.08437558334888931,
+            "unit": "ratio to reference",
+            "extra": "Current: 226 ms, 6a7b2e5: 2678.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 1.0202634245187436,
+            "unit": "ratio to reference",
+            "extra": "Current: 503.5 ms, 9dc67a9: 493.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.7147727272727272,
+            "unit": "ratio to reference",
+            "extra": "Current: 314.5 ms, 6b96bb1: 440 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 0.6929133858267716,
+            "unit": "ratio to reference",
+            "extra": "Current: 44 ms, 6b96bb1: 63.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.9237668161434978,
+            "unit": "ratio to reference",
+            "extra": "Current: 206 ms, 6b96bb1: 223 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.7380352644836272,
+            "unit": "ratio to reference",
+            "extra": "Current: 293 ms, 6b96bb1: 397 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 1.0243692660550459,
+            "unit": "ratio to reference",
+            "extra": "Current: 1786.5 ms, 9dc67a9: 1744 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.13730668713151917,
+            "unit": "ratio to reference",
+            "extra": "Current: 1013.84 ms, 98460e8: 7383.76 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.19625145349356177,
+            "unit": "ratio to reference",
+            "extra": "Current: 612.42 ms, 98460e8: 3120.6 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.1381237876597751,
+            "unit": "ratio to reference",
+            "extra": "Current: 3080.65 ms, 98460e8: 22303.51 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.31136782859316603,
+            "unit": "ratio to reference",
+            "extra": "Current: 2095.09 ms, 98460e8: 6728.67 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.3332822658331912,
+            "unit": "ratio to reference",
+            "extra": "Current: 2586.05 ms, 98460e8: 7759.33 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.3156486032098035,
+            "unit": "ratio to reference",
+            "extra": "Current: 3221 ms, 98460e8: 10204.4 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.19748577034462184,
+            "unit": "ratio to reference",
+            "extra": "Current: 3626.46 ms, 98460e8: 18363.12 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
             "value": 0,
             "unit": "instances",
             "extra": ""
