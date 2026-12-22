@@ -88,8 +88,12 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
         // A record without a value gives no term, which is nothing to warn about, and raising an error for it is slow
         const terms = await Promise.all(evaluators.map(({ evaluator, requiredNames }) =>
           requiredNames.every(name => bindings.has(name)) ? this.evaluate(evaluator, bindings, context) : undefined));
-        const entries = group.flatMap<[RDF.Variable, RDF.Term]>(({ variable }, index) =>
-          terms[index] ? [[ variable, terms[index] ]] : []);
+        const entries: [RDF.Variable, RDF.Term][] = [];
+        for (const [ index, { variable }] of group.entries()) {
+          if (terms[index]) {
+            entries.push([ variable, terms[index] ]);
+          }
+        }
         // Merging copies the solution once, and never conflicts, as a bind only binds a variable that is not bound yet
         push(bindings.merge(bindingsFactory.bindings(entries))!);
       } catch (error: unknown) {

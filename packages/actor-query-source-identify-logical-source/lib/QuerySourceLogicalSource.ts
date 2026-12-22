@@ -194,10 +194,12 @@ export class QuerySourceLogicalSource extends QuerySourceBindingsOnly {
     if (boundGroups.length === 0) {
       return [];
     }
+    // Only several groups can share references
+    const boundReferences = boundGroups.length === 1 ? boundGroups[0] : new Set(boundGroups.flat());
 
     // The entries of each bindings object are collected first, as adding to a bindings object copies it
     let entryLists: [RDF.Variable, RDF.Term][][] = [[ ...recordEntries ]];
-    for (const { variable, reference } of new Set(boundGroups.flat())) {
+    for (const { variable, reference } of boundReferences) {
       const values = recordValues[reference];
       if (values.length === 1) {
         for (const entries of entryLists) {
