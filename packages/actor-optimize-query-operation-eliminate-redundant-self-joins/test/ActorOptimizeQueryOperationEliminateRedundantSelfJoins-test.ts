@@ -604,16 +604,14 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
     it('should take a variable that maps onto a hidden constant for a bound one', async() => {
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
-          { SELECT ?s ?key WHERE { ?s :city ?c BIND(TRIPLE(:a, :b, ?c) AS ?key) FILTER(sameTerm(?c, :Ghent)) } }
-          { SELECT ?key ?bound WHERE { ?t :city ?city BIND(TRIPLE(:a, :b, ?city) AS ?key) BIND(BOUND(?city) AS ?bound) } }
+          { SELECT ?s ?o WHERE { ?s :p ?m ; :q ?o FILTER(sameTerm(?m, :c)) } }
+          { SELECT ?s ?bound WHERE { ?s :p ?n FILTER(sameTerm(?n, :c)) BIND(BOUND(?n) AS ?bound) } }
         }`,
-        `SELECT DISTINCT ( TRUE AS ?bound ) ?key ?s WHERE {
-  SELECT ?s ?key WHERE {
-    {
-      ?s <ex://city> ?c .
-      BIND( TRIPLE( <ex://a> , <ex://b> , ?c ) AS ?key )
-    }
-    FILTER ( SAMETERM( ?c , <ex://Ghent> ) )
+        `SELECT DISTINCT ( TRUE AS ?bound ) ?o ?s WHERE {
+  SELECT ?s ?o WHERE {
+    ?s <ex://p> ?m .
+    ?s <ex://q> ?o .
+    FILTER ( SAMETERM( ?m , <ex://c> ) )
   }
 }`,
       );

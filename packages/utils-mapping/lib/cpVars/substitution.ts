@@ -52,12 +52,30 @@ export function isToIriPart(call: Algebra.NamedExpression, argumentIndex: number
  * Check if an argument of a call is a part of `to-iri` that is a variable, which it encodes as a referenced value.
  * @param call The call.
  * @param argumentIndex The index of the argument.
- * @param variableName The variable.
+ * @param variableName The variable, or undefined for any variable.
  * @return If the argument is that variable, encoded.
  */
-function isEncodedPart(call: Algebra.NamedExpression, argumentIndex: number, variableName: string): boolean {
+export function isEncodedPart(call: Algebra.NamedExpression, argumentIndex: number, variableName?: string): boolean {
   const part = call.args[argumentIndex];
-  return isToIriPart(call, argumentIndex) && isVariableExpression(part) && part.term.value === variableName;
+  return isToIriPart(call, argumentIndex) && isVariableExpression(part) &&
+    (variableName === undefined || part.term.value === variableName);
+}
+
+/**
+ * Get the argument that a call of `to-iri` takes for a term in place of a part that it encodes: the text that it would
+ * insert. This behavior is how we translate the template semantics of RML to SPARQL.
+ * @param c The context, with the factory to create expressions with.
+ * @param call The call.
+ * @param term The term.
+ * @return The argument, or undefined for a term without such a text.
+ */
+export function encodedPartOfTerm(
+  c: Pick<TransformationContext, 'AF'>,
+  call: Algebra.NamedExpression,
+  term: RDF.Term,
+): Algebra.Expression | undefined {
+  const text = getToIriPartText(call, term);
+  return text === undefined ? undefined : c.AF.createTermExpression(DF.literal(text));
 }
 
 /**
@@ -133,10 +151,7 @@ export function substituteTermInExpression(
     case Algebra.ExpressionTypes.NAMED:
       return withArguments(expression, expression.args.map((argument, index) => {
         if (isEncodedPart(expression, index, variableName)) {
-          // `to-iri` encodes a part that is a variable, so the term in its place is the text it would insert
-          // This behavior is how we translate the template semantics of RML to SPARQL
-          const text = getToIriPartText(expression, term);
-          return text === undefined ? argument : c.AF.createTermExpression(DF.literal(text));
+          return encodedPartOfTerm(c, expression, term) ?? argument;
         }
         return substitute(argument);
       }));

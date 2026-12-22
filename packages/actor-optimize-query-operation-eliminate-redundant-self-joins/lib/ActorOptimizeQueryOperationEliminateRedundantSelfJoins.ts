@@ -8,7 +8,7 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { TransformationContext } from '@comunica/utils-mapping';
+import type { Bind, TransformationContext } from '@comunica/utils-mapping';
 import {
   cpMetaOf,
   createTransformationContext,
@@ -21,7 +21,7 @@ import {
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
-import type { Bind, ConjunctiveQuery } from './ConjunctiveQuery';
+import type { ConjunctiveQuery } from './ConjunctiveQuery';
 import { toConjunctiveQuery } from './ConjunctiveQuery';
 import { findHomomorphism } from './containment';
 
@@ -47,10 +47,7 @@ export class ActorOptimizeQueryOperationEliminateRedundantSelfJoins extends Acto
     const context = createTransformationContext(new AlgebraFactory(dataFactory));
 
     return {
-      operation: eliminateRedundantSelfJoins(
-        context,
-        <Algebra.Operation> action.operation,
-      ),
+      operation: eliminateRedundantSelfJoins(context, <Algebra.Operation> action.operation),
       context: action.context,
     };
   }
@@ -120,10 +117,7 @@ Set<Algebra.Operation> {
  * @param operation The operation.
  * @return The operation without redundant operands.
  */
-function eliminateRedundantSelfJoins(
-  c: TransformationContext,
-  operation: Algebra.Operation,
-): Algebra.Operation {
+function eliminateRedundantSelfJoins(c: TransformationContext, operation: Algebra.Operation): Algebra.Operation {
   const joinsWithIgnoredDuplicates = getJoinsWithIgnoredDuplicates(c, operation);
   const conjunctiveQueries = new Map<Algebra.Operation, ConjunctiveQuery | undefined>();
   const conjunctiveQueryOf = (operand: Algebra.Operation): ConjunctiveQuery | undefined => {
@@ -154,11 +148,8 @@ function eliminateRedundantSelfJoins(
       return;
     }
     const homomorphism = findHomomorphism(query, otherQuery, sharedNames);
-    if (!homomorphism) {
-      return;
-    }
     // The names that the other operand hides are its own
-    return otherQuery.groups.computeVariables(
+    return homomorphism && otherQuery.groups.computeVariables(
       new Map([ ...names ].filter(name => !sharedNames.has(name)).map(name => [ name, homomorphism.get(name)! ])),
       otherCVars,
     );

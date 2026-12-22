@@ -4,15 +4,19 @@ import { Types } from '@traqula/algebra-transformations-1-2';
 import type { TransformationContext } from './transformContext';
 import { collectVariableNames } from './utils';
 
-/**
- * One `BIND(expression AS variable)` lifted out of an EXTEND chain. The unit a pull-up decides about is the
- * bind rather than the node carrying it, so nothing here refers back to the chain it came out of.
- */
-export interface ChainBind {
+/** A `BIND(expression AS variable)`, without its input. */
+export interface Bind {
   /** The variable the bind writes. */
   variable: RDF.Variable;
   /** The expression it writes into it. */
   expression: Algebra.Expression;
+}
+
+/**
+ * One {@link Bind} lifted out of an EXTEND chain. The unit a pull-up decides about is the
+ * bind rather than the node carrying it, so nothing here refers back to the chain it came out of.
+ */
+export interface ChainBind extends Bind {
   /** `vars(e)`, cached: every licence reads it. */
   reads: Set<string>;
   /**
@@ -73,7 +77,7 @@ export function peelExtends(
 export function replantExtends(
   c: TransformationContext,
   core: Algebra.Operation,
-  binds: readonly Pick<ChainBind, 'variable' | 'expression'>[],
+  binds: readonly Bind[],
 ): Algebra.Operation {
   // Fresh nodes throughout, never the {@link ChainBind.extendNode} the bind was read off: that one carries
   // a cached `CPMeta` describing a chain this one no longer is.

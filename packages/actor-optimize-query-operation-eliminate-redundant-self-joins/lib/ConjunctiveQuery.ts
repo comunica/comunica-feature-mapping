@@ -1,9 +1,8 @@
-import type { ChainBind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
+import type { Bind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
 import {
   BindingClusterSet,
   collectVariableNames,
   cpMetaOf,
-  DF,
   freshVarGenerator,
   getKnownBindings,
   isMappingSource,
@@ -21,11 +20,6 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses.
  */
 export type Atom = Algebra.Pattern | MappingSource;
-
-/**
- * A BIND, without its input.
- */
-export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
 
 /**
  * An operation as a conjunctive query: atoms, binds that compute variables from them, and conditions on both, all in
@@ -114,7 +108,10 @@ export function toConjunctiveQuery(
   if (!query || !bindsOnlyUnboundVariables(c, query)) {
     return undefined;
   }
-  const groups = groupEqualValues(c, query, cpMetaOf(c, operation).cVars);
+  const groups = groupEqualValues(c, query);
+  for (const name of cpMetaOf(c, operation).cVars) {
+    groups.assertBound(name);
+  }
   return groups.isContradictory ? undefined : { ...query, groups };
 }
 
@@ -122,14 +119,9 @@ export function toConjunctiveQuery(
  * Group the values that are equal in each solution of a conjunctive query, by its atoms, binds and conditions.
  * @param c The context, with the factory.
  * @param query The parts of the conjunctive query.
- * @param boundNames The variables that each of its solutions binds.
  * @return The groups, which hold all of its variables.
  */
-function groupEqualValues(
-  c: TransformationContext,
-  query: ConjunctiveQueryParts,
-  boundNames: Iterable<string>,
-): BindingClusterSet {
+function groupEqualValues(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
   const groups = new BindingClusterSet(c, true);
   for (const atom of query.atoms) {
     const knownBindings = getKnownBindings(atom, c);
@@ -145,9 +137,6 @@ function groupEqualValues(
     if (operands) {
       groups.equate(...operands);
     }
-  }
-  for (const name of boundNames) {
-    groups.assertBound(c.AF.createTermExpression(DF.variable(name)));
   }
   return groups;
 }

@@ -17,19 +17,19 @@ import {
   getPartEncoding,
   getStringValuePart,
   getTermGenerator,
-  getToIriPartText,
   getVaryingParts,
   isOpaqueValuePart,
 } from '../TermGenerators';
 import { encodeForIri } from '../ValueEncoding';
-import { createBooleanExpression, isVariableExpression } from './expressionHelpers';
-import type { ChainBind } from './extendChain';
+import { isVariableExpression } from './expressionHelpers';
+import type { Bind } from './extendChain';
+import { termTrue } from './operationhelpers';
 import { constantFoldOperator, exprAsGroundedTerm } from './partialExpressionEvaluation';
 import type { RangeSet } from './RangeSet';
 import { DF, triplePositions } from './rdfDatatypes';
-import { isToIriPart } from './substitution';
+import { encodedPartOfTerm, isEncodedPart, isToIriPart } from './substitution';
 import type { GroupConstraint, Pin } from './TermClusterSet';
-import { TermClusterSet } from './TermClusterSet';
+import { childEntriesOf, TermClusterSet } from './TermClusterSet';
 import type { TermConstruction } from './TermConstruction';
 import { GeneratedTermConstruction, tripleTermConstruction } from './TermConstruction';
 import type { TransformationContext } from './transformContext';
@@ -50,8 +50,11 @@ interface StableCall {
   args: readonly number[];
   /** Gives its value for constant arguments, or `undefined` where that is not known. */
   evaluate?: (args: RDF.Term[]) => RDF.Term | undefined;
-  /** The call that it is written as, over other arguments, unless it has no SPARQL form, such as an encoded text. */
-  form?: Pick<Algebra.OperatorExpression, 'subType' | 'operator'> | Algebra.NamedExpression;
+  /**
+   * How it is written over other arguments: as the operator of its name, or as this call of a named function. A call
+   * without a form has none in SPARQL, such as that of an encoded text.
+   */
+  form?: 'operator' | Algebra.NamedExpression;
 }
 
 /**
@@ -82,9 +85,9 @@ export class BindingClusterSet extends TermClusterSet<string> {
 
   /**
    * @param c - The transformation context, to evaluate calls on constants with
-   * @param isWritable - Whether the set also records how to write term generators, which {@link computeVariables} needs
+   * @param recordsForms - Whether the set also records the forms of mapping functions, for {@link computeVariables}
    */
-  public constructor(private readonly c: TransformationContext, private readonly isWritable = false) {
+  public constructor(private readonly c: TransformationContext, private readonly recordsForms = false) {
     super(name => name);
     this.clear();
   }
@@ -101,7 +104,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the copy
    */
   public clone(): BindingClusterSet {
-    const copy = new BindingClusterSet(this.c, this.isWritable);
+    const copy = new BindingClusterSet(this.c, this.recordsForms);
     this.copyInto(copy);
     return copy;
   }
@@ -238,22 +241,27 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * Asserts that every solution binds the value of an expression, so that the accessors of a triple term give its
-   * positions. They are an error where its construction is one, although the variables that it reads may be bound.
-   * @param expression - The stable expression
+   * Asserts that every solution binds a variable, so that the accessors of a triple term give its positions. They are
+   * an error where its construction is one, although the variables that it reads may be bound.
+   * @param name - The variable
    */
-  public assertBound(expression: Algebra.Expression): void {
+  public assertBound(name: string): void {
+    this.assertBoundOfGroup(this.getGroup(name));
+  }
+
+  /**
+   * Asserts that every solution binds the value of a group, and so those of the positions of a triple term.
+   * @param group - The group
+   */
+  private assertBoundOfGroup(group: number): void {
     // A contradictory set may hold a triple term within itself
     if (this.contradictory) {
       return;
     }
-    const { AF } = this.c;
-    this.equate(AF.createOperatorExpression('bound', [ expression ]), createBooleanExpression(this.c, true));
-    const children = this.childrenOf(this.getGroupOfExpression(expression));
-    for (const position of children ? triplePositions : []) {
-      const accessor = AF.createOperatorExpression(position, [ expression ]);
-      this.unifyGroups(this.getGroupOfExpression(accessor), children![position]);
-      this.assertBound(accessor);
+    this.unifyGroups(this.getGroupOfCall(callOfOperator(this.c, 'bound', [ group ])), this.getGroupOfTerm(termTrue));
+    for (const [ position, child ] of childEntriesOf(this.childrenOf(group))) {
+      this.unifyGroups(this.getGroupOfCall(callOfOperator(this.c, position, [ group ])), child);
+      this.assertBoundOfGroup(child);
     }
   }
 
@@ -267,9 +275,9 @@ export class BindingClusterSet extends TermClusterSet<string> {
   public computeVariables(
     groupPerName: ReadonlyMap<string, number>,
     boundNames: ReadonlySet<string>,
-  ): Pick<ChainBind, 'variable' | 'expression'>[] | undefined {
-    const binds: Pick<ChainBind, 'variable' | 'expression'>[] = [];
-    // The expressions of each value, the preferred one first: a constant and variables, or else a call
+  ): Bind[] | undefined {
+    const binds: Bind[] = [];
+    // The expressions of each value, the preferred one first: a constant and a variable, or else a call
     const written = new Map<number, Algebra.Expression[]>();
     const asExpression = (term: RDF.Term): Algebra.Expression => this.c.AF.createTermExpression(term);
     const addWritten = (group: number, expressions: Algebra.Expression[]): void => {
@@ -287,15 +295,15 @@ export class BindingClusterSet extends TermClusterSet<string> {
     };
 
     for (const group of this.groups()) {
-      const names = this.valuesOf(group).filter(name => boundNames.has(name));
-      const terms = [ this.knownTermOf(group), ...names.map(name => DF.variable(name)) ]
+      const boundName = this.valuesOf(group).find(name => boundNames.has(name));
+      const terms = [ this.knownTermOf(group), boundName === undefined ? undefined : DF.variable(boundName) ]
         .filter(term => term !== undefined);
       if (terms.length > 0) {
         addWritten(group, terms.map(asExpression));
       }
     }
-    let previousSize: number;
-    do {
+    let previousSize = -1;
+    while (binds.length < groupPerName.size && written.size > previousSize) {
       previousSize = written.size;
       for (const { call, group } of this.calls.values()) {
         const value = this.resolveGroup(group);
@@ -304,7 +312,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
           addWritten(value, [ expression ]);
         }
       }
-    } while (written.size > previousSize);
+    }
     return binds.length === groupPerName.size ? binds : undefined;
   }
 
@@ -321,33 +329,31 @@ export class BindingClusterSet extends TermClusterSet<string> {
     boundNames: ReadonlySet<string>,
   ): Algebra.Expression | undefined {
     const { AF } = this.c;
-    const { form, args } = call;
+    const { functionName, args, form } = call;
     const writeArgument = (options: Algebra.Expression[], index: number): Algebra.Expression | undefined => {
       const [ preferred ] = options;
       const variable = options.find(isVariableExpression);
-      if (form?.subType === Algebra.ExpressionTypes.OPERATOR) {
+      if (form === 'operator') {
         // The grammar of BOUND takes a variable only
-        return form.operator === 'bound' ? variable : preferred;
+        return functionName === 'bound' ? variable : preferred;
       }
-      if (!form || !isToIriPart(form, index)) {
-        return preferred;
-      }
-      // `to-iri` encodes a part that is a variable only, so it takes the text it would insert for a constant
-      if (isVariableExpression(form.args[index])) {
+      if (form && isEncodedPart(form, index)) {
         const constant = exprAsGroundedTerm(preferred);
-        const text = constant && getToIriPartText(form, constant);
-        return text === undefined ? variable : AF.createTermExpression(DF.literal(text));
+        return (constant && encodedPartOfTerm(this.c, form, constant)) ?? variable;
       }
-      return preferred === variable ? AF.createOperatorExpression('str', [ preferred ]) : preferred;
+      // `to-iri` would encode a variable in place of a part that it inserts as it is
+      return form && isToIriPart(form, index) && preferred === variable ?
+        AF.createOperatorExpression('str', [ preferred ]) :
+        preferred;
     };
     const writtenArgs = args.map((arg, index) =>
       written.has(arg) ? writeArgument(written.get(arg)!, index) : undefined);
     if (!form || !writtenArgs.every(arg => arg !== undefined)) {
       return undefined;
     }
-    return form.subType === Algebra.ExpressionTypes.NAMED ?
-      AF.createNamedExpression(form.name, writtenArgs) :
-      constantFoldOperator(this.c, form.operator, writtenArgs, boundNames);
+    return form === 'operator' ?
+      constantFoldOperator(this.c, functionName, writtenArgs, boundNames) :
+      AF.createNamedExpression(form.name, writtenArgs);
   }
 
   /**
@@ -399,25 +405,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
     expression: Algebra.OperatorExpression | Algebra.NamedExpression,
     groupOfVariable: GroupOfVariable,
   ): number {
-    const generator = getTermGenerator(expression);
-    if (generator !== undefined && !this.isWritable) {
-      return this.getGroupOfGeneratedTerm(generator, groupOfVariable);
+    if (expression.subType === Algebra.ExpressionTypes.NAMED) {
+      return this.getGroupOfNamedCall(expression, groupOfVariable);
     }
     const args = expression.args.map(arg => this.getGroupOfExpression(arg, groupOfVariable));
-    if (expression.subType === Algebra.ExpressionTypes.NAMED) {
-      // The same value gives another IRI as a part that `to-iri` encodes, which is a variable, than as another part
-      const encodedParts = expression.args.map((arg, index) =>
-        isToIriPart(expression, index) && isVariableExpression(arg));
-      const functionName = JSON.stringify([ expression.name.value, ...encodedParts ]);
-      const group = this.getGroupOfCall({ functionName, args, form: expression });
-      // More is known of the value of a mapping function, by the texts of its parts
-      if (generator !== undefined) {
-        this.unifyGroups(group, this.getGroupOfGeneratedTerm(generator, groupOfVariable));
-      } else if (expression.name.value === FUNCTION_MAPPING_IRI_SAFE) {
-        this.unifyGroups(group, this.getGroupOfEncodedText(args[0], encodeForIri));
-      }
-      return this.resolveGroup(group);
-    }
     switch (expression.operator) {
       case 'str':
         return this.getGroupOfStringValue(args[0]);
@@ -426,6 +417,52 @@ export class BindingClusterSet extends TermClusterSet<string> {
       default:
         return this.getGroupOfCall(callOfOperator(this.c, expression.operator, args));
     }
+  }
+
+  /**
+   * Gets the group of the value of a call of a named function, of which more is known if it is a mapping function.
+   * @param expression - The call
+   * @param groupOfVariable - Gives the group of each variable it reads
+   * @returns the group
+   */
+  private getGroupOfNamedCall(expression: Algebra.NamedExpression, groupOfVariable: GroupOfVariable): number {
+    const mappingGroup = this.recordsForms ? undefined : this.getGroupOfMappingCall(expression, groupOfVariable);
+    if (mappingGroup !== undefined) {
+      return mappingGroup;
+    }
+    // The same value gives another IRI as a part that `to-iri` encodes than as another part
+    const encodedParts = expression.args.map((_, index) => isEncodedPart(expression, index));
+    const call: StableCall = {
+      functionName: JSON.stringify([ expression.name.value, ...encodedParts ]),
+      args: expression.args.map(arg => this.getGroupOfExpression(arg, groupOfVariable)),
+      form: expression,
+    };
+    const knownGroup = this.groupOfCall(call);
+    if (knownGroup !== undefined) {
+      return knownGroup;
+    }
+    const group = this.getGroupOfCall(call);
+    this.unifyGroups(group, this.getGroupOfMappingCall(expression, groupOfVariable) ?? group);
+    return this.resolveGroup(group);
+  }
+
+  /**
+   * Gets the group of the value of a call of a mapping function, by the texts of its parts.
+   * @param expression - The call
+   * @param groupOfVariable - Gives the group of each variable it reads
+   * @returns the group, or `undefined` for another function
+   */
+  private getGroupOfMappingCall(
+    expression: Algebra.NamedExpression,
+    groupOfVariable: GroupOfVariable,
+  ): number | undefined {
+    const generator = getTermGenerator(expression);
+    if (generator !== undefined) {
+      return this.getGroupOfGeneratedTerm(generator, groupOfVariable);
+    }
+    return expression.name.value === FUNCTION_MAPPING_IRI_SAFE ?
+      this.getGroupOfEncodedText(this.getGroupOfExpression(expression.args[0], groupOfVariable), encodeForIri) :
+      undefined;
   }
 
   /**
@@ -703,7 +740,7 @@ function callOfOperator(c: TransformationContext, operator: string, args: readon
     evaluate: terms => exprAsGroundedTerm(
       constantFoldOperator(c, operator, terms.map(term => c.AF.createTermExpression(term)), new Set()),
     ),
-    form: { subType: Algebra.ExpressionTypes.OPERATOR, operator },
+    form: 'operator',
   };
 }
 
@@ -729,8 +766,6 @@ function callOfConstruction(construction: TermConstruction, parts: readonly numb
     functionName: construction.functionName,
     args: parts,
     evaluate: terms => construction.construct(terms),
-    form: construction === tripleTermConstruction ?
-        { subType: Algebra.ExpressionTypes.OPERATOR, operator: 'triple' } :
-      undefined,
+    form: construction === tripleTermConstruction ? 'operator' : undefined,
   };
 }
