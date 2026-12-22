@@ -701,6 +701,13 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   ?s <ex://city> ?h0 .
 }`);
       await expectKept(createQuery(30));
+
+      // A bind that has that many calls by itself is written as long as it was
+      const alternatives = Array.from({ length: 600 }, (_, i) => `?key = ${i}`).join(' || ');
+      const query = parseQuery(`${prefixes}SELECT DISTINCT * WHERE {
+        { ?s :city ?key } { SELECT ?key ?b WHERE { ?t :city ?key BIND(${alternatives} AS ?b) } }
+      }`);
+      await expect(eliminate(query)).resolves.not.toEqual(query);
     });
 
     it('should map a variable onto one that the other operand binds to the same term as a hidden one', async() => {

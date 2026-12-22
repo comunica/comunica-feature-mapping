@@ -58,9 +58,10 @@ interface StableCall {
 }
 
 /**
- * The most calls that a value is written with, as a value that several calls read is written out in each of them.
+ * The most calls that a value is written with besides those that the set holds, as a value that several calls read is
+ * written out in each of them.
  */
-const MAX_WRITTEN_CALLS = 1_000;
+const MAX_REPEATED_CALLS = 1_000;
 
 /**
  * The {@link TermClusterSet} of what an operation binds: each of its solutions binds the variables of a group to the
@@ -308,7 +309,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
       for (const { call, group } of this.calls.values()) {
         const value = this.resolveGroup(group);
         const expression = written.has(value) ? undefined : this.writeCall(call, written, boundNames);
-        if (expression && countCalls(expression) <= MAX_WRITTEN_CALLS) {
+        if (expression && countCalls(expression) <= this.calls.size + MAX_REPEATED_CALLS) {
           addWritten(value, [ expression ]);
         }
       }
