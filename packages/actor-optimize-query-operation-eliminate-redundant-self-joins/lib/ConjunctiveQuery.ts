@@ -130,7 +130,7 @@ function groupEqualValues(
   query: ConjunctiveQueryParts,
   boundNames: Iterable<string>,
 ): BindingClusterSet {
-  const groups = new BindingClusterSet(c);
+  const groups = new BindingClusterSet(c, true);
   for (const atom of query.atoms) {
     const knownBindings = getKnownBindings(atom, c);
     for (const name of collectVariableNames(c.astTransformer, atom)) {

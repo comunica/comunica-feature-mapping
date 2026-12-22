@@ -82,8 +82,9 @@ export class BindingClusterSet extends TermClusterSet<string> {
 
   /**
    * @param c - The transformation context, to evaluate calls on constants with
+   * @param isWritable - Whether the set also records how to write term generators, which {@link computeVariables} needs
    */
-  public constructor(private readonly c: TransformationContext) {
+  public constructor(private readonly c: TransformationContext, private readonly isWritable = false) {
     super(name => name);
     this.clear();
   }
@@ -100,7 +101,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the copy
    */
   public clone(): BindingClusterSet {
-    const copy = new BindingClusterSet(this.c);
+    const copy = new BindingClusterSet(this.c, this.isWritable);
     this.copyInto(copy);
     return copy;
   }
@@ -398,6 +399,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
     expression: Algebra.OperatorExpression | Algebra.NamedExpression,
     groupOfVariable: GroupOfVariable,
   ): number {
+    const generator = getTermGenerator(expression);
+    if (generator !== undefined && !this.isWritable) {
+      return this.getGroupOfGeneratedTerm(generator, groupOfVariable);
+    }
     const args = expression.args.map(arg => this.getGroupOfExpression(arg, groupOfVariable));
     if (expression.subType === Algebra.ExpressionTypes.NAMED) {
       // The same value gives another IRI as a part that `to-iri` encodes, which is a variable, than as another part
@@ -406,7 +411,6 @@ export class BindingClusterSet extends TermClusterSet<string> {
       const functionName = JSON.stringify([ expression.name.value, ...encodedParts ]);
       const group = this.getGroupOfCall({ functionName, args, form: expression });
       // More is known of the value of a mapping function, by the texts of its parts
-      const generator = getTermGenerator(expression);
       if (generator !== undefined) {
         this.unifyGroups(group, this.getGroupOfGeneratedTerm(generator, groupOfVariable));
       } else if (expression.name.value === FUNCTION_MAPPING_IRI_SAFE) {
