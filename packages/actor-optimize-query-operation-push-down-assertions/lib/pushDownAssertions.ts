@@ -736,7 +736,14 @@ function pushIntoNamedOperation(
   }
   const assertedName = assertions.get(nameVar);
 
-  if (assertedName?.subType === 'strong' && !targetIsAccess(assertedName.term) &&
+  // A SERVICE is only evaluated for solutions that bind its name, so none are left where it is asserted to be unbound.
+  // A GRAPH certainly binds its name, so it gets neither this nor the weak form.
+  if (assertedName?.subType === 'unbound') {
+    return createFilterFalse(c, op);
+  }
+  // For the same reason, the weak form selects an endpoint as the strong one does. If it stayed above the SERVICE,
+  // no bind join could bind the name.
+  if ((assertedName?.subType === 'strong' || assertedName?.subType === 'weak') && !targetIsAccess(assertedName.term) &&
     isAssertableTerm(assertedName.term) &&
     // A term outside `?g`'s range has already emptied the plan in `normalisedFor`, so what can still be
     // asserted here is a graph name: a NamedNode, or the BlankNode a dataset may equally name a graph by.

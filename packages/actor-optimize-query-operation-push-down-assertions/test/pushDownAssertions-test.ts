@@ -681,6 +681,45 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
       );
     });
 
+    it('selects the endpoint of a SERVICE that is joined with what binds its name', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?d :at ?e SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>)) }',
+        `SELECT ?d ?e ?x ?y WHERE {
+  {
+    ?d <ex://at> <ex://endpoint> .
+    BIND( <ex://endpoint> AS ?e )
+  }
+  {
+    SERVICE <ex://endpoint> {
+      ?x <ex://p> ?y .
+    }
+    BIND( <ex://endpoint> AS ?e )
+  }
+}`,
+      );
+    });
+
+    it('empties a SERVICE that is joined on a name that is no IRI', () => {
+      expectTransform(
+        'SELECT * WHERE { ?d :at ?e SERVICE ?e { ?x :p ?y } FILTER(isBLANK(?e)) }',
+        `SELECT ?d ?e ?x ?y WHERE {
+  {
+    {
+      ?d <ex://at> ?e .
+      FILTER ( ISBLANK( ?e ) )
+    }
+    FILTER ( FALSE )
+  }
+  {
+    SERVICE ?e {
+      ?x <ex://p> ?y .
+    }
+    FILTER ( FALSE )
+  }
+}`,
+      );
+    });
+
     it('keeps one variable bound above a SILENT SERVICE, whose failure gives the solution binding nothing', () => {
       expectStableTransform(
         'SELECT * WHERE { SERVICE SILENT ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>) && sameTerm(?x, :c)) }',

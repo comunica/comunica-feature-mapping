@@ -609,7 +609,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
       return joinedMeta([ cpMetaOf(c, op.input), certainMeta(termVars(op.name), graphRange) ]);
     } case Types.SERVICE: {
       const input = cpMetaOf(c, op.input);
-      // The name joins with the pattern as that of a GRAPH does.
+      // The spec leaves a variable name undefined. It is read from other operands, so it may be bound here, as an IRI.
       const { vRanges } = joinedMeta([ input, certainMeta(termVars(op.name), serviceNameRange) ]);
       // A SILENT service that fails is replaced by a single empty solution, so no variable is certain.
       return { cVars: op.silent ? new Set<string>() : input.cVars, vRanges };
