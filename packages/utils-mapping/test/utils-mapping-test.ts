@@ -13,7 +13,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
-import { ArrayIterator } from 'asynciterator';
+import { ArrayIterator, AsyncIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createDistinctQuads,
@@ -631,6 +631,27 @@ describe('utils-mapping', () => {
       wrapPromisedBindingsStream(Promise.resolve({ bindingsStream: prepared, metadata }), variables).destroy();
       await new Promise(setImmediate);
       expect(prepared.done).toBe(true);
+    });
+
+    it('should give the bindings that follow a readable event without bindings', async() => {
+      const prepared = new AsyncIterator<Bindings>();
+      const preparedBindings: Bindings[] = [];
+      prepared.read = () => preparedBindings.shift() ?? null;
+      const readBindings = wrapPromisedBindingsStream(
+        Promise.resolve({ bindingsStream: prepared, metadata }),
+        variables,
+      ).toArray();
+      await new Promise(setImmediate);
+
+      // The event is only emitted once the prepared bindings are not readable anymore
+      prepared.readable = true;
+      prepared.readable = false;
+      await new Promise(setImmediate);
+      preparedBindings.push(bindings);
+      prepared.readable = true;
+      await new Promise(setImmediate);
+      prepared.close();
+      await expect(readBindings).resolves.toEqual([ bindings ]);
     });
   });
 
