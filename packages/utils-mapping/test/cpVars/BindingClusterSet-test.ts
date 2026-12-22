@@ -66,6 +66,14 @@ function expressionOf(term: RDF.Term): Algebra.Expression {
 }
 
 describe('BindingClusterSet', () => {
+  it('tells apart constants that are written alike', () => {
+    // An unsafe template does not check its IRIs, so it may give one that is written as a literal is
+    const groups = groupsOf('BIND(map:to-iri("", "unsafe", "\\"a\\"") AS ?iri) BIND("a" AS ?literal)');
+    expect(termOf(groups, 'iri')).toEqual(DF.namedNode('"a"'));
+    expect(termOf(groups, 'literal')).toEqual(DF.literal('a'));
+    expect(areEqual(groups, 'iri', 'literal')).toBe(false);
+  });
+
   describe('groups the variables bound to the same term', () => {
     it('for copies, with the variable bound first as representative', () => {
       const groups = groupsOf('BIND(?z AS ?y) BIND(?y AS ?x)');

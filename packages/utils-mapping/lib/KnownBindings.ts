@@ -1,7 +1,7 @@
 import { Algebra, algebraUtils, isKnownOperation, isKnownSubType } from '@comunica/utils-algebra';
+import { termsToCompactString } from '@comunica/utils-bindings-factory';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra as SparqlAlgebra } from '@traqula/algebra-transformations-1-2';
-import { termToString } from 'rdf-string';
 import { getReferenceFacts, isMappingSource } from './Algebra';
 import { isOuterVariable } from './cpVars/existenceScopes';
 import { isVariableExpression } from './cpVars/expressionHelpers';
@@ -112,7 +112,7 @@ export function unionKnownBindings(knownBindings: (KnownBinding | undefined)[]):
   }
   const termsPerKind = new Map<string, WordTerms>();
   for (const { termKind, words } of [ first, ...others ].flat()) {
-    const kind = termToString(termKind);
+    const kind = termsToCompactString([ termKind ]);
     const terms = termsPerKind.get(kind) ?? { termKind, words: []};
     terms.words.push(...words);
     termsPerKind.set(kind, terms);
