@@ -86,7 +86,8 @@ describe('ActorQuerySourceIdentifyRml', () => {
       throw new TypeError(`Expected a view, but got ${view.toString()}`);
     }
     expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
-    expect(querySource.context).toBe(options.context);
+    // The operations of the view over other logical sources are evaluated in this context
+    expect(querySource.context).toBeUndefined();
 
     const contexts = new Map<string, IActionContext | undefined>();
     for (const { body } of view.viewDefinitions) {
@@ -256,6 +257,14 @@ describe('ActorQuerySourceIdentifyRml', () => {
     const { logicalSources } = await identifyView({ context: sourceContext });
     expect(mediateDereference).toHaveBeenCalledWith({ url: 'mapping.ttl', context: context.merge(sourceContext) });
     expect(logicalSources[0].value).toBe('http://example.org/mappings/people.csv');
+  });
+
+  it('should only keep if the default graph is a union from the context of its source', async() => {
+    const unionDefaultGraph = new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true);
+    const querySourceUnidentified: IQuerySourceUnidentifiedRml =
+      { type: 'rml', value: 'mapping.ttl', context: credentials.merge(unionDefaultGraph) };
+    const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
+    expect(querySource.context).toEqual(unionDefaultGraph);
   });
 
   it('should have the mapping parsed with the base IRI of the source, and not that of the query', async() => {

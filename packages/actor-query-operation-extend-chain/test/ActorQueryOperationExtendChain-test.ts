@@ -191,6 +191,20 @@ describe('ActorQueryOperationExtendChain', () => {
       })).resolves.toEqual(new Error('Cannot evaluate fail'));
     });
 
+    it('should not emit an error if the solutions are closed while a bind is evaluated', async() => {
+      const { bindingsStream } = await run(chain([ 'a', variable('s') ]));
+      const evaluateBind = jest.spyOn(<any> actor, 'evaluate').mockImplementation(async() => {
+        bindingsStream.destroy();
+        throw new Error('Too late');
+      });
+      const onError = jest.fn();
+      bindingsStream.on('error', onError);
+      bindingsStream.read();
+      await new Promise(setImmediate);
+      expect(evaluateBind).toHaveBeenCalledTimes(1);
+      expect(onError).not.toHaveBeenCalled();
+    });
+
     it('should throw when a bind writes a variable of the input', async() => {
       await expect(run(chain([ 's', variable('s') ]))).rejects
         .toThrow(`Illegal binding to variable 's' that has already been bound`);

@@ -63,52 +63,74 @@ export function mapQuadReaders(
 }
 
 /**
- * Get the patterns of the quads that an operation reads repeatedly from a view: for the steps of a recursive path,
- * for all nodes of a graph, and for the EXISTS of each solution.
- * @param operation An operation.
+ * Gives the graphs of a view that an operation reads for the graph of a pattern.
+ */
+export type GraphSelector = (graph: RDF.Term, view: IQuerySourceWrapper) => RDF.Term[];
+
+/**
+ * Create the graph selector of a query, for its dataset clause, or else for a default graph that is a union.
+ * @param query The operation of the query.
  * @param context The query context.
+ * @return The graph selector.
+ */
+export function createGraphSelector(query: Algebra.Operation, context: IActionContext): GraphSelector {
+  // Comunica only applies a dataset clause to the graphs of an operation when it evaluates it
+  let dataset: Algebra.From | undefined;
+  algebraUtils.visitOperation(query, { [Algebra.Types.FROM]: { visitor: (from) => {
+    dataset = from;
+  } }});
+  const anyNamedGraph = context.getSafe(KeysInitQuery.dataFactory).variable('graph');
+  return (graph, view) => {
+    if (graph.termType === 'DefaultGraph') {
+      const isUnion = context.merge(view.context ?? new ActionContext()).get(KeysQueryOperation.unionDefaultGraph);
+      return dataset?.default ?? (isUnion ? [ graph, anyNamedGraph ] : [ graph ]);
+    }
+    return graph.termType === 'Variable' && dataset ? dataset.named : [ graph ];
+  };
+}
+
+/**
+ * Get the patterns of the quads that a query reads repeatedly from a view: for the steps of a recursive path,
+ * for all nodes of a graph, and for the EXISTS of each solution.
+ * @param query The operation of the query.
+ * @param dataFactory The factory to create variables with.
+ * @param selectGraphs The graph selector of the query.
  * @return The patterns per source that is a view, of which none covers another one. Views without any are left out.
  */
 export function getRepeatedPatterns(
-  operation: Algebra.Operation,
-  context: IActionContext,
+  query: Algebra.Operation,
+  dataFactory: ComunicaDataFactory,
+  selectGraphs: GraphSelector,
 ): Map<IQuerySourceWrapper, Algebra.Pattern[]> {
-  const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
-  const algebraFactory = new AlgebraFactory(dataFactory);
-  // Comunica applies a dataset clause to the graphs of an operation when it evaluates it, so any graph can be read
-  const hasDatasetClause = algebraUtils.hasOperationType(operation, [ Algebra.Types.FROM ]);
   const patternsPerView = new Map<IQuerySourceWrapper, Algebra.Pattern[]>();
-  const addPattern = (view: IQuerySourceWrapper, pattern: Algebra.Pattern): void => {
-    const patterns = patternsPerView.get(view) ?? [];
-    if (!isCovered(pattern, patterns)) {
-      patternsPerView.set(view, [ ...patterns.filter(other => !isCovered(other, [ pattern ])), pattern ]);
-    }
-  };
   const addReaders = (repeated: Algebra.Operation, readsAllNodes: boolean): void => {
     mapQuadReaders(repeated, dataFactory, (reader, pattern) => {
       const source = getOperationSource(reader);
       if (source && getView(source.source)) {
-        const generalized = generalizePattern(pattern, readsAllNodes, dataFactory);
-        addPattern(source, generalized);
-        if (pattern.graph.termType === 'DefaultGraph' && (hasDatasetClause ||
-          context.merge(source.context ?? new ActionContext()).get(KeysQueryOperation.unionDefaultGraph))) {
-          addPattern(source, { ...generalized, graph: dataFactory.variable('graph') });
+        for (const graph of selectGraphs(pattern.graph, source)) {
+          const generalized = generalizePattern({ ...pattern, graph }, readsAllNodes, dataFactory);
+          const patterns = patternsPerView.get(source) ?? [];
+          if (!isCovered(generalized, patterns)) {
+            patternsPerView
+              .set(source, [ ...patterns.filter(other => !isCovered(other, [ generalized ])), generalized ]);
+          }
         }
       }
       return reader;
     });
   };
 
+  const substitutesSolutions = substitutesInAllFilters(query);
   rewriteInExistenceScopes(
-    createTransformationContext(algebraFactory),
-    <TraqulaAlgebra.Operation> operation,
+    createTransformationContext(new AlgebraFactory(dataFactory)),
+    <TraqulaAlgebra.Operation> query,
     ({ existenceScope }, scoped) => {
       if (existenceScope) {
         addReaders(scoped, false);
       }
       // Comunica substitutes the solution that an EXISTS is evaluated for into its paths
-      const isKnown = (term: RDF.Term): boolean =>
-        termIsStaticTerm(term) || outerBinding(existenceScope, term.value) === 'certain';
+      const isKnown = (term: RDF.Term): boolean => termIsStaticTerm(term) ||
+        (substitutesSolutions && outerBinding(existenceScope, term.value) === 'certain');
       algebraUtils.visitOperation(scoped, {
         [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
         [Algebra.Types.PATH]: { visitor: (path) => {
@@ -122,6 +144,20 @@ export function getRepeatedPatterns(
     },
   );
   return patternsPerView;
+}
+
+/**
+ * Check if Comunica substitutes the solution that an EXISTS is evaluated for into all operations of the EXISTS.
+ * @param query The operation of the query.
+ * @return If each filter has an operator or EXISTS, as it skips the operations below any other one.
+ */
+function substitutesInAllFilters(query: Algebra.Operation): boolean {
+  let substitutes = true;
+  algebraUtils.visitOperation(query, { [Algebra.Types.FILTER]: { visitor: ({ expression }) => {
+    substitutes &&= [ Algebra.ExpressionTypes.OPERATOR, Algebra.ExpressionTypes.EXISTENCE ]
+      .includes(<Algebra.ExpressionTypes> expression.subType);
+  } }});
+  return substitutes;
 }
 
 /**

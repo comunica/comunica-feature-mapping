@@ -124,6 +124,8 @@ describe('System test: QuerySparqlRml', () => {
       SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name ; ex:id ?id }` ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a property path of zero steps', 'SELECT * WHERE { ?subject ex:livesIn* ?object }' ],
+    [ 'a union with a join on a property path', `
+      SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
     [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
     [ 'a property path over a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }' ],
     [ 'a filter on patterns that do not exist', `
@@ -134,6 +136,8 @@ describe('System test: QuerySparqlRml', () => {
       SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:livesIn* ?node . ?node ex:country ?country } }` ],
     [ 'a filter on a property path of zero steps from any node that exists', `
       SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?node ex:livesIn* ?person . ?node ex:id ?id } }` ],
+    [ 'a filter on a property path of zero steps and a filter that exist', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:unknown* ?node FILTER(?node) } }` ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
     [ 'the union of all graphs as default graph', 'SELECT * WHERE { ?person ex:address ?address }', {
@@ -149,9 +153,6 @@ describe('System test: QuerySparqlRml', () => {
   it.skip.each([
     // TODO: waits for the release of https://github.com/comunica/comunica/pull/2152
     [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
-    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2153
-    [ 'a union with a join on a property path', `
-      SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {
     const expected = await querySolutions(query, [ materialized ]);
     expect(expected.length).toBeGreaterThan(0);
@@ -181,6 +182,24 @@ describe('System test: QuerySparqlRml', () => {
     expect(expected.length).toBeGreaterThan(0);
     await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph: true }}])).resolves
       .toEqual(expected);
+  });
+
+  it.each([
+    [ 'a pattern', '?node ex:next ?next' ],
+    [ 'an EXISTS', '?node ex:next ?next FILTER EXISTS { ?node ex:version ?version }' ],
+    [ 'a recursive property path', '?node ex:next+ ?next' ],
+    [ 'a property path that is unfolded when it is evaluated', 'ex:node1 ex:next? ?next' ],
+  ])('should not send the credentials of a mapping to another origin for %s', async(_, pattern) => {
+    const dataCredentials: (string | undefined)[] = [];
+    await withServer((request, response) => {
+      dataCredentials.push(request.headers.authorization);
+      response.end('id,next,version\n1,2,v1\n');
+    }, dataUrl => withServedTurtle(NODES_MAPPING.replace('rml:MappingDirectory', `"${dataUrl}"`), async(url) => {
+      const source: QuerySourceUnidentified = { type: 'rml', value: url, context: { httpAuth: 'user:password' }};
+      const solutions = await querySolutions(`SELECT * WHERE { ${pattern} }`, [ source ]);
+      expect(solutions.length).toBeGreaterThan(0);
+    }));
+    expect(new Set(dataCredentials)).toEqual(new Set([ undefined ]));
   });
 
   it('should apply a dataset clause to a property path over a source without a union default graph', async() => {

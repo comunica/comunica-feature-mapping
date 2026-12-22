@@ -51,7 +51,7 @@
     "@types/jest": "^30.0.0",
     "@types/n3": "^1.21.1",
     "@types/node": "^24.10.0",
-    "asynciterator": "^3.12.1",
+    "asynciterator": "^3.12.2",
     "componentsjs-generator": "^4.2.0",
     "eslint": "^8.57.0",
     "husky": "^9.0.0",

@@ -173,6 +173,14 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
         ),
         AF.createExistenceExpression(false, AF.createPath(varG, AF.createZeroOrMorePath(link(b)), DF.variable('end'))),
       ), [ '? ? ?' ], [ 'link ex:b', 'pattern ex:a', 'pattern ex:a' ]],
+    [ 'all quads for a path of zero steps in an EXISTS with a filter that Comunica substitutes no solution below', () =>
+      AF.createFilter(
+        onView(AF.createPattern(varS, a, varO)),
+        AF.createExistenceExpression(false, AF.createFilter(
+          AF.createPath(varS, AF.createZeroOrMorePath(link(b)), varG),
+          AF.createTermExpression(varG),
+        )),
+      ), [ '? ? ?' ], [ 'link ex:b', 'pattern ex:a' ]],
     [ 'only the most general of the patterns', () => AF.createFilter(
       AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
       AF.createExistenceExpression(false, onView(AF.createPattern(varS, a, node))),
@@ -221,7 +229,6 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       viewWrapper.context = new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true);
       return operation;
     } ],
-    [ 'the query has a dataset clause', operation => AF.createFrom(operation, [ node ], []) ],
   ])('should load the quads of all graphs, each into its own, if %s', async(_, prepare) => {
     await expect(materialize(prepare(AF.createJoin([
       AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
@@ -233,6 +240,19 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     for (const [ , unfoldContext ] of unfoldPattern.mock.calls) {
       expect(unfoldContext.has(KeysQueryOperation.unionDefaultGraph)).toBe(false);
     }
+  });
+
+  it('should only load the graphs of a dataset clause, also if the default graph is a union', async() => {
+    context = context.set(KeysQueryOperation.unionDefaultGraph, true);
+    await expect(materialize(AF.createFrom(AF.createJoin([
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
+      AF.createPath(varS, AF.createOneOrMorePath(link(b)), varO, varG),
+      onView(AF.createPattern(varS, a, varO)),
+      onView(AF.createPattern(varS, b, varO)),
+    ]), [ a, b ], [ node ]))).resolves.toMatchObject({
+      loaded: [ '? ex:a ? ex:a', '? ex:a ? ex:b', '? ex:b ? ex:node' ],
+      readers: [ 'link ex:a', 'link ex:b', 'pattern ex:a' ],
+    });
   });
 
   it('should load the named graphs once if the default graph is the union of all graphs', async() => {
@@ -265,6 +285,20 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     setImmediate(() => quadStream.emit('error', new Error('Invalid IRI')));
     await expect(actor.run({ operation: AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO), context }))
       .rejects.toThrow('Invalid IRI');
+    expect(quadStream.done).toBe(true);
+  });
+
+  it.each<[string, (controller: AbortController) => void]>([
+    [ 'before the quads are loaded', controller => controller.abort() ],
+    [ 'while the quads are loaded', controller => setImmediate(() => controller.abort()) ],
+  ])('should fail and stop reading if the query is aborted %s', async(_, abort) => {
+    const quadStream = new BufferedIterator<RDF.Quad>({ autoStart: false });
+    mediateQueryOperation.mockResolvedValue({ type: 'quads', quadStream, metadata: <any> undefined });
+    const controller = new AbortController();
+    context = context.set(KeysHttp.httpAbortSignal, controller.signal);
+    abort(controller);
+    await expect(actor.run({ operation: AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO), context }))
+      .rejects.toThrow('aborted');
     expect(quadStream.done).toBe(true);
   });
 });

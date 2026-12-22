@@ -127,7 +127,13 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
           dataFactory,
           this.mediatorQueryOperation,
         ),
-        context: sourceContext,
+        // Operations over other logical sources are evaluated in this context, so it must not hold any credentials
+        context: sourceContext?.has(KeysQueryOperation.unionDefaultGraph) ?
+          new ActionContext().set(
+            KeysQueryOperation.unionDefaultGraph,
+            sourceContext.get(KeysQueryOperation.unionDefaultGraph),
+          ) :
+          undefined,
       },
     };
   }

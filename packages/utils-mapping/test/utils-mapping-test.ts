@@ -13,7 +13,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
-import { ArrayIterator, AsyncIterator } from 'asynciterator';
+import { ArrayIterator, AsyncIterator, TransformIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createDistinctQuads,
@@ -573,6 +573,23 @@ describe('utils-mapping', () => {
         variables: [{ variable: variables[0], canBeUndef: true }],
       });
       await expect(bindingsStream.toArray()).rejects.toThrow('no data');
+    });
+
+    it('should not fail if it is closed at any moment before the bindings can not be prepared', async() => {
+      const emit = jest.spyOn(TransformIterator.prototype, 'emit');
+      for (let ticks = 0; ticks < 10; ticks++) {
+        const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+        bindingsStream.on('error', () => {});
+        bindingsStream.read();
+        for (let tick = 0; tick < ticks; tick++) {
+          await Promise.resolve();
+        }
+        bindingsStream.destroy();
+        await new Promise(setImmediate);
+      }
+      // An error event that nothing listens for throws
+      expect(emit.mock.results.filter(({ type }) => type === 'throw')).toEqual([]);
+      emit.mockRestore();
     });
 
     it('should close the bindings that are prepared after it is closed', async() => {

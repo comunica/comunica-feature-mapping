@@ -25,7 +25,12 @@ export function wrapPromisedBindingsStream(
   const bindingsStream: BindingsStream = wrap(output.then(
     prepared => prepared.bindingsStream,
     // Bindings that can not be prepared only fail once they are read, as nothing listens for their errors before
-    (error: Error) => new TransformIterator<Bindings>(() => Promise.reject(error), { autoStart: false }),
+    (error: Error) => {
+      const failedBindings = new TransformIterator<Bindings>(() => Promise.reject(error), { autoStart: false });
+      // The stream passes the error on, unless it was closed in the meantime
+      failedBindings.on('error', () => {});
+      return failedBindings;
+    },
   ), { autoStart: false });
 
   // The metadata is asked for before the bindings are read
