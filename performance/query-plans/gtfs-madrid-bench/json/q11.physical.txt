@@ -1,0 +1,108 @@
+project (calendarRule,endDate,service,startDate,trip)
+  filter
+    join
+      join-inner(multi-smallest)
+        join-inner(multi-smallest)
+          join-inner(multi-smallest)
+            join-inner(hash-undef)
+              distinct
+                project (trip,service)
+                  union
+                    extend
+                      join
+                        join-inner(hash-undef)
+                          extend
+                            mappingsource
+                              mappingsource src:0
+                          extend
+                            mappingsource
+                              mappingsource src:1
+                    extend
+                      join
+                        join-inner(hash-undef)
+                          extend
+                            mappingsource
+                              mappingsource src:0
+                          extend
+                            mappingsource
+                              mappingsource src:2
+              join-inner(hash-undef)
+                join-inner(hash-undef)
+                  distinct
+                    project (calendarRule,endDate)
+                      extend
+                        filter
+                          extend
+                            mappingsource
+                              mappingsource src:1
+                  join-inner(hash-undef)
+                    distinct
+                      project (service,calendarRule)
+                        extend
+                          join
+                            join-inner(hash-undef)
+                              extend
+                                mappingsource
+                                  mappingsource src:1
+                              extend
+                                mappingsource
+                                  mappingsource src:1
+                    distinct
+                      project (calendarRule,startDate)
+                        extend
+                          filter
+                            extend
+                              mappingsource
+                                mappingsource src:1
+                distinct
+                  project (service)
+                    union
+                      extend
+                        mappingsource
+                          mappingsource src:1
+                      extend
+                        mappingsource
+                          mappingsource src:2
+    exists
+      join compacted-occurrences:130
+        join-inner(multi-smallest)
+          join-inner(multi-smallest)
+            join-inner(hash-undef)
+              join-inner(hash-undef)
+                distinct
+                  project (service,calendarDateRule)
+                    join
+                      join-inner(nested-loop)
+                        values
+                        extend
+                          join
+                            join-inner(hash-undef)
+                              extend
+                                mappingsource
+                                  mappingsource src:2
+                              extend
+                                mappingsource
+                                  mappingsource src:2
+                distinct
+                  project (calendarDateRule)
+                    extend
+                      mappingsource
+                        mappingsource src:2
+              join-inner(hash-undef)
+                distinct
+                  project (calendarDateRule)
+                    extend
+                      filter
+                        mappingsource
+                          mappingsource src:2
+                distinct
+                  project (calendarDateRule)
+                    extend
+                      filter
+                        mappingsource
+                          mappingsource src:2
+
+sources:
+  0: QuerySourceLogicalSource(TRIPS.json)
+  1: QuerySourceLogicalSource(CALENDAR.json)
+  2: QuerySourceLogicalSource(CALENDAR_DATES.json)
