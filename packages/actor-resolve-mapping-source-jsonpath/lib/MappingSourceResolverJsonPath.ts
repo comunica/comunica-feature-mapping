@@ -37,13 +37,16 @@ export type JsonPathEvaluator = (json: unknown) => unknown[];
  */
 export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
   /**
-   * Declare of every JSONPath query the natural datatypes of JSON values, but not that it is single-valued, as it can
-   * select several values, such as `$.tags[*]`; a singular query of RFC 9535, such as `$.name`, is not recognized yet.
-   * @param _reference A JSONPath query.
+   * Declare of every JSONPath query the natural datatypes of JSON values, and of a singular one that it is
+   * single-valued.
+   * @param reference A JSONPath query.
    * @return The facts, a new object for each call.
    */
-  public getReferenceFacts(_reference: string): IMappingReferenceFacts {
-    return { naturalDatatypes: [ ...NATURAL_DATATYPES ]};
+  public getReferenceFacts(reference: string): IMappingReferenceFacts {
+    return {
+      isSingleValued: MappingSourceResolverJsonPath.isSingularQuery(reference),
+      naturalDatatypes: [ ...NATURAL_DATATYPES ],
+    };
   }
 
   public async resolveRecords(mappingSourceData: IMappingSourceData): Promise<IMappingSourceRecords> {
@@ -95,6 +98,26 @@ export class MappingSourceResolverJsonPath implements IMappingSourceResolver {
       const source = context?.source;
       return source !== undefined && INTEGER.test(source) && !Number.isSafeInteger(value) ? BigInt(source) : value;
     });
+  }
+
+  /**
+   * Check if a JSONPath query is a singular query of RFC 9535, which selects at most one value within any JSON value:
+   * each of its segments selects one member by name or one element by index, as in `$.name` or `$.tags[0]`, unlike
+   * `$.tags[*]`.
+   * @param jsonPath The JSONPath query.
+   * @return If it is singular; false for an invalid query, which is only rejected where it is evaluated.
+   */
+  public static isSingularQuery(jsonPath: string): boolean {
+    const root = parse(jsonPath, { hideExceptions: true });
+    let segment = root?.next;
+    while (segment) {
+      const { type, value: selector } = segment.value;
+      if ((type !== 'dot' && type !== 'bracketMember') || selector.type === 'wildcard') {
+        return false;
+      }
+      segment = segment.next;
+    }
+    return root !== null;
   }
 
   /**

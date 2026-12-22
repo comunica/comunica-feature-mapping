@@ -27,7 +27,7 @@ The resolver creates the values, so it is the one to say (`IMappingReferenceFact
 
 | Fact | Meaning | CSV | JSONPath |
 |---|---|---|---|
-| `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | not declared: `$.tags[*]` selects several |
+| `isSingleValued` | A record has at most one value for the reference. | yes: a row has one cell per column | for a singular query: `$.name`, but not `$.tags[*]`, which selects several |
 | `naturalDatatypes` | Every value is a well-typed literal of one of these natural datatypes. | `xsd:string` | `xsd:string`, `xsd:boolean`, `xsd:integer` and `xsd:double` |
 
 Both are in one object, so that what a resolver declares can not drift from the values it gives.
