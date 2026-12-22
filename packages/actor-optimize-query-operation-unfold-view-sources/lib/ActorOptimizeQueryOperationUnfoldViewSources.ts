@@ -8,7 +8,7 @@ import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { getOperationView, getView } from '@comunica/utils-mapping';
+import { getOperationView, getView, leaveExistencePatterns } from '@comunica/utils-mapping';
 
 /**
  * A comunica Unfold View Sources Optimize Query Operation Actor.
@@ -33,6 +33,9 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
     }
     const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
     const operation = algebraUtils.mapOperation(action.operation, {
+      // Comunica substitutes a solution into the patterns of an EXISTS, but not into the variables that the operations
+      // of a view bind, so these patterns are only unfolded after that
+      [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
       [Algebra.Types.PATTERN]: {
         preVisitor: () => ({ continue: false }),
         transform: pattern => getOperationView(pattern)?.unfoldPattern(pattern, action.context) ?? pattern,

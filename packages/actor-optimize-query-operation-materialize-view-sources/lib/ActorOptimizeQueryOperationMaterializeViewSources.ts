@@ -6,11 +6,12 @@ import type {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
+import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
-import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { getView } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
 import { promisifyEventEmitter } from 'event-emitter-promisify';
@@ -38,34 +39,20 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
   }
 
   public async run({ operation, context }: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
-    const patternsPerView = getRepeatedPatterns(operation, dataFactory);
-    if (patternsPerView.size === 0) {
-      return { operation, context };
-    }
-    // Comunica applies a dataset clause to the graphs of an operation when it evaluates it, so any graph can be read
-    const loadContext = algebraUtils.hasOperationType(operation, [ Algebra.Types.FROM ]) ?
-      context.set(KeysQueryOperation.unionDefaultGraph, true) :
-      context;
-    const stores = new Map<IQuerySourceWrapper, IQuerySourceWrapper>();
+    const patternsPerView = getRepeatedPatterns(operation, context);
+    let materialized = operation;
     // The views are loaded one after another, so that none is still being loaded after another one has failed
     for (const [ view, patterns ] of patternsPerView) {
-      stores.set(view, await this.materialize(view, patterns, loadContext));
+      const store = await this.materialize(view, patterns, context);
+      // An RDF/JS source of which the default graph is a union also gives its quads for a graph variable
+      const namedGraphStore =
+        { ...store, context: store.context!.set(KeysQueryOperation.unionDefaultGraph, false) };
+      materialized = mapQuadReaders(materialized, context.getSafe(KeysInitQuery.dataFactory), (reader, pattern) =>
+        getOperationSource(reader) === view && isCovered(pattern, patterns) ?
+          assignOperationSource(reader, pattern.graph.termType === 'DefaultGraph' ? store : namedGraphStore) :
+          reader);
     }
-    return {
-      operation: mapQuadReaders(operation, dataFactory, (reader, pattern) => {
-        const view = getOperationSource(reader);
-        const store = view && stores.get(view);
-        if (!store || !isCovered(pattern, patternsPerView.get(view)!)) {
-          return reader;
-        }
-        return assignOperationSource(reader, pattern.graph.termType === 'DefaultGraph' ?
-          store :
-          // An RDF/JS source of which the default graph is a union also gives its quads for a graph variable
-            { ...store, context: store.context!.set(KeysQueryOperation.unionDefaultGraph, false) });
-      }),
-      context,
-    };
+    return { operation: materialized, context };
   }
 
   /**
@@ -84,17 +71,10 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     const context = queryContext.merge(viewContext);
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const algebraFactory = new AlgebraFactory(dataFactory);
-    // If the default graph is the union of all graphs, all are loaded for it, with each quad in its own graph
-    const defaultGraphs = context.get(KeysQueryOperation.unionDefaultGraph) ?
-        [ dataFactory.defaultGraph(), dataFactory.variable('graph') ] :
-        [ dataFactory.defaultGraph() ];
+    // The patterns of a default graph that is a union have a pattern for the other graphs next to them
     const unfoldContext = context.delete(KeysQueryOperation.unionDefaultGraph);
-    const operation = algebraFactory.createUnion(patterns
-      .flatMap(({ subject, predicate, object, graph: patternGraph }) =>
-        (patternGraph.termType === 'DefaultGraph' ? defaultGraphs : [ patternGraph ])
-          .map(graph => algebraFactory.createPattern(subject, predicate, object, graph)))
-      .map(pattern => algebraFactory
-        .createConstruct(getView(view.source)!.unfoldPattern(pattern, unfoldContext), [ pattern ])));
+    const operation = algebraFactory.createUnion(patterns.map(pattern => algebraFactory
+      .createConstruct(getView(view.source)!.unfoldPattern(pattern, unfoldContext), [ pattern ])));
 
     const { quadStream } = getSafeQuads(await this.mediatorQueryOperation.mediate({
       operation,
@@ -103,27 +83,12 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     }));
     // Nothing else stops reading the sources of the view after an error
     quadStream.on('error', () => quadStream.destroy());
-    const store = hideOrder(RdfStore.createOrdered());
+    const store = RdfStore.createOrdered();
     await promisifyEventEmitter(store.import(quadStream));
-    // Comunica 5.6.1 removes the links of a path that have no quads in the default graph, even if the path is in
-    // another graph, but none of a source that it traverses
-    const sourceContext = viewContext.set(KeysQuerySourceIdentify.traverse, true);
     const { querySource } = await this.mediatorQuerySourceIdentify
-      .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store, context: sourceContext }, context });
+      .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store, context: viewContext }, context });
     return querySource;
   }
-}
-
-/**
- * Keep a store from telling the order of its bindings. An ordered store is used for its memory only, as Comunica 5.6.1
- * loses solutions of paths over ordered bindings, and never ends a UNION with a merge join over them.
- * @param store An ordered store.
- * @return The same store.
- */
-function hideOrder(store: RdfStore): RdfStore {
-  const matchBindings = store.matchBindings.bind(store);
-  store.matchBindings = (...pattern) => Object.assign(matchBindings(...pattern), { resultOrder: undefined });
-  return store;
 }
 
 export interface IActorOptimizeQueryOperationMaterializeViewSourcesArgs extends IActorOptimizeQueryOperationArgs {

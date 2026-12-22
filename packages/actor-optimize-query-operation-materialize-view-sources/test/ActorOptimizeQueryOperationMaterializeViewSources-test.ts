@@ -1,7 +1,7 @@
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { IActionQueryOperation, MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { IActionQuerySourceIdentify, MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysHttp, KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
+import { KeysHttp, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type {
   IActionContext,
@@ -72,14 +72,19 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
   /**
    * Materialize the views of an operation.
    * @param operation The operation.
-   * @return The patterns that are loaded into a store, and the patterns, links and negated sets that read it.
+   * @return The patterns that are loaded into a store, the patterns, links and negated sets that read it, and the store
+   *   that each of these reads.
    */
-  async function materialize(operation: Algebra.Operation): Promise<{ loaded: string[]; readers: string[] }> {
+  async function materialize(operation: Algebra.Operation):
+  Promise<{ loaded: string[]; readers: string[]; stores: IQuerySourceWrapper[] }> {
     const { operation: optimized } = await actor.run({ operation, context });
     const readers: string[] = [];
+    const stores: IQuerySourceWrapper[] = [];
     const addReader = (reader: Algebra.Operation, name: string): void => {
-      if (getOperationSource(reader)?.source !== view) {
+      const source = getOperationSource(reader)!;
+      if (source.source !== view) {
         readers.push(name);
+        stores.push(source);
       }
     };
     algebraUtils.visitOperation(optimized, {
@@ -93,6 +98,7 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
         .join(' ')
         .trim()),
       readers: readers.sort(),
+      stores,
     };
   }
 
@@ -154,6 +160,19 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
         onView(AF.createPattern(varS, varG, varS)),
       ])),
     ), [ '? ex:a ex:node ex:b', '? ? ?' ], [ 'pattern ex:a', 'pattern ex:a', 'pattern ex:a', 'pattern g' ]],
+    [ 'the links of a path of zero steps in an EXISTS, if each solution binds the node that it starts from', () =>
+      AF.createFilter(
+        onView(AF.createPattern(varS, a, varO)),
+        AF.createExistenceExpression(false, AF.createPath(varS, AF.createZeroOrMorePath(link(b)), varG)),
+      ), [ '? ex:b ?' ], [ 'link ex:b' ]],
+    [ 'all quads for a path of zero steps in an EXISTS, if only an OPTIONAL binds the node that it starts from', () =>
+      AF.createFilter(
+        AF.createLeftJoin(
+          onView(AF.createPattern(varS, a, varO)),
+          onView(AF.createPattern(varO, a, varG)),
+        ),
+        AF.createExistenceExpression(false, AF.createPath(varG, AF.createZeroOrMorePath(link(b)), DF.variable('end'))),
+      ), [ '? ? ?' ], [ 'link ex:b', 'pattern ex:a', 'pattern ex:a' ]],
     [ 'only the most general of the patterns', () => AF.createFilter(
       AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
       AF.createExistenceExpression(false, onView(AF.createPattern(varS, a, node))),
@@ -172,29 +191,24 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       AF.createPath(node, nps(a), varO),
     ]), [ '? ex:a ?' ], [ 'link ex:a', 'link ex:a', 'pattern ex:a' ]],
   ])('should materialize %s', async(_, createOperation, loaded, readers) => {
-    await expect(materialize(createOperation())).resolves.toEqual({ loaded, readers });
+    await expect(materialize(createOperation())).resolves.toMatchObject({ loaded, readers });
     expect(mediateQueryOperation).toHaveBeenCalledTimes(1);
   });
 
-  it('should load the quads as a query of its own, into an ordered store that does not tell its order', async() => {
+  it('should load the quads as a query of its own, into an ordered store', async() => {
     quads.push(DF.quad(node, a, b), DF.quad(node, a, node));
-    const { operation } = await actor.run({
-      operation: AF.createFilter(AF.createNop(), AF.createExistenceExpression(false, onView(
-        AF.createPattern(varS, a, varO),
-      ))),
-      context,
-    });
+    const { stores: [{ source }] } = await materialize(AF.createFilter(
+      AF.createNop(),
+      AF.createExistenceExpression(false, onView(AF.createPattern(varS, a, varO))),
+    ));
     const [{ operation: load, context: loadContext }] = mediateQueryOperation.mock.calls[0];
     const template = AF.createPattern(DF.variable('subject'), a, DF.variable('object'));
     expect(load).toEqual(AF.createUnion([ AF.createConstruct(AF.createNop(), [ template ]) ]));
     expect(loadContext.get(KeysInitQuery.query)).toBe(load);
 
-    const pattern = (<Algebra.ExistenceExpression> (<Algebra.Filter> operation).expression).input;
-    const { source, context: sourceContext } = getOperationSource(pattern)!;
-    expect(sourceContext!.get(KeysQuerySourceIdentify.traverse)).toBe(true);
     const store = <RdfStore> source.referenceValue;
     const bindingsStream = store.matchBindings(new BindingsFactory(DF), varS, a, varO, DF.defaultGraph());
-    expect('resultOrder' in bindingsStream && bindingsStream.resultOrder).toBeUndefined();
+    expect('resultOrder' in bindingsStream && bindingsStream.resultOrder).toBeDefined();
     expect((await bindingsStream.toArray()).map(bindings => bindings.get(varO))).toEqual([ b, node ]);
   });
 
@@ -212,7 +226,7 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     await expect(materialize(prepare(AF.createJoin([
       AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
       AF.createPath(varS, AF.createOneOrMorePath(link(b)), varO, node),
-    ])))).resolves.toEqual({
+    ])))).resolves.toMatchObject({
       loaded: [ '? ex:a ?', '? ex:a ? ?', '? ex:b ? ex:node' ],
       readers: [ 'link ex:a', 'link ex:b' ],
     });
@@ -221,23 +235,28 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     }
   });
 
+  it('should load the named graphs once if the default graph is the union of all graphs', async() => {
+    context = context.set(KeysQueryOperation.unionDefaultGraph, true);
+    await expect(materialize(AF.createJoin([
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO, node),
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
+      onView(AF.createPattern(varS, a, varO, varG)),
+    ]))).resolves.toMatchObject({
+      loaded: [ '? ex:a ?', '? ex:a ? ?' ],
+      readers: [ 'link ex:a', 'link ex:a', 'pattern ex:a' ],
+    });
+  });
+
   it('should read the store in the context of the view, and only let the default graph be a union', async() => {
     viewWrapper.context = new ActionContext()
       .set(KeysHttp.auth, 'user:password')
       .set(KeysQueryOperation.unionDefaultGraph, true);
-    const { operation } = await actor.run({
-      operation: AF.createFilter(AF.createNop(), AF.createExistenceExpression(false, AF.createJoin([
-        onView(AF.createPattern(varS, a, varO)),
-        onView(AF.createPattern(varS, a, varO, varG)),
-      ]))),
-      context,
-    });
-    const join = <Algebra.Join> (<Algebra.ExistenceExpression> (<Algebra.Filter> operation).expression).input;
-    const contexts = join.input.map(pattern => getOperationSource(pattern)!.context!);
-    expect(contexts.map(sourceContext => sourceContext.get(KeysHttp.auth)))
-      .toEqual([ 'user:password', 'user:password' ]);
-    expect(contexts.map(sourceContext => sourceContext.get(KeysQueryOperation.unionDefaultGraph)))
-      .toEqual([ true, false ]);
+    const { stores } = await materialize(AF.createFilter(AF.createNop(), AF.createExistenceExpression(
+      false,
+      AF.createUnion([ onView(AF.createPattern(varS, a, varO)), onView(AF.createPattern(varS, a, varO, varG)) ]),
+    )));
+    expect(stores.map(store => store.context!.get(KeysHttp.auth))).toEqual([ 'user:password', 'user:password' ]);
+    expect(stores.map(store => store.context!.get(KeysQueryOperation.unionDefaultGraph))).toEqual([ true, false ]);
   });
 
   it('should fail and stop reading if the quads can not be generated', async() => {

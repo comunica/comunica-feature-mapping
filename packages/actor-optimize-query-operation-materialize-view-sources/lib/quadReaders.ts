@@ -1,8 +1,18 @@
-import type { ComunicaDataFactory, IQuerySourceWrapper } from '@comunica/types';
+import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
+import { ActionContext } from '@comunica/core';
+import type { ComunicaDataFactory, IActionContext, IQuerySourceWrapper } from '@comunica/types';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import { getOperationView, termIsStaticTerm } from '@comunica/utils-mapping';
+import {
+  createTransformationContext,
+  getView,
+  leaveExistencePatterns,
+  outerBinding,
+  rewriteInExistenceScopes,
+  termIsStaticTerm,
+} from '@comunica/utils-mapping';
 import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
+import type { Algebra as TraqulaAlgebra } from '@traqula/algebra-transformations-1-2';
 import { matchPatternComplete } from 'rdf-terms';
 
 /**
@@ -36,10 +46,7 @@ export function mapQuadReaders(
   const createStepPattern = (predicate: RDF.Term, graph: RDF.Term): Algebra.Pattern =>
     algebraFactory.createPattern(dataFactory.variable('subject'), predicate, dataFactory.variable('object'), graph);
   return algebraUtils.mapOperation(operation, {
-    [Algebra.Types.PATTERN]: {
-      preVisitor: () => ({ continue: false }),
-      transform: pattern => mapReader(pattern, pattern),
-    },
+    [Algebra.Types.PATTERN]: { transform: pattern => mapReader(pattern, pattern) },
     [Algebra.Types.PATH]: {
       preVisitor: () => ({ continue: false }),
       transform: path => ({
@@ -59,49 +66,84 @@ export function mapQuadReaders(
  * Get the patterns of the quads that an operation reads repeatedly from a view: for the steps of a recursive path,
  * for all nodes of a graph, and for the EXISTS of each solution.
  * @param operation An operation.
- * @param dataFactory The factory to create variables with.
+ * @param context The query context.
  * @return The patterns per source that is a view, of which none covers another one. Views without any are left out.
  */
 export function getRepeatedPatterns(
   operation: Algebra.Operation,
-  dataFactory: ComunicaDataFactory,
+  context: IActionContext,
 ): Map<IQuerySourceWrapper, Algebra.Pattern[]> {
+  const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
   const algebraFactory = new AlgebraFactory(dataFactory);
+  // Comunica applies a dataset clause to the graphs of an operation when it evaluates it, so any graph can be read
+  const hasDatasetClause = algebraUtils.hasOperationType(operation, [ Algebra.Types.FROM ]);
   const patternsPerView = new Map<IQuerySourceWrapper, Algebra.Pattern[]>();
-  const generalize = (term: RDF.Term, name: string): RDF.Term =>
-    termIsStaticTerm(term) ? term : dataFactory.variable(name);
-  const addPatterns = (repeated: Algebra.Operation, readsAllNodes: boolean): void => {
-    mapQuadReaders(repeated, dataFactory, (reader, { subject, predicate, object, graph }) => {
-      if (getOperationView(reader)) {
-        const view = getOperationSource(reader)!;
-        const pattern = algebraFactory.createPattern(
-          generalize(subject, 'subject'),
-          readsAllNodes ? dataFactory.variable('predicate') : generalize(predicate, 'predicate'),
-          generalize(object, 'object'),
-          generalize(graph, 'graph'),
-        );
-        const patterns = patternsPerView.get(view) ?? [];
-        if (!isCovered(pattern, patterns)) {
-          patternsPerView.set(view, [ ...patterns.filter(other => !isCovered(other, [ pattern ])), pattern ]);
+  const addPattern = (view: IQuerySourceWrapper, pattern: Algebra.Pattern): void => {
+    const patterns = patternsPerView.get(view) ?? [];
+    if (!isCovered(pattern, patterns)) {
+      patternsPerView.set(view, [ ...patterns.filter(other => !isCovered(other, [ pattern ])), pattern ]);
+    }
+  };
+  const addReaders = (repeated: Algebra.Operation, readsAllNodes: boolean): void => {
+    mapQuadReaders(repeated, dataFactory, (reader, pattern) => {
+      const source = getOperationSource(reader);
+      if (source && getView(source.source)) {
+        const generalized = generalizePattern(pattern, readsAllNodes, dataFactory);
+        addPattern(source, generalized);
+        if (pattern.graph.termType === 'DefaultGraph' && (hasDatasetClause ||
+          context.merge(source.context ?? new ActionContext()).get(KeysQueryOperation.unionDefaultGraph))) {
+          addPattern(source, { ...generalized, graph: dataFactory.variable('graph') });
         }
       }
       return reader;
     });
   };
 
-  algebraUtils.visitOperationSub(operation, {
-    [Algebra.Types.PATH]: { visitor: (path) => {
-      const readsAllNodes = matchesAllNodes(path);
-      if (readsAllNodes || algebraUtils.hasOperationType(path, RECURSIVE_PATHS)) {
-        addPatterns(path, readsAllNodes);
+  rewriteInExistenceScopes(
+    createTransformationContext(algebraFactory),
+    <TraqulaAlgebra.Operation> operation,
+    ({ existenceScope }, scoped) => {
+      if (existenceScope) {
+        addReaders(scoped, false);
       }
-    } },
-  }, {
-    [Algebra.Types.EXPRESSION]: {
-      [Algebra.ExpressionTypes.EXISTENCE]: { visitor: existence => addPatterns(existence.input, false) },
+      // Comunica substitutes the solution that an EXISTS is evaluated for into its paths
+      const isKnown = (term: RDF.Term): boolean =>
+        termIsStaticTerm(term) || outerBinding(existenceScope, term.value) === 'certain';
+      algebraUtils.visitOperation(scoped, {
+        [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
+        [Algebra.Types.PATH]: { visitor: (path) => {
+          const readsAllNodes = matchesAllNodes(path, isKnown);
+          if (readsAllNodes || algebraUtils.hasOperationType(path, RECURSIVE_PATHS)) {
+            addReaders(path, readsAllNodes);
+          }
+        } },
+      });
+      return scoped;
     },
-  });
+  );
   return patternsPerView;
+}
+
+/**
+ * Replace the variables of a pattern by a distinct one per position, so that it matches all quads that it can read.
+ * @param pattern The pattern.
+ * @param readsAllNodes If the pattern has to match the quads with any predicate.
+ * @param dataFactory The factory to create variables with.
+ * @return The pattern, which repeats no variable.
+ */
+function generalizePattern(
+  pattern: Algebra.Pattern,
+  readsAllNodes: boolean,
+  dataFactory: ComunicaDataFactory,
+): Algebra.Pattern {
+  const generalize = (term: RDF.Term, name: string): RDF.Term =>
+    termIsStaticTerm(term) ? term : dataFactory.variable(name);
+  return new AlgebraFactory(dataFactory).createPattern(
+    generalize(pattern.subject, 'subject'),
+    readsAllNodes ? dataFactory.variable('predicate') : generalize(pattern.predicate, 'predicate'),
+    generalize(pattern.object, 'object'),
+    generalize(pattern.graph, 'graph'),
+  );
 }
 
 /**
@@ -118,11 +160,12 @@ export function isCovered(pattern: Algebra.Pattern, coveringPatterns: Algebra.Pa
 /**
  * Check if a path can match every node of a graph with itself, for which it reads the quads with any predicate.
  * @param path A path.
+ * @param isKnown Tells if a term of the path is known when the path is evaluated.
  * @return False if it has no path of zero length, or only one that starts from a known node in a known graph.
  */
-function matchesAllNodes(path: Algebra.Path): boolean {
+function matchesAllNodes(path: Algebra.Path, isKnown: (term: RDF.Term) => boolean): boolean {
   const { subject, predicate, object, graph } = path;
-  const startsFromKnownNode = termIsStaticTerm(graph) && [ subject, object ].some(termIsStaticTerm);
+  const startsFromKnownNode = isKnown(graph) && [ subject, object ].some(isKnown);
   const isZeroLength = ZERO_LENGTH_PATHS.includes(predicate.type);
   return algebraUtils.hasOperationType(
     startsFromKnownNode && isZeroLength ? (<Algebra.ZeroOrMorePath> predicate).path : predicate,

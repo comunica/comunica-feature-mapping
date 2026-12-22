@@ -124,13 +124,16 @@ describe('System test: QuerySparqlRml', () => {
       SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name ; ex:id ?id }` ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a property path of zero steps', 'SELECT * WHERE { ?subject ex:livesIn* ?object }' ],
-    [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
     [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
     [ 'a property path over a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }' ],
     [ 'a filter on patterns that do not exist', `
       SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
     [ 'a filter on a property path that exists', `
       SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:livesIn+/ex:country "Belgium" } }` ],
+    [ 'a filter on a property path of zero steps from a bound node that exists', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:livesIn* ?node . ?node ex:country ?country } }` ],
+    [ 'a filter on a property path of zero steps from any node that exists', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?node ex:livesIn* ?person . ?node ex:id ?id } }` ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
     [ 'the union of all graphs as default graph', 'SELECT * WHERE { ?person ex:address ?address }', {
@@ -142,12 +145,34 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, [ mapping ], unionDefaultGraph)).resolves.toEqual(expected);
   });
 
-  it('should answer a property path of alternatives of which all quads are in a named graph', async() => {
-    // Not over the materialized quads, for which Comunica 5.6.1 finds no solutions
-    const getQuery = (path: string): string => `SELECT * WHERE { GRAPH ex:addresses { ?person ${path} ?address } }`;
-    const solutions = await querySolutions(getQuery('ex:address'), [ mapping ]);
-    expect(solutions.length).toBeGreaterThan(0);
-    await expect(querySolutions(getQuery('(ex:address|ex:unknown)+'), [ mapping ])).resolves.toEqual(solutions);
+  // eslint-disable-next-line jest/no-disabled-tests
+  it.skip.each([
+    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2152
+    [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
+    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2153
+    [ 'a union with a join on a property path', `
+      SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
+  ])('should answer %s like over the materialized quads', async(_, query) => {
+    const expected = await querySolutions(query, [ materialized ]);
+    expect(expected.length).toBeGreaterThan(0);
+    await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
+  });
+
+  // Not over the materialized quads, for which Comunica gives the same wrong solutions
+  // eslint-disable-next-line jest/no-disabled-tests
+  it.skip.each([
+    // TODO: waits for https://github.com/jitsedesmet/comunica/pull/34
+    [ 'alternatives of which all quads are in a named graph', `
+      SELECT ?person WHERE { GRAPH ex:addresses { ?person (ex:address|ex:unknown)+ ?address } }`, `
+      SELECT ?person WHERE { GRAPH ex:addresses { ?person ex:address ?address } }` ],
+    // TODO: waits for a fix of Comunica, for which there is no pull request yet
+    [ 'a sequence of negated predicates', `
+      SELECT ?end WHERE { <http://example.org/person/1> (!foaf:name/!foaf:name)+ ?end }`, `
+      SELECT ?end WHERE { <http://example.org/person/1> ex:livesIn/ex:country ?end }` ],
+  ])('should answer a property path with %s like the patterns that it matches', async(_, pathQuery, patternQuery) => {
+    const expected = await querySolutions(patternQuery, [ mapping ]);
+    expect(expected.length).toBeGreaterThan(0);
+    await expect(querySolutions(pathQuery, [ mapping ])).resolves.toEqual(expected);
   });
 
   it('should apply the context of a source to a property path, such as a union default graph', async() => {
@@ -155,6 +180,14 @@ describe('System test: QuerySparqlRml', () => {
     const expected = await querySolutions(query, [ materialized ], true);
     expect(expected.length).toBeGreaterThan(0);
     await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph: true }}])).resolves
+      .toEqual(expected);
+  });
+
+  it('should apply a dataset clause to a property path over a source without a union default graph', async() => {
+    const query = 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }';
+    const expected = await querySolutions(query, [ materialized ]);
+    expect(expected.length).toBeGreaterThan(0);
+    await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph: false }}])).resolves
       .toEqual(expected);
   });
 

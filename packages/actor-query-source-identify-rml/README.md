@@ -4,7 +4,7 @@
 
 A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify) actor
 that identifies an [RML](https://w3id.org/rml/portal) mapping as a view with the quads that the mapping generates.
-The quads are only materialized if a query reads them repeatedly: any other quad pattern over the view is unfolded into the operations of the mapping
+A quad pattern over the view is unfolded into the operations of the mapping
 that generate the matching quads, over the logical sources of the mapping.
 
 It handles the query sources of type `rml`, with the URL or path of a mapping as value:

@@ -24,6 +24,10 @@ function createPath(source: Partial<IQuerySourceView>): Algebra.Path {
   );
 }
 const viewPath = createPath({ unfoldPattern: jest.fn() });
+const viewPattern = assignOperationSource(
+  AF.createPattern(DF.variable('subject'), DF.namedNode('predicate'), DF.variable('object')),
+  { source: <IQuerySourceView> <Partial<IQuerySourceView>> { unfoldPattern: jest.fn() }},
+);
 const storePath = createPath({ referenceValue: 'store' });
 
 describe('SharedRecords', () => {
@@ -123,9 +127,12 @@ describe('SharedRecords', () => {
     expect(read).toBe(2_000);
   });
 
-  it('should keep the records for the operations that a property path creates, by their references', async() => {
+  it.each<[string, Algebra.Operation]>([
+    [ 'a property path', viewPath ],
+    [ 'the pattern of an EXISTS', AF.createFilter(AF.createNop(), AF.createExistenceExpression(false, viewPattern)) ],
+  ])('should keep the records for the operations that %s over a view creates, by their references', async(_, query) => {
     const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(viewPath);
+    const context = createContext(query);
     for (const source of [ id, name, id, name ]) {
       await getReferences(source, context);
     }

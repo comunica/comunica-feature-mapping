@@ -110,7 +110,7 @@ function startSharedRead(
 ): ISharedRead {
   const readsRecords = (source: MappingSource): boolean => readsSameRecords(source, mappingSource);
   const plannedSources = getMappingSources(query).filter(readsRecords);
-  const isRepeated = unfoldsPathSteps(query);
+  const isRepeated = readsViews(query);
   const isReadSideBySide = !isRepeated &&
     getSourcesOfUnions(query).filter(readsRecords).length === plannedSources.length;
   const references = new Set([ mappingSource, ...plannedSources ]
@@ -145,15 +145,19 @@ function getSourcesOfUnions(operation: Algebra.Operation): MappingSource[] {
 }
 
 /**
- * Check if a query has a property path over a view, whose steps are only unfolded while the path is evaluated.
+ * Check if a query still reads a view, such as for a property path, which is only unfolded while it is evaluated.
  * @param query The optimized query.
- * @return If a step of a path is assigned to a view, so that the query can evaluate more operations than it plans.
+ * @return If an operation is assigned to a view, so that the query can evaluate more operations than it plans.
  */
-function unfoldsPathSteps(query: Algebra.Operation): boolean {
-  let unfoldsStep = false;
-  const visitStep = { visitor: (step: Algebra.Operation): void => {
-    unfoldsStep ||= getOperationView(step) !== undefined;
+function readsViews(query: Algebra.Operation): boolean {
+  let readsView = false;
+  const visitReader = { visitor: (reader: Algebra.Operation): void => {
+    readsView ||= getOperationView(reader) !== undefined;
   } };
-  algebraUtils.visitOperation(query, { [Algebra.Types.LINK]: visitStep, [Algebra.Types.NPS]: visitStep });
-  return unfoldsStep;
+  algebraUtils.visitOperation(query, {
+    [Algebra.Types.PATTERN]: visitReader,
+    [Algebra.Types.LINK]: visitReader,
+    [Algebra.Types.NPS]: visitReader,
+  });
+  return readsView;
 }
