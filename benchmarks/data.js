@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797936847175,
+  "lastUpdate": 1797936848921,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -6239,6 +6239,144 @@ window.BENCHMARK_DATA = {
             "value": 0.04697563874160153,
             "unit": "ratio to reference",
             "extra": "Current: 318 ms, materialization and materialized: 6769.47 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3eb3e7765997080be11faeaae98719119b0a614b",
+          "message": "Read a logical source once per query (#79)\n\n* Prototype: read a logical source once per query\n\nEvery SOURCE operation over the same records joins one scan of the query execution, instead of fetching and parsing the data on its own. The scan is found when an operation is evaluated, so that patterns that are only unfolded at run time, such as those of property paths, share it too.\n\n- A query is answered over one version of its data.\n- No reader waits for another one, as a hash join reads one side in full before the other.\n- An error of the data reaches every reader, and one of a reference only the operation that has it.\n- The last reader that leaves closes the data.\n\nKnown limits: all records stay in memory until the query ends, and an EXISTS still reads the data for each solution.\n\n* Share reads through the planned query instead of the resolvers\n\nThe optimized query names all references of a read up front, so the resolvers of the reference formulations stay as they were. A record is freed once every planned operation has read it, so that a union still streams.\n\n* Keep a shared read for the operations that are still to come\n\nAn EXISTS stops at its first solution, which closed the read, so that every solution read the data again. The rest is now read for the later ones. Only the records that an EXISTS reads are kept, and no longer those of the whole query.\n\n* Limit how far a union branch runs ahead, and close a read early again\n\n- A branch with few values kept nearly the whole source in memory for the others. In a union, it now waits for them.\n- A query that stops early closes its sources again, instead of reading the rest for operations that may never come.\n- An operation that is not planned no longer keeps its records.\n- A query is no longer evaluated on records that were read while optimizing it, which lacked the references of its plan.",
+          "timestamp": "2026-12-22T11:42:11+01:00",
+          "tree_id": "2e507346a60ec86f9833620dda804fc561f41fce",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/3eb3e7765997080be11faeaae98719119b0a614b"
+        },
+        "date": 1797936848644,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 4.926208651399491,
+            "unit": "ratio to reference",
+            "extra": "Current: 3872 ms, materialized: 786 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5183786142671342,
+            "unit": "ratio to reference",
+            "extra": "Current: 3872 ms, materialization and materialized: 7469.44 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.437956204379562,
+            "unit": "ratio to reference",
+            "extra": "Current: 167 ms, materialized: 68.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.024733617671377283,
+            "unit": "ratio to reference",
+            "extra": "Current: 167 ms, materialization and materialized: 6751.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 6.774193548387097,
+            "unit": "ratio to reference",
+            "extra": "Current: 210 ms, materialized: 31 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.031275858703118206,
+            "unit": "ratio to reference",
+            "extra": "Current: 210 ms, materialization and materialized: 6714.44 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 7.514285714285714,
+            "unit": "ratio to reference",
+            "extra": "Current: 131.5 ms, materialized: 17.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.01962410089357527,
+            "unit": "ratio to reference",
+            "extra": "Current: 131.5 ms, materialization and materialized: 6700.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.492957746478873,
+            "unit": "ratio to reference",
+            "extra": "Current: 372 ms, materialized: 106.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.05478690298147384,
+            "unit": "ratio to reference",
+            "extra": "Current: 372 ms, materialization and materialized: 6789.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 8.818181818181818,
+            "unit": "ratio to reference",
+            "extra": "Current: 48.5 ms, materialized: 5.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.007250770887085423,
+            "unit": "ratio to reference",
+            "extra": "Current: 48.5 ms, materialization and materialized: 6688.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.806378132118451,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, materialized: 219.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.02564123386879447,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, materialization and materialized: 6902.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 3.0714285714285716,
+            "unit": "ratio to reference",
+            "extra": "Current: 21.5 ms, materialized: 7 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.003213538621111729,
+            "unit": "ratio to reference",
+            "extra": "Current: 21.5 ms, materialization and materialized: 6690.44 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 5.1441441441441444,
+            "unit": "ratio to reference",
+            "extra": "Current: 285.5 ms, materialized: 55.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04236568851992389,
+            "unit": "ratio to reference",
+            "extra": "Current: 285.5 ms, materialization and materialized: 6738.94 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
           },
           {
             "name": "Omitted instances vs materialized",
