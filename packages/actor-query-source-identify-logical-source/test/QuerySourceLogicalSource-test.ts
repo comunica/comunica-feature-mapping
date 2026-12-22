@@ -19,6 +19,7 @@ import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { Readable } from 'readable-stream';
 import { QuerySourceLogicalSource } from '../lib/QuerySourceLogicalSource';
+import { SharedRecords } from '../lib/SharedRecords';
 
 const DF = new DataFactory();
 const RAF = new MappingAlgebraFactory();
@@ -52,8 +53,12 @@ describe('QuerySourceLogicalSource', () => {
       mappingSourceResolver,
       <MediatorDereference> mediatorDereference,
       getMockMediatorMergeBindingsContext(),
+      new SharedRecords(),
     );
-    context = new ActionContext({ [KeysInitQuery.dataFactory.name]: DF });
+    context = new ActionContext()
+      .set(KeysInitQuery.dataFactory, DF)
+      .set(KeysInitQuery.queryExecutionScope, {})
+      .set(KeysInitQuery.query, RAF.createMappingSource(logicalSource, []));
   });
 
   it('should describe itself', async() => {
