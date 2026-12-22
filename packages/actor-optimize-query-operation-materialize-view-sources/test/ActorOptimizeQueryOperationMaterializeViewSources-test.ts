@@ -1,20 +1,21 @@
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { IActionQueryOperation, MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { IActionQuerySourceIdentify, MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
+import { KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type { IActionContext, IQueryOperationResultQuads, IQuerySource } from '@comunica/types';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { ArrayIterator, BufferedIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import type { RdfStore } from 'rdf-stores';
+import { QUAD_TERM_NAMES } from 'rdf-terms';
 import {
   ActorOptimizeQueryOperationMaterializeViewSources,
 } from '../lib/ActorOptimizeQueryOperationMaterializeViewSources';
-import { QuerySourceUnordered } from '../lib/QuerySourceUnordered';
 import '@comunica/utils-jest';
 
 const DF = new DataFactory();
@@ -45,14 +46,16 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       mediatorQueryOperation: <MediatorQueryOperation> <unknown> { mediate: mediateQueryOperation },
       mediatorQuerySourceIdentify: <MediatorQuerySourceIdentify> <unknown> {
         mediate: async({ querySourceUnidentified }: IActionQuerySourceIdentify) => ({
-          querySource: { source: { referenceValue: querySourceUnidentified.value }},
+          querySource: {
+            source: { referenceValue: querySourceUnidentified.value },
+            context: querySourceUnidentified.context,
+          },
         }),
       },
     });
     context = new ActionContext()
       .set(KeysInitQuery.dataFactory, DF)
-      .set(KeysInitQuery.query, AF.createNop())
-      .set(KeysQueryOperation.unionDefaultGraph, true);
+      .set(KeysInitQuery.query, AF.createNop());
   });
 
   const onView = <T extends Algebra.Operation>(operation: T): T => assignOperationSource(operation, { source: view });
@@ -60,7 +63,9 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
   const nps = (iri: RDF.NamedNode): Algebra.Nps => onView(AF.createNps([ iri ]));
 
   /**
-   * Get what is loaded into a store for an operation, and which patterns, links and negated sets read it.
+   * Materialize the views of an operation.
+   * @param operation The operation.
+   * @return The patterns that are loaded into a store, and the patterns, links and negated sets that read it.
    */
   async function materialize(operation: Algebra.Operation): Promise<{ loaded: string[]; readers: string[] }> {
     const { operation: optimized } = await actor.run({ operation, context });
@@ -76,8 +81,10 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       [Algebra.Types.NPS]: { visitor: step => addReader(step, 'nps') },
     });
     return {
-      loaded: unfoldPattern.mock.calls.filter(([ pattern ]) => pattern.graph.termType === 'DefaultGraph')
-        .map(([{ predicate }]) => predicate.termType === 'Variable' ? '*' : predicate.value),
+      loaded: unfoldPattern.mock.calls.map(([ pattern ]) => QUAD_TERM_NAMES
+        .map(name => pattern[name].termType === 'Variable' ? '?' : pattern[name].value)
+        .join(' ')
+        .trim()),
       readers: readers.sort(),
     };
   }
@@ -110,32 +117,45 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
   it.each<[string, () => Algebra.Operation, string[], string[]]>([
     [ 'the links of a recursive path', () =>
       AF.createPath(varS, AF.createOneOrMorePath(AF.createAlt([ link(a), link(b), link(a) ])), varO), [
-      'ex:a',
-      'ex:b',
+      '? ex:a ?',
+      '? ex:b ?',
     ], [ 'link ex:a', 'link ex:a', 'link ex:b' ]],
     [ 'the links of a path of zero or more steps from a known node', () =>
-      AF.createPath(varS, AF.createZeroOrMorePath(link(a)), node), [ 'ex:a' ], [ 'link ex:a' ]],
+      AF.createPath(varS, AF.createZeroOrMorePath(link(a)), node), [ '? ex:a ?' ], [ 'link ex:a' ]],
     [ 'all quads for a path of zero or more steps between variables', () =>
-      AF.createPath(varS, AF.createZeroOrMorePath(link(a)), varO), [ '*' ], [ 'link ex:a' ]],
+      AF.createPath(varS, AF.createZeroOrMorePath(link(a)), varO), [ '? ? ?' ], [ 'link ex:a' ]],
     [ 'all quads for a path of zero or one steps between variables', () =>
-      AF.createPath(varS, AF.createZeroOrOnePath(link(a)), varO), [ '*' ], [ 'link ex:a' ]],
+      AF.createPath(varS, AF.createZeroOrOnePath(link(a)), varO), [ '? ? ?' ], [ 'link ex:a' ]],
     [ 'all quads for a path of zero steps in any graph', () =>
-      AF.createPath(node, AF.createZeroOrMorePath(link(a)), varO, varG), [ '*' ], [ 'link ex:a' ]],
+      AF.createPath(node, AF.createZeroOrMorePath(link(a)), varO, varG), [ '? ? ? ?' ], [ 'link ex:a' ]],
     [ 'all quads for a path of zero steps within a recursive path', () =>
       AF.createPath(
         node,
         AF.createOneOrMorePath(AF.createSeq([ link(a), AF.createZeroOrOnePath(link(b)) ])),
         varO,
-      ), [ '*' ], [ 'link ex:a', 'link ex:b' ]],
+      ), [ '? ? ?' ], [ 'link ex:a', 'link ex:b' ]],
     [ 'all quads for a negated property set in a recursive path', () =>
-      AF.createPath(node, AF.createOneOrMorePath(AF.createAlt([ link(a), nps(b) ])), varO), [ '*' ], [
+      AF.createPath(node, AF.createOneOrMorePath(AF.createAlt([ link(a), nps(b) ])), varO), [ '? ? ?' ], [
       'link ex:a',
       'nps',
     ]],
-    [ 'the predicates of an EXISTS', () => AF.createFilter(
-      onView(AF.createPattern(varS, b, varO)),
-      AF.createExistenceExpression(false, onView(AF.createPattern(varS, a, varO))),
-    ), [ 'ex:a' ], [ 'pattern ex:a' ]],
+    [ 'the patterns of an EXISTS, with their constants', () => AF.createFilter(
+      onView(AF.createPattern(varS, a, varO)),
+      AF.createExistenceExpression(false, AF.createJoin([
+        onView(AF.createPattern(varS, a, node, b)),
+        onView(AF.createPattern(varS, a, node, b)),
+        onView(AF.createPattern(varS, varG, varS)),
+      ])),
+    ), [ '? ex:a ex:node ex:b', '? ? ?' ], [ 'pattern ex:a', 'pattern ex:a', 'pattern ex:a', 'pattern g' ]],
+    [ 'only the most general of the patterns', () => AF.createFilter(
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
+      AF.createExistenceExpression(false, onView(AF.createPattern(varS, a, node))),
+    ), [ '? ex:a ?' ], [ 'link ex:a', 'pattern ex:a' ]],
+    [ 'named graphs apart from the default graph', () => AF.createJoin([
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO, varG),
+      onView(AF.createPattern(varS, a, varO)),
+      onView(AF.createPattern(varS, a, varO, b)),
+    ]), [ '? ex:a ? ?' ], [ 'link ex:a', 'pattern ex:a' ]],
     [ 'the links of a recursive path, for the other operations that read them too', () => AF.createJoin([
       AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
       onView(AF.createPattern(varS, a, varO)),
@@ -143,43 +163,54 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       onView(AF.createPattern(varS, varG, varO)),
       AF.createPath(node, AF.createZeroOrOnePath(link(a)), varO),
       AF.createPath(node, nps(a), varO),
-    ]), [ 'ex:a' ], [ 'link ex:a', 'link ex:a', 'pattern ex:a' ]],
+    ]), [ '? ex:a ?' ], [ 'link ex:a', 'link ex:a', 'pattern ex:a' ]],
   ])('should materialize %s', async(_, createOperation, loaded, readers) => {
     await expect(materialize(createOperation())).resolves.toEqual({ loaded, readers });
     expect(mediateQueryOperation).toHaveBeenCalledTimes(1);
   });
 
-  it('should load each quad into its graph, as a query of its own', async() => {
-    quads.push(DF.quad(node, a, node, b), DF.quad(node, a, node));
-    const { operation } = await actor.run({ operation: AF.createJoin([
-      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
-      onView(AF.createPattern(varS, a, varO)),
-    ]), context });
-
+  it('should load the quads as a query of its own, into an ordered store that does not tell its order', async() => {
+    quads.push(DF.quad(node, a, b), DF.quad(node, a, node));
+    const { operation } = await actor.run({
+      operation: AF.createFilter(AF.createNop(), AF.createExistenceExpression(false, onView(
+        AF.createPattern(varS, a, varO),
+      ))),
+      context,
+    });
     const [{ operation: load, context: loadContext }] = mediateQueryOperation.mock.calls[0];
-    const templates = [ DF.defaultGraph(), DF.variable('graph') ]
-      .map(graph => AF.createPattern(DF.variable('subject'), a, DF.variable('object'), graph));
-    expect(load).toEqual(AF.createUnion(templates.map(template => AF.createConstruct(AF.createNop(), [ template ]))));
+    const template = AF.createPattern(DF.variable('subject'), a, DF.variable('object'));
+    expect(load).toEqual(AF.createUnion([ AF.createConstruct(AF.createNop(), [ template ]) ]));
     expect(loadContext.get(KeysInitQuery.query)).toBe(load);
-    expect(unfoldPattern).toHaveBeenCalledTimes(2);
+
+    const pattern = (<Algebra.ExistenceExpression> (<Algebra.Filter> operation).expression).input;
+    const { source, context: sourceContext } = getOperationSource(pattern)!;
+    expect(sourceContext!.get(KeysQuerySourceIdentify.traverse)).toBe(true);
+    const store = <RdfStore> source.referenceValue;
+    const bindingsStream = store.matchBindings(new BindingsFactory(DF), varS, a, varO, DF.defaultGraph());
+    expect('resultOrder' in bindingsStream && bindingsStream.resultOrder).toBeUndefined();
+    expect((await bindingsStream.toArray()).map(bindings => bindings.get(varO))).toEqual([ b, node ]);
+  });
+
+  it('should load the quads of all graphs, each into its own, if the default graph is their union', async() => {
+    context = context.set(KeysQueryOperation.unionDefaultGraph, true);
+    await expect(materialize(AF.createJoin([
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
+      AF.createPath(varS, AF.createOneOrMorePath(link(b)), varO, node),
+    ]))).resolves.toEqual({
+      loaded: [ '? ex:a ?', '? ex:a ? ?', '? ex:b ? ex:node' ],
+      readers: [ 'link ex:a', 'link ex:b' ],
+    });
     for (const [ , unfoldContext ] of unfoldPattern.mock.calls) {
       expect(unfoldContext.has(KeysQueryOperation.unionDefaultGraph)).toBe(false);
     }
-
-    // Only the pattern may use the order of the store
-    const [ path, pattern ] = (<Algebra.Join> operation).input;
-    const { source } = getOperationSource(pattern)!;
-    expect((<RdfStore> source.referenceValue).getQuads()).toHaveLength(2);
-    const linkSource = getOperationSource((<any> path).predicate.path)!.source;
-    expect(linkSource).toBeInstanceOf(QuerySourceUnordered);
-    expect(linkSource.referenceValue).toBe(source.referenceValue);
   });
 
-  it('should fail if the quads can not be generated', async() => {
+  it('should fail and stop reading if the quads can not be generated', async() => {
     const quadStream = new BufferedIterator<RDF.Quad>({ autoStart: false });
     mediateQueryOperation.mockResolvedValue({ type: 'quads', quadStream, metadata: <any> undefined });
-    setImmediate(() => quadStream.destroy(new Error('Invalid IRI')));
+    setImmediate(() => quadStream.emit('error', new Error('Invalid IRI')));
     await expect(actor.run({ operation: AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO), context }))
       .rejects.toThrow('Invalid IRI');
+    expect(quadStream.done).toBe(true);
   });
 });

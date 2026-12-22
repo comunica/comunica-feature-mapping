@@ -91,7 +91,7 @@ describe('SharedRecords', () => {
 
   it('should not evaluate a query on the records that were read while it was optimized', async() => {
     const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(AF.createFilter(id, AF.createExistenceExpression(false, id)));
+    const context = createContext(AF.createUnion([ id, id ]));
     await getReferences(id, context);
     await expect(getReferences(id, context.set(KeysInitQuery.query, AF.createUnion([ id, name ])))).resolves
       .toEqual([ 'id', 'name' ]);
@@ -130,22 +130,6 @@ describe('SharedRecords', () => {
       await getReferences(source, context);
     }
     expect(readRecords.mock.calls).toEqual([[[ 'id' ]], [[ 'name' ]]]);
-  });
-
-  it('should only keep the records that an EXISTS reads, which is evaluated for each solution', async() => {
-    const [ id, name, other ] = [ createSource('id'), createSource('name'), createSource('id', 'other') ];
-    const context = createContext(AF.createFilter(
-      AF.createUnion([ id, other ]),
-      AF.createExistenceExpression(false, name),
-    ));
-    for (const source of [ id, name, name, name ]) {
-      await getReferences(source, context);
-    }
-    expect(readRecords).toHaveBeenCalledTimes(1);
-
-    await getReferences(other, context);
-    await getReferences(other, context);
-    expect(readRecords).toHaveBeenCalledTimes(3);
   });
 
   it('should fail for every operation if the records can not be read', async() => {

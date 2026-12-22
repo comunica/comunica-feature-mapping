@@ -1,4 +1,3 @@
-import { QuerySourceSkolemized } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import type { IActionContext, IQuerySource } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { getOperationSource } from '@comunica/utils-query-operation';
@@ -21,7 +20,7 @@ export interface IQuerySourceView extends IQuerySource {
  * @param querySource A query source.
  * @return If quad patterns over the source can be unfolded.
  */
-export function isQuerySourceView(querySource: IQuerySource): querySource is IQuerySourceView {
+function isQuerySourceView(querySource: IQuerySource): querySource is IQuerySourceView {
   return 'unfoldPattern' in querySource && typeof querySource.unfoldPattern === 'function';
 }
 
@@ -31,8 +30,8 @@ export function isQuerySourceView(querySource: IQuerySource): querySource is IQu
  * @return The view, or undefined if the source is none.
  */
 export function getView(source: IQuerySource | undefined): IQuerySourceView | undefined {
-  // All sources are wrapped to skolemize their blank nodes, also those that have none to skolemize
-  const innerSource = source instanceof QuerySourceSkolemized ? source.innerSource : source;
+  // Comunica wraps all sources to skolemize their blank nodes, also those that have none to skolemize
+  const innerSource = source && 'innerSource' in source ? <IQuerySource> source.innerSource : source;
   return innerSource && isQuerySourceView(innerSource) ? innerSource : undefined;
 }
 

@@ -1,4 +1,3 @@
-import { QuerySourceSkolemized } from '@comunica/actor-optimize-query-operation-query-source-skolemize';
 import { ActionContext } from '@comunica/core';
 import type {
   Bindings,
@@ -41,7 +40,7 @@ import {
   isMappingSource,
   IRI_VALUE_ENCODINGS,
   getOperationView,
-  isQuerySourceView,
+  getView,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
@@ -239,14 +238,15 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('isQuerySourceView', () => {
-    it('should only accept the query sources that unfold patterns', () => {
+  describe('getView', () => {
+    it('should only give the query sources that unfold patterns', () => {
       const view: Pick<IQuerySourceView, 'unfoldPattern'> = { unfoldPattern: jest.fn() };
       const notAView: Pick<IQuerySource, 'referenceValue'> & { unfoldPattern: boolean } =
         { referenceValue: 'data.csv', unfoldPattern: true };
-      expect(isQuerySourceView(<IQuerySourceView> view)).toBe(true);
-      expect(isQuerySourceView(createQuerySource('data.csv'))).toBe(false);
-      expect(isQuerySourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBe(false);
+      expect(getView(<IQuerySourceView> view)).toBe(view);
+      expect(getView(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBeUndefined();
+      expect(getView(undefined)).toBeUndefined();
     });
   });
 
@@ -257,7 +257,7 @@ describe('utils-mapping', () => {
       const getViewOf = (source: IQuerySource): IQuerySourceView | undefined =>
         getOperationView(assignOperationSource(operation, { source }));
       expect(getViewOf(view)).toBe(view);
-      expect(getViewOf(new QuerySourceSkolemized(view, '0'))).toBe(view);
+      expect(getViewOf(<IQuerySource> <unknown> { innerSource: view })).toBe(view);
       expect(getViewOf(createQuerySource('data.csv'))).toBeUndefined();
       expect(getOperationView(operation)).toBeUndefined();
     });

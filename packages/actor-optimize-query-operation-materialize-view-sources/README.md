@@ -13,19 +13,19 @@ unfolds the other patterns over the view, so this actor must run before it, and 
 |-|-|
 | The steps of a recursive path, such as `ex:p+` | The quads with the predicates of the path, or all quads for a negated property set |
 | The nodes of a graph, for a path that matches each with itself, such as `?x ex:p? ?y` | All quads |
-| The patterns of an `EXISTS`, which is evaluated for each solution | The quads with their predicates, or all quads for a variable predicate |
+| The patterns of an `EXISTS`, which is evaluated for each solution | The quads that match them |
 
-Any other pattern or path step with a loaded predicate reads the store too, as that costs less than unfolding it.
+Only the quads of the graphs that these read are loaded. Another pattern or path step of the query reads the store too if all its quads are loaded.
 The store only lives as long as the plan of the query, so it is never out of date.
 
-A pattern that is read once is not materialized, however many there are. The optimizers drop most of the view for the patterns of a join,
-which is lost when their quads are loaded: that takes over 20 times as long for some GTFS-Madrid-Bench queries, and saves at most a quarter for others.
+What is read once is not materialized, however many patterns there are. The optimizers prune most of the view for the patterns of a join,
+while a store needs all quads of each pattern.
 
 ## The store
 
-The store is an ordered [`RdfStore`](https://github.com/rubensworks/rdf-stores.js), which takes a third of the memory of an unordered one, and enables merge joins between patterns.
-Its order is hidden from paths, as the path actors of Comunica 5.6 report it as the order of their own solutions, which makes a merge join lose some.
-A store that is queried while it is loaded, such as [`rdf-streaming-store`](https://github.com/comunica/rdf-streaming-store.js), takes about twice as long, and does not give the first solution earlier.
+The quads are loaded into an ordered [`RdfStore`](https://github.com/rubensworks/rdf-stores.js), as that takes less than a third of the memory of an unordered one.
+Merge joins do not use its order yet, see `hideOrder`.
+A store that can be read while it is loaded, such as [`rdf-streaming-store`](https://github.com/comunica/rdf-streaming-store.js), takes longer, also to the first solution.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),
 and should only be used by [developers that want to build their own query engine](https://comunica.dev/docs/modify/).

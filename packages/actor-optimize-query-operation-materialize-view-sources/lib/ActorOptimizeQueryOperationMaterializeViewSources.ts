@@ -6,23 +6,23 @@ import type {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
+import { KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { passTestVoid } from '@comunica/core';
+import { ActionContext, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
-import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { getOperationView } from '@comunica/utils-mapping';
 import { assignOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
-import type * as RDF from '@rdfjs/types';
+import { promisifyEventEmitter } from 'event-emitter-promisify';
 import { RdfStore } from 'rdf-stores';
-import { QuerySourceUnordered } from './QuerySourceUnordered';
-import { getRepeatedPredicates, includesPredicate } from './repeatedPredicates';
+import { getRepeatedPatterns, isCovered, mapQuadReaders } from './quadReaders';
 
 /**
  * A comunica Materialize View Sources Optimize Query Operation Actor.
- * It loads the quads of a view that a query reads repeatedly into a store, and assigns the operations that read them
- * to that store. The other operations remain assigned to the view.
+ * It loads the quads of a view that a query reads repeatedly into a store, and assigns the operations that only read
+ * those quads to that store. The other operations remain assigned to the view.
  */
 export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOptimizeQueryOperation {
   public readonly mediatorQueryOperation: MediatorQueryOperation;
@@ -40,30 +40,20 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
   }
 
   public async run({ operation, context }: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
-    const predicatesPerView = getRepeatedPredicates(operation, context.getSafe(KeysInitQuery.dataFactory));
-    if (predicatesPerView.size === 0) {
+    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
+    const patternsPerView = getRepeatedPatterns(operation, dataFactory);
+    if (patternsPerView.size === 0) {
       return { operation, context };
     }
-    const storePerView = new Map(await Promise.all([ ...predicatesPerView ]
-      .map(async([ view, predicates ]) => <const> [ view, await this.materialize(view, predicates, context) ])));
-
-    const assignToStore = <T extends Algebra.Operation>(reader: T, predicate?: RDF.Term): T => {
-      const view = getOperationView(reader);
-      const predicates = view && predicatesPerView.get(view);
-      if (!predicates || !includesPredicate(predicates, predicate)) {
-        return reader;
-      }
-      const store = storePerView.get(view)!;
-      return assignOperationSource(reader, reader.type === Algebra.Types.PATTERN ? store.ordered : store.unordered);
-    };
+    const materializations = new Map(await Promise.all([ ...patternsPerView ].map(async([ view, patterns ]) =>
+      <const> [ view, { patterns, source: await this.materialize(view, patterns, context) }])));
     return {
-      operation: algebraUtils.mapOperation(operation, {
-        [Algebra.Types.PATTERN]: {
-          preVisitor: () => ({ continue: false }),
-          transform: pattern => assignToStore(pattern, pattern.predicate),
-        },
-        [Algebra.Types.LINK]: { transform: link => assignToStore(link, link.iri) },
-        [Algebra.Types.NPS]: { transform: nps => assignToStore(nps) },
+      operation: mapQuadReaders(operation, dataFactory, (reader, pattern) => {
+        const view = getOperationView(reader);
+        const materialization = view && materializations.get(view);
+        return materialization && isCovered(pattern, materialization.patterns) ?
+          assignOperationSource(reader, materialization.source) :
+          reader;
       }),
       context,
     };
@@ -72,24 +62,24 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
   /**
    * Load quads of a view into a store.
    * @param view The view.
-   * @param predicates The predicates of the quads, of which a variable stands for all of them.
+   * @param patterns The patterns of the quads.
    * @param context The query context.
-   * @return The store as a query source, which tells the order of its bindings or not.
+   * @return The store as a query source.
    */
   private async materialize(
     view: IQuerySourceView,
-    predicates: RDF.Term[],
+    patterns: Algebra.Pattern[],
     context: IActionContext,
-  ): Promise<{ ordered: IQuerySourceWrapper; unordered: IQuerySourceWrapper }> {
+  ): Promise<IQuerySourceWrapper> {
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
     const algebraFactory = new AlgebraFactory(dataFactory);
-    const [ subject, object, graph ] = [ 'subject', 'object', 'graph' ].map(name => dataFactory.variable(name));
-    // A graph variable does not match the default graph
-    const patterns = [ dataFactory.defaultGraph(), graph ].flatMap(patternGraph => predicates
-      .map(predicate => algebraFactory.createPattern(subject, predicate, object, patternGraph)));
-    // Each quad goes in its own graph, also if the query sees the graphs as one
+    // If the default graph is the union of all graphs, all are loaded for it, with each quad in its own graph
+    const unionGraphs = [ dataFactory.defaultGraph(), dataFactory.variable('graph') ];
+    const loadedPatterns = patterns.flatMap(({ subject, predicate, object, graph }) =>
+      (context.get(KeysQueryOperation.unionDefaultGraph) && graph.termType !== 'NamedNode' ? unionGraphs : [ graph ])
+        .map(loadedGraph => algebraFactory.createPattern(subject, predicate, object, loadedGraph)));
     const unfoldContext = context.delete(KeysQueryOperation.unionDefaultGraph);
-    const operation = algebraFactory.createUnion(patterns
+    const operation = algebraFactory.createUnion(loadedPatterns
       .map(pattern => algebraFactory.createConstruct(view.unfoldPattern(pattern, unfoldContext), [ pattern ])));
 
     const { quadStream } = getSafeQuads(await this.mediatorQueryOperation.mediate({
@@ -97,14 +87,29 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
       // The operation is a query of its own, for the actors that read what a query plans
       context: context.set(KeysInitQuery.query, operation).delete(KeysInitQuery.physicalQueryPlanLogger),
     }));
-    const store = RdfStore.createOrdered();
-    await new Promise((resolve, reject) => {
-      store.import(quadStream).on('end', resolve).on('error', reject);
-    });
+    // Nothing else stops reading the sources of the view after an error
+    quadStream.on('error', () => quadStream.destroy());
+    const store = hideOrder(RdfStore.createOrdered());
+    await promisifyEventEmitter(store.import(quadStream));
+    // Comunica 5.6.1 removes the links of a path that have no quads in the default graph, even if the path is in
+    // another graph, but none of a source that it traverses
+    const sourceContext = new ActionContext().set(KeysQuerySourceIdentify.traverse, true);
     const { querySource } = await this.mediatorQuerySourceIdentify
-      .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store }, context });
-    return { ordered: querySource, unordered: { ...querySource, source: new QuerySourceUnordered(querySource.source) }};
+      .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store, context: sourceContext }, context });
+    return querySource;
   }
+}
+
+/**
+ * Keep a store from telling the order of its bindings. An ordered store is used for its memory only, as Comunica 5.6.1
+ * loses solutions of paths over ordered bindings, and never ends a UNION with a merge join over them.
+ * @param store An ordered store.
+ * @return The same store.
+ */
+function hideOrder(store: RdfStore): RdfStore {
+  const matchBindings = store.matchBindings.bind(store);
+  store.matchBindings = (...pattern) => Object.assign(matchBindings(...pattern), { resultOrder: undefined });
+  return store;
 }
 
 export interface IActorOptimizeQueryOperationMaterializeViewSourcesArgs extends IActorOptimizeQueryOperationArgs {

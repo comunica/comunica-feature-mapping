@@ -28,8 +28,8 @@ The optimized query tells which references they need, so the values of all of th
 * A union reads its operations side by side, so an operation that is far ahead waits, and few records stay in memory.
 * Any other combination, such as a join, keeps a record until every operation has read it. An operation does not wait then,
   as a hash join reads one side in full before the other, and would [stall forever](https://doi.org/10.1145/375551.375561).
-* A property path that a view unfolds while it is evaluated keeps all records, and an `EXISTS` those that it reads.
-  They read the data again if every operation before stopped early, and a path also if it needs other references.
+* A property path over a view keeps all records, as its steps are only unfolded while it is evaluated.
+  It reads the data again if every step before stopped early, or if it needs other references.
 * If the data or a reference is invalid, every operation that shares the read fails.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

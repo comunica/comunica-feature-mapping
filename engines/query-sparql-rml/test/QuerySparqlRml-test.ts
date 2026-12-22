@@ -141,6 +141,14 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, [ mapping ], unionDefaultGraph)).resolves.toEqual(expected);
   });
 
+  it('should answer a property path of alternatives of which all quads are in a named graph', async() => {
+    // Not over the materialized quads, for which Comunica 5.6.1 finds no solutions
+    const getQuery = (path: string): string => `SELECT * WHERE { GRAPH ex:addresses { ?person ${path} ?address } }`;
+    const solutions = await querySolutions(getQuery('ex:address'), [ mapping ]);
+    expect(solutions.length).toBeGreaterThan(0);
+    await expect(querySolutions(getQuery('(ex:address|ex:unknown)+'), [ mapping ])).resolves.toEqual(solutions);
+  });
+
   // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
   // them, see https://github.com/comunica/comunica/issues/1643.
   // eslint-disable-next-line jest/no-disabled-tests
