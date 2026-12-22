@@ -105,6 +105,15 @@ export function booleanConstantOf(expression: Algebra.Expression | undefined): b
   return expression.term.equals(termFalse) ? false : undefined;
 }
 
+/**
+ * Whether an operation is a `FILTER(FALSE)`, as {@link createFilterFalse} creates.
+ * @param op - The operation
+ * @returns whether it is
+ */
+export function isFilterFalse(op: Algebra.Operation): boolean {
+  return op.type === Algebra.Types.FILTER && booleanConstantOf(op.expression) === false;
+}
+
 /** The operators that give an `xsd:boolean` unless they raise an error. */
 export const booleanOperators: ReadonlySet<string> = new Set(`
   ! != && < <= = > >= || bound contains haslang haslangdir in isblank isiri isliteral isnumeric istriple isuri

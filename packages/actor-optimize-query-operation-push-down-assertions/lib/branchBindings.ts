@@ -1,4 +1,4 @@
-import type { AssertionFilterContext, KnownBinding } from '@comunica/utils-mapping';
+import type { AssertionFilterContext, KnownBinding, VRanges } from '@comunica/utils-mapping';
 import {
   assertionsCarriedBy,
   BindingClusterSet,
@@ -13,6 +13,7 @@ import {
   sameTermOperands,
   splitConjunction,
   unionKnownBindings,
+  unionSets,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
@@ -128,7 +129,7 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
         return [];
       }
       const equations = readEquations(c, operation);
-      return extendBranches(c, operation, (bindings) => {
+      return extendBranches(c, operation, equations.length > 0, (bindings) => {
         const boundNames = new Set(bindings.names());
         for (const { operands: [ left, right ], names } of equations) {
           if (isSubsetOf(names, boundNames)) {
@@ -143,11 +144,7 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
       // Otherwise, an operation above may still bind the variable where it is unbound here.
       const isEquation = cpMetaOf(c, operation).cVars.has(variable.value) &&
         !isOuterVariable(c.existenceScope, variable.value);
-      return extendBranches(c, operation, (bindings) => {
-        if (isEquation) {
-          bindings.bind(variable, expression);
-        }
-      });
+      return extendBranches(c, operation, isEquation, bindings => bindings.bind(variable, expression));
     }
     default: {
       const extended = getExtendedInput(operation);
@@ -162,35 +159,43 @@ function readBranchBindings(c: BranchBindingsContext, operation: Algebra.Operati
  * Get what the branches of a filter or BIND bind, which extends what those of its input bind.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The filter or BIND.
- * @param extendBindings Adds what the operation says to the bindings of a branch of its input.
+ * @param isEquation If the operation equates values, besides binding variables in every solution.
+ * @param equate Adds those equations to the bindings of a branch of its input.
  * @return The bindings of each branch that has solutions.
  */
 function extendBranches(
   c: BranchBindingsContext,
   operation: Algebra.Filter | Algebra.Extend,
-  extendBindings: (bindings: BindingClusterSet) => void,
+  isEquation: boolean,
+  equate: (bindings: BindingClusterSet) => void,
 ): JoinPartner {
-  return withSolutionsOnly(getBranchBindings(c, operation.input).map((branch) => {
+  const branches = getBranchBindings(c, operation.input);
+  // The branches of the input hold the variables that it certainly binds, with their term types
+  const { cVars, vRanges } = cpMetaOf(c, operation);
+  const inputMeta = cpMetaOf(c, operation.input);
+  const narrowedNames = [ ...cVars ].filter(name =>
+    !inputMeta.cVars.has(name) || inputMeta.vRanges.rangeOf(name) !== vRanges.rangeOf(name));
+  if (narrowedNames.length === 0 && !isEquation) {
+    return branches;
+  }
+  return withSolutionsOnly(branches.map((branch) => {
     const bindings = branch.clone();
-    assertCertainVariables(c, operation, bindings);
-    extendBindings(bindings);
+    assertTermTypeRanges(bindings, narrowedNames, vRanges);
+    if (isEquation) {
+      equate(bindings);
+    }
     return bindings;
   }));
 }
 
 /**
- * Add the variables that every solution of an operation binds to the bindings of a branch, with their term types.
- * @param c The context, with the binding analysis.
- * @param operation The operation.
+ * Add variables that every solution of an operation binds to the bindings of a branch, with their term types.
  * @param bindings The bindings of the branch to extend.
+ * @param names The names of the variables.
+ * @param vRanges The term types of the variables of the operation.
  */
-function assertCertainVariables(
-  c: BranchBindingsContext,
-  operation: Algebra.Operation,
-  bindings: BindingClusterSet,
-): void {
-  const { cVars, vRanges } = cpMetaOf(c, operation);
-  for (const name of cVars) {
+function assertTermTypeRanges(bindings: BindingClusterSet, names: Iterable<string>, vRanges: VRanges): void {
+  for (const name of names) {
     bindings.assertTermTypeRange(name, vRanges.rangeOf(name));
   }
 }
@@ -233,7 +238,7 @@ function readEquations(c: BranchBindingsContext, filter: Algebra.Filter): Equati
     .filter(operands => operands.every(operand => isStableExpression(c, operand)))
     .map(operands => ({
       operands,
-      names: new Set(operands.flatMap(operand => [ ...collectVariableNames(c.astTransformer, operand) ])),
+      names: unionSets(operands.map(operand => collectVariableNames(c.astTransformer, operand))),
     }))
     .filter(({ names }) => ![ ...names ].some(name => isOuterVariable(c.existenceScope, name)));
 }
@@ -247,7 +252,8 @@ function readEquations(c: BranchBindingsContext, filter: Algebra.Filter): Equati
  */
 function readBindingsOfLeaf(c: BranchBindingsContext, operation: Algebra.Operation): BindingClusterSet {
   const bindings = new BindingClusterSet(c);
-  assertCertainVariables(c, operation, bindings);
+  const { cVars, vRanges } = cpMetaOf(c, operation);
+  assertTermTypeRanges(bindings, cVars, vRanges);
   const names = bindings.names().filter(name => !isOuterVariable(c.existenceScope, name));
   for (const knownBindingOf of readKnownBindingsOfLeaf(c, operation)) {
     for (const name of names) {
@@ -271,7 +277,7 @@ function readKnownBindingsOfLeaf(
   if (operation.type === Algebra.Types.JOIN) {
     return toJoinPartners(c, operation).map(branches => name => getKnownBindingOfBranches(branches, name));
   }
-  const knownBindings = getKnownBindings(operation, c.existenceScope);
+  const knownBindings = getKnownBindings(operation, c);
   return [ name => knownBindings.get(name) ];
 }
 

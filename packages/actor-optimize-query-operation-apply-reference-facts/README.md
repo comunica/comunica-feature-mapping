@@ -39,7 +39,7 @@ The join keys are then bound by copies of the variables of `city`, so
 can drop the second operand, without knowing of CSV or of `to-literal`.
 
 A fact that is not declared only costs its simplification.
-JSONPath declares four natural datatypes and no single-valued reference, so only the `to-literal` becomes `STR` for it: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.
+JSONPath declares four natural datatypes, so the `to-literal` becomes `STR` for it, but not the value itself: its join keys stay `STR(?x)`, as the number `1` and the string `"1"` join.
 A reference formulation that no actor supports declares nothing, and fails when its data is read.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

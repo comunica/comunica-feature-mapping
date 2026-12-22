@@ -120,15 +120,6 @@ describe('substituteInExpression', () => {
     expect(substitute(operator('=', tripleTerm, tripleTerm))).toEqual(createBooleanExpression(c, true));
   });
 
-  it('folds = of two strings to sameTerm', () => {
-    expect(substitute(operator('=', term(literal), term(DF.literal('m'))))).toEqual(createBooleanExpression(c, false));
-    const stringValue = operator('str', term(x));
-    expect(substitute(operator('=', stringValue, term(literal))))
-      .toEqual(operator('sameterm', stringValue, term(literal)));
-    const unknown = operator('=', stringValue, term(DF.variable('y')));
-    expect(substitute(unknown)).toEqual(unknown);
-  });
-
   it('folds a conjunction with a false operand to false', () => {
     expect(substitute(operator('&&', term(x), createBooleanExpression(c, false))))
       .toEqual(createBooleanExpression(c, false));

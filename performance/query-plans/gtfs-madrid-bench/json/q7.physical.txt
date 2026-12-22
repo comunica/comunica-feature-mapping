@@ -27,10 +27,11 @@ distinct
                                           distinct
                                             project (trip)
                                               join
-                                                join-inner(hash-undef)
+                                                join-inner(hash-def)
                                                   extend
-                                                    mappingsource
-                                                      mappingsource src:1
+                                                    filter
+                                                      mappingsource
+                                                        mappingsource src:1
                                                   extend
                                                     filter
                                                       mappingsource

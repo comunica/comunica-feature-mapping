@@ -29,7 +29,7 @@ export interface IMappingSourceResolver {
 export interface IMappingReferenceFacts {
   /**
    * If a record has at most one value for the reference.
-   * @example true for a CSV column; JSONPath leaves it out, as `$.tags[*]` selects several.
+   * @example `true` for a CSV column and for `$.name` of JSONPath, but not for `$.tags[*]`, which selects several.
    */
   readonly isSingleValued?: boolean;
   /**

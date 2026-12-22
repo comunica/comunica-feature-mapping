@@ -1,6 +1,6 @@
-import type { KnownBinding, TransformationContext } from '@comunica/utils-mapping';
+import type { TransformationContext } from '@comunica/utils-mapping';
 import {
-  getKnownBindings,
+  getKnownBindingOver,
   getStringValuePart,
   getTermGenerator,
   isKnownStringLiteral,
@@ -51,13 +51,10 @@ function simplifyStringValuesIn(
   expression: Algebra.Expression,
   input: Algebra.Operation,
 ): Algebra.Expression {
-  // What the input binds is only needed for a string value of a variable, so it is only read then
-  let knownBindings: Map<string, KnownBinding> | undefined;
   // The string value of an xsd:string literal is the literal itself: `sameTerm(?x, STR(?x))`, also where ?x is unbound
   const stringValueOf = (variable: RDF.Variable): Algebra.Expression => {
-    knownBindings ??= getKnownBindings(input, c.existenceScope);
     const variableExpression = c.AF.createTermExpression(variable);
-    return isKnownStringLiteral(knownBindings.get(variable.value)) ?
+    return isKnownStringLiteral(getKnownBindingOver(variableExpression, input, c)) ?
       variableExpression :
       c.AF.createOperatorExpression('str', [ variableExpression ]);
   };

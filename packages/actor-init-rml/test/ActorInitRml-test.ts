@@ -72,7 +72,18 @@ describe('ActorInitRml', () => {
       expect(context.has(KeysQueryParseMapping.mappingDirectory)).toBe(false);
       expect(context.has(KeysQueryParseMapping.mappingMediaType)).toBe(false);
       expect(mediatorOptimizeQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'operation', context });
-      expect(mediatorQueryOperation.mediate).toHaveBeenCalledWith({ operation: 'optimized', context });
+      expect(mediatorQueryOperation.mediate)
+        .toHaveBeenCalledWith({ operation: 'optimized', context: context.set(KeysInitQuery.query, 'optimized') });
+    });
+
+    it('should evaluate each materialization in a query execution of its own', async() => {
+      const context = new ActionContext().set(KeysInitQuery.queryExecutionScope, {});
+      await engine.materialize('mapping', { context });
+      await engine.materialize('mapping', { context });
+      const scopes = mediatorQueryOperation.mediate.mock.calls
+        .map(([ action ]: [any]) => action.context.get(KeysInitQuery.queryExecutionScope));
+      expect(scopes).toEqual([{}, {}]);
+      expect(scopes[0]).not.toBe(scopes[1]);
     });
 
     it('should pass the options through the context', async() => {
@@ -94,7 +105,7 @@ describe('ActorInitRml', () => {
 
     it('should evaluate the DISTINCT of the optimized operation, unless duplicates are allowed', async() => {
       const distinct = AF.createDistinct(AF.createConstruct(AF.createValues([], [{}]), []));
-      mediatorOptimizeQueryOperation.mediate.mockResolvedValue({ operation: distinct });
+      mediatorOptimizeQueryOperation.mediate.mockResolvedValue({ operation: distinct, context: new ActionContext() });
 
       await engine.materialize('mapping');
       expect(mediatorQueryOperation.mediate.mock.calls[0][0].operation).toBe(distinct);
@@ -115,6 +126,7 @@ describe('ActorInitRml', () => {
       ];
       mediatorOptimizeQueryOperation.mediate.mockResolvedValueOnce({
         operation: AF.createDistinct(AF.createUnion(constructs)),
+        context: new ActionContext(),
       });
       await expect(engine.explainConstructs('mapping')).resolves.toEqual(constructs);
 

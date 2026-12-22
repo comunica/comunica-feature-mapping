@@ -9,7 +9,7 @@ For example, the iterator `$.people[*]` selects the records of `{ "people": [ { 
 Without an iterator, the whole document is the one record.
 
 Its resolver declares the natural datatypes of JSON values for every reference: `xsd:string`, `xsd:boolean`, `xsd:integer` and `xsd:double`.
-It declares no reference single-valued, as a query can select several values.
+It declares a reference single-valued if it is a singular query, which only selects by names and indexes, such as `$.name`, but not `$.tags[*]`.
 
 The [extensions of jsonpathly](https://github.com/atamano/jsonpathly#extension-operators) are also accepted,
 such as the operator `in`, arithmetic, and unquoted names in brackets like `$[key-dash]`, which other RFC 9535 implementations reject.
