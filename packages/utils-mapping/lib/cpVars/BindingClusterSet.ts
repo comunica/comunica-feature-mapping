@@ -1,6 +1,6 @@
+import { termsToCompactString } from '@comunica/utils-bindings-factory';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { termToString } from 'rdf-string';
 import type { KnownBinding } from '../KnownBindings';
 import {
   getKnownBindingOfGenerator,
@@ -540,7 +540,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
    */
   private callOfPin(pin: Pin): StableCall {
     return pin.kind === 'term' ?
-        { functionName: `constant ${termToString(pin.term)}`, args: []} :
+        { functionName: `constant ${termsToCompactString([ pin.term ])}`, args: []} :
       callOfConstruction(pin.construction, pin.parts);
   }
 
