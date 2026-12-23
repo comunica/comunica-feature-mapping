@@ -242,7 +242,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
         } }
         { ?s :city ?c BIND(?c AS ?key) }
       }`);
-      // A copy reads the representative of its group, so a copy of a variable that a projection hides is computed too
+      // ?hidden maps onto the group of ?key, so its copy is bound to a variable of that group
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { SELECT ?key ?b WHERE { ?t :city ?city BIND(?city AS ?key) BIND(?city AS ?hidden) BIND(?hidden AS ?b) } }
@@ -253,6 +253,58 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   BIND( ?c AS ?key )
 }`,
       );
+    });
+
+    it('should compute a bind over the images of the variables that it copies', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?c BIND(?c AS ?key) }
+          { SELECT ?key ?city ?upper ?lower WHERE {
+            ?t :city ?city BIND(?city AS ?key) BIND(UCASE(?city) AS ?upper) BIND(LCASE(?upper) AS ?lower)
+          } }
+        }`,
+        `SELECT DISTINCT ?c ( ?c AS ?city ) ?key ( UCASE( ?c ) AS ?upper ) ?s ( LCASE( ?upper ) AS ?lower ) WHERE {
+  ?s <ex://city> ?c .
+  BIND( ?c AS ?key )
+}`,
+      );
+    });
+
+    it('should compute a bind over a hidden copy of another variable that it computes', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?key }
+          { SELECT ?key ?upper ?lower ?copy WHERE {
+            ?t :city ?key BIND(UCASE(?key) AS ?upper) BIND(?upper AS ?hidden) BIND(LCASE(?hidden) AS ?lower)
+            BIND(?hidden AS ?copy)
+          } }
+        }`,
+        `SELECT DISTINCT ( UCASE( ?key ) AS ?upper ) ?key ( LCASE( ?upper ) AS ?lower ) ?s ( ?upper AS ?copy ) WHERE {
+  ?s <ex://city> ?key .
+}`,
+      );
+    });
+
+    it('should not take a variable that it computes for a bound one, as its bind may raise an error', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :city ?key }
+          { SELECT ?key ?upper ?both WHERE {
+            ?t :city ?key BIND(UCASE(?key) AS ?upper) BIND(BOUND(?upper) && BOUND(?key) AS ?both)
+          } }
+        }`,
+        `SELECT DISTINCT ( UCASE( ?key ) AS ?upper ) ?key ?s ( BOUND( ?upper ) AS ?both ) WHERE {
+  ?s <ex://city> ?key .
+}`,
+      );
+    });
+
+    it('should keep an operand with a condition on a literal that does not equal itself', async() => {
+      for (const literal of [ '"NaN"^^xsd:double', '"abc"^^xsd:integer' ]) {
+        await expectKept(`PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> SELECT DISTINCT * WHERE {
+          { ?s :p ?x FILTER(sameTerm(?x, ${literal})) } { SELECT ?s WHERE { ?s :p ?y FILTER(?y = ${literal}) } }
+        }`);
+      }
     });
 
     it('should write a term into a computed bind as an expression takes it, or keep the operand', async() => {
@@ -269,11 +321,38 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   BIND( "a b" AS ?key )
 }`,
       );
-      // The to-iri function of an unknown encoding has no text for a term in place of a part it encodes
+      // The to-iri function of an unknown encoding has no text for a term in place of a part it encodes, so it reads a
+      // variable that is that term, if there is one
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name "a b" BIND("a b" AS ?key)
+          { SELECT ?key ?iri WHERE {
+            ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( <internal://mapping/to-iri> ( "ex://" , "unknown" , "ex://p/" , ?key ) AS ?iri ) ?key ?s WHERE {
+  ?s <ex://name> "a b" .
+  BIND( "a b" AS ?key )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          ?s :name "a b" BIND(TRIPLE(:a, :b, "a b") AS ?key)
+          { SELECT ?key ?n ?iri WHERE {
+            ?t :name ?n BIND(TRIPLE(:a, :b, ?n) AS ?key)
+            BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
+          } }
+        }`,
+        `SELECT DISTINCT ( "a b" AS ?n ) ?key ( <internal://mapping/to-iri> ( "ex://" , "unknown" , "ex://p/" , ?n ) AS ?iri ) ?s WHERE {
+  ?s <ex://name> "a b" .
+  BIND( TRIPLE( <ex://a> , <ex://b> , "a b" ) AS ?key )
+}`,
+      );
       await expectKept(`SELECT DISTINCT * WHERE {
-        ?s :name "a b" BIND("a b" AS ?key)
+        ?s :name "a b" BIND(TRIPLE(:a, :b, "a b") AS ?key)
         { SELECT ?key ?iri WHERE {
-          ?t :name ?n BIND(?n AS ?key) BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
+          ?t :name ?n BIND(TRIPLE(:a, :b, ?n) AS ?key)
+          BIND(<internal://mapping/to-iri>("ex://", "unknown", "ex://p/", ?n) AS ?iri)
         } }
       }`);
     });
@@ -332,7 +411,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   BIND( ?a AS ?b )
 }`,
       );
-      // And its condition reads the representative, where the dropped operand reads the variable of a copy
+      // And a condition maps onto one that reads another variable of the same group
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c BIND(?c AS ?k0) BIND(?k0 AS ?key) FILTER(?k0 != "x") }
@@ -369,7 +448,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
-    it('should map a copy onto the image of its representative', async() => {
+    it('should map a copy onto the group of the variable that it copies', async() => {
       // ?name maps onto the ?key of the other operand, so the copy of ?name into ?key holds there as it is
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
@@ -386,7 +465,7 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
   FILTER ( BOUND( ?key ) )
 }`,
       );
-      // Where the representative maps onto a variable of an atom, the copy maps onto that variable too
+      // Also where the copied variable is one of an atom
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
           { ?s :city ?c FILTER(?c != "x") }
@@ -399,21 +478,59 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       );
     });
 
-    it('should search on past a homomorphism onto a variable that the other operand hides', async() => {
+    it('should search on past an atom that gives a bind another value', async() => {
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
-          { SELECT ?key ?v WHERE { ?t :p ?key BIND(:c AS ?v) FILTER(?v = :c) } }
-          { SELECT ?key ?w WHERE { ?s :p ?key BIND(:c AS ?h) BIND(:c AS ?w) FILTER(?h = :c) FILTER(?w = :c) } }
+          { SELECT ?key ?v WHERE { ?t :p ?v BIND(TRIPLE(:a, :b, ?v) AS ?key) } }
+          { ?s :p ?h . ?u :p ?w BIND(TRIPLE(:a, :b, ?w) AS ?key) }
         }`,
-        `SELECT DISTINCT ?key ( ?w AS ?v ) ?w WHERE {
-  SELECT ?key ?w WHERE {
-    {
-      ?s <ex://p> ?key .
-      BIND( <ex://c> AS ?h )
-      BIND( <ex://c> AS ?w )
-    }
-    FILTER ( ( ( ?h = <ex://c> ) && ( ?w = <ex://c> ) ) )
+        `SELECT DISTINCT ?h ?key ?s ?u ( ?w AS ?v ) ?w WHERE {
+  ?s <ex://p> ?h .
+  ?u <ex://p> ?w .
+  BIND( TRIPLE( <ex://a> , <ex://b> , ?w ) AS ?key )
+}`,
+      );
+    });
+
+    it('should take the calls of a hidden variable for the calls of its value', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :name ?m BIND(UCASE(STR(?m)) AS ?key) FILTER(BOUND(?key) && ?key != "X") }
+          { SELECT ?key WHERE {
+            ?t :name ?n BIND(STR(?n) AS ?h) BIND(UCASE(?h) AS ?key) FILTER(BOUND(?key) && UCASE(?h) != "X")
+          } }
+        }`,
+        `SELECT DISTINCT ?key ?m ?s WHERE {
+  {
+    ?s <ex://name> ?m .
+    BIND( UCASE( STR( ?m ) ) AS ?key )
   }
+  FILTER ( ( BOUND( ?key ) && ( ?key != "X" ) ) )
+}`,
+      );
+    });
+
+    it('should map a constant and a condition onto what the conditions of the other operand make equal', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m FILTER(sameTerm(?m, :c)) }
+          { SELECT ?s WHERE { ?s :p :c } }
+        }`,
+        `SELECT DISTINCT ( <ex://c> AS ?m ) ?s WHERE {
+  SELECT ?s WHERE {
+    ?s <ex://p> <ex://c> .
+  }
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m ; :q ?o FILTER(sameTerm(?m, ?o) && ?o != "x") }
+          { SELECT ?s ?m WHERE { ?s :p ?m FILTER(?m != "x") } }
+        }`,
+        `SELECT DISTINCT ?m ?o ?s WHERE {
+  ?s <ex://p> ?m .
+  ?s <ex://q> ?o .
+  FILTER ( ( SAMETERM( ?m , ?o ) && ( ?o != "x" ) ) )
 }`,
       );
     });
@@ -641,6 +758,13 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p ?y )>> } } ?s :says <<( ?a :p :c )>> }',
       `SELECT ?a ?s WHERE {
   ?s <ex://says> <<( ?a <ex://p> <ex://c> )>> .
+}`,
+    );
+    // Also where the other operand holds no variables
+    await expectEliminated(
+      'SELECT * WHERE { { SELECT DISTINCT ?s WHERE { ?s :says <<( ?x :p :c )>> } } ?s :says <<( :a :p :c )>> }',
+      `SELECT ?s WHERE {
+  ?s <ex://says> <<( <ex://a> <ex://p> <ex://c> )>> .
 }`,
     );
     await expectKept(`SELECT * WHERE {

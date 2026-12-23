@@ -460,7 +460,10 @@ describe('utils-mapping', () => {
       const json = [ strings, { termKind: DF.literal('', datatypeInteger), words: [[ undefined ]]}];
       expect(isMorePrecise([ strings ], json)).toBe(true);
       expect(isMorePrecise(json, [ strings ])).toBe(false);
-      expect(isMorePrecise(getKnownBindingOfTerm(DF.literal('a'))!, [ strings ])).toBe(true);
+      const constant = getKnownBindingOfTerm(DF.literal('a'))!;
+      expect(isMorePrecise(constant, [ strings ])).toBe(true);
+      expect(isMorePrecise([ strings ], constant)).toBe(false);
+      expect(isMorePrecise(constant, constant)).toBe(false);
     });
 
     it('should only tell bindings apart that are never the same term', () => {
