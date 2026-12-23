@@ -132,6 +132,8 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a union with a join on a property path', `
       SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
     [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
+    [ 'a minus with a property path of a predicate that is not generated', `
+      SELECT * WHERE { ?person ex:livesIn ?city MINUS { ?city ex:unknown? <http://example.org/city/Ghent> } }` ],
     [ 'a property path over a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }' ],
     [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
     [ 'a named graph of a dataset clause', `

@@ -81,7 +81,7 @@ describe('QuerySourceRml', () => {
 
   it('should evaluate the unfolded operation of a pattern', async() => {
     const bindingsStream = source.queryBindings(pattern, context);
-    await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
+    await expect(getMetadataBindings(bindingsStream)()).resolves.toEqual(metadata);
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
     expect(mediateQueryOperation)
       .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, viewDefinitions, DF), context });
