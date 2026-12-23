@@ -22,10 +22,10 @@ import {
   intersectSets,
   isBooleanValued,
   isIriExpression,
+  isOuterVariable,
   leaveExistencePatternsPreOrder,
   MappingAlgebraFactory,
   markVariableNamesUsed,
-  outerBinding,
   peelExtends,
   renameVariables,
   rewriteInExistenceScopesBeforePass,
@@ -401,11 +401,15 @@ describe('binding analysis', () => {
 });
 
 describe('existence scopes', () => {
-  it('reads how the solution of an EXISTS binds a variable', () => {
-    const meta = cpMetaOf(c, AF.createValues([ x, s ], [{ x: a }, {}]));
-    expect(outerBinding(meta, 'x')).toBe('maybe');
-    expect(outerBinding(cpMetaOf(c, pattern()), 'x')).toBe('certain');
-    expect(outerBinding(undefined, 'x')).toBe('none');
+  it('reads whether the solution of an EXISTS may bind a variable', () => {
+    const meta = cpMetaOf(c, AF.createValues([ x ], [{ x: a }, {}]));
+    expect(isOuterVariable(meta, 'x')).toBe(true);
+    expect(isOuterVariable(meta, 's')).toBe(false);
+    expect(isOuterVariable(undefined, 'x')).toBe(false);
+    // No solution binds ?x, but a pattern has it in scope
+    const contradictory = cpMetaOf(c, parseQuery('SELECT * WHERE { ?s ?p ?o FILTER(isLiteral(?s)) }'));
+    expect(contradictory.vRanges.canBind('s')).toBe(false);
+    expect(isOuterVariable(contradictory, 's')).toBe(true);
   });
 
   it('leaves an EXISTS in a pre-order mapping', () => {

@@ -1,5 +1,15 @@
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import { createTransformationContext } from '@comunica/utils-mapping';
+import {
+  createTransformationContext,
+  datatypeInteger,
+  datatypeString,
+  DF,
+} from '@comunica/utils-mapping';
+import type * as RDF from '@rdfjs/types';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
+import {
+  mappingSourceOf,
+} from '../../actor-optimize-query-operation-apply-reference-facts/test/expressionBuilders';
 import { generateValidQuery, parseQuery } from '../../utils-mapping/test/cpVars/sparql-util';
 import { pruneUnjoinableBranches } from '../lib/pruneUnjoinableBranches';
 
@@ -358,6 +368,17 @@ describe('pruneUnjoinableBranches', () => {
     }`);
   });
 
+  it('should tell a variable that a sub-SELECT hides from one of its name above it', () => {
+    expectUnchanged(`SELECT * WHERE {
+      { SELECT ?x WHERE { ${bindIri('x', 'stops', 'u')} } } OPTIONAL { ?x :p ?u } FILTER(sameTerm(?u, "2"))
+      { BIND(<ex://stops/1> AS ?x) }
+    }`);
+    expectUnchanged(`SELECT * WHERE {
+      { { SELECT ?x WHERE { ${bindIri('x', 'stops', 'u')} } } OPTIONAL { ?x :p ?u } FILTER(sameTerm(?u, "2")) }
+      { BIND(<ex://stops/1> AS ?x) }
+    }`);
+  });
+
   it('should keep the branches below a LIMIT, but prune the joins within it', () => {
     expectPruned(
       `SELECT * WHERE {
@@ -393,6 +414,109 @@ describe('pruneUnjoinableBranches', () => {
   }
   {
     BIND( <ex://stops/1> AS ?x )
+  }
+}`,
+    );
+  });
+
+  it('should prune the branches that bind a copy to another IRI', () => {
+    expectPruned(
+      `SELECT * WHERE {
+        { { ${bindIri('y', 'stops', 'v')} BIND(?y AS ?x) } UNION { ${bindIri('y', 'shapes', 'w')} BIND(?y AS ?x) } }
+        { ${bindIri('x', 'stops', 'u')} }
+      }`,
+      `SELECT ?u ?v ?w ?x ?y WHERE {
+  {
+    VALUES ?v {
+      "1"
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?y )
+    BIND( ?y AS ?x )
+  }
+  UNION {
+    {
+      VALUES ?w {
+        "1"
+      }
+      BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://shapes/" , ?w ) AS ?y )
+      BIND( ?y AS ?x )
+    }
+    FILTER ( FALSE )
+  }
+  {
+    VALUES ?u {
+      "1"
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?u ) AS ?x )
+  }
+}`,
+    );
+  });
+
+  it('should empty a filter that equates templates that never give the same IRI, and what joins with it', () => {
+    expectPruned(
+      `SELECT * WHERE {
+        { ${bindIri('x', 'stops', 'v')} ${bindIri('y', 'shapes', 'w')} FILTER(sameTerm(?x, ?y)) } { ?x :p ?o }
+      }`,
+      `SELECT ?o ?v ?w ?x ?y WHERE {
+  {
+    {
+      {
+        {
+          VALUES ?v {
+            "1"
+          }
+          BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
+        }
+        VALUES ?w {
+          "1"
+        }
+        BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://shapes/" , ?w ) AS ?y )
+      }
+      FILTER ( SAMETERM( ?x , ?y ) )
+    }
+    FILTER ( FALSE )
+  }
+  {
+    ?x <ex://p> ?o .
+    FILTER ( FALSE )
+  }
+}`,
+    );
+  });
+
+  it('should empty the join operands of a SOURCE and of a literal that its natural datatype does not admit', () => {
+    const id = DF.variable('id');
+    const source = mappingSourceOf(
+      'ex:csv',
+      [{ variable: id, reference: 'id' }],
+      { naturalDatatypes: [ datatypeString.value ]},
+    );
+    const joinWith = (literal: RDF.Literal): Algebra.Operation =>
+      c.AF.createJoin([ source, c.AF.createValues([ id ], [{ id: literal }]) ]);
+    const joinWithString = joinWith(DF.literal('1'));
+    expect(pruneUnjoinableBranches(c, joinWithString)).toBe(joinWithString);
+    expect(pruneUnjoinableBranches(c, joinWith(DF.literal('1', datatypeInteger)))).toMatchObject({
+      input: [{ type: 'filter', input: source }, { type: 'filter', input: { type: 'values' }}],
+    });
+  });
+
+  it('should empty a union branch without solutions, also without join partners', () => {
+    expectPruned(
+      'SELECT * WHERE { { ?x :p ?y } UNION { BIND("a" AS ?x) BIND(?x AS ?y) FILTER(sameTerm(?y, "b")) } }',
+      `SELECT ?x ?y WHERE {
+  {
+    ?x <ex://p> ?y .
+  }
+  UNION {
+    {
+      {
+        BIND( "a" AS ?x )
+        BIND( ?x AS ?y )
+      }
+      FILTER ( SAMETERM( ?y , "b" ) )
+    }
+    FILTER ( FALSE )
   }
 }`,
     );

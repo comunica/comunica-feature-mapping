@@ -6583,7 +6583,7 @@ async@^3.2.3:
   resolved "https://registry.yarnpkg.com/async/-/async-3.2.6.tgz#1b0728e14929d51b85b449b7f06e27c1145e38ce"
   integrity sha512-htCUDlxyyCLMgaM3xXg0C0LW2xqfuQ6p05pCEIsXuyQ+a1koYKTuBMzRNwmybfLgvJDMd0r1LTn4+E0Ti6C2AA==
 
-asynciterator@^3.12.0, asynciterator@^3.12.1, asynciterator@^3.12.2, asynciterator@^3.9.0:
+asynciterator@^3.12.0, asynciterator@^3.12.3, asynciterator@^3.9.0:
   version "3.12.3"
   resolved "https://registry.yarnpkg.com/asynciterator/-/asynciterator-3.12.3.tgz#318a55f2ee4f0884981d0a567371bd43b83caa5c"
   integrity sha512-5gZLyRc3DoWNAkaOvMdMD7aBBrW0om9btSbO60AuKLYvxm7OUOxKvkrICZ3oMrMo5j/ZE0lHNbk4OhwvskqmIQ==
@@ -11948,10 +11948,10 @@ rdf-string@^1.0.0, rdf-string@^1.6.0:
     "@rdfjs/types" "*"
     rdf-data-factory "^1.1.0"
 
-rdf-string@^2.0.0, rdf-string@^2.0.1:
-  version "2.0.1"
-  resolved "https://registry.yarnpkg.com/rdf-string/-/rdf-string-2.0.1.tgz#9beff12486a653d6fb0f229a5e0e5f3cc2e962c6"
-  integrity sha512-SMW4ponnKNrsP9kYpOLyICeM4UJmEXIeS3zri7kPK9gzLFsHD88oiza8LnokNYxd76zW4JoYWD+v4x0g8rJBjw==
+rdf-string@^2.0.0, rdf-string@^2.0.1, rdf-string@^2.1.0:
+  version "2.1.0"
+  resolved "https://registry.yarnpkg.com/rdf-string/-/rdf-string-2.1.0.tgz#71e476c4849fbb22de7ab84a10f1d9e0c6a99222"
+  integrity sha512-f7jMQJwWECs1TdBO0J4HUMpyLkv77cEXFtxOKJgOd+dEXPJaTramywOq5RyPFIMgEJkgCGyAkoxgmI92vK5Clw==
   dependencies:
     rdf-data-factory "^2.0.0"
 

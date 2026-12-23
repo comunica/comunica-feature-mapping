@@ -21,10 +21,15 @@ import {
   asWeakenedConjunct,
   collectAssertions,
   createTransformationContext,
+  datatypeBoolean,
+  datatypeInteger,
+  datatypeString,
   derivedVarNamer,
   DF,
+  MappingAlgebraFactory,
   termTypesOfReadings,
   VRanges,
+  xsd,
 } from '../../lib';
 import {
   emptyRange,
@@ -238,6 +243,9 @@ function typedClique(range: RangeSet): AssertionConjunction {
   );
 }
 
+/** An operation that binds nothing, to read conditions over that do not depend on what they filter. */
+const bindsNothing = c.AF.createBgp([]);
+
 /**
  * What Θ the condition of `FILTER(condition)` reads into, nested the way the parser nests it.
  * @param condition - The condition to read
@@ -245,7 +253,7 @@ function typedClique(range: RangeSet): AssertionConjunction {
  * @returns the conjunction and the residual, or `undefined` when the condition is contradictory
  */
 function collectedFrom(condition: string, known?: AssertionConjunction): AssertionConjunctionMeta | undefined {
-  return collectAssertions(c, expressionOf(condition), known);
+  return collectAssertions(c, expressionOf(condition), bindsNothing, known);
 }
 
 /**
@@ -424,6 +432,7 @@ describe('assertionConjunction', () => {
             c.AF.createTermExpression(DF.variable('y')),
           ]),
         ]),
+        bindsNothing,
       );
       expect(collected?.assertions.size).toBe(0);
       expect(collected?.residual).toBeDefined();
@@ -1048,7 +1057,7 @@ describe('assertionConjunction', () => {
       const collected = collectAssertions(c, c.AF.createOperatorExpression('sameterm', [
         reads('o', 'subject'),
         c.AF.createTermExpression(DF.variable('s')),
-      ]));
+      ]), bindsNothing);
       expect(collected?.residual).toBeUndefined();
       expect(conjunctsOf(collected?.assertions)).toEqual([ 'o.subject=strong(s)' ]);
     });
@@ -1061,7 +1070,7 @@ describe('assertionConjunction', () => {
       const collected = collectAssertions(c, c.AF.createOperatorExpression('sameterm', [
         reads('o', 'object', 'subject'),
         c.AF.createTermExpression(termC),
-      ]));
+      ]), bindsNothing);
       expect(collected?.residual).toBeUndefined();
       expect(conjunctsOf(collected?.assertions)).toEqual([ 'o.object.subject=strong(ex://c)' ]);
       // And back out as the chain it came in as, which is what keeps a second run from re-deriving it.
@@ -1071,7 +1080,7 @@ describe('assertionConjunction', () => {
       expect(collectAssertions(c, c.AF.createOperatorExpression('sameterm', [
         reads('o', 'subject', 'object'),
         c.AF.createTermExpression(termC),
-      ]))).toBeUndefined();
+      ]), bindsNothing)).toBeUndefined();
     });
 
     it('says nothing about a kind of term it only worked out from the plan', () => {
@@ -1276,7 +1285,7 @@ describe('assertionConjunction', () => {
       expect(conjunctsOf(collected?.assertions)).toEqual([ 'o.object=weakType(NamedNode)' ]);
       const assertions = <AssertionConjunction> collected?.assertions;
       expect(conditionOf(assertions)).toBe('FILTER ( ( ! BOUND( ?o ) || ISIRI( OBJECT( ?o ) ) ) )');
-      const again = collectAssertions(c, assertions.toExpression(c));
+      const again = collectAssertions(c, assertions.toExpression(c), bindsNothing);
       expect(again?.residual).toBeUndefined();
       expect(conjunctsOf(again?.assertions)).toEqual([ 'o.object=weakType(NamedNode)' ]);
     });
@@ -1284,7 +1293,7 @@ describe('assertionConjunction', () => {
     it('absorbs a range it already holds rather than stacking a copy of it', () => {
       // Re-reading the condition it wrote, with what it already knows, is what a second run of the pass does.
       const assertions = <AssertionConjunction> conjunctionOf([ 'x', assertTermType(iriOrLiteral) ]);
-      const again = collectAssertions(c, assertions.toExpression(c), assertions);
+      const again = collectAssertions(c, assertions.toExpression(c), bindsNothing, assertions);
       expect(again?.residual).toBeUndefined();
       expect(conjunctsOf(again?.assertions)).toEqual([ 'x=type(Literal,NamedNode)' ]);
       // And a test no term type of the range passes is the empty filter.
@@ -1553,6 +1562,82 @@ describe('assertionConjunction', () => {
         .toEqual(expressionOf(`sameTerm(${stops}, <ex://stops/%EF%BF%BD>)`));
       expect(collectedFrom(`!sameTerm(${stops}, <ex://routes/1>)`)?.residual)
         .toEqual(expressionOf(`!sameTerm(${stops}, <ex://routes/1>)`));
+    });
+
+    it('reads that string value as the reference itself where the input binds it to an xsd:string literal', () => {
+      const condition = expressionOf(
+        'sameTerm(<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v), <ex://stops/1>)',
+      );
+      const input = (<AlgebraTypes.Project> parseQuery('SELECT * WHERE { ?s ?p ?o BIND(STR(?o) AS ?v) }')).input;
+      const collected = collectAssertions(c, condition, input);
+      expect(substitutionOf(collected!.assertions.rebuildingSubstitution())).toEqual([ 'v=1' ]);
+      expect(collected?.residual).toBeUndefined();
+      // The solution of an EXISTS may bind it to another literal
+      const scoped = { ...c, cpMetaCache: new WeakMap(), existenceScope: metaOf([ 'v' ], [ 'v' ]) };
+      expect(collectAssertions(scoped, condition, input)?.residual)
+        .toEqual(expressionOf('sameTerm(STR(?v), "1")'));
+    });
+
+    describe('on a variable that the input binds to literals of some datatypes', () => {
+      const references = [{ variable: DF.variable('v'), reference: 'v' }];
+
+      /**
+       * Collect a condition over a SOURCE operation that binds ?v to a reference of some natural datatypes.
+       * @param condition The condition.
+       * @param datatypes The natural datatypes.
+       * @return What the condition carries, or undefined if it is false.
+       */
+      function collectedOver(
+        condition: string,
+        ...datatypes: RDF.NamedNode[]
+      ): ReturnType<typeof collectAssertions> {
+        const mappingSource = new MappingAlgebraFactory(DF)
+          .createMappingSource({ sourceUrl: 'data', referenceFormulation: 'ex:formulation' }, references);
+        const naturalDatatypes = datatypes.map(datatype => datatype.value);
+        const input = <AlgebraTypes.Operation> <unknown>
+          { ...mappingSource, metadata: { referenceFacts: { v: { naturalDatatypes }}}};
+        return collectAssertions(c, expressionOf(condition), input);
+      }
+
+      it('reads = of two strings as sameTerm, unlike = of other literals', () => {
+        const strings = collectedOver('?v = "a"', datatypeString);
+        expect(strings?.assertions.rebuildingSubstitution()).toEqual(new Map([[ 'v', DF.literal('a') ]]));
+        expect(strings?.residual).toBeUndefined();
+        expect(collectedOver('?v = "a"', datatypeString, datatypeInteger)?.residual).toEqual(expressionOf('?v = "a"'));
+        expect(collectedOver('?v = 1', datatypeInteger)?.residual).toEqual(expressionOf('?v = 1'));
+        expect(collectedOver('?v = "a" && "a" = "b"', datatypeString)).toBeUndefined();
+      });
+
+      it('is contradictory where the input never binds it to the asserted term', () => {
+        expect(collectedOver('sameTerm(?v, 1)', datatypeString)).toBeUndefined();
+        expect(collectedOver('sameTerm(?v, 1)', datatypeString, datatypeInteger)?.assertions.size).toBe(1);
+      });
+
+      it('asserts the literal of the only natural datatype that admits its string value', () => {
+        for (const condition of [ 'sameTerm(STR(?v), "a")', 'sameTerm("a", STR(?v))', 'STR(?v) = "a"' ]) {
+          const collected = collectedOver(condition, datatypeString, datatypeInteger, datatypeBoolean);
+          expect(collected?.assertions.rebuildingSubstitution()).toEqual(new Map([[ 'v', DF.literal('a') ]]));
+          expect(collected?.residual).toBeUndefined();
+        }
+        const integer = collectedOver('STR(?v) = "1"', datatypeInteger, DF.namedNode(`${xsd}date`));
+        expect(integer?.assertions.rebuildingSubstitution())
+          .toEqual(new Map([[ 'v', DF.literal('1', datatypeInteger) ]]));
+      });
+
+      it('leaves its string value where several natural datatypes admit it, or none is declared', () => {
+        const collected = collectedOver('STR(?v) = "1"', datatypeString, datatypeInteger, datatypeBoolean);
+        expect(collected?.assertions.size).toBe(0);
+        expect(collected?.residual).toEqual(expressionOf('sameTerm(STR(?v), "1")'));
+        expect(collectedFrom('STR(?v) = "a"')?.residual).toEqual(expressionOf('sameTerm(STR(?v), "a")'));
+      });
+
+      it('is contradictory where no natural datatype admits its string value, in a conjunct only', () => {
+        expect(collectedOver('STR(?v) = "a"', datatypeInteger, datatypeBoolean)).toBeUndefined();
+        expect(collectedOver('!(STR(?v) = "a")', datatypeInteger)?.residual)
+          .toEqual(expressionOf('!(STR(?v) = "a")'));
+        // An xsd:string is no other literal, whatever ?v is
+        expect(collectedOver('sameTerm(STR(?v), "a"@en)', datatypeString)).toBeUndefined();
+      });
     });
 
     it('reads a template with an opaque part asserted to an IRI as the string value of that part too', () => {

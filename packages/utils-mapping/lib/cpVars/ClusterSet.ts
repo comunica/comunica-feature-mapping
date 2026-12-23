@@ -12,7 +12,7 @@ let revisions = 0;
  * A union-find over values, grouping the ones that have to be equal. Complexity: n*log(n).
  */
 export abstract class ClusterSet<T> {
-  /** Maps group ID to the values in it - read through {@link valuesOf} and {@link groupEntries}. */
+  /** Maps group ID to the values in it - read through {@link valuesOf} and {@link groups}. */
   protected groupToValues!: Record<number, T[]>;
   /** Maps a value to the group it is in - read through {@link groupOf}. */
   protected valueToGroup!: Map<string, number>;
@@ -21,6 +21,8 @@ export abstract class ClusterSet<T> {
   protected cleanNumber!: number;
   /** The stamp {@link revision} reports - read through it, and moved on by {@link touch}. */
   private revisionStamp!: number;
+  /** The sorted values of the groups that {@link valuesOf} was asked about since the last {@link touch}. */
+  private readonly sortedValues = new Map<number, readonly T[]>();
 
   public constructor(protected readonly toId: (value: T) => string) {
     this.clear();
@@ -44,6 +46,7 @@ export abstract class ClusterSet<T> {
   protected touch(): void {
     revisions++;
     this.revisionStamp = revisions;
+    this.sortedValues.clear();
   }
 
   /** Resets the set to its initial state, dropping every group. */
@@ -78,20 +81,41 @@ export abstract class ClusterSet<T> {
   }
 
   /**
-   * The values of a group.
+   * Orders the values of a group, of which the first is its {@link representativeOf | representative}.
+   * @param values - The values of the group
+   * @returns the values in order, as a new array
+   */
+  protected abstract sortValues(values: readonly T[]): T[];
+
+  /**
+   * The values of a group, its representative first, memoised per state of the set.
    * @param group - The group to read, which exists
-   * @returns its values
+   * @returns its values, handed out read-only as the memo is shared
    */
   public valuesOf(group: number): readonly T[] {
-    return this.groupToValues[group];
+    let values = this.sortedValues.get(group);
+    if (values === undefined) {
+      values = this.sortValues(this.groupToValues[group]);
+      this.sortedValues.set(group, values);
+    }
+    return values;
   }
 
   /**
-   * Every group and its values, in the order the groups were created.
-   * @returns the pairs
+   * The representative of a group: the value that stands for all of its values, which are equal to it.
+   * @param group - The group to read, which exists
+   * @returns the first of its values, or `undefined` for a group that holds none
    */
-  public groupEntries(): [ number, readonly T[] ][] {
-    return Object.entries(this.groupToValues).map(([ group, values ]) => [ Number(group), values ]);
+  public representativeOf(group: number): T | undefined {
+    return this.valuesOf(group)[0];
+  }
+
+  /**
+   * Every group, in the order the groups were created.
+   * @returns the group IDs
+   */
+  public groups(): number[] {
+    return Object.keys(this.groupToValues).map(Number);
   }
 
   /**
@@ -109,7 +133,7 @@ export abstract class ClusterSet<T> {
 
   /**
    * Creates a group holding no values at all, which is only reachable through whatever a subclass makes point
-   * at it - the positions of a triple pin, for {@link TermClusterSet}.
+   * at it - the parts of a shape, for {@link TermClusterSet}.
    * @returns the new group
    */
   protected createEmptyGroup(): number {

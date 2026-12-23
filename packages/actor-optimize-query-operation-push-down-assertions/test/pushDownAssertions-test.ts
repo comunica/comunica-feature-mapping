@@ -562,6 +562,24 @@ describe('pushDownAssertions', () => {
       );
     });
 
+    it('joins the name back onto a GRAPH whose sub-SELECT lists it without binding it', () => {
+      expectTransform(
+        'SELECT * WHERE { GRAPH ?g { SELECT ?s ?g WHERE { ?s :p ?o } } FILTER(sameTerm(?g, :c)) }',
+        `SELECT ?g ?s WHERE {
+  GRAPH <ex://c> {
+    {
+      SELECT ?s ?g WHERE {
+        ?s <ex://p> ?o .
+      }
+    }
+  }
+  {
+    BIND( <ex://c> AS ?g )
+  }
+}`,
+      );
+    });
+
     it('keeps a term type test of the name of a GRAPH above it', () => {
       expectStableTransform(
         'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(isIRI(?g)) }',
@@ -661,6 +679,39 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
   }
 }`,
       );
+    });
+
+    it('leaves a SERVICE to the join with what binds its name', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?d :at ?e SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>)) }',
+        `SELECT ?d ?e ?x ?y WHERE {
+  {
+    ?d <ex://at> <ex://endpoint> .
+    BIND( <ex://endpoint> AS ?e )
+  }
+  SERVICE ?e {
+    ?x <ex://p> ?y .
+  }
+}`,
+      );
+    });
+
+    it('never selects the endpoint of a SERVICE by the term that an operand it is joined with binds', () => {
+      const query = `SELECT ?d ?e ?x ?y WHERE {
+  {
+    ?d <ex://p> ?y .
+    BIND( <ex://endpoint> AS ?e )
+  }
+  {
+    SERVICE ?e {
+      ?x <ex://p> ?y .
+    }
+  }
+  UNION {
+    ?x <ex://at> ?e .
+  }
+}`;
+      expectStableTransform(query, query);
     });
 
     it('keeps one variable bound above a SILENT SERVICE, whose failure gives the solution binding nothing', () => {
@@ -3871,6 +3922,47 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
   });
 
+  describe('groups of equal terms in the branches of a join', () => {
+    it('shares the IRI of a template whose reference is a constant', () => {
+      expectStableTransform(
+        `SELECT * WHERE {
+          { VALUES ?v { "1" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v) AS ?x) }
+          { ?x :p ?o }
+        }`,
+        `SELECT ?o ?v ?x WHERE {
+  {
+    VALUES ?v {
+      "1"
+    }
+    BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
+  }
+  {
+    <ex://stops/1> <ex://p> ?o .
+    BIND( <ex://stops/1> AS ?x )
+  }
+}`,
+      );
+    });
+
+    it('shares the constant that a copy is', () => {
+      expectStableTransform(
+        'SELECT * WHERE { { VALUES ?v { :c } BIND(?v AS ?x) } { ?x :p ?o } }',
+        `SELECT ?o ?v ?x WHERE {
+  {
+    VALUES ?v {
+      <ex://c>
+    }
+    BIND( ?v AS ?x )
+  }
+  {
+    <ex://c> <ex://p> ?o .
+    BIND( <ex://c> AS ?x )
+  }
+}`,
+      );
+    });
+  });
+
   describe('regressions', () => {
     it('keeps the cast to a boolean of a neutral operand in a BIND', () => {
       expectStableTransform(
@@ -4063,6 +4155,18 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         ?y :p ?o
         FILTER EXISTS { ?z :q ?w BIND("l" AS ?y) FILTER(isIRI(?y)) }
       }`, 1);
+      // So does a copy of it
+      await assertEquivalent(`SELECT * WHERE {
+        ?y :p ?o
+        FILTER EXISTS { ?z :q ?w BIND("l" AS ?y) BIND(?y AS ?t) FILTER(STR(?t) = STR(:a)) }
+      }`, 1);
+    });
+
+    it('reads a VALUES in an EXISTS for a solution that binds a variable to no term', async() => {
+      await assertEquivalent(`SELECT * WHERE {
+        { ?x :p ?o } { ?s ?q ?y FILTER(isLiteral(?y)) } { ?y :p ?w }
+        FILTER EXISTS { { VALUES ?v { :a } } ?v :p ?z }
+      }`, 0);
     });
 
     it('matches a condition in a nested EXISTS against the outermost solution', async() => {
@@ -5288,7 +5392,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       expectStableTransform(
         `SELECT * WHERE {
           { { ?x :p ?o FILTER(sameTerm(?x, <ex://shapes/1>)) } UNION { ?x :q ?o } }
-          { VALUES ?v { "1" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v) AS ?x) }
+          { VALUES ?v { "1" "2" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://stops/", ?v) AS ?x) }
         }`,
         `SELECT ?o ?v ?x WHERE {
   {
@@ -5304,6 +5408,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   {
     VALUES ?v {
       "1"
+      "2"
     }
     BIND( <internal://mapping/to-iri> ( "ex://" , "iri" , "ex://stops/" , ?v ) AS ?x )
   }

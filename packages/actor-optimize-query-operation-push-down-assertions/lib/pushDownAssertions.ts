@@ -26,6 +26,7 @@ import {
   derivedVarNamer,
   DF,
   getInputs,
+  isMappingSource,
   entailedByReading,
   hasTarget,
   impliesBound,
@@ -307,7 +308,7 @@ function swapWith(
     }
     case Algebra.Types.FILTER: {
       // The conjunction we manage absorbs the assertions of the filter we pass (SDecompI),
-      const collected = collectAssertions(c, op.expression, assertions, cpMetaOf(c, op.input).cVars);
+      const collected = collectAssertions(c, op.expression, op.input, assertions);
       if (collected === undefined) {
         return empty(c, op);
       }
@@ -672,7 +673,7 @@ function pushIntoExtend(
     // (FJPush) side condition quantified over vars(e), not the single variable licence this pass uses,
     // so it is left here for a generic filter pushdown.
     // Collected as a filter would be, so that a term generator becomes conditions on string values, or empties
-    const collected = collectAssertions(c, sameTermExpression(c, expression, term), notAboutTarget, cVars);
+    const collected = collectAssertions(c, sameTermExpression(c, expression, term), extend.input, notAboutTarget);
     if (collected === undefined) {
       return empty(c, extend);
     }
@@ -759,16 +760,14 @@ function pushIntoNamedOperation(
       // has already fixed it to `c` - so joining `{?g ↦ c}` back on would change nothing.
       return selected;
     }
-    if (vRanges.canBind(nameVar)) {
-      // `P` binds `?g` in some solutions and not others, so the join has to stay one: an EXTEND raises an
-      // error on a variable that is already bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
-      // Read as `canBind` rather than as scope: `?g` may be *declared* below and bindable by nothing
-      // there, and then no solution of `P` can be the one the EXTEND would raise on.
+    if (vRanges.has(nameVar)) {
+      // `P` has `?g` in scope without binding it certainly, so the join has to stay one: an EXTEND raises an
+      // error on a variable in scope, also if it is never bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
       // This JOIN is required because we DO NOT CHANGE pVars/ cVars.
       // TODO(future): we could provide a transformation that recognizes a BIND/VALUES join with a cVar join
       return AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), nameBinding) ], false);
     }
-    // `P` never binds `?g`, so the join only ever adds the binding, which is what an EXTEND does.
+    // `P` does not have `?g` in scope, so the join only ever adds the binding, which is what an EXTEND does.
     return bindAssertedTerms(c, selected, nameBinding);
   }
 
@@ -832,9 +831,9 @@ function pushIntoJoin(
   // An operand takes what it certainly binds, or what nothing else can bind; it takes the weakened form
   // of anything else it can bind, which the join consumes; and it *connects* what it takes, join
   // compatibility being what enforces an equality between two accesses it binds on the output.
-  const placed = placeOverTargets(assertions, operands.map(operand => ({
+  const placed = placeOverTargets(assertions, operands.map((operand, index) => ({
     licensed: name => operand.cVars.has(name) || binderCountOf(name) === (operand.vRanges.canBind(name) ? 1 : 0),
-    admitsWeakened: name => operand.vRanges.canBind(name),
+    admitsWeakened: name => operand.vRanges.canBind(name) && !readsServiceName(join.input[index], name),
     mayBind: name => operand.vRanges.canBind(name),
     connects: true,
   })));
@@ -995,7 +994,7 @@ function assertConstants(
   const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
   const assertions = new AssertionConjunction(c);
   for (const [ name, term ] of constants) {
-    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name)) {
+    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name) && !readsServiceName(operand, name)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
     }
@@ -1004,12 +1003,24 @@ function assertConstants(
 }
 
 /**
+ * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
+ * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
+ * @param operation - The operation
+ * @param name - The name of the variable
+ * @returns whether it holds one
+ */
+function readsServiceName(operation: Algebra.Operation, name: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
+    algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
+}
+
+/**
  * Whether the pushdown writes a term asserted of a variable into a pattern, VALUES or BIND of an operation that binds
- * it, in some branch, crossing what {@link swapWith} crosses.
+ * it, or brings it to a mapping source, in some branch, crossing what {@link swapWith} crosses.
  * @param c - The transformation context
  * @param operation - The operation the assertion is pushed into
  * @param name - The name of the variable
- * @returns whether the term is written somewhere
+ * @returns whether the term gets there
  */
 function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operation, name: string): boolean {
   const { cVars, vRanges } = cpMetaOf(c, operation);
@@ -1063,7 +1074,7 @@ function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operati
       return getInputs(operation).some(input => writesAssertedTerm(c, input, name));
     // A SLICE or another barrier keeps the assertion above it
     default:
-      return false;
+      return isMappingSource(operation);
   }
 }
 

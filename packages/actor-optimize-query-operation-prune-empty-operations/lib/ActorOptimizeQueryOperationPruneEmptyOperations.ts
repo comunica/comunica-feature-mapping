@@ -14,6 +14,7 @@ import {
   cpMetaOf,
   createBooleanExpression,
   createTransformationContext,
+  isFilterFalse,
   leaveExistencePatterns,
   operationTransformer,
   querySolutionModifiersOf,
@@ -169,6 +170,6 @@ function constructsNothing(operation: Algebra.Operation): boolean {
  * @return If it is either.
  */
 function isEmpty(operation: Algebra.Operation): boolean {
-  return (operation.type === Algebra.Types.FILTER && booleanConstantOf(operation.expression) === false) ||
+  return isFilterFalse(operation) ||
     (operation.type === Algebra.Types.UNION && operation.input.length === 0);
 }

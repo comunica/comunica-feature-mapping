@@ -6,7 +6,6 @@ import {
   createTransformationContext,
   getView,
   leaveExistencePatterns,
-  outerBinding,
   rewriteInExistenceScopes,
   termIsStaticTerm,
 } from '@comunica/utils-mapping';
@@ -130,7 +129,7 @@ export function getRepeatedPatterns(
       }
       // Comunica substitutes the solution that an EXISTS is evaluated for into its paths
       const isKnown = (term: RDF.Term): boolean => termIsStaticTerm(term) ||
-        (substitutesSolutions && outerBinding(existenceScope, term.value) === 'certain');
+        (substitutesSolutions && existenceScope?.cVars.has(term.value) === true);
       algebraUtils.visitOperation(scoped, {
         [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
         [Algebra.Types.PATH]: { visitor: (path) => {

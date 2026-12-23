@@ -31,8 +31,8 @@ type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable
 type MapElement<T> = (element: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
 
 /**
- * The most extensions that one search for a homomorphism tries, as the search is exponential in the atoms: past it, the
- * search finds none.
+ * The most pairs of atoms that one search for a homomorphism maps, as the search is exponential in the atoms: past it,
+ * the search finds none.
  */
 const MAX_EXTENSIONS = 1_000;
 
@@ -51,12 +51,6 @@ export function findHomomorphism(
   distinguishedVariables: RDF.Variable[],
   isAccepted: (homomorphism: Homomorphism) => boolean,
 ): Homomorphism | undefined {
-  // Manage budget
-  let remainingExtensions = MAX_EXTENSIONS;
-  const withinBudget = <T>(mapOne: MapOne<T>): MapOne<T> =>
-    (element, targetElement, homomorphism) =>
-      remainingExtensions-- > 0 ? mapOne(element, targetElement, homomorphism) : [];
-
   // A copy reads the representative of its group in both conjunctive queries, so the search maps the other binds, and
   // a distinguished variable maps through the term it is fixed to
   const distinguishedMapping = mapDistinguishedVariables(query, target, distinguishedVariables);
@@ -78,23 +72,23 @@ export function findHomomorphism(
   const targetBinds = target.binds.filter(bind => !isCopy(bind));
 
   /**
-   * Extend a homomorphism to map a bind onto each bind of the target with the same expression, once its variables are
-   * mapped.
+   * Extend a homomorphism to map a bind onto the bind of the target with the same expression, once its variables are
+   * mapped. There is one at most, as a bind of the same value would be a copy.
    * @param bind The bind, which is no copy.
    * @param homomorphism The homomorphism to extend.
-   * @return Every extension, lazily.
+   * @return The extension, if any.
    */
-  function* mapBindOntoTargetBind(bind: Bind, homomorphism: Homomorphism): Generator<Homomorphism> {
+  const mapBindOntoTargetBind: MapElement<Bind> = (bind, homomorphism) => {
     const mapped = substitute(bind.expression, homomorphism);
-    for (const targetBind of targetBinds) {
-      if (remainingExtensions-- > 0 && expressionsEqual(mapped, targetBind.expression)) {
-        yield* definedOnly(extend(homomorphism, bind.variable, targetBind.variable));
-      }
-    }
-  }
+    const targetBind = targetBinds.find(({ expression }) => expressionsEqual(mapped, expression));
+    return definedOnly(targetBind && extend(homomorphism, bind.variable, targetBind.variable));
+  };
 
+  // The search is only exponential in the atoms
+  let remainingExtensions = MAX_EXTENSIONS;
+  const mapAtomOntoTargetAtom = ontoAnyOf<Atom>(target.atoms, (atom, targetAtom, homomorphism) =>
+    remainingExtensions-- > 0 ? mapAtom(atom, targetAtom, homomorphism) : []);
   const binds = bindsReadFor(query, distinguishedVariables).filter(bind => !isCopy(bind));
-  const mapAtomOntoTargetAtom = ontoAnyOf(target.atoms, withinBudget(mapAtom));
   for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, distinguishedMapping)) {
     for (const mapping of mapEach(binds, mapBindOntoTargetBind, atomMapping)) {
       if (query.conditions.every(condition => isEntailed(condition, mapping))) {

@@ -11,7 +11,8 @@ import { passTestVoid } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { getMappingSources, mapMappingSources } from '@comunica/utils-mapping';
+import { createTransformationContext, getMappingSources, mapMappingSources } from '@comunica/utils-mapping';
+import type { Algebra } from '@traqula/algebra-transformations-1-2';
 import { readSingleValuedReferencesOnce } from './readSingleValuedReferencesOnce';
 import { simplifyStringValues } from './simplifyStringValues';
 
@@ -58,7 +59,10 @@ export class ActorOptimizeQueryOperationApplyReferenceFacts extends ActorOptimiz
     //      BIND(STR(?a1) AS ?key) and BIND(STR(?a3) AS ?key)
     // 3. CSV declares its values to be xsd:string literals, of which the STR is the literal itself:
     //      BIND(?a1 AS ?key) and BIND(?a3 AS ?key)
-    const withStringValues = simplifyStringValues(withSingleReads, algebraFactory);
+    const withStringValues = simplifyStringValues(
+      createTransformationContext(algebraFactory),
+      <Algebra.Operation> withSingleReads,
+    );
     // The join is now on copies of ?a1 and ?a2, so an optimizer can tell that its second operand is redundant,
     // without knowing of CSV or of to-literal.
     return { operation: withStringValues, context };

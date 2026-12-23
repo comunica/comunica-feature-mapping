@@ -5,7 +5,7 @@ SELECT ( <http://transport.linkeddata.es/resource/LocationType/2> AS ?location )
         ?view1 "stop_id" .
         ?view0 "location_type" .
       }
-      FILTER ( SAMETERM( STR( ?view0 ) , "2"^^xsd:string ) )
+      FILTER ( SAMETERM( ?view0 , "2"^^xsd:string ) )
     }
   }
   OPTIONAL {

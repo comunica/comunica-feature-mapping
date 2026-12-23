@@ -4,7 +4,13 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
 import type { Access } from './accesses';
 import { asAccess } from './accesses';
 import { termVars } from './certainlyBoundVars';
-import { boundExpression, disjunctionOf, splitDisjunction, unboundExpression } from './expressionHelpers';
+import {
+  boundExpression,
+  disjunctionOf,
+  sameTermOperands,
+  splitDisjunction,
+  unboundExpression,
+} from './expressionHelpers';
 import {
   asAssertableTermType,
   assertableTermTypes,
@@ -354,27 +360,27 @@ function asStrongAssertion(expression: Algebra.Expression):
   // Never generalise this to `=`: `?x = "01"^^xsd:integer` holds of the term `"1"^^xsd:integer`, so
   // substituting under `=` would drop solutions. An `=` against an IRI is the one place the two coincide,
   // and `constantFoldOperator` has already rewritten that into the `sameterm` read here.
-  if (expression.subType === Algebra.ExpressionTypes.OPERATOR && expression.operator === 'sameterm' &&
-    expression.args.length === 2) {
-    const [ left, right ] = expression.args;
-    // Decompose triple term assertions first. If they are not here, try for terms next
-    const decomposed = decomposedConstruction(left, right) ?? decomposedConstruction(right, left);
-    if (decomposed !== undefined) {
-      return decomposed;
-    }
-    // Which side is read as the subject of the assertion does not matter for an access on both: the
-    // conjunction unifies the two groups and picks the representative of the result itself.
-    const leftAccess = asAccess(left);
-    if (leftAccess !== undefined) {
-      const target = asAssertionTarget(right);
-      return target === undefined ? undefined : [{ access: leftAccess, assertion: assertStrong(target) }];
-    }
-    const rightAccess = asAccess(right);
-    if (rightAccess !== undefined) {
-      const target = asAssertionTarget(left);
-      return target === undefined ? undefined : [{ access: rightAccess, assertion: assertStrong(target) }];
-    }
+  const operands = sameTermOperands(expression);
+  if (operands === undefined) {
     return undefined;
+  }
+  const [ left, right ] = operands;
+  // Decompose triple term assertions first. If they are not here, try for terms next
+  const decomposed = decomposedConstruction(left, right) ?? decomposedConstruction(right, left);
+  if (decomposed !== undefined) {
+    return decomposed;
+  }
+  // Which side is read as the subject of the assertion does not matter for an access on both: the
+  // conjunction unifies the two groups and picks the representative of the result itself.
+  const leftAccess = asAccess(left);
+  if (leftAccess !== undefined) {
+    const target = asAssertionTarget(right);
+    return target === undefined ? undefined : [{ access: leftAccess, assertion: assertStrong(target) }];
+  }
+  const rightAccess = asAccess(right);
+  if (rightAccess !== undefined) {
+    const target = asAssertionTarget(left);
+    return target === undefined ? undefined : [{ access: rightAccess, assertion: assertStrong(target) }];
   }
   return undefined;
 }

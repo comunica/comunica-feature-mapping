@@ -1,6 +1,13 @@
-import { createFilterFalse, getInputs, knownBindingsMayBeEqual, withInputs } from '@comunica/utils-mapping';
+import type { BindingClusterSet } from '@comunica/utils-mapping';
+import {
+  createFilterFalse,
+  getInputs,
+  isFilterFalse,
+  knownBindingsMayBeEqual,
+  withInputs,
+} from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { BranchBindings, BranchBindingsContext, JoinPartner } from './branchBindings';
+import type { BranchBindingsContext, JoinPartner } from './branchBindings';
 import { getBranchBindings, getPartnersOfInputs, restrictToVariables, toJoinPartners } from './branchBindings';
 
 /**
@@ -57,7 +64,8 @@ export function pruneUnjoinableBranches(
 }
 
 /**
- * Replace a union branch or join operand by FILTER(false) if it never joins with a join partner, or else prune it.
+ * Replace a union branch or join operand by FILTER(false) if it has no solutions or never joins with a join partner, or
+ * else prune it.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The union branch or join operand.
  * @param partners Its join partners.
@@ -68,14 +76,10 @@ function pruneBranch(
   operation: Algebra.Operation,
   partners: JoinPartner[],
 ): Algebra.Operation {
-  if (partners.length === 0) {
-    return pruneUnjoinableBranches(c, operation, partners);
-  }
-  const branches = getBranchBindings(c, operation);
-  if (branches.length === 0) {
+  if (isFilterFalse(operation)) {
     return operation;
   }
-  const neverJoins = branches.every(branch =>
+  const neverJoins = getBranchBindings(c, operation).every(branch =>
     partners.some(partner => partner.every(partnerBranch => !mayBeCompatible(branch, partnerBranch))));
   return neverJoins ? createFilterFalse(c, operation) : pruneUnjoinableBranches(c, operation, partners);
 }
@@ -86,13 +90,10 @@ function pruneBranch(
  * @param other The bindings of another branch.
  * @return False if both bind a variable to terms of other term types, or to terms that are never the same.
  */
-function mayBeCompatible(branch: BranchBindings, other: BranchBindings): boolean {
-  for (const [ name, binding ] of branch) {
-    const otherBinding = other.get(name);
-    if (otherBinding && (binding.termTypes.meet(otherBinding.termTypes).size === 0 ||
-      !knownBindingsMayBeEqual(binding.knownBinding, otherBinding.knownBinding))) {
-      return false;
-    }
-  }
-  return true;
+function mayBeCompatible(branch: BindingClusterSet, other: BindingClusterSet): boolean {
+  return branch.names().every((name) => {
+    const otherGroup = other.groupOf(name);
+    return otherGroup === undefined || (other.admitsRange(otherGroup, branch.rangeOf(branch.groupOf(name)!)) &&
+      knownBindingsMayBeEqual(branch.knownBindingOf(name), other.knownBindingOf(name)));
+  });
 }

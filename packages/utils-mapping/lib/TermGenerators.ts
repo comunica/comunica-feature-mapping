@@ -1,17 +1,15 @@
 import type * as RDF from '@rdfjs/types';
 import { RDF_LANG_STRING, WELL_FORMED_LANGUAGE_TAG } from '@traqula/algebra-rml-alpha';
-import type { AlgebraFactory } from '@traqula/algebra-transformations-1-2';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { DF } from './cpVars/rdfDatatypes';
+import { datatypeString, DF } from './cpVars/rdfDatatypes';
 import { isWellTyped } from './LexicalSpace';
 import {
-  FUNCTION_MAPPING_IRI_SAFE,
   FUNCTION_MAPPING_TO_IRI,
   FUNCTION_MAPPING_TO_LANGSTR,
   FUNCTION_MAPPING_TO_LITERAL,
 } from './MappingFunctionNames';
 import type { IIriValueEncoding } from './ValueEncoding';
-import { encodeForIri, getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueEncoding';
+import { getIriValueEncoding, getValuesEncodedAs, toAbsoluteIri } from './ValueEncoding';
 
 /**
  * A UTF-16 code unit of a character outside the Basic Multilingual Plane.
@@ -135,6 +133,28 @@ export function isOpaqueValuePart(part: GeneratedValuePart): part is IOpaqueValu
 }
 
 /**
+ * Get the varying parts of a term generator.
+ * @param generator The term generator.
+ * @return Its variables and opaque parts, in order.
+ */
+export function getVaryingParts(generator: TermGenerator): VaryingValuePart[] {
+  return generator.parts.filter(part => typeof part !== 'string');
+}
+
+/**
+ * Get the part whose string value a term generator gives, as `to-literal(xsd:string, ?x)` gives `STR(?x)`.
+ * @param generator The term generator.
+ * @return The only part of a generator of xsd:string literals, if that varies, else undefined.
+ */
+export function getStringValuePart(generator: TermGenerator): VaryingValuePart | undefined {
+  const [ part ] = generator.parts;
+  return generator.kind === 'literal' && generator.datatype === datatypeString.value &&
+    generator.parts.length === 1 && typeof part !== 'string' ?
+    part :
+    undefined;
+}
+
+/**
  * Get a term of the kind that a term generator generates, with the empty string as value.
  * @param generator The term generator.
  * @return An IRI, or a literal of its datatype or language, or undefined where the function fails the query whatever
@@ -194,6 +214,37 @@ export function solveStringValuesGeneratingTerm(generator: TermGenerator, term: 
     }
   }
   return solutions;
+}
+
+/**
+ * Get the texts that a term generator whose value splits in one way ({@link sameTermsHaveSamePartTexts}) inserts for
+ * its varying parts to generate a term.
+ * @param generator The term generator.
+ * @param term A term without variables.
+ * @return The text of each varying part, in order, or undefined if it does not generate the term.
+ */
+export function getPartTextsGeneratingTerm(generator: TermGenerator, term: RDF.Term): string[] | undefined {
+  // Two solutions only differ in values that are encoded as the same text
+  const [ stringValues ] = solveStringValuesGeneratingTerm(generator, term);
+  return stringValues && getVaryingParts(generator).map((part) => {
+    const stringValue = stringValues.get(getPartKey(part))!;
+    return getPartEncoding(generator, part)?.(stringValue) ?? stringValue;
+  });
+}
+
+/**
+ * Generate the term that a term generator gives for some texts of its varying parts, the inverse of
+ * {@link getPartTextsGeneratingTerm}.
+ * @param generator The term generator.
+ * @param partTexts The text of each varying part, in order.
+ * @return The term, or undefined where the function fails the query.
+ */
+export function generateTermOfPartTexts(generator: TermGenerator, partTexts: string[]): RDF.Term | undefined {
+  const remainingTexts = [ ...partTexts ];
+  return generateTerm(
+    generator,
+    generator.parts.map(part => typeof part === 'string' ? part : remainingTexts.shift()!).join(''),
+  );
 }
 
 /**
@@ -331,7 +382,7 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: P
       solveFixedText(partIndex, position, stringValues, part);
     } else {
       // A variable is known by its name, so that one that has a string value already is fixed text
-      const partKey = isOpaqueValuePart(part) ? part : part.value;
+      const partKey = getPartKey(part);
       const encode = getPartEncoding(generator, part);
       const knownStringValue = stringValues.get(partKey);
       if (knownStringValue === undefined) {
@@ -379,6 +430,15 @@ function solveStringValues(generator: TermGenerator, value: string, solutions: P
 }
 
 /**
+ * Get the key that the string values of a solution hold a varying part by.
+ * @param part The part.
+ * @return The name of a variable, or an opaque part itself.
+ */
+function getPartKey(part: VaryingValuePart): string | IOpaqueValuePart {
+  return isOpaqueValuePart(part) ? part : part.value;
+}
+
+/**
  * Get the last position of a text within a value that ends at or before a position.
  * @param value The value.
  * @param text The text.
@@ -412,37 +472,16 @@ export function sameTermsHaveSamePartTexts(left: TermGenerator, right: TermGener
 }
 
 /**
- * Create the expression of the text that a term generator inserts for a varying part: the string value of the part,
- * which the iri encoding of `to-iri` encodes as `iri-safe` does.
- * @param generator The term generator.
- * @param part One of its parts.
- * @param algebraFactory The factory to create the expression with.
- * @return The expression, or undefined for a variable that the uri encoding encodes, which `ENCODE_FOR_URI` does not
- *   exactly: it raises an error on a lone surrogate, which the encoding replaces.
- */
-export function createPartTextExpression(
-  generator: TermGenerator,
-  part: VaryingValuePart,
-  algebraFactory: AlgebraFactory,
-): Algebra.Expression | undefined {
-  const expression = isOpaqueValuePart(part) ? part.expression : algebraFactory.createTermExpression(part);
-  const encode = getPartEncoding(generator, part);
-  if (!encode) {
-    return algebraFactory.createOperatorExpression('str', [ expression ]);
-  }
-  return encode === encodeForIri ?
-    algebraFactory.createNamedExpression(DF.namedNode(FUNCTION_MAPPING_IRI_SAFE), [ expression ]) :
-    undefined;
-}
-
-/**
  * Get the encoding that a term generator applies to a part: `to-iri` encodes its variables, and inserts the string
  * value of an opaque part as is.
  * @param generator The term generator.
  * @param part A varying part.
  * @return The encoding, if it encodes the part.
  */
-function getPartEncoding(generator: TermGenerator, part: VaryingValuePart): ((value: string) => string) | undefined {
+export function getPartEncoding(
+  generator: TermGenerator,
+  part: VaryingValuePart,
+): ((value: string) => string) | undefined {
   return generator.kind === 'iri' && !isOpaqueValuePart(part) ? generator.encoding.encode : undefined;
 }
 

@@ -75,20 +75,16 @@ export function rewriteInExistenceScopesBeforePass<C extends RangeContext, T ext
   return <T> rewriteTree(c, op);
 }
 
-/** How the solution an EXISTS is evaluated for binds a variable. */
-export type OuterBinding = 'certain' | 'maybe' | 'none';
-
 /**
- * How the solution an EXISTS is evaluated for binds a variable.
+ * Whether the solution an EXISTS is evaluated for may bind a variable, which then keeps its value whatever the pattern
+ * of the EXISTS binds it to. A variable that every solution binds, but to no term type, is one too: there is no such
+ * solution, but the pattern has the variable in scope.
  * @param scope - The `existenceScope`, undefined outside an EXISTS
  * @param name - The name of the variable
- * @returns whether it binds it certainly, maybe, or not at all
+ * @returns whether it may bind it
  */
-export function outerBinding(scope: CPMeta | undefined, name: string): OuterBinding {
-  if (scope?.cVars.has(name)) {
-    return 'certain';
-  }
-  return scope?.vRanges.canBind(name) ? 'maybe' : 'none';
+export function isOuterVariable(scope: CPMeta | undefined, name: string): boolean {
+  return scope !== undefined && (scope.cVars.has(name) || scope.vRanges.canBind(name));
 }
 
 /**
