@@ -659,6 +659,23 @@ WHERE {
       );
     });
 
+    it('stays when a sibling sub-SELECT lists the variable without binding it (C1)', () => {
+      expectTransform(
+        'SELECT * WHERE { { ?s :p ?o BIND(:a AS ?x) } { SELECT ?s ?x WHERE { ?s :q ?w } } }',
+        `SELECT ?o ?s ?x WHERE {
+  {
+    ?s <ex://p> ?o .
+    BIND( <ex://a> AS ?x )
+  }
+  {
+    SELECT ?s ?x WHERE {
+      ?s <ex://q> ?w .
+    }
+  }
+}`,
+      );
+    });
+
     it('rises when a variable it reads is uncertain but bound by no other operand (C2)', () => {
       expectTransform(
         'SELECT * WHERE { { ?s :p ?o OPTIONAL { ?s :q ?w } BIND(<<( ?s :r ?w )>> AS ?x) } { ?a :b ?c } }',

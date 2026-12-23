@@ -155,15 +155,28 @@ export function joinedMeta(inputs: readonly CPMeta[]): CPMeta {
 }
 
 /**
- * What an operation binds of some variables only, as a projection on them keeps.
+ * What an operation that binds some variables in every solution binds.
+ * @param names - The variables
+ * @param range - The term types each of them can take
+ * @returns the metadata
+ */
+function certainMeta(names: Iterable<string>, range: RangeSet): CPMeta {
+  const cVars = new Set(names);
+  return { cVars, vRanges: new VRanges([ ...cVars ].map(name => [ name, range ])) };
+}
+
+/**
+ * What a projection or grouping of an operation on some variables binds. They are all in scope, also those the
+ * operation does not have in scope and so never binds.
  * @param meta - The metadata of the operation
- * @param names - The variables to keep
+ * @param variables - The variables to keep
  * @returns the restricted metadata
  */
-function metaRestrictedTo(meta: CPMeta, names: SSet): CPMeta {
+function metaRestrictedTo(meta: CPMeta, variables: readonly RDF.Variable[]): CPMeta {
+  const names = new Set(variables.map(variable => variable.value));
   return {
     cVars: intersectSets([ meta.cVars, names ]),
-    vRanges: new VRanges([ ...meta.vRanges ].filter(([ name ]) => names.has(name))),
+    vRanges: new VRanges([ ...names ].map(name => [ name, meta.vRanges.rangeOf(name) ])),
   };
 }
 
@@ -517,35 +530,26 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
       }
       return { cVars: left.cVars, vRanges: ranges };
     } case Types.PROJECT: {
-      const projected = new Set(op.variables.map(variable => variable.value));
-      // A projection only drops variables, so what it keeps still takes the values the input gave it -
-      // and dropping one is now dropping its key, which is what takes it out of scope.
-      return metaRestrictedTo(cpMetaOf(c, op.input), projected);
+      return metaRestrictedTo(cpMetaOf(c, op.input), op.variables);
     } case Types.GROUP: {
-      // Only the grouping keys and the aggregate targets survive the grouping. A key is certain only
-      // when the input binds it certainly: grouping on an unbound variable yields a group in which it
-      // stays unbound. An aggregate may raise an evaluation error, so its target is never certain.
-      const keys = new Set(op.variables.map(variable => variable.value));
+      // Only the grouping keys and the aggregate targets stay in scope.
       const input = cpMetaOf(c, op.input);
-      // A grouping key keeps holding the value of the input, an aggregate target what the aggregate computes.
-      // Only the keys and the aggregate targets stay in scope, and an aggregate writing over a key wins. A key is in
-      // scope also where the input never binds it, as over FILTER(FALSE).
-      const ranges = new VRanges([ ...keys ].map(name => [ name, input.vRanges.rangeOf(name) ]));
+      const { cVars, vRanges } = metaRestrictedTo(input, op.variables);
       for (const aggregate of op.aggregates) {
         const target = aggregate.variable.value;
-        ranges.set(target, rangeAfterWrite(target, c.expressionRange(c, aggregate, input), input));
+        vRanges.set(target, rangeAfterWrite(target, c.expressionRange(c, aggregate, input), input));
       }
       return {
         // COUNT is the one aggregate that cannot fail: it counts the bound, non-error values of its
         // argument, so it yields an integer.
         // All others can end up with an error value leaving their target unbound.
         cVars: unionSets([
-          intersectSets([ input.cVars, keys ]),
+          cVars,
           new Set(op.aggregates
             .filter(aggregate => aggregate.aggregator === 'count')
             .map(aggregate => aggregate.variable.value)),
         ]),
-        vRanges: ranges,
+        vRanges,
       };
     } case Types.VALUES: {
       // The column is spelled out, so its range is exactly the types it holds - the tightest this gets.
@@ -601,32 +605,14 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
       return { cVars: differenceSets(unionSets([ input.cVars, new Set(implied.keys()) ]), unbound), vRanges: ranges };
     } case Types.GRAPH: {
       // Asserting on the graph variable selects one graph, so it is in scope above the GRAPH.
-      const input = cpMetaOf(c, op.input);
-      const graphVars = termVars(op.name);
-      // The graph variable is bound to the name of a graph, which is a NamedNode or a BlankNode - the
-      // join with `{?g ↦ uᵢ}` binds it in every solution, so that much always holds.
-      //
-      // What the *pattern* says about it only holds on top of that where the pattern binds it certainly.
-      // Where it does not, the solutions leaving it unbound down there take the graph name and nothing
-      // else, so `P`'s range does not narrow: `GRAPH ?g { ?x ?p ?o OPTIONAL { VALUES (?x ?g) { (:a "l") } } }`
-      // binds `?g` to a graph name whenever the OPTIONAL misses, where intersecting reports it as never bound.
-      const ranges = new VRanges(input.vRanges);
-      for (const name of graphVars) {
-        if (input.cVars.has(name)) {
-          ranges.narrow(name, graphRange);
-        } else {
-          ranges.set(name, graphRange);
-        }
-      }
-      return { cVars: unionSets([ input.cVars, graphVars ]), vRanges: ranges };
+      // The join with `{?g ↦ uᵢ}` binds it in every solution, to a graph name also where the pattern leaves it unbound.
+      return joinedMeta([ cpMetaOf(c, op.input), certainMeta(termVars(op.name), graphRange) ]);
     } case Types.SERVICE: {
       const input = cpMetaOf(c, op.input);
-      const ranges = new VRanges(input.vRanges);
-      for (const name of termVars(op.name)) {
-        ranges.narrow(name, serviceNameRange);
-      }
+      // The spec leaves a variable name undefined. It is read from other operands, so it may be bound here, as an IRI.
+      const { vRanges } = joinedMeta([ input, certainMeta(termVars(op.name), serviceNameRange) ]);
       // A SILENT service that fails is replaced by a single empty solution, so no variable is certain.
-      return { cVars: op.silent ? new Set<string>() : input.cVars, vRanges: ranges };
+      return { cVars: op.silent ? new Set<string>() : input.cVars, vRanges };
     }
     case Types.DISTINCT:
     case Types.REDUCED:
@@ -651,8 +637,7 @@ function computeCpMetaOutsideExistenceScope(c: RangeContext, op: Algebra.Operati
  */
 function extensionOperationMeta(op: object): CPMeta {
   if (isMappingSource(op)) {
-    const vRanges = new VRanges(getMappingSourceVariables(op).map(variable => [ variable.value, literalRange ]));
-    return { cVars: new Set(vRanges.keys()), vRanges };
+    return certainMeta(getMappingSourceVariables(op).map(variable => variable.value), literalRange);
   }
   const vRanges = new VRanges();
   vRanges.addAtTop(collectVariableNames(operationTransformer, op));

@@ -459,6 +459,20 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       }`);
     });
 
+    it('should keep an operand that binds a variable that the other one lists without binding it', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?s ?x WHERE { ?s :p ?o ; :q ?w } }
+        { SELECT ?s ?x WHERE { ?s :p ?o BIND(?s AS ?x) } }
+      }`);
+    });
+
+    it('should keep an operand if the other one reads a variable where a sub-SELECT leaves it unbound', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { SELECT ?s ?x WHERE { ?s :p ?o ; :q ?x FILTER(COALESCE(?x = 1, true)) } }
+        { SELECT ?s ?x WHERE { { { SELECT ?s ?x WHERE { ?s :p ?o } } FILTER(COALESCE(?x = 1, true)) } ?s :q ?x } }
+      }`);
+    });
+
     it('should keep an operand with variables that its shared variables do not determine', async() => {
       await expectKept(`SELECT DISTINCT * WHERE {
         ?s :city ?c BIND(?c AS ?key)
