@@ -573,6 +573,24 @@ describe('pushDownAssertions', () => {
       );
     });
 
+    it('joins the name back onto a GRAPH whose sub-SELECT lists it without binding it', () => {
+      expectTransform(
+        'SELECT * WHERE { GRAPH ?g { SELECT ?s ?g WHERE { ?s :p ?o } } FILTER(sameTerm(?g, :c)) }',
+        `SELECT ?g ?s WHERE {
+  GRAPH <ex://c> {
+    {
+      SELECT ?s ?g WHERE {
+        ?s <ex://p> ?o .
+      }
+    }
+  }
+  {
+    BIND( <ex://c> AS ?g )
+  }
+}`,
+      );
+    });
+
     it('keeps a term type test of the name of a GRAPH above it', () => {
       expectStableTransform(
         'SELECT * WHERE { GRAPH ?g { ?s :p ?o } FILTER(isIRI(?g)) }',
@@ -672,6 +690,39 @@ SELECT ( <ex://c> AS ?x ) ?y FROM <ex://g> WHERE {
   }
 }`,
       );
+    });
+
+    it('leaves a SERVICE to the join with what binds its name', () => {
+      expectStableTransform(
+        'SELECT * WHERE { ?d :at ?e SERVICE ?e { ?x :p ?y } FILTER(sameTerm(?e, <ex://endpoint>)) }',
+        `SELECT ?d ?e ?x ?y WHERE {
+  {
+    ?d <ex://at> <ex://endpoint> .
+    BIND( <ex://endpoint> AS ?e )
+  }
+  SERVICE ?e {
+    ?x <ex://p> ?y .
+  }
+}`,
+      );
+    });
+
+    it('never selects the endpoint of a SERVICE by the term that an operand it is joined with binds', () => {
+      const query = `SELECT ?d ?e ?x ?y WHERE {
+  {
+    ?d <ex://p> ?y .
+    BIND( <ex://endpoint> AS ?e )
+  }
+  {
+    SERVICE ?e {
+      ?x <ex://p> ?y .
+    }
+  }
+  UNION {
+    ?x <ex://at> ?e .
+  }
+}`;
+      expectStableTransform(query, query);
     });
 
     it('keeps one variable bound above a SILENT SERVICE, whose failure gives the solution binding nothing', () => {
@@ -4074,6 +4125,11 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       ]) {
         expect(countAfterPass(where)).toBeLessThan(2);
       }
+    });
+
+    it('stay above a union with a SERVICE that a variable names, which the join that binds it has to reach', () => {
+      expect(countAfterPass('VALUES ?e { :e :f } { { SERVICE ?e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(1);
+      expect(countAfterPass('{ { SERVICE :e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(2);
     });
 
     it('stay above a union if they may differ between evaluations, or read the solution of an EXISTS', () => {
