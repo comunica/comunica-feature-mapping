@@ -1,19 +1,14 @@
 import type { ChainBind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
 import {
+  BindingClusterSet,
   collectVariableNames,
   cpMetaOf,
   freshVarGenerator,
   getKnownBindings,
-  getTermGenerator,
-  isKnownStringLiteral,
   isMappingSource,
-  isRdfVar,
   isStableExpression,
-  isSubsetOf,
-  isVariableExpression,
-  operationTransformer,
   renameVariables,
-  sameTermsHaveSamePartTexts,
+  sameTermOperands,
   splitConjunction,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
@@ -35,11 +30,21 @@ export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
  * An operation as a conjunctive query: atoms, binds that compute variables from them, and conditions on both, all in
  * one scope, as the variables that projections hide are renamed apart.
  */
-export interface ConjunctiveQuery {
+export interface ConjunctiveQuery extends ConjunctiveQueryParts {
+  /**
+   * The groups of all of its variables that each solution binds to the same term. Each bind and condition reads the
+   * representatives of the groups that its binds alone give, of which the binds of the other variables are copies.
+   */
+  groups: BindingClusterSet;
+}
+
+/**
+ * The parts of a conjunctive query that the flattened operations give.
+ */
+interface ConjunctiveQueryParts {
   atoms: Atom[];
   /**
-   * The binds in evaluation order: a bind only reads the variables of atoms and of earlier binds. A copy, a bind of a
-   * variable, groups two variables that are equal, and each bind and condition reads the representative of a group.
+   * The binds in evaluation order: a bind only reads the variables of atoms and of earlier binds.
    */
   binds: Bind[];
   /**
@@ -63,7 +68,7 @@ export function toConjunctiveQuery(
 ): ConjunctiveQuery | undefined {
   const coinHiddenVariable = freshVarGenerator(collectVariableNames(c.astTransformer, operation), 'hidden');
 
-  function flatten(current: Algebra.Operation): ConjunctiveQuery | undefined {
+  function flatten(current: Algebra.Operation): ConjunctiveQueryParts | undefined {
     switch (current.type) {
       case Algebra.Types.JOIN:
         return conjoin(current.input.map(flatten));
@@ -97,7 +102,7 @@ export function toConjunctiveQuery(
     }
   }
 
-  function hideVariables(query: ConjunctiveQuery, visibleVariables: RDF.Variable[]): ConjunctiveQuery {
+  function hideVariables(query: ConjunctiveQueryParts, visibleVariables: RDF.Variable[]): ConjunctiveQueryParts {
     const visibleNames = new Set(visibleVariables.map(variable => variable.value));
     const renames = new Map([ ...collectVariableNames(c.astTransformer, query) ]
       .filter(name => !visibleNames.has(name))
@@ -105,84 +110,71 @@ export function toConjunctiveQuery(
     return renameVariables(c, query, renames);
   }
 
-  /**
-   * Let each bind and condition read the representative of the group of variables that copies make equal, rather than
-   * another member: `BIND(?a AS ?b) BIND(?b AS ?c) FILTER(?c != 1)` becomes `BIND(?a AS ?b) BIND(?a AS ?c)
-   * FILTER(?a != 1)`. The representative is the member that no copy binds, which is bound before the others.
-   * @param query The conjunctive query.
-   * @return The conjunctive query that reads representatives only.
-   */
-  function readRepresentatives(query: ConjunctiveQuery): ConjunctiveQuery {
-    const representativeNames = new Map<string, string>();
-    const binds = query.binds.map(({ variable, expression }) => {
-      const read = renameVariables(c, expression, representativeNames);
-      if (isVariableExpression(read)) {
-        representativeNames.set(variable.value, read.term.value);
-      }
-      return { variable, expression: read };
-    });
-    const conditions = query.conditions.map(condition => renameVariables(c, condition, representativeNames));
-    return { atoms: query.atoms, binds, conditions };
-  }
-
   const query = flatten(operation);
-  return query && bindsOnlyUnboundVariables(c, query) ? readRepresentatives(query) : undefined;
-}
-
-/**
- * Get the variables whose values some given ones determine in a conjunctive query: those of binds that read only
- * determined variables, and the variables that the value of a determined bind determines in turn.
- * @param query The conjunctive query.
- * @param givenNames The variables whose values are given.
- * @return The determined variables, the given ones included.
- */
-export function getDeterminedVariableNames(query: ConjunctiveQuery, givenNames: Iterable<string>): Set<string> {
-  const determinedNames = new Set(givenNames);
-  const stringLiteralNames = new Set(query.atoms.flatMap(atom => [ ...getKnownBindings(atom) ]
-    .filter(([ , knownBinding ]) => isKnownStringLiteral(knownBinding))
-    .map(([ name ]) => name)));
-  const binds = query.binds.map(({ variable, expression }) => ({
-    variable,
-    reads: collectVariableNames(operationTransformer, expression),
-    determines: getNamesDeterminedByValue(expression, stringLiteralNames),
-  }));
-  let previousSize: number;
-  do {
-    previousSize = determinedNames.size;
-    for (const { variable, reads, determines } of binds) {
-      if (isSubsetOf(reads, determinedNames)) {
-        determinedNames.add(variable.value);
-      } else if (determinedNames.has(variable.value)) {
-        for (const name of determines) {
-          determinedNames.add(name);
-        }
-      }
+  if (!query || !bindsOnlyUnboundVariables(c, query)) {
+    return undefined;
+  }
+  const groups = groupBoundVariables(c, query);
+  const readQuery = readRepresentatives(c, query, groups);
+  // The conditions only hold of its solutions, so that no variable is read as another one that they equate it with
+  for (const condition of query.conditions) {
+    const operands = sameTermOperands(condition);
+    if (operands) {
+      groups.equate(...operands);
     }
-  } while (determinedNames.size > previousSize);
-  return determinedNames;
+  }
+  return groups.isContradictory ? undefined : { ...readQuery, groups };
 }
 
 /**
- * Get the variables that the value of an expression determines: the representative that a copy reads, and the
- * variables of a term generator whose value splits in one way and that it inserts as their string values, which are
- * the variables themselves for xsd:string literals: `to-literal(xsd:string, "city ", ?x)` determines such an ?x.
- * @param expression The expression of a bind.
- * @param stringLiteralNames The variables that are known to be bound to xsd:string literals.
- * @return The names of the determined variables.
+ * Group the variables that each solution of a conjunctive query binds to the same term, by its atoms and binds.
+ * @param c The context, with the factory.
+ * @param query The atoms and binds of the conjunctive query.
+ * @return The groups, whose representatives are bound before the other variables of their group.
  */
-function getNamesDeterminedByValue(expression: Algebra.Expression, stringLiteralNames: Set<string>): string[] {
-  if (isVariableExpression(expression)) {
-    return [ expression.term.value ];
+function groupBoundVariables(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
+  const groups = new BindingClusterSet(c);
+  for (const atom of query.atoms) {
+    const knownBindings = getKnownBindings(atom, c);
+    for (const name of collectVariableNames(c.astTransformer, atom)) {
+      groups.assertKnownBinding(name, knownBindings.get(name));
+    }
   }
-  // `to-iri` encodes the string values of its variables
-  const generator = getTermGenerator(expression);
-  if (!generator || generator.kind === 'iri' || !sameTermsHaveSamePartTexts(generator, generator)) {
-    return [];
+  for (const { variable, expression } of query.binds) {
+    groups.bind(variable, expression);
   }
-  return generator.parts
-    .filter((part): part is RDF.Variable => typeof part !== 'string' && isRdfVar(part))
-    .map(({ value }) => value)
-    .filter(name => stringLiteralNames.has(name));
+  return groups;
+}
+
+/**
+ * Let each bind and condition of a conjunctive query read the representative of a group rather than another variable of
+ * it, and copy it to the other variables: `BIND(?a AS ?b) BIND(UCASE(?b) AS ?c) BIND(UCASE(?a) AS ?d) FILTER(?d != 1)`
+ * becomes `BIND(?a AS ?b) BIND(UCASE(?a) AS ?c) BIND(?c AS ?d) FILTER(?c != 1)`.
+ * @param c The context, with the transformer.
+ * @param query The conjunctive query.
+ * @param groups The groups of its variables that are bound to the same term.
+ * @return The conjunctive query that reads representatives only.
+ */
+function readRepresentatives(
+  c: TransformationContext,
+  query: ConjunctiveQueryParts,
+  groups: BindingClusterSet,
+): ConjunctiveQueryParts {
+  const representativeNames = new Map(groups.groups().flatMap((group) => {
+    const [ representativeName, ...otherNames ] = groups.valuesOf(group);
+    return otherNames.map(name => [ name, representativeName ]);
+  }));
+  if (representativeNames.size === 0) {
+    return query;
+  }
+  return {
+    atoms: query.atoms,
+    binds: query.binds.map(({ variable, expression }) => {
+      const copied = representativeNames.has(variable.value) ? c.AF.createTermExpression(variable) : expression;
+      return { variable, expression: renameVariables(c, copied, representativeNames) };
+    }),
+    conditions: query.conditions.map(condition => renameVariables(c, condition, representativeNames)),
+  };
 }
 
 /**
@@ -190,7 +182,7 @@ function getNamesDeterminedByValue(expression: Algebra.Expression, stringLiteral
  * @param queries The conjunctive queries, or undefined for an operation that has none.
  * @return Their conjunction, or undefined if any is undefined.
  */
-function conjoin(queries: (ConjunctiveQuery | undefined)[]): ConjunctiveQuery | undefined {
+function conjoin(queries: (ConjunctiveQueryParts | undefined)[]): ConjunctiveQueryParts | undefined {
   if (!queries.every(query => query !== undefined)) {
     return undefined;
   }
@@ -222,7 +214,7 @@ function readsOnlyBindableVariables(c: TransformationContext, reader: Algebra.Fi
  * @param query The conjunctive query.
  * @return If none does.
  */
-function bindsOnlyUnboundVariables(c: TransformationContext, query: ConjunctiveQuery): boolean {
+function bindsOnlyUnboundVariables(c: TransformationContext, query: ConjunctiveQueryParts): boolean {
   const atomNames = new Set(query.atoms.flatMap(atom => [ ...collectVariableNames(c.astTransformer, atom) ]));
   const bindNames = query.binds.map(bind => bind.variable.value);
   return new Set(bindNames).size === bindNames.length && !bindNames.some(name => atomNames.has(name));

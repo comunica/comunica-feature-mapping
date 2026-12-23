@@ -77,7 +77,7 @@ SELECT ?longName ( COUNT( ?name ) AS ?count ) WHERE {
         ?view55 "stop_id" .
         ?view54 "wheelchair_boarding" .
       }
-      FILTER ( SAMETERM( STR( ?view54 ) , "1"^^xsd:string ) )
+      FILTER ( SAMETERM( ?view54 , "1"^^xsd:string ) )
     }
   }
   {

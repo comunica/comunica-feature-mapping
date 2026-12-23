@@ -105,6 +105,15 @@ export function booleanConstantOf(expression: Algebra.Expression | undefined): b
   return expression.term.equals(termFalse) ? false : undefined;
 }
 
+/**
+ * Whether an operation is a `FILTER(FALSE)`, as {@link createFilterFalse} creates.
+ * @param op - The operation
+ * @returns whether it is
+ */
+export function isFilterFalse(op: Algebra.Operation): boolean {
+  return op.type === Algebra.Types.FILTER && booleanConstantOf(op.expression) === false;
+}
+
 /** The operators that give an `xsd:boolean` unless they raise an error. */
 export const booleanOperators: ReadonlySet<string> = new Set(`
   ! != && < <= = > >= || bound contains haslang haslangdir in isblank isiri isliteral isnumeric istriple isuri
@@ -349,7 +358,8 @@ export function asksBoundOfVariable(expression: Algebra.Expression, name: string
  * @param expression - The expression to check
  * @returns whether it is a term expression holding a variable
  */
-export function isVariableExpression(expression: Algebra.Expression): expression is Algebra.TermExpression {
+export function isVariableExpression(expression: Algebra.Expression):
+expression is Algebra.TermExpression & { term: RDF.Variable } {
   return expression.subType === Algebra.ExpressionTypes.TERM && expression.term.termType === 'Variable';
 }
 
@@ -432,4 +442,17 @@ export function sameTermExpression(
   term: RDF.Term,
 ): Algebra.Expression {
   return c.AF.createOperatorExpression('sameterm', [ expression, c.AF.createTermExpression(term) ]);
+}
+
+/**
+ * Reads the operands of a `sameTerm`.
+ * @param expression - The expression to read
+ * @returns its two operands, or `undefined` when it is another expression
+ */
+export function sameTermOperands(expression: Algebra.Expression): [Algebra.Expression, Algebra.Expression] | undefined {
+  if (expression.subType !== Algebra.ExpressionTypes.OPERATOR || expression.operator !== 'sameterm') {
+    return undefined;
+  }
+  const [ left, right ] = expression.args;
+  return [ left, right ];
 }

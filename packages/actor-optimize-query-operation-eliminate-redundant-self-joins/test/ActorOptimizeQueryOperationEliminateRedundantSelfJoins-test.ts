@@ -283,11 +283,11 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       // first operand stays, and implies the second one instead
       await expectEliminated(
         `SELECT DISTINCT * WHERE {
-          { SELECT ?s ?t ?x ?hidden0 WHERE { ?s :p ?x BIND(?x AS ?t) BIND(STR(?s) AS ?hidden0) } }
-          { SELECT ?s ?t WHERE { ?s :p ?q BIND(?q AS ?t) } }
+          { SELECT ?s ?t ?x ?hidden0 WHERE { ?s :p ?x BIND(TRIPLE(:a, :b, ?x) AS ?t) BIND(STR(?s) AS ?hidden0) } }
+          { SELECT ?s ?t WHERE { ?s :p ?q BIND(TRIPLE(:a, :b, ?q) AS ?t) } }
         }`,
         `SELECT DISTINCT ?hidden0 ?s ?t ?x WHERE {
-  SELECT ?s ( ?x AS ?t ) ?x ( STR( ?s ) AS ?hidden0 ) WHERE {
+  SELECT ?s ( TRIPLE( <ex://a> , <ex://b> , ?x ) AS ?t ) ?x ( STR( ?s ) AS ?hidden0 ) WHERE {
     ?s <ex://p> ?x .
   }
 }`,
@@ -482,8 +482,122 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
 
     it('should keep an operand with variables that map onto variables the other operand may leave unbound', async() => {
       await expectKept(`SELECT DISTINCT * WHERE {
-        { SELECT ?s ?key WHERE { ?s :city ?c BIND(?c AS ?key) } }
-        { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        { SELECT ?s ?key WHERE { ?s :city ?c BIND(TRIPLE(:a, :b, ?c) AS ?key) } }
+        { SELECT ?city ?key WHERE { ?t :city ?city BIND(TRIPLE(:a, :b, ?city) AS ?key) } }
+      }`);
+    });
+
+    it('should map a variable onto one that the other operand binds to the same term as a hidden one', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?key WHERE { ?s :city ?c BIND(?c AS ?key) } }
+          { SELECT ?city ?key WHERE { ?t :city ?city BIND(?city AS ?key) } }
+        }`,
+        `SELECT DISTINCT ( ?key AS ?city ) ?key ?s WHERE {
+  SELECT ?s ( ?c AS ?key ) WHERE {
+    ?s <ex://city> ?c .
+  }
+}`,
+      );
+    });
+
+    it('should take calls of a function on equal arguments for one value', async() => {
+      // ?a and ?b are the same call, so that ?b is a copy of ?a, which the other operand has too
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :name ?m BIND(UCASE(?m) AS ?key) FILTER(BOUND(?key)) }
+          { SELECT ?key ?b WHERE {
+            ?t :name ?n BIND(UCASE(?n) AS ?key) FILTER(BOUND(?key)) BIND(?n AS ?copy) BIND(UCASE(?copy) AS ?b)
+          } }
+        }`,
+        `SELECT DISTINCT ( ?key AS ?b ) ?key ?m ?s WHERE {
+  {
+    ?s <ex://name> ?m .
+    BIND( UCASE( ?m ) AS ?key )
+  }
+  FILTER ( BOUND( ?key ) )
+}`,
+      );
+    });
+
+    it('should bind the parts that a triple term determines', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :name ?m BIND(TRIPLE(:a, :b, ?m) AS ?key) }
+          { SELECT ?key ?n WHERE { ?t :name ?n BIND(TRIPLE(:a, :b, ?n) AS ?key) } }
+        }`,
+        `SELECT DISTINCT ?key ?m ( ?m AS ?n ) ?s WHERE {
+  ?s <ex://name> ?m .
+  BIND( TRIPLE( <ex://a> , <ex://b> , ?m ) AS ?key )
+}`,
+      );
+    });
+
+    it('should bind the variables that a sameTerm equates with shared ones', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m ; :q ?o FILTER(sameTerm(?m, ?o)) }
+          { SELECT ?m ?n WHERE { ?t :p ?m ; :q ?n FILTER(sameTerm(?m, ?n)) } }
+        }`,
+        `SELECT DISTINCT ?m ( ?m AS ?n ) ?o ?s WHERE {
+  ?s <ex://p> ?m .
+  ?s <ex://q> ?o .
+  FILTER ( SAMETERM( ?m , ?o ) )
+}`,
+      );
+    });
+
+    it('should drop an operand without the sameTerm conditions of the other one on shared variables', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m FILTER(sameTerm(?m, :c)) }
+          { SELECT ?s ?m WHERE { ?s :p ?m } }
+        }`,
+        `SELECT DISTINCT ?m ?s WHERE {
+  ?s <ex://p> ?m .
+  FILTER ( SAMETERM( ?m , <ex://c> ) )
+}`,
+      );
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { ?s :p ?m ; :q ?o FILTER(sameTerm(?m, ?o)) }
+          { SELECT ?s ?o WHERE { ?s :q ?o } }
+        }`,
+        `SELECT DISTINCT ?m ?o ?s WHERE {
+  ?s <ex://p> ?m .
+  ?s <ex://q> ?o .
+  FILTER ( SAMETERM( ?m , ?o ) )
+}`,
+      );
+    });
+
+    it('should map a variable onto the constant that a hidden one is', async() => {
+      await expectEliminated(
+        `SELECT DISTINCT * WHERE {
+          { SELECT ?s ?key WHERE { ?s :p ?m ; :q ?key FILTER(sameTerm(?m, :c)) } }
+          { SELECT ?key ?n WHERE { ?t :p ?n ; :q ?key FILTER(sameTerm(?n, :c)) } }
+        }`,
+        `SELECT DISTINCT ?key ( <ex://c> AS ?n ) ?s WHERE {
+  SELECT ?s ?key WHERE {
+    ?s <ex://p> ?m .
+    ?s <ex://q> ?key .
+    FILTER ( SAMETERM( ?m , <ex://c> ) )
+  }
+}`,
+      );
+    });
+
+    it('should keep an operand with a variable that maps onto a triple term of variables', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { ?s :p <<( ?a :b ?c )>> BIND(TRIPLE(:a, :b, <<( ?a :b ?c )>>) AS ?key) }
+        { SELECT ?key ?x WHERE { ?t :p ?x BIND(TRIPLE(:a, :b, ?x) AS ?key) } }
+      }`);
+    });
+
+    it('should keep an operand whose conditions contradict its binds', async() => {
+      await expectKept(`SELECT DISTINCT * WHERE {
+        { ?s :p ?o BIND(:a AS ?key) FILTER(sameTerm(?key, :b)) }
+        { SELECT ?key WHERE { ?t :p ?u BIND(:a AS ?key) FILTER(sameTerm(?key, :b)) } }
       }`);
     });
 

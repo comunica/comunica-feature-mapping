@@ -1,23 +1,21 @@
 SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
   {
-    SELECT DISTINCT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view7 ) AS ?trip ) WHERE {
+    SELECT DISTINCT ?stopTime ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/trips/"^^xsd:string , ?view5 ) AS ?trip ) WHERE {
       {
         SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
-          ?view10 "$.trip_id" .
-          ?view11 "$.stop_id" .
-          ?view12 "$.arrival_time" .
-          ?view8 "$.trip_id" .
+          ?view6 "$.trip_id" .
+          ?view8 "$.stop_id" .
+          ?view9 "$.arrival_time" .
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view10 , "-"^^xsd:string , ?view11 , "-"^^xsd:string , ?view12 ) AS ?stopTime )
-        BIND( STR( ?view8 ) AS ?view9 )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view6 , "-"^^xsd:string , ?view8 , "-"^^xsd:string , ?view9 ) AS ?stopTime )
+        BIND( STR( ?view6 ) AS ?view7 )
       }
       {
         SOURCE rml:JSONPath "TRIPS.json" ITERATOR "$[*]" {
-          ?view7 "$.trip_id" .
-          ?view14 "$.trip_id" .
+          ?view5 "$.trip_id" .
         }
-        BIND( STR( ?view14 ) AS ?view13 )
-        BIND( ?view13 AS ?view9 )
+        BIND( STR( ?view5 ) AS ?view10 )
+        BIND( ?view10 AS ?view7 )
       }
     }
   }
@@ -26,20 +24,18 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
       {
         SOURCE rml:JSONPath "STOP_TIMES.json" ITERATOR "$[*]" {
           ?view3 "$.trip_id" .
-          ?view4 "$.stop_id" .
-          ?view5 "$.arrival_time" .
           ?view1 "$.stop_id" .
+          ?view4 "$.arrival_time" .
         }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view3 , "-"^^xsd:string , ?view4 , "-"^^xsd:string , ?view5 ) AS ?stopTime )
+        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/stoptimes/"^^xsd:string , ?view3 , "-"^^xsd:string , ?view1 , "-"^^xsd:string , ?view4 ) AS ?stopTime )
         BIND( STR( ?view1 ) AS ?view2 )
       }
       {
         SOURCE rml:JSONPath "STOPS.json" ITERATOR "$[*]" {
           ?view0 "$.stop_id" .
-          ?view7 "$.stop_id" .
         }
-        BIND( STR( ?view7 ) AS ?view6 )
-        BIND( ?view6 AS ?view2 )
+        BIND( STR( ?view0 ) AS ?view5 )
+        BIND( ?view5 AS ?view2 )
       }
     }
   }
@@ -80,9 +76,8 @@ SELECT ?route ?sequence ?stop ?stopName ?stopTime ?trip WHERE {
       {
         SOURCE rml:JSONPath "ROUTES.json" ITERATOR "$[*]" {
           ?view0 "$.route_id" .
-          ?view5 "$.route_id" .
         }
-        BIND( STR( ?view5 ) AS ?view4 )
+        BIND( STR( ?view0 ) AS ?view4 )
         BIND( ?view4 AS ?view2 )
       }
     }

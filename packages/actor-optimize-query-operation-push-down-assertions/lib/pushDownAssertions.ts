@@ -26,6 +26,7 @@ import {
   derivedVarNamer,
   DF,
   getInputs,
+  isMappingSource,
   entailedByReading,
   hasTarget,
   impliesBound,
@@ -307,7 +308,7 @@ function swapWith(
     }
     case Algebra.Types.FILTER: {
       // The conjunction we manage absorbs the assertions of the filter we pass (SDecompI),
-      const collected = collectAssertions(c, op.expression, assertions, cpMetaOf(c, op.input).cVars);
+      const collected = collectAssertions(c, op.expression, op.input, assertions);
       if (collected === undefined) {
         return empty(c, op);
       }
@@ -672,7 +673,7 @@ function pushIntoExtend(
     // (FJPush) side condition quantified over vars(e), not the single variable licence this pass uses,
     // so it is left here for a generic filter pushdown.
     // Collected as a filter would be, so that a term generator becomes conditions on string values, or empties
-    const collected = collectAssertions(c, sameTermExpression(c, expression, term), notAboutTarget, cVars);
+    const collected = collectAssertions(c, sameTermExpression(c, expression, term), extend.input, notAboutTarget);
     if (collected === undefined) {
       return empty(c, extend);
     }
@@ -1015,11 +1016,11 @@ function readsServiceName(operation: Algebra.Operation, name: string): boolean {
 
 /**
  * Whether the pushdown writes a term asserted of a variable into a pattern, VALUES or BIND of an operation that binds
- * it, in some branch, crossing what {@link swapWith} crosses.
+ * it, or brings it to a mapping source, in some branch, crossing what {@link swapWith} crosses.
  * @param c - The transformation context
  * @param operation - The operation the assertion is pushed into
  * @param name - The name of the variable
- * @returns whether the term is written somewhere
+ * @returns whether the term gets there
  */
 function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operation, name: string): boolean {
   const { cVars, vRanges } = cpMetaOf(c, operation);
@@ -1073,7 +1074,7 @@ function writesAssertedTerm(c: TransformationContext, operation: Algebra.Operati
       return getInputs(operation).some(input => writesAssertedTerm(c, input, name));
     // A SLICE or another barrier keeps the assertion above it
     default:
-      return false;
+      return isMappingSource(operation);
   }
 }
 

@@ -43,6 +43,7 @@
     "@comunica/core": "^5.6.1",
     "@comunica/utils-algebra": "^5.6.1",
     "@comunica/utils-mapping": "^0.0.0",
-    "@rdfjs/types": "*"
+    "@rdfjs/types": "*",
+    "@traqula/algebra-transformations-1-2": "^1.6.0"
   }
 }

@@ -1,7 +1,9 @@
 import { AssertionClusterSet } from '../../lib/cpVars/AssertionClusterSet';
-import { predicateRange, rangeOfPosition, subjectRange } from '../../lib/cpVars/RangeSet';
+import { literalRange, predicateRange, rangeOfPosition, subjectRange } from '../../lib/cpVars/RangeSet';
 import { DF } from '../../lib/cpVars/rdfDatatypes';
 import type { PinChildren } from '../../lib/cpVars/TermClusterSet';
+import type { TermConstruction } from '../../lib/cpVars/TermConstruction';
+import { tripleTermConstruction } from '../../lib/cpVars/TermConstruction';
 
 function newSet(): AssertionClusterSet {
   return new AssertionClusterSet(rangeOfPosition);
@@ -14,7 +16,7 @@ function unify(set: AssertionClusterSet, left: string, right: string): boolean {
 
 /** Whether the set still holds a group. */
 function holds(set: AssertionClusterSet, group: number): boolean {
-  return set.groupEntries().some(([ held ]) => held === group);
+  return set.groups().includes(group);
 }
 
 const termA = DF.namedNode('ex://a');
@@ -170,11 +172,11 @@ describe('termClusterSet', () => {
       const shared = set.resolveGroup(set.getGroup('s'));
       // `?x` has no shape, so it owns no position: an index entry naming it is stale.
       const stale = set.getGroup('x');
-      const opened = <{ pinChildToOwners: Record<number, Set<number>> }> <unknown> set;
-      opened.pinChildToOwners[shared] = new Set([ stale, set.getGroup('o') ]);
+      const opened = <{ partToOwners: Record<number, Set<number>> }> <unknown> set;
+      opened.partToOwners[shared] = new Set([ stale, set.getGroup('o') ]);
       set.remove('s');
       expect(holds(set, shared)).toBe(true);
-      expect([ ...opened.pinChildToOwners[shared] ]).toEqual([ set.getGroup('o') ]);
+      expect([ ...opened.partToOwners[shared] ]).toEqual([ set.getGroup('o') ]);
     });
 
     it('still drops a group nothing points at and nothing constrains', () => {
@@ -184,5 +186,59 @@ describe('termClusterSet', () => {
       set.remove('x');
       expect(holds(set, group)).toBe(false);
     });
+  });
+
+  describe('shapes of any construction', () => {
+    /** Constructs a literal from its text and its language tag, as STRLANG does. */
+    const languageLiteral: TermConstruction = {
+      functionName: 'strlang',
+      range: literalRange,
+      coversRange: false,
+      construct: ([ text, language ]) => DF.literal(text.value, language.value),
+      getParts: term => term.termType === 'Literal' && term.language !== '' ?
+          [ DF.literal(term.value), DF.literal(term.language) ] :
+        undefined,
+      decidesSamePartsAs: other => other === languageLiteral,
+    };
+
+    /** A set that lets a test give a group the shape of a construction. */
+    class ShapedSet extends AssertionClusterSet {
+      public setShape(name: string, construction: TermConstruction, partNames: string[]): boolean {
+        const parts = partNames.map(partName => this.getGroup(partName));
+        return this.setPin(this.getGroup(name), { kind: 'shape', construction, parts });
+      }
+    }
+
+    it('equates the parts of two that meet', () => {
+      const set = new ShapedSet(rangeOfPosition);
+      set.setShape('x', languageLiteral, [ 'text', 'language' ]);
+      set.setShape('y', languageLiteral, [ 'otherText', 'otherLanguage' ]);
+      expect(set.groupOf('text')).not.toBe(set.groupOf('otherText'));
+      expect(unify(set, 'x', 'y')).toBe(true);
+      expect(set.groupOf('text')).toBe(set.groupOf('otherText'));
+      expect(set.groupOf('language')).toBe(set.groupOf('otherLanguage'));
+    });
+
+    it('decides the parts of one that meets a term, or reports that it does not have the shape', () => {
+      const set = new ShapedSet(rangeOfPosition);
+      set.setShape('x', languageLiteral, [ 'text', 'language' ]);
+      expect(set.setTerm(set.getGroup('x'), DF.literal('stop', 'en'))).toBe(true);
+      expect(set.termOf(set.getGroup('text'))).toEqual(DF.literal('stop'));
+      expect(set.termOf(set.getGroup('language'))).toEqual(DF.literal('en'));
+
+      set.setShape('y', languageLiteral, [ 'text', 'language' ]);
+      expect(set.setTerm(set.getGroup('y'), DF.literal('stop'))).toBe(false);
+    });
+
+    it('reports that no term has two shapes of other term types', () => {
+      const set = new ShapedSet(rangeOfPosition);
+      set.setShape('x', languageLiteral, [ 'text', 'language' ]);
+      expect(set.assertTriplePin(set.getGroup('x'))).toBe(false);
+    });
+  });
+
+  it('constructs a triple term, unless a position does not admit its term', () => {
+    expect(tripleTermConstruction.construct([ termA, termB, termC ])).toEqual(ground);
+    expect(tripleTermConstruction.construct([ DF.literal('a'), termB, termC ])).toBeUndefined();
   });
 });

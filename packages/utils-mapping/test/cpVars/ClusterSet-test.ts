@@ -83,7 +83,7 @@ describe('cluster set revision', () => {
       const set = <OpenedSet> new AssertionClusterSet(rangeOfPosition);
       const group = set.getGroup('x');
       expect(moves(set, () => set.dropGroup(group))).toBe(true);
-      expect(set.groupEntries()).toEqual([]);
+      expect(set.groups()).toEqual([]);
     });
 
     it('mergeGroupIds', () => {
@@ -127,7 +127,8 @@ describe('cluster set revision', () => {
       set.groupOf('x');
       set.getGroup('x');
       set.valuesOf(set.groupOf('x')!);
-      set.groupEntries();
+      set.groups();
+      set.representativeOf(set.groupOf('x')!);
       set.pinOf(set.groupOf('y')!);
       set.termOf(set.groupOf('x')!);
       set.childrenOf(set.groupOf('y')!);
@@ -173,5 +174,23 @@ describe('cluster set revision', () => {
       attempt.setTerm(attempt.getGroup('x'), termA);
       expect(attempt.revision).toBeGreaterThan(seen);
     });
+  });
+});
+
+describe('the values of a group', () => {
+  it('start with its representative, and follow the set', () => {
+    const set = new AssertionClusterSet(rangeOfPosition);
+    set.unifyGroups(set.getGroup('y'), set.getGroup('z'));
+    expect(set.valuesOf(set.getGroup('z'))).toEqual([ 'y', 'z' ]);
+    expect(set.representativeOf(set.getGroup('z'))).toBe('y');
+    set.unifyGroups(set.getGroup('x'), set.getGroup('z'));
+    expect(set.valuesOf(set.getGroup('z'))).toEqual([ 'x', 'y', 'z' ]);
+    expect(set.representativeOf(set.getGroup('z'))).toBe('x');
+  });
+
+  it('are none for a group that nothing names', () => {
+    const set = new AssertionClusterSet(rangeOfPosition);
+    const { subject } = <PinChildren> set.assertTriplePin(set.getGroup('o'));
+    expect(set.representativeOf(subject)).toBeUndefined();
   });
 });

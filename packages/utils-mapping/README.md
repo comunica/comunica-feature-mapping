@@ -17,9 +17,10 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   `wordsMayBeEqual` solves the word equation of two words, taking a variable that occurs twice as two,
   so that false is exact and true may not be.
 * `KnownBinding`, `getKnownBindings`, `getKnownBinding`, `getKnownBindingOfTerm`, `knownBindingsMayBeEqual`:
-  What the variables of an operation, an expression or a term are known to be: IRIs or literals of some words,
-  such as those of a call of `to-iri`, `to-literal` or `to-langstr`, or another constant; and whether two may be the same term.
-  `getKnownBindings` walks the filters, projections, joins and BINDs of an operation.
+  What the variables of an operation, an expression or a term are known to be: IRIs or literals of some kinds and words,
+  such as those of a call of `to-iri`, `to-literal` or `to-langstr` or of a reference, or another constant; and whether two may be the same term.
+  `getTermsWithStringValue` gives the terms with a given string value that a value may be.
+  `getKnownBindings` walks from an operation to the BINDs and mapping sources below it, through every operation that only passes solutions on.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:
@@ -38,11 +39,15 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   such as `"2"` for `?id` in `http://ex.org/{id}` and `<http://ex.org/2>`.
   An opaque part (`IOpaqueValuePart`) is any other argument, such as a nested call, whose string value is inserted as is.
   `sameTermsHaveSamePartTexts` checks if two generators give the same term only where their parts have the same texts,
-  and `createPartTextExpression` gives the expression of such a text.
+  which `getPartTextsGeneratingTerm` and `generateTermOfPartTexts` convert a term into and back.
   `checkLiteralDatatype`, `checkLiteralLexicalForm` (by `isWellTyped`) and `toLanguageTag` are the checks the functions and `generateTerm` share.
   `getStringValue` reads the string value of a term as they and STR do.
   `getToIriPartText` gives the text `to-iri` inserts for a term written in place of a part it encodes,
   and `getConstantGeneratedTerm` the term of a call of fixed text only, with which `substituteInExpression` folds it.
+* `BindingClusterSet`: The groups of variables that an operation binds to the same term, as a congruence closure over its BINDs and `sameTerm` conditions:
+  calls of one function on equal arguments are equal, and equal triple terms or templates that split in one way have equal parts.
+  It extends `TermClusterSet`, a union-find whose groups have a representative and may be a term or a shape of other groups,
+  as the groups of an `AssertionConjunction` do.
 * `cpMetaOf`, `createTransformationContext`, …: The analysis of the variables an operation binds certainly and possibly,
   with the term types each can be bound to, and the helpers of the passes that rewrite operations by it,
   like `peelExtends`, `substituteTermInExpression` and `rewriteExistenceExpressionsOf`.
