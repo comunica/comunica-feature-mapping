@@ -13,7 +13,7 @@ import { operationTransformer } from './utils';
  *
  * SPARQL 1.2 joins that solution into every group of the pattern. A pass therefore first rewrites the plan around
  * the EXISTS patterns, and then each pattern with that solution as `existenceScope`: the scope is only known once the
- * pass has placed the EXISTS. A pass that places no EXISTS, such as the unfolding, can rewrite the patterns first.
+ * pass has placed the EXISTS. A pass that places no EXISTS can rewrite the patterns first.
  */
 
 /** A pass that leaves EXISTS patterns alone, rewriting an operation in a context. */

@@ -21,7 +21,8 @@ const mappingPath = path.join(assets, 'mapping.ttl');
 const mapping: QuerySourceUnidentified = { type: 'rml', value: pathToFileURL(mappingPath).href };
 const prefixes = `
 PREFIX ex: <http://example.org/>
-PREFIX foaf: <http://xmlns.com/foaf/0.1/>`;
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>`;
 // A mapping of the links and versions of nodes, in a CSV file next to it
 const NODES_MAPPING = `
 @prefix rml: <http://w3id.org/rml/> .
@@ -132,6 +133,9 @@ describe('System test: QuerySparqlRml', () => {
       SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
     [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
     [ 'a property path over a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }' ],
+    [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
+    [ 'a named graph of a dataset clause', `
+      SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
     [ 'a filter on patterns that do not exist', `
       SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
     [ 'a filter on a property path that exists', `
@@ -141,7 +145,7 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a filter on a property path of zero steps from any node that exists', `
       SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?node ex:livesIn* ?person . ?node ex:id ?id } }` ],
     [ 'a filter on a property path of zero steps and a filter that exist', `
-      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:unknown* ?node FILTER(?node) } }` ],
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:unknown* ?node FILTER(xsd:boolean("true")) } }` ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
     [ 'the union of all graphs as default graph', 'SELECT * WHERE { ?person ex:address ?address }', {
@@ -180,12 +184,15 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(pathQuery, [ mapping ])).resolves.toEqual(expected);
   });
 
-  it('should apply the context of a source to a property path, such as a union default graph', async() => {
-    const query = 'SELECT * WHERE { ?person ex:address+ ?address }';
-    const expected = await querySolutions(query, [ materialized ], true);
+  it.each<[string, string, boolean]>([
+    [ 'a union default graph, for a pattern', 'SELECT * WHERE { ?person ex:address ?address }', true ],
+    [ 'a union default graph, for a property path', 'SELECT * WHERE { ?person ex:address+ ?address }', true ],
+    [ 'no union default graph, next to a dataset clause', `
+      SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }`, false ],
+  ])('should apply the context of a source with %s', async(_, query, unionDefaultGraph) => {
+    const expected = await querySolutions(query, [ materialized ], unionDefaultGraph);
     expect(expected.length).toBeGreaterThan(0);
-    await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph: true }}])).resolves
-      .toEqual(expected);
+    await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph }}])).resolves.toEqual(expected);
   });
 
   it.each([
@@ -206,30 +213,24 @@ describe('System test: QuerySparqlRml', () => {
     expect(new Set(dataCredentials)).toEqual(new Set([ undefined ]));
   });
 
-  it('should apply a dataset clause to a property path over a source without a union default graph', async() => {
-    const query = 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }';
-    const expected = await querySolutions(query, [ materialized ]);
-    expect(expected.length).toBeGreaterThan(0);
-    await expect(querySolutions(query, [{ ...mapping, context: { unionDefaultGraph: false }}])).resolves
-      .toEqual(expected);
+  it('should apply the dataset clause of each update to its own patterns', async() => {
+    const update = `${prefixes}
+      INSERT { ?person ex:copy ?address } USING ex:addresses WHERE { ?person ex:address+ ?address } ;
+      INSERT { ?person ex:other ?address } USING ex:other WHERE { ?person ex:address+ ?address } ;
+      INSERT { ?person ex:lives ?city } WHERE { ?person ex:livesIn+ ?city }`;
+    const [ expected, actual ] = [ new Store(), new Store() ];
+    await engine.queryVoid(update, { sources: [ materialized ], destination: expected });
+    await engine.queryVoid(update, { sources: [ mapping ], destination: actual });
+    const countPerPredicate = (store: Store): number[] =>
+      [ 'copy', 'other', 'lives' ].map(name => store.countQuads(null, ex(name), null, null));
+    expect(countPerPredicate(expected)).toEqual([ expect.any(Number), 0, expect.any(Number) ]);
+    expect(expected.size).toBeGreaterThan(0);
+    expect(countPerPredicate(actual)).toEqual(countPerPredicate(expected));
   });
 
   it('should not match a graph variable with the default graph, also if that is the union of all graphs', async() => {
     const query = 'SELECT * WHERE { GRAPH ?graph { ?person ex:livesIn+ ?city } }';
     await expect(querySolutions(query, [ mapping ], true)).resolves.toEqual([]);
-  });
-
-  // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
-  // them, see https://github.com/comunica/comunica/issues/1643.
-  // eslint-disable-next-line jest/no-disabled-tests
-  it.skip.each([
-    [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
-    [ 'a named graph of a dataset clause', `
-      SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
-  ])('should answer %s like over the materialized quads', async(_, query) => {
-    const expected = await querySolutions(query, [ materialized ]);
-    expect(expected.length).toBeGreaterThan(0);
-    await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
   });
 
   it.each<[string, string, (version: number) => string[]]>([

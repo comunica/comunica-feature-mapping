@@ -62,51 +62,37 @@ export function mapQuadReaders(
 }
 
 /**
- * Gives the graphs of a view that an operation reads for the graph of a pattern.
- */
-export type GraphSelector = (graph: RDF.Term, view: IQuerySourceWrapper) => RDF.Term[];
-
-/**
- * Create the graph selector of a query, for its dataset clause, or else for a default graph that is a union.
- * @param query The operation of the query.
+ * Get the graphs of a view that an operation reads for the graph of a pattern.
+ * @param graph The graph of the pattern.
+ * @param view The query source that is the view.
  * @param context The query context.
- * @return The graph selector.
+ * @return The graph itself, and any named graph if it is a default graph that is the union of all graphs.
  */
-export function createGraphSelector(query: Algebra.Operation, context: IActionContext): GraphSelector {
-  // Comunica only applies a dataset clause to the graphs of an operation when it evaluates it
-  let dataset: Algebra.From | undefined;
-  algebraUtils.visitOperation(query, { [Algebra.Types.FROM]: { visitor: (from) => {
-    dataset = from;
-  } }});
-  const anyNamedGraph = context.getSafe(KeysInitQuery.dataFactory).variable('graph');
-  return (graph, view) => {
-    if (graph.termType === 'DefaultGraph') {
-      const isUnion = context.merge(view.context ?? new ActionContext()).get(KeysQueryOperation.unionDefaultGraph);
-      return dataset?.default ?? (isUnion ? [ graph, anyNamedGraph ] : [ graph ]);
-    }
-    return graph.termType === 'Variable' && dataset ? dataset.named : [ graph ];
-  };
+export function getReadGraphs(graph: RDF.Term, view: IQuerySourceWrapper, context: IActionContext): RDF.Term[] {
+  return graph.termType === 'DefaultGraph' &&
+    context.merge(view.context ?? new ActionContext()).get(KeysQueryOperation.unionDefaultGraph) ?
+      [ graph, context.getSafe(KeysInitQuery.dataFactory).variable('graph') ] :
+      [ graph ];
 }
 
 /**
  * Get the patterns of the quads that a query reads repeatedly from a view: for the steps of a recursive path,
  * for all nodes of a graph, and for the EXISTS of each solution.
  * @param query The operation of the query.
- * @param dataFactory The factory to create variables with.
- * @param selectGraphs The graph selector of the query.
+ * @param context The query context.
  * @return The patterns per source that is a view, of which none covers another one. Views without any are left out.
  */
 export function getRepeatedPatterns(
   query: Algebra.Operation,
-  dataFactory: ComunicaDataFactory,
-  selectGraphs: GraphSelector,
+  context: IActionContext,
 ): Map<IQuerySourceWrapper, Algebra.Pattern[]> {
+  const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
   const patternsPerView = new Map<IQuerySourceWrapper, Algebra.Pattern[]>();
   const addReaders = (repeated: Algebra.Operation, readsAllNodes: boolean): void => {
     mapQuadReaders(repeated, dataFactory, (reader, pattern) => {
       const source = getOperationSource(reader);
       if (source && getView(source.source)) {
-        for (const graph of selectGraphs(pattern.graph, source)) {
+        for (const graph of getReadGraphs(pattern.graph, source, context)) {
           const generalized = generalizePattern({ ...pattern, graph }, readsAllNodes, dataFactory);
           const patterns = patternsPerView.get(source) ?? [];
           if (!isCovered(generalized, patterns)) {
@@ -119,7 +105,7 @@ export function getRepeatedPatterns(
     });
   };
 
-  const substitutesSolutions = substitutesInAllFilters(query);
+  const substitutesSolutions = substitutesInExistenceFilters(query);
   rewriteInExistenceScopes(
     createTransformationContext(new AlgebraFactory(dataFactory)),
     <TraqulaAlgebra.Operation> query,
@@ -147,15 +133,20 @@ export function getRepeatedPatterns(
 
 /**
  * Check if Comunica substitutes the solution that an EXISTS is evaluated for into all operations of the EXISTS.
+ * TODO: remove this once Comunica also does so below a filter with another expression than an operator or EXISTS.
  * @param query The operation of the query.
- * @return If each filter has an operator or EXISTS, as it skips the operations below any other one.
+ * @return If no EXISTS of the query has such a filter.
  */
-function substitutesInAllFilters(query: Algebra.Operation): boolean {
+function substitutesInExistenceFilters(query: Algebra.Operation): boolean {
   let substitutes = true;
-  algebraUtils.visitOperation(query, { [Algebra.Types.FILTER]: { visitor: ({ expression }) => {
-    substitutes &&= [ Algebra.ExpressionTypes.OPERATOR, Algebra.ExpressionTypes.EXISTENCE ]
-      .includes(<Algebra.ExpressionTypes> expression.subType);
-  } }});
+  algebraUtils.visitOperationSub(query, {}, { [Algebra.Types.EXPRESSION]: {
+    [Algebra.ExpressionTypes.EXISTENCE]: { visitor: existence => algebraUtils.visitOperation(existence.input, {
+      [Algebra.Types.FILTER]: { visitor: ({ expression }) => {
+        substitutes &&= [ Algebra.ExpressionTypes.OPERATOR, Algebra.ExpressionTypes.EXISTENCE ]
+          .includes(<Algebra.ExpressionTypes> expression.subType);
+      } },
+    }) },
+  }});
   return substitutes;
 }
 

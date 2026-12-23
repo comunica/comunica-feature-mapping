@@ -7,7 +7,7 @@ which define RDF quads over non-RDF data, such as CSV and JSON files.
 It has two engines, whose READMEs show how to use them:
 
 * [`@comunica/materialize-rml`](./engines/materialize-rml) generates the quads of a mapping.
-* [`@comunica/query-sparql-rml`](./engines/query-sparql-rml) answers SPARQL queries over those quads without materializing them.
+* [`@comunica/query-sparql-rml`](./engines/query-sparql-rml) answers SPARQL queries over those quads, and only materializes what a query reads repeatedly.
 
 Both translate a mapping into the [RML algebra](https://arxiv.org/abs/2503.10385), and that into SPARQL algebra,
 so that the actors that evaluate SPARQL queries evaluate mappings too.

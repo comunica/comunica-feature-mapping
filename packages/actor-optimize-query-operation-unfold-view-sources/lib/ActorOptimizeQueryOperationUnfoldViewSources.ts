@@ -6,9 +6,10 @@ import type {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { passTestVoid } from '@comunica/core';
+import { ActionContext, passTestVoid } from '@comunica/core';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
 import { getOperationView, getView, leaveExistencePatterns } from '@comunica/utils-mapping';
+import { getOperationSource } from '@comunica/utils-query-operation';
 
 /**
  * A comunica Unfold View Sources Optimize Query Operation Actor.
@@ -38,7 +39,10 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
       [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
       [Algebra.Types.PATTERN]: {
         preVisitor: () => ({ continue: false }),
-        transform: pattern => getOperationView(pattern)?.unfoldPattern(pattern, action.context) ?? pattern,
+        transform: (pattern) => {
+          const context = action.context.merge(getOperationSource(pattern)?.context ?? new ActionContext());
+          return getOperationView(pattern)?.unfoldPattern(pattern, context) ?? pattern;
+        },
       },
       // A BGP only holds patterns, so one with an unfolded pattern becomes the join of its operations
       [Algebra.Types.BGP]: {

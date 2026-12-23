@@ -118,6 +118,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         },
       })));
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
+    const unionDefaultGraph = sourceContext?.get(KeysQueryOperation.unionDefaultGraph);
 
     return {
       querySource: {
@@ -128,12 +129,9 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
           this.mediatorQueryOperation,
         ),
         // Operations over other logical sources are evaluated in this context, so it must not hold any credentials
-        context: sourceContext?.has(KeysQueryOperation.unionDefaultGraph) ?
-          new ActionContext().set(
-            KeysQueryOperation.unionDefaultGraph,
-            sourceContext.get(KeysQueryOperation.unionDefaultGraph),
-          ) :
-          undefined,
+        context: unionDefaultGraph === undefined ?
+          undefined :
+          new ActionContext().set(KeysQueryOperation.unionDefaultGraph, unionDefaultGraph),
       },
     };
   }

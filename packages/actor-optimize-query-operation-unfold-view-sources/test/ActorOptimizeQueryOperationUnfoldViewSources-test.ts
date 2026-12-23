@@ -80,6 +80,15 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(contextOut).toBe(context);
   });
 
+  it('should unfold a pattern in the context of its source', async() => {
+    const operation = assignOperationSource(
+      AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o')),
+      { source: viewSource, context: new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true) },
+    );
+    await actor.run({ operation, context });
+    expect(unfoldPattern.mock.calls[0][1]).toEqual(context.set(KeysQueryOperation.unionDefaultGraph, true));
+  });
+
   it('should turn a BGP with an unfolded pattern into a join, as a BGP only holds patterns', async() => {
     const viewPattern = assignOperationSource(
       AF.createPattern(DF.variable('a'), DF.namedNode('ex:p'), DF.variable('o')),
