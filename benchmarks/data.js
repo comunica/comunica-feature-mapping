@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798023491195,
+  "lastUpdate": 1798023493393,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -7223,6 +7223,156 @@ window.BENCHMARK_DATA = {
             "value": 0.10789991929276764,
             "unit": "ratio to reference",
             "extra": "Current: 503.5 ms, materialization and materialized: 4666.36 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cb8167ae6ea969326a5a9d962c3f3d165402782e",
+          "message": "Keep projected variables that are never bound in scope (#86)\n\n* Keep projected variables that are never bound in scope\n\nA sub-SELECT has every variable it lists in scope, but the binding analysis\ndropped those its pattern does not have in scope. pull-up-extends and\neliminate-redundant-self-joins could therefore place a BIND above such a\nsub-SELECT, which failed with \"Illegal binding to variable\".\n\nA conjunctive query now only reads variables that its input can bind, as\nbeing in scope no longer implies that a joined operand cannot bind them.\n\n* Only join and determine variables that an operand can bind\n\n- A sub-SELECT that lists a variable without binding it no longer keeps an\n  unread bind of another operand, nor a redundant self-join.\n- The reader check of a conjunctive query is the one of #80, so that both merge.\n- The scope of a projection and a grouping share one helper.\n\n* Bind the name of a SERVICE as that of a GRAPH\n\nA SERVICE narrowed the range of its variable name by that of its pattern,\nwhich is empty where a sub-SELECT lists the variable without binding it. Both\nare now the join of the pattern with the binding of the name.\n\n* Share every variable in scope between the operands of a join again\n\nA SERVICE reads the variable of its name from the other operands, also where\nit never binds it, so narrowing those to what an operand can bind is unsound.\n\n* Join the asserted name of a GRAPH or SERVICE wherever its pattern lists it\n\npush-down-assertions bound the name with a BIND above a pattern that has it in\nscope but never binds it, which also is an illegal binding.\n\n* Select the endpoint of a SERVICE that is joined with what binds its name\n\npush-down-assertions left the weak form of an equality on the name above the\nSERVICE, which kept the bind join from binding it, so that the query failed\nwith \"RDF joining failed\". A SERVICE is only evaluated for solutions that bind\nits name, so the weak form now selects the endpoint as the strong one does.\n\n* Leave a SERVICE with a variable name to the join that binds it\n\nSelecting the endpoint from the weak form let an operand choose it where\nvariable targets are not allowed, and queried endpoints that no solution asks\nfor. An operand that reads the variable as the name of a SERVICE now gets no\nweak assertion on it, so the bind join still binds the name.",
+          "timestamp": "2026-12-23T11:47:06+01:00",
+          "tree_id": "5d31e0a7de98bf78efc30050419b895d236e2495",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/cb8167ae6ea969326a5a9d962c3f3d165402782e"
+        },
+        "date": 1798023492920,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 4.78050778050778,
+            "unit": "ratio to reference",
+            "extra": "Current: 2918.5 ms, materialized: 610.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.49739216885365795,
+            "unit": "ratio to reference",
+            "extra": "Current: 2918.5 ms, materialization and materialized: 5867.6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.463636363636364,
+            "unit": "ratio to reference",
+            "extra": "Current: 135.5 ms, materialized: 55 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.025507786431774673,
+            "unit": "ratio to reference",
+            "extra": "Current: 135.5 ms, materialization and materialized: 5312.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 7.1063829787234045,
+            "unit": "ratio to reference",
+            "extra": "Current: 167 ms, materialized: 23.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.03162517351676958,
+            "unit": "ratio to reference",
+            "extra": "Current: 167 ms, materialization and materialized: 5280.6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 7.6923076923076925,
+            "unit": "ratio to reference",
+            "extra": "Current: 100 ms, materialized: 13 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.018974959633420385,
+            "unit": "ratio to reference",
+            "extra": "Current: 100 ms, materialization and materialized: 5270.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 2.9844559585492227,
+            "unit": "ratio to reference",
+            "extra": "Current: 288 ms, materialized: 96.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.05379554226145504,
+            "unit": "ratio to reference",
+            "extra": "Current: 288 ms, materialization and materialized: 5353.6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 7.6,
+            "unit": "ratio to reference",
+            "extra": "Current: 38 ms, materialized: 5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.007221446793612041,
+            "unit": "ratio to reference",
+            "extra": "Current: 38 ms, materialization and materialized: 5262.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.7331606217616581,
+            "unit": "ratio to reference",
+            "extra": "Current: 141.5 ms, materialized: 193 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.025962809992451374,
+            "unit": "ratio to reference",
+            "extra": "Current: 141.5 ms, materialization and materialized: 5450.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 2.5833333333333335,
+            "unit": "ratio to reference",
+            "extra": "Current: 15.5 ms, materialized: 6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.002945030471582383,
+            "unit": "ratio to reference",
+            "extra": "Current: 15.5 ms, materialization and materialized: 5263.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 5.63855421686747,
+            "unit": "ratio to reference",
+            "extra": "Current: 234 ms, materialized: 41.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04416258033613574,
+            "unit": "ratio to reference",
+            "extra": "Current: 234 ms, materialization and materialized: 5298.6 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 10.806122448979592,
+            "unit": "ratio to reference",
+            "extra": "Current: 529.5 ms, materialized: 49 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.0997907421494937,
+            "unit": "ratio to reference",
+            "extra": "Current: 529.5 ms, materialization and materialized: 5306.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
           },
           {
             "name": "Omitted instances vs materialized",
