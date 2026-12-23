@@ -6583,10 +6583,10 @@ async@^3.2.3:
   resolved "https://registry.yarnpkg.com/async/-/async-3.2.6.tgz#1b0728e14929d51b85b449b7f06e27c1145e38ce"
   integrity sha512-htCUDlxyyCLMgaM3xXg0C0LW2xqfuQ6p05pCEIsXuyQ+a1koYKTuBMzRNwmybfLgvJDMd0r1LTn4+E0Ti6C2AA==
 
-asynciterator@^3.12.0, asynciterator@^3.12.1, asynciterator@^3.9.0:
-  version "3.12.1"
-  resolved "https://registry.yarnpkg.com/asynciterator/-/asynciterator-3.12.1.tgz#ea7a5722ba552dd778887ded557ea6e957485a41"
-  integrity sha512-9IGLf8P8c9ClkvOOzo246/SzXnE0BXAFYrCHxYK/Jd2zS5VE/LRV07BI0OxmW8UcXTBpRaRx2DuQE+MhnQaICw==
+asynciterator@^3.12.0, asynciterator@^3.12.3, asynciterator@^3.9.0:
+  version "3.12.3"
+  resolved "https://registry.yarnpkg.com/asynciterator/-/asynciterator-3.12.3.tgz#318a55f2ee4f0884981d0a567371bd43b83caa5c"
+  integrity sha512-5gZLyRc3DoWNAkaOvMdMD7aBBrW0om9btSbO60AuKLYvxm7OUOxKvkrICZ3oMrMo5j/ZE0lHNbk4OhwvskqmIQ==
   dependencies:
     tiny-set-immediate "^1.0.2"
 
