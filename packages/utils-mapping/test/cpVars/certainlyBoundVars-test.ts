@@ -10,7 +10,7 @@ import {
   rewriteInExistenceScopes,
   standardExpressionRange,
 } from '../../lib';
-import { iriRange } from '../../lib/cpVars/RangeSet';
+import { emptyRange, iriRange } from '../../lib/cpVars/RangeSet';
 import { parseQuery } from './sparql-util';
 
 const DF = new DataFactory();
@@ -64,6 +64,23 @@ describe('cpMetaOf', () => {
       const iri = AF.createValues([ x ], [{ x: DF.namedNode('ex://c') }]);
       expect(rangeOfX(AF.createJoin([ iri, column(true) ], false))).toEqual([]);
     });
+  });
+
+  it.each([
+    [ 'a projected variable', 'SELECT ?x WHERE { ?s ?p ?o }' ],
+    [ 'a group key', 'SELECT ?x WHERE { ?s ?p ?o } GROUP BY ?x' ],
+  ])('keeps %s that its input lacks in scope, yet never bound', (_, query) => {
+    const { cVars, vRanges } = cpMetaOf(c, parseQuery(query));
+    expect([ ...vRanges ]).toEqual([[ 'x', emptyRange ]]);
+    expect(cVars.size).toBe(0);
+  });
+
+  it.each([
+    [ 'GRAPH', [ 'BlankNode', 'NamedNode' ]],
+    [ 'SERVICE', [ 'NamedNode' ]],
+  ])('binds the name of a %s to any name where its sub-SELECT lists it without binding it', (keyword, range) => {
+    const operation = parseQuery(`SELECT * WHERE { ${keyword} ?x { SELECT ?s ?x WHERE { ?s ?p ?o } } }`);
+    expect(rangeOfX(operation)).toEqual(range);
   });
 
   describe('an all-UNDEF column', () => {

@@ -867,16 +867,14 @@ function pushIntoNamedOperation(
       // has already fixed it to `c` - so joining `{?g ↦ c}` back on would change nothing.
       return selected;
     }
-    if (vRanges.canBind(nameVar)) {
-      // `P` binds `?g` in some solutions and not others, so the join has to stay one: an EXTEND raises an
-      // error on a variable that is already bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
-      // Read as `canBind` rather than as scope: `?g` may be *declared* below and bindable by nothing
-      // there, and then no solution of `P` can be the one the EXTEND would raise on.
+    if (vRanges.has(nameVar)) {
+      // `P` has `?g` in scope without binding it certainly, so the join has to stay one: an EXTEND raises an
+      // error on a variable in scope, also if it is never bound. A single row binding `?g` to `c` *is* `{?g ↦ c}`.
       // This JOIN is required because we DO NOT CHANGE pVars/ cVars.
       // TODO(future): we could provide a transformation that recognizes a BIND/VALUES join with a cVar join
       return AF.createJoin([ selected, bindAssertedTerms(c, AF.createBgp([]), nameBinding) ], false);
     }
-    // `P` never binds `?g`, so the join only ever adds the binding, which is what an EXTEND does.
+    // `P` does not have `?g` in scope, so the join only ever adds the binding, which is what an EXTEND does.
     return bindAssertedTerms(c, selected, nameBinding);
   }
 
@@ -933,7 +931,7 @@ function pushIntoJoin(
   // it binds on the output.
   const placed = placeOverTargets(assertions, operands.map((operand, index) => ({
     licensed: licences[index],
-    admitsWeakened: name => operand.vRanges.canBind(name),
+    admitsWeakened: name => operand.vRanges.canBind(name) && !readsServiceName(join.input[index], name),
     mayBind: name => operand.vRanges.canBind(name),
     connects: true,
   })));
@@ -1115,12 +1113,24 @@ function assertConstants(
   const own = new Map(getConstantBindings(toJoinPartners(c, operand)));
   const assertions = new AssertionConjunction(c);
   for (const [ name, term ] of constants) {
-    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name)) {
+    if (!own.get(name)?.equals(term) && writesAssertedTerm(c, operand, name) && !readsServiceName(operand, name)) {
       // Never a contradiction: weak assertions of two terms come to the key being unbound
       assertions.assertTerm(name, term, false);
     }
   }
   return assertionFilter(c, operand, assertions);
+}
+
+/**
+ * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
+ * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
+ * @param operation - The operation
+ * @param name - The name of the variable
+ * @returns whether it holds one
+ */
+function readsServiceName(operation: Algebra.Operation, name: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
+    algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
 }
 
 /**
