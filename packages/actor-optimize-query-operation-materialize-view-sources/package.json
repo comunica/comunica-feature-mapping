@@ -1,0 +1,54 @@
+{
+  "name": "@comunica/actor-optimize-query-operation-materialize-view-sources",
+  "version": "0.0.0",
+  "description": "A materialize-view-sources optimize-query-operation actor",
+  "lsd:module": true,
+  "license": "MIT",
+  "homepage": "https://github.com/comunica/comunica-feature-mapping#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/comunica/comunica-feature-mapping.git",
+    "directory": "packages/actor-optimize-query-operation-materialize-view-sources"
+  },
+  "bugs": {
+    "url": "https://github.com/comunica/comunica-feature-mapping/issues"
+  },
+  "keywords": [
+    "comunica",
+    "actor",
+    "optimize-query-operation",
+    "materialize-view-sources"
+  ],
+  "sideEffects": false,
+  "main": "lib/index.js",
+  "typings": "lib/index",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "components",
+    "lib/**/*.d.ts",
+    "lib/**/*.js",
+    "lib/**/*.js.map"
+  ],
+  "scripts": {
+    "build": "yarn run build:ts && yarn run build:components",
+    "build:ts": "node \"../../node_modules/typescript/bin/tsc\"",
+    "build:components": "componentsjs-generator"
+  },
+  "dependencies": {
+    "@comunica/bus-optimize-query-operation": "^5.6.1",
+    "@comunica/bus-query-operation": "^5.6.1",
+    "@comunica/bus-query-source-identify": "^5.6.1",
+    "@comunica/context-entries": "^5.6.1",
+    "@comunica/core": "^5.6.1",
+    "@comunica/types": "^5.6.1",
+    "@comunica/utils-algebra": "^5.6.1",
+    "@comunica/utils-mapping": "^0.0.0",
+    "@comunica/utils-query-operation": "^5.6.1",
+    "@rdfjs/types": "*",
+    "event-emitter-promisify": "^1.1.0",
+    "rdf-stores": "^2.11.0",
+    "rdf-terms": "^2.0.0"
+  }
+}

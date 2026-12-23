@@ -4,7 +4,7 @@ import { ActionContext } from '@comunica/core';
 import type { Bindings, IActionContext, IQueryOperationResult, MetadataBindings } from '@comunica/types';
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
-import { isQuerySourceView } from '@comunica/utils-mapping';
+import { getView } from '@comunica/utils-mapping';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
@@ -54,7 +54,7 @@ describe('QuerySourceRml', () => {
   it('should describe itself', async() => {
     expect(source.referenceValue).toBe('mapping.ttl');
     expect(source.toString()).toBe('QuerySourceRml(mapping.ttl)');
-    expect(isQuerySourceView(source)).toBe(true);
+    expect(getView(source)).toBe(source);
     await expect(source.getFilterFactor()).resolves.toBe(1);
     expect(source.canContainBlankNodes()).toBe(false);
   });
@@ -81,7 +81,7 @@ describe('QuerySourceRml', () => {
 
   it('should evaluate the unfolded operation of a pattern', async() => {
     const bindingsStream = source.queryBindings(pattern, context);
-    await expect(getMetadataBindings(bindingsStream)()).resolves.toBe(metadata);
+    await expect(getMetadataBindings(bindingsStream)()).resolves.toEqual(metadata);
     await expect(bindingsStream).toEqualBindingsStream([ solution ]);
     expect(mediateQueryOperation)
       .toHaveBeenCalledWith({ operation: unfoldPattern(pattern, viewDefinitions, DF), context });

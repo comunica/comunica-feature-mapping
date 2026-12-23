@@ -3,7 +3,12 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActionContext } from '@comunica/types';
 import { Algebra, algebraUtils } from '@comunica/utils-algebra';
 import type { MappingSource } from '@comunica/utils-mapping';
-import { getMappingSources, holdsExpression, isMappingSource, readsSameRecords } from '@comunica/utils-mapping';
+import {
+  getMappingSources,
+  getOperationView,
+  isMappingSource,
+  readsSameRecords,
+} from '@comunica/utils-mapping';
 import { wrap } from 'asynciterator';
 import { SharedIterator } from './SharedIterator';
 
@@ -105,7 +110,7 @@ function startSharedRead(
 ): ISharedRead {
   const readsRecords = (source: MappingSource): boolean => readsSameRecords(source, mappingSource);
   const plannedSources = getMappingSources(query).filter(readsRecords);
-  const isRepeated = isReadRepeatedly(mappingSource, query);
+  const isRepeated = readsViews(query);
   const isReadSideBySide = !isRepeated &&
     getSourcesOfUnions(query).filter(readsRecords).length === plannedSources.length;
   const references = new Set([ mappingSource, ...plannedSources ]
@@ -140,15 +145,19 @@ function getSourcesOfUnions(operation: Algebra.Operation): MappingSource[] {
 }
 
 /**
- * Check if a query can read the records of a SOURCE operation more often than it plans.
- * @param mappingSource The SOURCE operation.
+ * Check if a query still reads a view, such as for a property path, which is only unfolded while it is evaluated.
  * @param query The optimized query.
- * @return If the query has a property path, which creates operations while it is evaluated, or an EXISTS that reads the
- *   records, which is evaluated for each solution.
+ * @return If an operation is assigned to a view, so that the query can evaluate more operations than it plans.
  */
-function isReadRepeatedly(mappingSource: MappingSource, query: Algebra.Operation): boolean {
-  return algebraUtils.hasOperationType(query, [ Algebra.Types.PATH ]) ||
-    holdsExpression(<Parameters<typeof holdsExpression>[0]> query, expression =>
-      expression.subType === Algebra.ExpressionTypes.EXISTENCE &&
-      getMappingSources(expression.input).some(planned => readsSameRecords(planned, mappingSource)));
+function readsViews(query: Algebra.Operation): boolean {
+  let readsView = false;
+  const visitReader = { visitor: (reader: Algebra.Operation): void => {
+    readsView ||= getOperationView(reader) !== undefined;
+  } };
+  algebraUtils.visitOperation(query, {
+    [Algebra.Types.PATTERN]: visitReader,
+    [Algebra.Types.LINK]: visitReader,
+    [Algebra.Types.NPS]: visitReader,
+  });
+  return readsView;
 }

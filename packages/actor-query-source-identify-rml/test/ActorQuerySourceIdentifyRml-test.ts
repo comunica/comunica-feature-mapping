@@ -86,7 +86,8 @@ describe('ActorQuerySourceIdentifyRml', () => {
       throw new TypeError(`Expected a view, but got ${view.toString()}`);
     }
     expect(view).toMatchObject({ referenceValue: 'mapping.ttl', dataFactory: DF, mediatorQueryOperation });
-    expect(querySource.context).toBe(options.context);
+    // The operations of the view over other logical sources are evaluated in this context
+    expect(querySource.context).toBeUndefined();
 
     const contexts = new Map<string, IActionContext | undefined>();
     for (const { body } of view.viewDefinitions) {
@@ -251,11 +252,36 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(getContext('https://other.org/people.csv', 'file:///mappings/mapping.ttl')).toBe(credentials);
   });
 
+  it.each([
+    [ 'http://example.org/mapping', credentials.merge(blockFileAccess) ],
+    [ 'https://redirecting.org/mapping.ttl', blockFileAccess ],
+  ])('should only read logical sources with the context of the source if %s has their origin', async(
+    value,
+    logicalSourceContext,
+  ) => {
+    const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value, context: credentials };
+    const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
+    const contexts: (IActionContext | undefined)[] = [];
+    mapMappingSources((<QuerySourceRml> querySource.source).viewDefinitions[0].body, (mappingSource) => {
+      contexts.push(mappingSource.metadata?.sourceContext);
+      return mappingSource;
+    });
+    expect(contexts).toEqual([ logicalSourceContext ]);
+  });
+
   it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {
     const sourceContext = credentials.set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/ignored/');
     const { logicalSources } = await identifyView({ context: sourceContext });
     expect(mediateDereference).toHaveBeenCalledWith({ url: 'mapping.ttl', context: context.merge(sourceContext) });
     expect(logicalSources[0].value).toBe('http://example.org/mappings/people.csv');
+  });
+
+  it('should only keep if the default graph is a union from the context of its source', async() => {
+    const unionDefaultGraph = new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true);
+    const querySourceUnidentified: IQuerySourceUnidentifiedRml =
+      { type: 'rml', value: 'mapping.ttl', context: credentials.merge(unionDefaultGraph) };
+    const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
+    expect(querySource.context).toEqual(unionDefaultGraph);
   });
 
   it('should have the mapping parsed with the base IRI of the source, and not that of the query', async() => {

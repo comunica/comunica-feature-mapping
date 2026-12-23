@@ -81,7 +81,11 @@ export class ActorQueryOperationExtendChain extends ActorQueryOperationTypedMedi
         push(group.reduce((extended, { variable }, index) =>
           terms[index] ? extended.set(variable, terms[index]) : extended, bindings));
       } catch (error: unknown) {
-        extendedStream.emit('error', error);
+        // Nothing listens for the errors of a stream that was closed in the meantime. An open one is not destroyed, as
+        // the streams that read it would then never end.
+        if (!extendedStream.done) {
+          extendedStream.emit('error', error);
+        }
       }
       done();
     };

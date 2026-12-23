@@ -7,7 +7,7 @@ which define RDF quads over non-RDF data, such as CSV and JSON files.
 It has two engines, whose READMEs show how to use them:
 
 * [`@comunica/materialize-rml`](./engines/materialize-rml) generates the quads of a mapping.
-* [`@comunica/query-sparql-rml`](./engines/query-sparql-rml) answers SPARQL queries over those quads without materializing them.
+* [`@comunica/query-sparql-rml`](./engines/query-sparql-rml) answers SPARQL queries over those quads, and only materializes what a query reads repeatedly.
 
 Both translate a mapping into the [RML algebra](https://arxiv.org/abs/2503.10385), and that into SPARQL algebra,
 so that the actors that evaluate SPARQL queries evaluate mappings too.
@@ -34,6 +34,7 @@ Packages in the [packages directory](./packages):
 * [`@comunica/actor-query-operation-extend-chain`](./packages/actor-query-operation-extend-chain): Evaluates a chain of `EXTEND` operations, extending the solutions with independent binds in one stream.
 * [`@comunica/actor-query-source-identify-logical-source`](./packages/actor-query-source-identify-logical-source): Logical sources as query sources, which read the records for a `SOURCE` operation.
 * [`@comunica/actor-query-source-identify-rml`](./packages/actor-query-source-identify-rml): RML mappings as query sources: views with the quads they generate.
+* [`@comunica/actor-optimize-query-operation-materialize-view-sources`](./packages/actor-optimize-query-operation-materialize-view-sources): Loads the quads of a view that a query reads repeatedly, such as for a recursive property path, into a store.
 * [`@comunica/actor-optimize-query-operation-unfold-view-sources`](./packages/actor-optimize-query-operation-unfold-view-sources): Replaces the patterns over a view by the operations that define it.
 * [`@comunica/actor-optimize-query-operation-apply-reference-facts`](./packages/actor-optimize-query-operation-apply-reference-facts): Simplifies the `SOURCE` operations, and the expressions over their values, by what the reference formulations declare about their references.
 * [`@comunica/actor-optimize-query-operation-push-down-assertions`](./packages/actor-optimize-query-operation-push-down-assertions): Pushes every filter that fixes, equates or confines the term type of variables as deep as the plan allows, and empties the union branches and join operands that never join. A join first asserts on its operands the terms they bind its keys to.

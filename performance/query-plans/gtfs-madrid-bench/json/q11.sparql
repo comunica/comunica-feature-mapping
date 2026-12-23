@@ -16,24 +16,6 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
     }
   }
   {
-    SELECT DISTINCT ?service ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view0 ) AS ?calendarRule ) WHERE {
-      {
-        SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
-          ?view1 "$.service_id" .
-        }
-        BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view1 ) AS ?service )
-        BIND( STR( ?view1 ) AS ?view2 )
-      }
-      {
-        SOURCE rml:JSONPath "CALENDAR.json" ITERATOR "$[*]" {
-          ?view0 "$.service_id" .
-        }
-        BIND( STR( ?view0 ) AS ?view3 )
-        BIND( ?view3 AS ?view2 )
-      }
-    }
-  }
-  {
     SELECT DISTINCT ?trip ?service WHERE {
       {
         {
@@ -89,53 +71,12 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
       }
     }
   }
+  ?service <http://vocab.gtfs.org/terms#serviceRule> ?calendarRule .
   FILTER ( ( NOT EXISTS {
-    {
-      SELECT DISTINCT ?service ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view4 , "-"^^xsd:string , ?view5 ) AS ?calendarDateRule ) WHERE {
-        {
-          SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
-            ?view6 "$.service_id" .
-          }
-          BIND( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/services/"^^xsd:string , ?view6 ) AS ?service )
-          BIND( STR( ?view6 ) AS ?view7 )
-        }
-        {
-          SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
-            ?view4 "$.service_id" .
-            ?view5 "$.date" .
-          }
-          BIND( STR( ?view4 ) AS ?view8 )
-          BIND( ?view8 AS ?view7 )
-        }
-      }
-    }
-    {
-      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view6 , "-"^^xsd:string , ?view7 ) AS ?calendarDateRule ) WHERE {
-        SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
-          ?view6 "$.service_id" .
-          ?view7 "$.date" .
-        }
-      }
-    }
-    {
-      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view8 , "-"^^xsd:string , "2017-07-02"^^xsd:string ) AS ?calendarDateRule ) WHERE {
-        SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
-          ?view8 "$.service_id" .
-          ?view7 "$.date" .
-        }
-        FILTER ( SAMETERM( ?view7 , "2017-07-02"^^xsd:string ) )
-      }
-    }
-    {
-      SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/"^^xsd:string , ?view9 , "-"^^xsd:string , ?view10 ) AS ?calendarDateRule ) WHERE {
-        SOURCE rml:JSONPath "CALENDAR_DATES.json" ITERATOR "$[*]" {
-          ?view9 "$.service_id" .
-          ?view10 "$.date" .
-          ?view8 "$.exception_type" .
-        }
-        FILTER ( SAMETERM( STR( ?view8 ) , "false"^^xsd:string ) )
-      }
-    }
+    ?service <http://vocab.gtfs.org/terms#serviceRule> ?calendarDateRule .
+    ?calendarDateRule <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://vocab.gtfs.org/terms#CalendarDateRule> .
+    ?calendarDateRule <http://purl.org/dc/terms/date> "2017-07-02"^^xsd:date .
+    ?calendarDateRule <http://vocab.gtfs.org/terms#dateAddition> "false"^^xsd:boolean .
   }
   && ( ( ?startDate < "2017-07-02"^^xsd:date ) && ( ?endDate > "2017-07-02"^^xsd:date ) ) ) )
 }

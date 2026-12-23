@@ -1,6 +1,4 @@
-import {
-  QuerySourceSkolemized,
-} from '@comunica/actor-optimize-query-operation-query-source-skolemize';
+import { ActorQueryOperationFromQuad } from '@comunica/actor-query-operation-from-quad';
 import type {
   IActionOptimizeQueryOperation,
   IActorOptimizeQueryOperationArgs,
@@ -9,11 +7,10 @@ import type {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import { KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
-import { passTestVoid } from '@comunica/core';
-import type { IQuerySource } from '@comunica/types';
+import { ActionContext, passTestVoid } from '@comunica/core';
+import type { IActionContext } from '@comunica/types';
 import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { IQuerySourceView } from '@comunica/utils-mapping';
-import { isQuerySourceView } from '@comunica/utils-mapping';
+import { getView, leaveExistencePatterns } from '@comunica/utils-mapping';
 import { getOperationSource } from '@comunica/utils-query-operation';
 
 /**
@@ -37,12 +34,46 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
     if (!querySources.some(({ source }) => getView(source))) {
       return { operation: action.operation, context: action.context };
     }
-    const algebraFactory = new AlgebraFactory(action.context.getSafe(KeysInitQuery.dataFactory));
-    const operation = algebraUtils.mapOperation(action.operation, {
+    return { operation: this.unfoldPatterns(action.operation, action.context), context: action.context };
+  }
+
+  /**
+   * Unfold the patterns that are assigned to a view.
+   * @param operation An operation.
+   * @param context The query context.
+   * @param dataset The dataset clause above the operation, if any.
+   * @return A copy of the operation with the unfolded patterns.
+   */
+  protected unfoldPatterns(
+    operation: Algebra.Operation,
+    context: IActionContext,
+    dataset?: Algebra.From,
+  ): Algebra.Operation {
+    const algebraFactory = new AlgebraFactory(context.getSafe(KeysInitQuery.dataFactory));
+    return algebraUtils.mapOperation(operation, {
+      // Comunica substitutes a solution into the patterns of an EXISTS, but not into the variables that the operations
+      // of a view bind, so these patterns are only unfolded after that
+      [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
+      [Algebra.Types.FROM]: {
+        preVisitor: () => ({ continue: false }),
+        transform: from => ({ ...from, input: this.unfoldPatterns(from.input, context, from) }),
+      },
       [Algebra.Types.PATTERN]: {
         preVisitor: () => ({ continue: false }),
-        transform: pattern => getView(getOperationSource(pattern)?.source)?.unfoldPattern(pattern, action.context) ??
-          pattern,
+        transform: (pattern) => {
+          const source = getOperationSource(pattern);
+          const view = getView(source?.source);
+          if (!view) {
+            return pattern;
+          }
+          const unfold = { transform: (graphPattern: Algebra.Pattern) =>
+            view.unfoldPattern(graphPattern, context.merge(source!.context ?? new ActionContext())) };
+          // Comunica only applies a dataset clause to patterns when it evaluates it, and none are left then
+          return algebraUtils.mapOperation(dataset ?
+            ActorQueryOperationFromQuad
+              .createOperation(algebraFactory, algebraFactory.createFrom(pattern, dataset.default, dataset.named)) :
+            pattern, { [Algebra.Types.PATTERN]: unfold });
+        },
       },
       // A BGP only holds patterns, so one with an unfolded pattern becomes the join of its operations
       [Algebra.Types.BGP]: {
@@ -51,17 +82,5 @@ export class ActorOptimizeQueryOperationUnfoldViewSources extends ActorOptimizeQ
           algebraFactory.createJoin(bgp.patterns),
       },
     });
-    return { operation, context: action.context };
   }
-}
-
-/**
- * Get the view that a query source is.
- * @param source A query source, or undefined.
- * @return The view, or undefined if the source is none.
- */
-function getView(source: IQuerySource | undefined): IQuerySourceView | undefined {
-  // All sources are wrapped to skolemize their blank nodes, also those that have none to skolemize
-  const innerSource = source instanceof QuerySourceSkolemized ? source.innerSource : source;
-  return innerSource && isQuerySourceView(innerSource) ? innerSource : undefined;
 }

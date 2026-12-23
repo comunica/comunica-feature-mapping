@@ -13,7 +13,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
-import { ArrayIterator, AsyncIterator } from 'asynciterator';
+import { ArrayIterator, AsyncIterator, TransformIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createDistinctQuads,
@@ -41,7 +41,8 @@ import {
   mapMappingSources,
   isMappingSource,
   IRI_VALUE_ENCODINGS,
-  isQuerySourceView,
+  getOperationView,
+  getView,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
@@ -240,14 +241,28 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('isQuerySourceView', () => {
-    it('should only accept the query sources that unfold patterns', () => {
+  describe('getView', () => {
+    it('should only give the query sources that unfold patterns', () => {
       const view: Pick<IQuerySourceView, 'unfoldPattern'> = { unfoldPattern: jest.fn() };
       const notAView: Pick<IQuerySource, 'referenceValue'> & { unfoldPattern: boolean } =
         { referenceValue: 'data.csv', unfoldPattern: true };
-      expect(isQuerySourceView(<IQuerySourceView> view)).toBe(true);
-      expect(isQuerySourceView(createQuerySource('data.csv'))).toBe(false);
-      expect(isQuerySourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBe(false);
+      expect(getView(<IQuerySourceView> view)).toBe(view);
+      expect(getView(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBeUndefined();
+      expect(getView(undefined)).toBeUndefined();
+    });
+  });
+
+  describe('getOperationView', () => {
+    it('should give the view that an operation is assigned to, also if its blank nodes are skolemized', () => {
+      const view = <IQuerySourceView> <Pick<IQuerySourceView, 'unfoldPattern'>> { unfoldPattern: jest.fn() };
+      const operation = new AlgebraFactory(DF).createNop();
+      const getViewOf = (source: IQuerySource): IQuerySourceView | undefined =>
+        getOperationView(assignOperationSource(operation, { source }));
+      expect(getViewOf(view)).toBe(view);
+      expect(getViewOf(<IQuerySource> <unknown> { innerSource: view })).toBe(view);
+      expect(getViewOf(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getOperationView(operation)).toBeUndefined();
     });
   });
 
@@ -621,6 +636,23 @@ describe('utils-mapping', () => {
         variables: [{ variable: variables[0], canBeUndef: true }],
       });
       await expect(bindingsStream.toArray()).rejects.toThrow('no data');
+    });
+
+    it('should not fail if it is closed at any moment before the bindings can not be prepared', async() => {
+      const emit = jest.spyOn(TransformIterator.prototype, 'emit');
+      for (let ticks = 0; ticks < 10; ticks++) {
+        const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+        bindingsStream.on('error', () => {});
+        bindingsStream.read();
+        for (let tick = 0; tick < ticks; tick++) {
+          await Promise.resolve();
+        }
+        bindingsStream.destroy();
+        await new Promise(setImmediate);
+      }
+      // An error event that nothing listens for throws
+      expect(emit.mock.results.filter(({ type }) => type === 'throw')).toEqual([]);
+      emit.mockRestore();
     });
 
     it('should close the bindings that are prepared after it is closed', async() => {

@@ -80,6 +80,42 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(contextOut).toBe(context);
   });
 
+  it('should unfold a pattern over the graphs of the dataset clause above it', async() => {
+    const [ s, g ] = [ 's', 'g' ].map(name => DF.variable(name));
+    const [ p, a, b ] = [ 'ex:p', 'ex:a', 'ex:b' ].map(iri => DF.namedNode(iri));
+    const createPattern = (source: IQuerySource, graph?: RDF.Term): Algebra.Pattern =>
+      assignOperationSource(AF.createPattern(s, p, s, graph), { source });
+    const createQuery = (patterns: Algebra.Operation[]): Algebra.Operation =>
+      AF.createFrom(AF.createProject(AF.createJoin(patterns, false), [ s ]), [ a, b ], [ b ]);
+    const otherPattern = createPattern(otherSource);
+    const exists = AF.createFilter(otherPattern, AF.createExistenceExpression(false, createPattern(viewSource)));
+
+    const { operation } = await actor.run({ operation: createQuery([
+      createPattern(viewSource),
+      createPattern(viewSource, g),
+      createPattern(viewSource, a),
+      exists,
+    ]), context });
+    expect(unfoldPattern.mock.calls.map(([ pattern ]) => pattern.graph)).toEqual([ a, b, b ]);
+    const unfolded = AF.createValues([ s ], []);
+    // The clause itself remains, for the operations over other sources
+    expect(operation).toMatchObject(createQuery([
+      AF.createUnion([ unfolded, unfolded ]),
+      AF.createJoin([ AF.createValues([ g ], [{ g: b }]), unfolded ]),
+      AF.createValues([], []),
+      exists,
+    ]));
+  });
+
+  it('should unfold a pattern in the context of its source', async() => {
+    const operation = assignOperationSource(
+      AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o')),
+      { source: viewSource, context: new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true) },
+    );
+    await actor.run({ operation, context });
+    expect(unfoldPattern.mock.calls[0][1]).toEqual(context.set(KeysQueryOperation.unionDefaultGraph, true));
+  });
+
   it('should turn a BGP with an unfolded pattern into a join, as a BGP only holds patterns', async() => {
     const viewPattern = assignOperationSource(
       AF.createPattern(DF.variable('a'), DF.namedNode('ex:p'), DF.variable('o')),
@@ -99,14 +135,13 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     ]));
   });
 
-  it('should unfold the patterns of an EXISTS', async() => {
-    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
-    const createOperation = (existsInput: Algebra.Operation): Algebra.Operation =>
-      AF.createFilter(AF.createNop(), AF.createExistenceExpression(true, existsInput));
-
-    const { operation } = await actor
-      .run({ operation: createOperation(assignOperationSource(pattern, { source: viewSource })), context });
-    expect(operation).toEqual(createOperation(AF.createValues([ DF.variable('s') ], [])));
+  it('should not unfold the patterns of an EXISTS, into which a solution is still substituted', async() => {
+    const pattern = assignOperationSource(
+      AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o')),
+      { source: viewSource },
+    );
+    const operation = AF.createFilter(AF.createNop(), AF.createExistenceExpression(true, pattern));
+    await expect(actor.run({ operation, context })).resolves.toMatchObject({ operation });
   });
 
   it('should keep an operation without views among the query sources', async() => {
