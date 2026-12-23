@@ -55,8 +55,7 @@ import { objectRange, positionRangeOf, rangeOfPosition, tripleTermRange } from '
 import type { TriplePosition } from './rdfDatatypes';
 import { DF, triplePositions, tripleTerm } from './rdfDatatypes';
 import { isSubsetOf } from './setUtils';
-import type { PinChildren } from './TermClusterSet';
-import { childGroupsOf } from './TermClusterSet';
+import { childEntriesOf, childGroupsOf } from './TermClusterSet';
 import type { TransformationContext } from './transformContext';
 import type { DerivedVarNamer } from './utils';
 
@@ -1362,15 +1361,6 @@ export function termTypesOfReadings(group: EquatedGroup): AssertionConjunct[] {
 function rangeOfAccess(read: Access, generalizedRdf: boolean): RangeSet {
   const position = read.positions.at(-1);
   return position === undefined ? objectRange : rangeOfPosition(position, generalizedRdf);
-}
-
-/**
- * The positions of a shape paired with the groups holding them, for the rules that walk all three.
- * @param children - The positions of a shape, or `undefined` for a group without one
- * @returns the pairs, empty for a group without a shape
- */
-function childEntriesOf(children: PinChildren | undefined): [ TriplePosition, number ][] {
-  return children === undefined ? [] : triplePositions.map(position => [ position, children[position] ]);
 }
 
 /**

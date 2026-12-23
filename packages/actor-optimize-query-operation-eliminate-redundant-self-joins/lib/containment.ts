@@ -1,4 +1,4 @@
-import type { BindingClusterSet, MappingSource } from '@comunica/utils-mapping';
+import type { Bind, BindingClusterSet, MappingSource } from '@comunica/utils-mapping';
 import {
   isMappingSource,
   readsSameRecords,
@@ -10,7 +10,7 @@ import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { QUAD_TERM_NAMES } from 'rdf-terms';
-import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
+import type { Atom, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
  * The group of one conjunctive query that each variable of another one maps onto: its image.

@@ -1,6 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { getConstantGeneratedTerm, getStringValue, getToIriPartText } from '../TermGenerators';
+import { getConstantGeneratedTerm, getStringValue } from '../TermGenerators';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
 import { asTermTypeTest, isAssertableTerm } from './assertions';
@@ -17,7 +17,7 @@ import { asAssertableTermType } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF, triplePositions } from './rdfDatatypes';
 import { isSubsetOf, unionSets } from './setUtils';
-import { isToIriPart } from './substitution';
+import { encodedPartOfTerm, isToIriPart } from './substitution';
 import type { TransformationContext } from './transformContext';
 
 /**
@@ -113,12 +113,10 @@ function substitute(
       const call = AF.createNamedExpression(expression.name, expression.args.map((arg, index) => {
         const substituted = substitute(c, arg, assertions, boundVariables);
         if (isToIriPart(expression, index) && isVariableExpression(arg) !== isVariableExpression(substituted)) {
-          // `to-iri` encodes a part that is a variable only, so a term in its place is the text it would insert
-          // This behavior is how we translate the template semantics of RML to SPARQL
-          const text = isVariableExpression(arg) && substituted.subType === Algebra.ExpressionTypes.TERM ?
-            getToIriPartText(expression, substituted.term) :
-            undefined;
-          return text === undefined ? arg : AF.createTermExpression(DF.literal(text));
+          // `to-iri` encodes a part that is a variable only
+          return isVariableExpression(arg) && substituted.subType === Algebra.ExpressionTypes.TERM ?
+            encodedPartOfTerm(c, expression, substituted.term) ?? arg :
+            arg;
         }
         return substituted;
       }));
@@ -272,6 +270,12 @@ export function constantFoldOperator(
       }
       break;
     }
+    case 'bound':
+      // A term in place of a variable, as a value that is known to be that term is bound
+      if (args.length === 1 && exprAsGroundedTerm(args[0]) !== undefined) {
+        return createBooleanExpression(c, true);
+      }
+      break;
     case 'str': {
       // The string value of an IRI or literal, as a condition on the string value of a variable reads it
       const groundedTerm = args.length === 1 ? exprAsGroundedTerm(args[0]) : undefined;

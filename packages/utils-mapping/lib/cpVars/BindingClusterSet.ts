@@ -21,11 +21,15 @@ import {
   isOpaqueValuePart,
 } from '../TermGenerators';
 import { encodeForIri } from '../ValueEncoding';
+import { isVariableExpression } from './expressionHelpers';
+import type { Bind } from './extendChain';
+import { termTrue } from './operationhelpers';
 import { constantFoldOperator, exprAsGroundedTerm } from './partialExpressionEvaluation';
 import type { RangeSet } from './RangeSet';
 import { DF, triplePositions } from './rdfDatatypes';
+import { encodedPartOfTerm, isEncodedPart, isToIriPart } from './substitution';
 import type { GroupConstraint, Pin } from './TermClusterSet';
-import { TermClusterSet } from './TermClusterSet';
+import { childEntriesOf, TermClusterSet } from './TermClusterSet';
 import type { TermConstruction } from './TermConstruction';
 import { GeneratedTermConstruction, tripleTermConstruction } from './TermConstruction';
 import type { TransformationContext } from './transformContext';
@@ -46,7 +50,18 @@ interface StableCall {
   args: readonly number[];
   /** Gives its value for constant arguments, or `undefined` where that is not known. */
   evaluate?: (args: RDF.Term[]) => RDF.Term | undefined;
+  /**
+   * How it is written over other arguments: as the operator of its name, or as this call of a named function. A call
+   * without a form has none in SPARQL, such as that of an encoded text.
+   */
+  form?: 'operator' | Algebra.NamedExpression;
 }
+
+/**
+ * The most calls that a value is written with besides those that the set holds, as a value that several calls read is
+ * written out in each of them.
+ */
+const MAX_REPEATED_CALLS = 1_000;
 
 /**
  * The {@link TermClusterSet} of what an operation binds: each of its solutions binds the variables of a group to the
@@ -71,8 +86,9 @@ export class BindingClusterSet extends TermClusterSet<string> {
 
   /**
    * @param c - The transformation context, to evaluate calls on constants with
+   * @param recordsForms - Whether the set also records the forms of mapping functions, for {@link computeVariables}
    */
-  public constructor(private readonly c: TransformationContext) {
+  public constructor(private readonly c: TransformationContext, private readonly recordsForms = false) {
     super(name => name);
     this.clear();
   }
@@ -89,7 +105,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the copy
    */
   public clone(): BindingClusterSet {
-    const copy = new BindingClusterSet(this.c);
+    const copy = new BindingClusterSet(this.c, this.recordsForms);
     this.copyInto(copy);
     return copy;
   }
@@ -226,6 +242,122 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
+   * Asserts that every solution binds a variable, so that the accessors of a triple term give its positions. They are
+   * an error where its construction is one, although the variables that it reads may be bound.
+   * @param name - The variable
+   */
+  public assertBound(name: string): void {
+    this.assertBoundOfGroup(this.getGroup(name));
+  }
+
+  /**
+   * Asserts that every solution binds the value of a group, and so those of the positions of a triple term.
+   * @param group - The group
+   */
+  private assertBoundOfGroup(group: number): void {
+    // A contradictory set may hold a triple term within itself
+    if (this.contradictory) {
+      return;
+    }
+    this.unifyGroups(this.getGroupOfCall(callOfOperator(this.c, 'bound', [ group ])), this.getGroupOfTerm(termTrue));
+    for (const [ position, child ] of childEntriesOf(this.childrenOf(group))) {
+      this.unifyGroups(this.getGroupOfCall(callOfOperator(this.c, position, [ group ])), child);
+      this.assertBoundOfGroup(child);
+    }
+  }
+
+  /**
+   * Computes variables from others, by what can be written over those: a constant can, and a call can if all of its
+   * arguments can. This goes bottom-up, as `?key` and `OBJECT(?key)` may each be written over the other.
+   * @param groupPerName - The group of the value of each variable to compute
+   * @param boundNames - The variables of the set to compute them from, which every solution binds
+   * @returns the binds of the variables, in evaluation order, or `undefined` if the value of one cannot be written
+   */
+  public computeVariables(
+    groupPerName: ReadonlyMap<string, number>,
+    boundNames: ReadonlySet<string>,
+  ): Bind[] | undefined {
+    const binds: Bind[] = [];
+    // The expressions of each value, the preferred one first: a constant and a variable, or else a call
+    const written = new Map<number, Algebra.Expression[]>();
+    const asExpression = (term: RDF.Term): Algebra.Expression => this.c.AF.createTermExpression(term);
+    const addWritten = (group: number, expressions: Algebra.Expression[]): void => {
+      let options = expressions;
+      for (const [ name, groupOfName ] of groupPerName) {
+        if (this.resolveGroup(groupOfName) === group) {
+          const variable = DF.variable(name);
+          binds.push({ variable, expression: options[0] });
+          // From here on, a call is read from this variable instead of written again
+          options = options.filter(({ subType }) => subType === Algebra.ExpressionTypes.TERM);
+          options.push(asExpression(variable));
+        }
+      }
+      written.set(group, options);
+    };
+
+    for (const group of this.groups()) {
+      const boundName = this.valuesOf(group).find(name => boundNames.has(name));
+      const terms = [ this.knownTermOf(group), boundName === undefined ? undefined : DF.variable(boundName) ]
+        .filter(term => term !== undefined);
+      if (terms.length > 0) {
+        addWritten(group, terms.map(asExpression));
+      }
+    }
+    let previousSize = -1;
+    while (binds.length < groupPerName.size && written.size > previousSize) {
+      previousSize = written.size;
+      for (const { call, group } of this.calls.values()) {
+        const value = this.resolveGroup(group);
+        const expression = written.has(value) ? undefined : this.writeCall(call, written, boundNames);
+        if (expression && countCalls(expression) <= this.calls.size + MAX_REPEATED_CALLS) {
+          addWritten(value, [ expression ]);
+        }
+      }
+    }
+    return binds.length === groupPerName.size ? binds : undefined;
+  }
+
+  /**
+   * Writes a call over what its arguments can be written as.
+   * @param call - The call
+   * @param written - The expressions that the value of each group can be written as, the preferred one first
+   * @param boundNames - The variables that every solution binds
+   * @returns the expression, or `undefined` if the call has no SPARQL form or takes no expression of an argument
+   */
+  private writeCall(
+    call: StableCall,
+    written: ReadonlyMap<number, Algebra.Expression[]>,
+    boundNames: ReadonlySet<string>,
+  ): Algebra.Expression | undefined {
+    const { AF } = this.c;
+    const { functionName, args, form } = call;
+    const writeArgument = (options: Algebra.Expression[], index: number): Algebra.Expression | undefined => {
+      const [ preferred ] = options;
+      const variable = options.find(isVariableExpression);
+      if (form === 'operator') {
+        // The grammar of BOUND takes a variable only
+        return functionName === 'bound' ? variable : preferred;
+      }
+      if (form && isEncodedPart(form, index)) {
+        const constant = exprAsGroundedTerm(preferred);
+        return (constant && encodedPartOfTerm(this.c, form, constant)) ?? variable;
+      }
+      // `to-iri` would encode a variable in place of a part that it inserts as it is
+      return form && isToIriPart(form, index) && preferred === variable ?
+        AF.createOperatorExpression('str', [ preferred ]) :
+        preferred;
+    };
+    const writtenArgs = args.map((arg, index) =>
+      written.has(arg) ? writeArgument(written.get(arg)!, index) : undefined);
+    if (!form || !writtenArgs.every(arg => arg !== undefined)) {
+      return undefined;
+    }
+    return form === 'operator' ?
+      constantFoldOperator(this.c, functionName, writtenArgs, boundNames) :
+      AF.createNamedExpression(form.name, writtenArgs);
+  }
+
+  /**
    * Gets the group of the value of an expression, which it creates where no group has that value yet. Creating it says
    * nothing new of the other groups.
    * @param expression - A stable expression
@@ -274,16 +406,10 @@ export class BindingClusterSet extends TermClusterSet<string> {
     expression: Algebra.OperatorExpression | Algebra.NamedExpression,
     groupOfVariable: GroupOfVariable,
   ): number {
-    const generator = getTermGenerator(expression);
-    if (generator !== undefined) {
-      return this.getGroupOfGeneratedTerm(generator, groupOfVariable);
+    if (expression.subType === Algebra.ExpressionTypes.NAMED) {
+      return this.getGroupOfNamedCall(expression, groupOfVariable);
     }
     const args = expression.args.map(arg => this.getGroupOfExpression(arg, groupOfVariable));
-    if (expression.subType === Algebra.ExpressionTypes.NAMED) {
-      return expression.name.value === FUNCTION_MAPPING_IRI_SAFE ?
-        this.getGroupOfEncodedText(args[0], encodeForIri) :
-        this.getGroupOfCall({ functionName: expression.name.value, args });
-    }
     switch (expression.operator) {
       case 'str':
         return this.getGroupOfStringValue(args[0]);
@@ -292,6 +418,52 @@ export class BindingClusterSet extends TermClusterSet<string> {
       default:
         return this.getGroupOfCall(callOfOperator(this.c, expression.operator, args));
     }
+  }
+
+  /**
+   * Gets the group of the value of a call of a named function, of which more is known if it is a mapping function.
+   * @param expression - The call
+   * @param groupOfVariable - Gives the group of each variable it reads
+   * @returns the group
+   */
+  private getGroupOfNamedCall(expression: Algebra.NamedExpression, groupOfVariable: GroupOfVariable): number {
+    const mappingGroup = this.recordsForms ? undefined : this.getGroupOfMappingCall(expression, groupOfVariable);
+    if (mappingGroup !== undefined) {
+      return mappingGroup;
+    }
+    // The same value gives another IRI as a part that `to-iri` encodes than as another part
+    const encodedParts = expression.args.map((_, index) => isEncodedPart(expression, index));
+    const call: StableCall = {
+      functionName: JSON.stringify([ expression.name.value, ...encodedParts ]),
+      args: expression.args.map(arg => this.getGroupOfExpression(arg, groupOfVariable)),
+      form: expression,
+    };
+    const knownGroup = this.groupOfCall(call);
+    if (knownGroup !== undefined) {
+      return knownGroup;
+    }
+    const group = this.getGroupOfCall(call);
+    this.unifyGroups(group, this.getGroupOfMappingCall(expression, groupOfVariable) ?? group);
+    return this.resolveGroup(group);
+  }
+
+  /**
+   * Gets the group of the value of a call of a mapping function, by the texts of its parts.
+   * @param expression - The call
+   * @param groupOfVariable - Gives the group of each variable it reads
+   * @returns the group, or `undefined` for another function
+   */
+  private getGroupOfMappingCall(
+    expression: Algebra.NamedExpression,
+    groupOfVariable: GroupOfVariable,
+  ): number | undefined {
+    const generator = getTermGenerator(expression);
+    if (generator !== undefined) {
+      return this.getGroupOfGeneratedTerm(generator, groupOfVariable);
+    }
+    return expression.name.value === FUNCTION_MAPPING_IRI_SAFE ?
+      this.getGroupOfEncodedText(this.getGroupOfExpression(expression.args[0], groupOfVariable), encodeForIri) :
+      undefined;
   }
 
   /**
@@ -569,7 +741,19 @@ function callOfOperator(c: TransformationContext, operator: string, args: readon
     evaluate: terms => exprAsGroundedTerm(
       constantFoldOperator(c, operator, terms.map(term => c.AF.createTermExpression(term)), new Set()),
     ),
+    form: 'operator',
   };
+}
+
+/**
+ * Counts the calls in an expression.
+ * @param expression - The expression, without aggregates or an EXISTS
+ * @returns their number
+ */
+function countCalls(expression: Algebra.Expression): number {
+  return 'args' in expression ?
+    expression.args.reduce((count, arg) => count + countCalls(arg), 1) :
+    0;
 }
 
 /**
@@ -583,5 +767,6 @@ function callOfConstruction(construction: TermConstruction, parts: readonly numb
     functionName: construction.functionName,
     args: parts,
     evaluate: terms => construction.construct(terms),
+    form: construction === tripleTermConstruction ? 'operator' : undefined,
   };
 }

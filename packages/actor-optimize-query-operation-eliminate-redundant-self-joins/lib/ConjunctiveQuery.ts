@@ -1,4 +1,4 @@
-import type { ChainBind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
+import type { Bind, MappingSource, TransformationContext } from '@comunica/utils-mapping';
 import {
   BindingClusterSet,
   collectVariableNames,
@@ -20,11 +20,6 @@ import { Algebra } from '@traqula/algebra-transformations-1-2';
  * a solution when its endpoint fails, and a path can repeat or negate, which no conjunctive query expresses.
  */
 export type Atom = Algebra.Pattern | MappingSource;
-
-/**
- * A BIND, without its input.
- */
-export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
 
 /**
  * An operation as a conjunctive query: atoms, binds that compute variables from them, and conditions on both, all in
@@ -114,6 +109,9 @@ export function toConjunctiveQuery(
     return undefined;
   }
   const groups = groupEqualValues(c, query);
+  for (const name of cpMetaOf(c, operation).cVars) {
+    groups.assertBound(name);
+  }
   return groups.isContradictory ? undefined : { ...query, groups };
 }
 
@@ -124,7 +122,7 @@ export function toConjunctiveQuery(
  * @return The groups, which hold all of its variables.
  */
 function groupEqualValues(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
-  const groups = new BindingClusterSet(c);
+  const groups = new BindingClusterSet(c, true);
   for (const atom of query.atoms) {
     const knownBindings = getKnownBindings(atom, c);
     for (const name of collectVariableNames(c.astTransformer, atom)) {

@@ -2,6 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import { ClusterSet } from './ClusterSet';
 import { objectRange, RangeSet } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
+import { triplePositions } from './rdfDatatypes';
 import type { TermConstruction } from './TermConstruction';
 import { tripleTermConstruction } from './TermConstruction';
 
@@ -524,6 +525,15 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
  */
 export function childGroupsOf(children: PinChildren | undefined): number[] {
   return children === undefined ? [] : [ children.subject, children.predicate, children.object ];
+}
+
+/**
+ * The positions of a shape paired with the groups holding them, for the rules that walk all three.
+ * @param children - The positions of a shape, or `undefined` for a group without one
+ * @returns the pairs, empty for a group without a shape
+ */
+export function childEntriesOf(children: PinChildren | undefined): [ TriplePosition, number ][] {
+  return children === undefined ? [] : triplePositions.map(position => [ position, children[position] ]);
 }
 
 /**
