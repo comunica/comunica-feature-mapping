@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798056227489,
+  "lastUpdate": 1798056230034,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -7907,6 +7907,156 @@ window.BENCHMARK_DATA = {
             "value": 0.09195945447157847,
             "unit": "ratio to reference",
             "extra": "Current: 800.5 ms, materialization and materialized: 8704.92 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1e10e4583e0e63d752d8498cdb17e58b8d600068",
+          "message": "Bump asynciterator to 3.12.3 (#89)\n\nIts union and buffered iterators could emit all their items without ending, so\nthat some queries over a store never finished.",
+          "timestamp": "2026-12-23T20:23:04+01:00",
+          "tree_id": "ac119bf1ece997ed4f2d866f45509ea133634119",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/1e10e4583e0e63d752d8498cdb17e58b8d600068"
+        },
+        "date": 1798056229770,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 5.148710166919575,
+            "unit": "ratio to reference",
+            "extra": "Current: 5089.5 ms, materialized: 988.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5407190640456875,
+            "unit": "ratio to reference",
+            "extra": "Current: 5089.5 ms, materialization and materialized: 9412.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 3.0054644808743167,
+            "unit": "ratio to reference",
+            "extra": "Current: 275 ms, materialized: 91.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.032294179602900125,
+            "unit": "ratio to reference",
+            "extra": "Current: 275 ms, materialization and materialized: 8515.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 8.426470588235293,
+            "unit": "ratio to reference",
+            "extra": "Current: 286.5 ms, materialized: 34 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.033873390817538485,
+            "unit": "ratio to reference",
+            "extra": "Current: 286.5 ms, materialization and materialized: 8457.97 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 9.91891891891892,
+            "unit": "ratio to reference",
+            "extra": "Current: 183.5 ms, materialized: 18.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.02173535459864543,
+            "unit": "ratio to reference",
+            "extra": "Current: 183.5 ms, materialization and materialized: 8442.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.815686274509804,
+            "unit": "ratio to reference",
+            "extra": "Current: 486.5 ms, materialized: 127.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.056890827792122754,
+            "unit": "ratio to reference",
+            "extra": "Current: 486.5 ms, materialization and materialized: 8551.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 11.166666666666666,
+            "unit": "ratio to reference",
+            "extra": "Current: 67 ms, materialized: 6 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.007947837173569438,
+            "unit": "ratio to reference",
+            "extra": "Current: 67 ms, materialization and materialized: 8429.97 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.875,
+            "unit": "ratio to reference",
+            "extra": "Current: 241.5 ms, materialized: 276 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.0277587280265942,
+            "unit": "ratio to reference",
+            "extra": "Current: 241.5 ms, materialization and materialized: 8699.97 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 4.428571428571429,
+            "unit": "ratio to reference",
+            "extra": "Current: 31 ms, materialized: 7 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.00367692132550235,
+            "unit": "ratio to reference",
+            "extra": "Current: 31 ms, materialization and materialized: 8430.97 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 6.115107913669065,
+            "unit": "ratio to reference",
+            "extra": "Current: 425 ms, materialized: 69.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.05003846274726853,
+            "unit": "ratio to reference",
+            "extra": "Current: 425 ms, materialization and materialized: 8493.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 13.057377049180328,
+            "unit": "ratio to reference",
+            "extra": "Current: 796.5 ms, materialized: 61 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.09387191018797061,
+            "unit": "ratio to reference",
+            "extra": "Current: 796.5 ms, materialization and materialized: 8484.97 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs materialized",
