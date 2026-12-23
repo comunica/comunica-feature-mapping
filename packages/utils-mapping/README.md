@@ -20,7 +20,7 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   What the variables of an operation, an expression or a term are known to be: IRIs or literals of some kinds and words,
   such as those of a call of `to-iri`, `to-literal` or `to-langstr` or of a reference, or another constant; and whether two may be the same term.
   `getTermsWithStringValue` gives the terms with a given string value that a value may be.
-  `getKnownBindings` walks from an operation to the BINDs and mapping sources below it, through every operation that only passes solutions on.
+  `getKnownBindings` walks from an operation to the `BIND`s, `VALUES` and mapping sources below it, through every operation that only passes solutions on.
 * `wrapPromisedBindingsStream`, `IBindingsStreamWithMetadata`: The stream of bindings that a query source is still preparing.
 * `KeysQueryParseMapping`: The context keys of the RML query parser: `blankNodeScope`, `mappingDirectory` and `mappingMediaType`.
 * `FUNCTION_INTERNAL_BLANK_NODE`, `FUNCTION_MAPPING_TO_IRI`, `FUNCTION_MAPPING_IRI_SAFE`, …:

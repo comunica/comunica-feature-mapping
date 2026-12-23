@@ -226,6 +226,17 @@ describe('pushDownAssertions', () => {
   FILTER ( FALSE )
 }`,
       );
+      // Also where only the terms of a row together do not
+      expectStableTransform(
+        'SELECT * WHERE { VALUES (?x ?y) { (:a :b) (:b :a) } FILTER(sameTerm(?x, ?y)) }',
+        `SELECT ?x ?y WHERE {
+  VALUES( ?x ?y ){
+    ( <ex://a> <ex://b> )
+    ( <ex://b> <ex://a> )
+  }
+  FILTER ( FALSE )
+}`,
+      );
     });
   });
 
@@ -4867,7 +4878,7 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     it('asserts the term on an operand that binds the key with a template, as a condition on its reference', () => {
       expectStableTransform(
         `SELECT * WHERE {
-          { VALUES ?v { "1" "2" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://s/", ?v) AS ?x) }
+          { VALUES ?v { "1" 1 "2" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://s/", ?v) AS ?x) }
           { BIND(<ex://s/1> AS ?x) }
         }`,
         `SELECT ?v ?x WHERE {
@@ -4875,10 +4886,27 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     {
       VALUES ?v {
         "1"
+        "1"^^<http://www.w3.org/2001/XMLSchema#integer>
         "2"
       }
       FILTER ( SAMETERM( STR( ?v ) , "1" ) )
     }
+    BIND( <ex://s/1> AS ?x )
+  }
+  {
+    BIND( <ex://s/1> AS ?x )
+  }
+}`,
+      );
+      // Or as the only term that the reference may be under that condition
+      expectStableTransform(
+        `SELECT * WHERE {
+          { VALUES ?v { "1" "2" } BIND(<internal://mapping/to-iri>("ex://", "iri", "ex://s/", ?v) AS ?x) }
+          { BIND(<ex://s/1> AS ?x) }
+        }`,
+        `SELECT ?v ?x WHERE {
+  {
+    BIND( "1" AS ?v )
     BIND( <ex://s/1> AS ?x )
   }
   {
