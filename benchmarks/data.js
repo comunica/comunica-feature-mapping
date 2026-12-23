@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798023493393,
+  "lastUpdate": 1798040674980,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -5847,6 +5847,198 @@ window.BENCHMARK_DATA = {
             "value": 0.22838985268884268,
             "unit": "ratio to reference",
             "extra": "Current: 4046.66 ms, 98460e8: 17718.22 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7b6081dfc9a9aa606983b6bc8bac6cf93d3b1fc4",
+          "message": "Share a congruence closure between the assertion pushdown and the self-join elimination (#78)\n\n* Share a congruence closure between the assertion pushdown and the self-join elimination\n\n- Add BindingClusterSet, which groups the variables that an operation\n  binds to the same term: calls on equal arguments are equal, and equal\n  triple terms or templates that split in one way have equal parts.\n- Let TermClusterSet hold term generators as shapes, next to triple\n  terms, and ClusterSet the representative of a group.\n- Read the branches of a join, and the conjunctive queries of the\n  self-join elimination, through it.\n- Assert the value of a template on the reference itself where that is\n  known to be an xsd:string literal, rather than on its STR.\n\n* Make the congruence closure the only store of what a branch binds\n\n- The closure of a branch holds its term types too, so that BranchBindings goes.\n- Rules queue what they entail onto the work list instead of returning it.\n- The equations of a filter are read once, rather than per branch.\n- Operations without solutions are emptied where they are joined with others.\n- sameTermOperands, isOuterVariable, isFilterFalse and createStringValueExpression replace repeated code.\n\n* Assert the literal of the only natural datatype that admits a string value\n\nA filter that requires STR(?v) to be a constant asserts the only term with\nthat string value that ?v may be, and is false if there is none.\nWhat a variable is known to be bound to therefore has words per term kind,\nand is read through every operation that only passes solutions on.\n\nThe JSONPath resolver writes an infinite number as INF, so that every value\nis well-typed.\n\n* Read what an EXISTS pattern binds in the scope of its solution\n\nA BIND of a variable of the solution that an EXISTS is evaluated for does\nnot change its value, so nothing is known of it nor of its copies.\nReading a VALUES in an EXISTS no longer fails for a variable that is bound\nto no term type.\n\nThe self-join elimination maps shared variables by the binds of an operand\nagain, not by its conditions, which its patterns do not read.\n\n* Declare a singular JSONPath query single-valued\n\nA query that only selects by names and indexes, such as `$.name`, selects at\nmost one value of a record, so it is read once, and a constant that it has to\nbe reaches the other operand of a join on it.\n\n* Read what the input of a filter binds in one way\n\n- `=` of two strings is read as sameTerm where the input binds a variable to\n  strings, and a sameTerm that never holds is false, so a condition on a CSV\n  column reaches its source as one on a JSON value does.\n- A constant of a join operand is asserted on the SOURCE of another one too.\n- A union branch without solutions is emptied without join partners as well.\n- What an operation is known to bind is cached per operation, and a branch\n  only gets the term types that a filter or BIND narrows.\n\n* Know nothing of the variables of the solution of an EXISTS\n\nA union branch or OPTIONAL in the pattern that does not bind such a variable\nleaves it its value, whatever another one binds it to, as a BIND of one does.\n\n* Shape the terms of a cluster set by any construction\n\nA TermClusterSet knew the shapes of triple terms and term generators by kind.\nA TermConstruction now says how to construct a term, how to read its parts,\nand when another construction decides the same ones, so that a new kind of\nshape needs no change to the set.\n\n* Update the query plans of GTFS-Madrid-Bench q11\n\n* Give constants unambiguous keys in the binding closure\n\ntermToString writes the IRI \"a\" and the literal \"a\" alike, so the closure took\nthem for one value. The key now has the type and length of each term.\n\n* Key constants with termToUniqueKey of rdf-string\n\nIt is unique for every term, also for the invalid IRIs that an unsafe template\nmay give, unlike termsToCompactString of Comunica.",
+          "timestamp": "2026-12-23T16:27:41+01:00",
+          "tree_id": "4c918741d6f8c900ffb73781f68cf95aaede00da",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/7b6081dfc9a9aa606983b6bc8bac6cf93d3b1fc4"
+        },
+        "date": 1798040674017,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.6752682509380554,
+            "unit": "ratio to reference",
+            "extra": "Current: 5129 ms, 2cfac35: 7595.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.34164133738601826,
+            "unit": "ratio to reference",
+            "extra": "Current: 281 ms, 61959ba: 822.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.21247706422018348,
+            "unit": "ratio to reference",
+            "extra": "Current: 289.5 ms, 61959ba: 1362.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.25571725571725573,
+            "unit": "ratio to reference",
+            "extra": "Current: 184.5 ms, 61959ba: 721.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.3307557117750439,
+            "unit": "ratio to reference",
+            "extra": "Current: 470.5 ms, 61959ba: 1422.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.10339256865912763,
+            "unit": "ratio to reference",
+            "extra": "Current: 64 ms, 61959ba: 619 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.03669092301800077,
+            "unit": "ratio to reference",
+            "extra": "Current: 239.5 ms, 61959ba: 6527.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.03838383838383838,
+            "unit": "ratio to reference",
+            "extra": "Current: 28.5 ms, 61959ba: 742.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.0928809191452808,
+            "unit": "ratio to reference",
+            "extra": "Current: 432.5 ms, 6a7b2e5: 4656.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 1.0031328320802004,
+            "unit": "ratio to reference",
+            "extra": "Current: 800.5 ms, 9dc67a9: 798 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.6714841578654808,
+            "unit": "ratio to reference",
+            "extra": "Current: 604 ms, 6b96bb1: 899.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 0.7951219512195122,
+            "unit": "ratio to reference",
+            "extra": "Current: 81.5 ms, 6b96bb1: 102.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.867948717948718,
+            "unit": "ratio to reference",
+            "extra": "Current: 338.5 ms, 6b96bb1: 390 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.6445783132530121,
+            "unit": "ratio to reference",
+            "extra": "Current: 481.5 ms, 6b96bb1: 747 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 0.9856326813224857,
+            "unit": "ratio to reference",
+            "extra": "Current: 2847 ms, 9dc67a9: 2888.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.14102448058870787,
+            "unit": "ratio to reference",
+            "extra": "Current: 1887.68 ms, 98460e8: 13385.46 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.17469556510896087,
+            "unit": "ratio to reference",
+            "extra": "Current: 1052.1 ms, 98460e8: 6022.47 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.13130914028726798,
+            "unit": "ratio to reference",
+            "extra": "Current: 4929.01 ms, 98460e8: 37537.43 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.2967769022080286,
+            "unit": "ratio to reference",
+            "extra": "Current: 3695.14 ms, 98460e8: 12450.9 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.2913353782904325,
+            "unit": "ratio to reference",
+            "extra": "Current: 4191.01 ms, 98460e8: 14385.52 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.2668972683307096,
+            "unit": "ratio to reference",
+            "extra": "Current: 5174.99 ms, 98460e8: 19389.44 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.20714968701466877,
+            "unit": "ratio to reference",
+            "extra": "Current: 6204.27 ms, 98460e8: 29950.68 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
