@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797957733942,
+  "lastUpdate": 1798023491195,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -5655,6 +5655,198 @@ window.BENCHMARK_DATA = {
             "value": 0.19748577034462184,
             "unit": "ratio to reference",
             "extra": "Current: 3626.46 ms, 98460e8: 18363.12 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cb8167ae6ea969326a5a9d962c3f3d165402782e",
+          "message": "Keep projected variables that are never bound in scope (#86)\n\n* Keep projected variables that are never bound in scope\n\nA sub-SELECT has every variable it lists in scope, but the binding analysis\ndropped those its pattern does not have in scope. pull-up-extends and\neliminate-redundant-self-joins could therefore place a BIND above such a\nsub-SELECT, which failed with \"Illegal binding to variable\".\n\nA conjunctive query now only reads variables that its input can bind, as\nbeing in scope no longer implies that a joined operand cannot bind them.\n\n* Only join and determine variables that an operand can bind\n\n- A sub-SELECT that lists a variable without binding it no longer keeps an\n  unread bind of another operand, nor a redundant self-join.\n- The reader check of a conjunctive query is the one of #80, so that both merge.\n- The scope of a projection and a grouping share one helper.\n\n* Bind the name of a SERVICE as that of a GRAPH\n\nA SERVICE narrowed the range of its variable name by that of its pattern,\nwhich is empty where a sub-SELECT lists the variable without binding it. Both\nare now the join of the pattern with the binding of the name.\n\n* Share every variable in scope between the operands of a join again\n\nA SERVICE reads the variable of its name from the other operands, also where\nit never binds it, so narrowing those to what an operand can bind is unsound.\n\n* Join the asserted name of a GRAPH or SERVICE wherever its pattern lists it\n\npush-down-assertions bound the name with a BIND above a pattern that has it in\nscope but never binds it, which also is an illegal binding.\n\n* Select the endpoint of a SERVICE that is joined with what binds its name\n\npush-down-assertions left the weak form of an equality on the name above the\nSERVICE, which kept the bind join from binding it, so that the query failed\nwith \"RDF joining failed\". A SERVICE is only evaluated for solutions that bind\nits name, so the weak form now selects the endpoint as the strong one does.\n\n* Leave a SERVICE with a variable name to the join that binds it\n\nSelecting the endpoint from the weak form let an operand choose it where\nvariable targets are not allowed, and queried endpoints that no solution asks\nfor. An operand that reads the variable as the name of a SERVICE now gets no\nweak assertion on it, so the bind join still binds the name.",
+          "timestamp": "2026-12-23T11:47:06+01:00",
+          "tree_id": "5d31e0a7de98bf78efc30050419b895d236e2495",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/cb8167ae6ea969326a5a9d962c3f3d165402782e"
+        },
+        "date": 1798023490177,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.6687671860678277,
+            "unit": "ratio to reference",
+            "extra": "Current: 2918.5 ms, 2cfac35: 4364 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.2913978494623656,
+            "unit": "ratio to reference",
+            "extra": "Current: 135.5 ms, 61959ba: 465 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.18524681087077094,
+            "unit": "ratio to reference",
+            "extra": "Current: 167 ms, 61959ba: 901.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.21739130434782608,
+            "unit": "ratio to reference",
+            "extra": "Current: 100 ms, 61959ba: 460 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.32783153101878204,
+            "unit": "ratio to reference",
+            "extra": "Current: 288 ms, 61959ba: 878.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.09212121212121212,
+            "unit": "ratio to reference",
+            "extra": "Current: 38 ms, 61959ba: 412.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.03613842421146725,
+            "unit": "ratio to reference",
+            "extra": "Current: 141.5 ms, 61959ba: 3915.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.031093279839518557,
+            "unit": "ratio to reference",
+            "extra": "Current: 15.5 ms, 61959ba: 498.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.0824814945364822,
+            "unit": "ratio to reference",
+            "extra": "Current: 234 ms, 6a7b2e5: 2837 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 1.0076117982873454,
+            "unit": "ratio to reference",
+            "extra": "Current: 529.5 ms, 9dc67a9: 525.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.6602687140115163,
+            "unit": "ratio to reference",
+            "extra": "Current: 344 ms, 6b96bb1: 521 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 0.8214285714285714,
+            "unit": "ratio to reference",
+            "extra": "Current: 46 ms, 6b96bb1: 56 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.8801742919389978,
+            "unit": "ratio to reference",
+            "extra": "Current: 202 ms, 6b96bb1: 229.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.6424452133794695,
+            "unit": "ratio to reference",
+            "extra": "Current: 278.5 ms, 6b96bb1: 433.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 1.0101553166069295,
+            "unit": "ratio to reference",
+            "extra": "Current: 1691 ms, 9dc67a9: 1674 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.1344525301613143,
+            "unit": "ratio to reference",
+            "extra": "Current: 1168.19 ms, 98460e8: 8688.53 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.19429772247472865,
+            "unit": "ratio to reference",
+            "extra": "Current: 642.39 ms, 98460e8: 3306.21 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.1448690326405438,
+            "unit": "ratio to reference",
+            "extra": "Current: 3260.76 ms, 98460e8: 22508.32 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.3135749688794058,
+            "unit": "ratio to reference",
+            "extra": "Current: 2329.26 ms, 98460e8: 7428.08 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.3237604549299223,
+            "unit": "ratio to reference",
+            "extra": "Current: 2736.13 ms, 98460e8: 8451.09 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.29959895182408836,
+            "unit": "ratio to reference",
+            "extra": "Current: 3445.6 ms, 98460e8: 11500.71 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.22838985268884268,
+            "unit": "ratio to reference",
+            "extra": "Current: 4046.66 ms, 98460e8: 17718.22 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
           },
           {
             "name": "Omitted instances vs 98460e8",
