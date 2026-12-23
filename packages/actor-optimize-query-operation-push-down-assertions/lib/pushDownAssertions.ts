@@ -251,7 +251,8 @@ function pushResidual(
 
 /**
  * Pushes a condition into the branches of the closest unions below an operation (FUPush), through every operation that
- * a filter on its variables swaps places with ({@link swapsWithInput}).
+ * a filter on its variables swaps places with ({@link swapsWithInput}), except where a branch holds a SERVICE that only
+ * the join with what binds its name may evaluate ({@link readsServiceName}).
  * @param c - The transformation context
  * @param op - The operation the condition filters
  * @param condition - The condition
@@ -265,7 +266,9 @@ function pushIntoUnionBranches(
   names: Set<string>,
 ): Algebra.Operation {
   if (op.type === Algebra.Types.UNION) {
-    return withInputs(op, op.input.map(branch => c.AF.createFilter(branch, condition)));
+    return op.input.some(branch => readsServiceName(branch)) ?
+      op :
+      withInputs(op, op.input.map(branch => c.AF.createFilter(branch, condition)));
   }
   return 'input' in op ?
     withInputs(op, getInputs(op).map((input, index) =>
@@ -1125,11 +1128,12 @@ function assertConstants(
  * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
  * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
  * @param operation - The operation
- * @param name - The name of the variable
+ * @param name - The name of the variable, or `undefined` for any variable
  * @returns whether it holds one
  */
-function readsServiceName(operation: Algebra.Operation, name: string): boolean {
-  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
+function readsServiceName(operation: Algebra.Operation, name?: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.termType === 'Variable' &&
+    (name === undefined || operation.name.value === name)) ||
     algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
 }
 

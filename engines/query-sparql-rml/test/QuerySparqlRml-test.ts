@@ -377,6 +377,18 @@ describe('System test: QuerySparqlRml', () => {
       });
     });
 
+    it('should query the service of a union branch that another operand names, below a filter', async() => {
+      await withServedTurtle(serviceTurtle, async(service) => {
+        const query = `SELECT ?o WHERE {
+          VALUES ?service { <${service}> }
+          { { SERVICE ?service { ?s foaf:name ?o } } UNION { ?s ex:livesIn ?o } } FILTER(STR(?o) = "Nobody")
+        }`;
+        const bindings = await engine
+          .queryBindings(`${prefixes}\n${query}`, { sources: [ materialized ], serviceAllowVariableTargets: true });
+        await expect(bindings.toArray()).resolves.toHaveLength(1);
+      });
+    });
+
     it('should not query a service that another operand names if variable names are not allowed', async() => {
       let requests = 0;
       await withServer((_request, response) => {

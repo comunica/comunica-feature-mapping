@@ -4127,6 +4127,11 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       }
     });
 
+    it('stay above a union with a SERVICE that a variable names, which the join that binds it has to reach', () => {
+      expect(countAfterPass('VALUES ?e { :e :f } { { SERVICE ?e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(1);
+      expect(countAfterPass('{ { SERVICE :e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(2);
+    });
+
     it('stay above a union if they may differ between evaluations, or read the solution of an EXISTS', () => {
       expect(countAfterPass(union, 'RAND() < 0.5')).toBe(1);
       expect(transform(`SELECT * WHERE { ?x :r ?o FILTER EXISTS { ${union} FILTER(STRLEN(?s) > STRLEN(?o)) } }`)
