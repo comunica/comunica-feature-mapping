@@ -1,5 +1,6 @@
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
+import { isKnownWellTyped } from '../LexicalSpace';
 import { getConstantGeneratedTerm, getStringValue, getToIriPartText } from '../TermGenerators';
 import type { Access } from './accesses';
 import { asAccess, componentOf } from './accesses';
@@ -15,7 +16,7 @@ import {
 import type { RangeSet } from './RangeSet';
 import { asAssertableTermType } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
-import { DF, triplePositions } from './rdfDatatypes';
+import { DF, triplePositions, xsd } from './rdfDatatypes';
 import { isSubsetOf, unionSets } from './setUtils';
 import { isToIriPart } from './substitution';
 import type { TransformationContext } from './transformContext';
@@ -213,14 +214,21 @@ export function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | u
 }
 
 /**
- * Whether a term is a NaN of `xsd:double` or `xsd:float`, or a triple term with one, which `=` compares by position.
+ * Whether `=` of a term with itself is known to be true. It is an error for an ill-typed literal, false for a NaN, and
+ * compares a triple term by its positions.
  * @param term - The term to check
- * @returns whether it may be, as any literal with that string value counts
+ * @returns whether it is, never for a literal with a direction, which Comunica does not find equal to itself
  */
-function holdsNaN(term: RDF.Term): boolean {
-  return term.termType === 'Quad' ?
-    triplePositions.some(position => holdsNaN(term[position])) :
-    term.termType === 'Literal' && term.value === 'NaN';
+function equalsItself(term: RDF.Term): boolean {
+  switch (term.termType) {
+    case 'Quad':
+      return triplePositions.every(position => equalsItself(term[position]));
+    case 'Literal':
+      return !term.direction && isKnownWellTyped(term.value, term.datatype.value) &&
+        !(term.value === 'NaN' && term.datatype.value === `${xsd}double`);
+    default:
+      return true;
+  }
 }
 
 /**
@@ -228,8 +236,8 @@ function holdsNaN(term: RDF.Term): boolean {
  *
  * Only deterministic, side-effect free operators may be folded: `rand`, `uuid`, `struuid`, `bnode` and
  * `now` must survive to evaluation, and anything not listed is rebuilt unchanged. Only the folds sound
- * under SPARQL's error handling are applied - notably `=` folds to `true` for two identical terms, a NaN
- * aside, but never to `false`, comparing unsupported datatypes raising an error, and an error is not `false`
+ * under SPARQL's error handling are applied - notably `=` folds to `true` for two identical terms that
+ * equal themselves, but never to `false`, comparing unsupported datatypes raising an error, and an error is not `false`
  * in every context (`COALESCE(Error, false, true) == false`).
  * @param c - The transformation context
  * @param operator - The operator to fold
@@ -322,9 +330,9 @@ export function constantFoldOperator(
       }
       // Everywhere else only the *positive* answer of `sameTerm` carries over: identical terms are
       // equal, but distinct ones may be equal by value, or raise the type error `sameTerm` never does.
-      // A NaN is not even equal to itself, and a variable may be bound to one.
+      // Some terms do not even equal themselves, and a variable may be bound to one.
       const leftTerm = exprAsGroundedTerm(left);
-      if (leftTerm !== undefined && !holdsNaN(leftTerm) && exprAsGroundedTerm(right)?.equals(leftTerm)) {
+      if (leftTerm !== undefined && equalsItself(leftTerm) && exprAsGroundedTerm(right)?.equals(leftTerm)) {
         return createBooleanExpression(c, true);
       }
       break;

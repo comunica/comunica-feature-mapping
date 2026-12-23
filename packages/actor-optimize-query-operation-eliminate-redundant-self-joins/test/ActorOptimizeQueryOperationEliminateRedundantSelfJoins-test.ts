@@ -299,11 +299,12 @@ describe('ActorOptimizeQueryOperationEliminateRedundantSelfJoins', () => {
       );
     });
 
-    it('should keep an operand with a condition on a NaN, which is not equal to itself', async() => {
-      await expectKept(`SELECT DISTINCT * WHERE {
-        { ?s :p ?x FILTER(sameTerm(?x, "NaN"^^<http://www.w3.org/2001/XMLSchema#double>)) }
-        { SELECT ?s WHERE { ?s :p ?y FILTER(?y = "NaN"^^<http://www.w3.org/2001/XMLSchema#double>) } }
-      }`);
+    it('should keep an operand with a condition on a literal that does not equal itself', async() => {
+      for (const literal of [ '"NaN"^^xsd:double', '"abc"^^xsd:integer' ]) {
+        await expectKept(`PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> SELECT DISTINCT * WHERE {
+          { ?s :p ?x FILTER(sameTerm(?x, ${literal})) } { SELECT ?s WHERE { ?s :p ?y FILTER(?y = ${literal}) } }
+        }`);
+      }
     });
 
     it('should write a term into a computed bind as an expression takes it, or keep the operand', async() => {

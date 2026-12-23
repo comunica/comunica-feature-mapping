@@ -9,6 +9,7 @@ import {
   DF,
   FUNCTION_MAPPING_TO_IRI,
   substituteInExpression,
+  xsd,
 } from '../../lib';
 
 const AF = new AlgebraFactory(DF);
@@ -110,14 +111,32 @@ describe('substituteInExpression', () => {
     expect(substitute(threeArguments)).toEqual(threeArguments);
   });
 
-  it('keeps = of a NaN with itself, also within a triple term, and of a variable that may be one', () => {
-    const notANumber = DF.literal('NaN', DF.namedNode('http://www.w3.org/2001/XMLSchema#double'));
-    for (const operand of [ notANumber, DF.quad(a, p, notANumber), x ]) {
+  it('keeps = of a term that may not equal itself, also in a triple term, and of a variable that may be one', () => {
+    const notEqual = [
+      DF.literal('NaN', DF.namedNode(`${xsd}double`)),
+      // An error, as they are ill-typed, or not known to be well-typed
+      DF.literal('abc', datatypeInteger),
+      DF.literal('2020-13-45', DF.namedNode(`${xsd}date`)),
+      DF.literal('300', DF.namedNode(`${xsd}unsignedByte`)),
+      DF.literal('a', { language: 'en', direction: 'ltr' }),
+    ];
+    for (const operand of [ ...notEqual, ...notEqual.map(literal => DF.quad(a, p, literal)), x ]) {
       const equal = operator('=', term(operand), term(operand));
       expect(substitute(equal, { x })).toEqual(equal);
     }
-    const tripleTerm = term(DF.quad(a, p, b));
-    expect(substitute(operator('=', tripleTerm, tripleTerm))).toEqual(createBooleanExpression(c, true));
+  });
+
+  it('folds = of a term that equals itself to true', () => {
+    for (const operand of [
+      a,
+      DF.literal('NaN'),
+      DF.literal('a', 'en'),
+      DF.literal('a', DF.namedNode('ex:datatype')),
+      DF.literal('2020-01-31', DF.namedNode(`${xsd}date`)),
+      DF.quad(a, p, b),
+    ]) {
+      expect(substitute(operator('=', term(operand), term(operand)))).toEqual(createBooleanExpression(c, true));
+    }
   });
 
   it('folds a conjunction with a false operand to false', () => {

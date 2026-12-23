@@ -38,3 +38,16 @@ export function isWellTyped(value: string, datatype: string): boolean {
   const [ , year, month, day ] = match.map(Number);
   return day === undefined || day <= new Date(Date.UTC(2000 + (year % 400), month, 0)).getUTCDate();
 }
+
+/**
+ * Check if a literal is known to be well-typed, so that an expression can read its value.
+ * @param value The lexical form of the literal.
+ * @param datatype The IRI of its datatype.
+ * @return If {@link isWellTyped} validates it, or no lexical form is ill-typed, as for xsd:string and for a datatype
+ *   outside XSD, of which no value is read.
+ */
+export function isKnownWellTyped(value: string, datatype: string): boolean {
+  return LEXICAL_SPACES.has(datatype) || datatype === `${xsd}string` || !datatype.startsWith(xsd) ?
+    isWellTyped(value, datatype) :
+    false;
+}
