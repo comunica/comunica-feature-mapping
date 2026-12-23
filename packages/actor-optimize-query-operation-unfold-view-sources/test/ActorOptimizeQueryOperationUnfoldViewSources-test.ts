@@ -80,6 +80,33 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     expect(contextOut).toBe(context);
   });
 
+  it('should unfold a pattern over the graphs of the dataset clause above it', async() => {
+    const [ s, g ] = [ 's', 'g' ].map(name => DF.variable(name));
+    const [ p, a, b ] = [ 'ex:p', 'ex:a', 'ex:b' ].map(iri => DF.namedNode(iri));
+    const createPattern = (source: IQuerySource, graph?: RDF.Term): Algebra.Pattern =>
+      assignOperationSource(AF.createPattern(s, p, s, graph), { source });
+    const createQuery = (patterns: Algebra.Operation[]): Algebra.Operation =>
+      AF.createFrom(AF.createProject(AF.createJoin(patterns, false), [ s ]), [ a, b ], [ b ]);
+    const otherPattern = createPattern(otherSource);
+    const exists = AF.createFilter(otherPattern, AF.createExistenceExpression(false, createPattern(viewSource)));
+
+    const { operation } = await actor.run({ operation: createQuery([
+      createPattern(viewSource),
+      createPattern(viewSource, g),
+      createPattern(viewSource, a),
+      exists,
+    ]), context });
+    expect(unfoldPattern.mock.calls.map(([ pattern ]) => pattern.graph)).toEqual([ a, b, b ]);
+    const unfolded = AF.createValues([ s ], []);
+    // The clause itself remains, for the operations over other sources
+    expect(operation).toMatchObject(createQuery([
+      AF.createUnion([ unfolded, unfolded ]),
+      AF.createJoin([ AF.createValues([ g ], [{ g: b }]), unfolded ]),
+      AF.createValues([], []),
+      exists,
+    ]));
+  });
+
   it('should unfold a pattern in the context of its source', async() => {
     const operation = assignOperationSource(
       AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o')),

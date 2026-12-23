@@ -33,27 +33,36 @@ const ZERO_LENGTH_PATHS: string[] = [ Algebra.Types.ZERO_OR_MORE_PATH, Algebra.T
  * Replace the operations that read quads within an operation.
  * @param operation An operation.
  * @param dataFactory The factory to create variables with.
- * @param mapReader Gives the replacement of a reader, given a pattern that matches all quads that it reads.
+ * @param mapReader Gives the replacement of a reader, given a pattern that matches all quads that it reads from the
+ *   dataset of the dataset clause above it, if any.
+ * @param dataset The dataset clause above the operation, if any.
  * @return A copy of the operation with the replaced readers.
  */
 export function mapQuadReaders(
   operation: Algebra.Operation,
   dataFactory: ComunicaDataFactory,
-  mapReader: <T extends QuadReader>(reader: T, pattern: Algebra.Pattern) => T,
+  mapReader: <T extends QuadReader>(reader: T, pattern: Algebra.Pattern, dataset: Algebra.From | undefined) => T,
+  dataset?: Algebra.From,
 ): Algebra.Operation {
   const algebraFactory = new AlgebraFactory(dataFactory);
   const createStepPattern = (predicate: RDF.Term, graph: RDF.Term): Algebra.Pattern =>
     algebraFactory.createPattern(dataFactory.variable('subject'), predicate, dataFactory.variable('object'), graph);
   return algebraUtils.mapOperation(operation, {
-    [Algebra.Types.PATTERN]: { transform: pattern => mapReader(pattern, pattern) },
+    [Algebra.Types.FROM]: {
+      preVisitor: () => ({ continue: false }),
+      transform: from => ({ ...from, input: mapQuadReaders(from.input, dataFactory, mapReader, from) }),
+    },
+    [Algebra.Types.PATTERN]: { transform: pattern => mapReader(pattern, pattern, dataset) },
     [Algebra.Types.PATH]: {
       preVisitor: () => ({ continue: false }),
       transform: path => ({
         ...path,
         predicate: algebraUtils.mapOperation(path.predicate, {
-          [Algebra.Types.LINK]: { transform: link => mapReader(link, createStepPattern(link.iri, path.graph)) },
+          [Algebra.Types.LINK]: { transform: link =>
+            mapReader(link, createStepPattern(link.iri, path.graph), dataset) },
           [Algebra.Types.NPS]: {
-            transform: nps => mapReader(nps, createStepPattern(dataFactory.variable('predicate'), path.graph)),
+            transform: nps =>
+              mapReader(nps, createStepPattern(dataFactory.variable('predicate'), path.graph), dataset),
           },
         }),
       }),
@@ -66,9 +75,21 @@ export function mapQuadReaders(
  * @param graph The graph of the pattern.
  * @param view The query source that is the view.
  * @param context The query context.
- * @return The graph itself, and any named graph if it is a default graph that is the union of all graphs.
+ * @param dataset The dataset clause above the operation, if any, which Comunica only applies when it evaluates it.
+ * @return The graph itself, and any named graph if it is a default graph that is the union of all graphs, or else those
+ *   that the dataset clause names for it.
  */
-export function getReadGraphs(graph: RDF.Term, view: IQuerySourceWrapper, context: IActionContext): RDF.Term[] {
+export function getReadGraphs(
+  graph: RDF.Term,
+  view: IQuerySourceWrapper,
+  context: IActionContext,
+  dataset: Algebra.From | undefined,
+): RDF.Term[] {
+  if (dataset) {
+    return graph.termType === 'DefaultGraph' ?
+      dataset.default :
+      dataset.named.filter(named => graph.termType === 'Variable' || named.equals(graph));
+  }
   return graph.termType === 'DefaultGraph' &&
     context.merge(view.context ?? new ActionContext()).get(KeysQueryOperation.unionDefaultGraph) ?
       [ graph, context.getSafe(KeysInitQuery.dataFactory).variable('graph') ] :
@@ -87,12 +108,17 @@ export function getRepeatedPatterns(
   context: IActionContext,
 ): Map<IQuerySourceWrapper, Algebra.Pattern[]> {
   const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
+  const algebraFactory = new AlgebraFactory(dataFactory);
   const patternsPerView = new Map<IQuerySourceWrapper, Algebra.Pattern[]>();
-  const addReaders = (repeated: Algebra.Operation, readsAllNodes: boolean): void => {
+  const addReaders = (
+    repeated: Algebra.Operation,
+    readsAllNodes: boolean,
+    dataset: Algebra.From | undefined,
+  ): void => {
     mapQuadReaders(repeated, dataFactory, (reader, pattern) => {
       const source = getOperationSource(reader);
       if (source && getView(source.source)) {
-        for (const graph of getReadGraphs(pattern.graph, source, context)) {
+        for (const graph of getReadGraphs(pattern.graph, source, context, dataset)) {
           const generalized = generalizePattern({ ...pattern, graph }, readsAllNodes, dataFactory);
           const patterns = patternsPerView.get(source) ?? [];
           if (!isCovered(generalized, patterns)) {
@@ -106,28 +132,38 @@ export function getRepeatedPatterns(
   };
 
   const substitutesSolutions = substitutesInExistenceFilters(query);
-  rewriteInExistenceScopes(
-    createTransformationContext(new AlgebraFactory(dataFactory)),
-    <TraqulaAlgebra.Operation> query,
-    ({ existenceScope }, scoped) => {
-      if (existenceScope) {
-        addReaders(scoped, false);
-      }
-      // Comunica substitutes the solution that an EXISTS is evaluated for into its paths
-      const isKnown = (term: RDF.Term): boolean => termIsStaticTerm(term) ||
-        (substitutesSolutions && existenceScope?.cVars.has(term.value) === true);
-      algebraUtils.visitOperation(scoped, {
-        [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
-        [Algebra.Types.PATH]: { visitor: (path) => {
-          const readsAllNodes = matchesAllNodes(path, isKnown);
-          if (readsAllNodes || algebraUtils.hasOperationType(path, RECURSIVE_PATHS)) {
-            addReaders(path, readsAllNodes);
-          }
-        } },
-      });
-      return scoped;
+  const addRepeatedReaders = (operation: Algebra.Operation, dataset?: Algebra.From): void => {
+    rewriteInExistenceScopes(
+      createTransformationContext(algebraFactory),
+      <TraqulaAlgebra.Operation> operation,
+      ({ existenceScope }, scoped) => {
+        if (existenceScope) {
+          addReaders(scoped, false, dataset);
+        }
+        // Comunica substitutes the solution that an EXISTS is evaluated for into its paths
+        const isKnown = (term: RDF.Term): boolean => termIsStaticTerm(term) ||
+          (substitutesSolutions && existenceScope?.cVars.has(term.value) === true);
+        algebraUtils.visitOperation(scoped, {
+          [Algebra.Types.EXPRESSION]: leaveExistencePatterns,
+          [Algebra.Types.PATH]: { visitor: (path) => {
+            const readsAllNodes = matchesAllNodes(path, isKnown);
+            if (readsAllNodes || algebraUtils.hasOperationType(path, RECURSIVE_PATHS)) {
+              addReaders(path, readsAllNodes, dataset);
+            }
+          } },
+        });
+        return scoped;
+      },
+    );
+  };
+  // Each dataset clause is above all patterns of a query or update, so what it is above is handled on its own
+  addRepeatedReaders(algebraUtils.mapOperation(query, { [Algebra.Types.FROM]: {
+    preVisitor: () => ({ continue: false }),
+    transform: (from) => {
+      addRepeatedReaders(from.input, from);
+      return algebraFactory.createNop();
     },
-  );
+  }}));
   return patternsPerView;
 }
 

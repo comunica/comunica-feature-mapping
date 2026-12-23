@@ -1,4 +1,3 @@
-import { ActorQueryOperationFromQuad } from '@comunica/actor-query-operation-from-quad';
 import type {
   IActionOptimizeQueryOperation,
   IActorOptimizeQueryOperationArgs,
@@ -11,7 +10,8 @@ import { KeysHttp, KeysInitQuery, KeysQueryOperation } from '@comunica/context-e
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, passTestVoid } from '@comunica/core';
 import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
-import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import { getView } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
 import { promisifyEventEmitter } from 'event-emitter-promisify';
@@ -21,7 +21,7 @@ import { getReadGraphs, getRepeatedPatterns, isCovered, mapQuadReaders } from '.
 /**
  * A comunica Materialize View Sources Optimize Query Operation Actor.
  * It loads the quads of a view that a query reads repeatedly into a store, and assigns the operations that only read
- * those quads to that store. The other operations remain assigned to the view, over the graphs of the dataset clause.
+ * those quads to that store. The other operations remain assigned to the view.
  */
 export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOptimizeQueryOperation {
   public readonly mediatorQueryOperation: MediatorQueryOperation;
@@ -43,23 +43,16 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     if (!context.get(KeysQueryOperation.querySources)?.some(({ source }) => getView(source))) {
       return { operation: action.operation, context };
     }
-    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
-    const algebraFactory = new AlgebraFactory(dataFactory);
-    // Unfolded and loaded quads have to come from the graphs of the dataset
-    // TODO: remove this once Comunica applies dataset clauses before it optimizes, instead of when it evaluates them:
-    // https://github.com/comunica/comunica/issues/1643
-    let operation = algebraUtils.mapOperation(action.operation, {
-      [Algebra.Types.FROM]: { transform: from => ActorQueryOperationFromQuad.createOperation(algebraFactory, from) },
-    });
+    let { operation } = action;
     // The views are loaded one after another, so that none is still being loaded after another one has failed
     for (const [ view, patterns ] of getRepeatedPatterns(operation, context)) {
       const store = await this.materialize(view, patterns, context);
       // An RDF/JS source of which the default graph is a union also gives its quads for a graph variable
       const namedGraphStore =
         { ...store, context: store.context!.set(KeysQueryOperation.unionDefaultGraph, false) };
-      operation = mapQuadReaders(operation, dataFactory, (reader, pattern) =>
-        getOperationSource(reader) === view &&
-        getReadGraphs(pattern.graph, view, context).every(graph => isCovered({ ...pattern, graph }, patterns)) ?
+      operation = mapQuadReaders(operation, context.getSafe(KeysInitQuery.dataFactory), (reader, pattern, dataset) =>
+        getOperationSource(reader) === view && getReadGraphs(pattern.graph, view, context, dataset)
+          .every(graph => isCovered({ ...pattern, graph }, patterns)) ?
           assignOperationSource(reader, pattern.graph.termType === 'DefaultGraph' ? store : namedGraphStore) :
           reader);
     }
@@ -92,7 +85,8 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     const store = RdfStore.createOrdered();
     const imported = promisifyEventEmitter(store.import(quadStream));
     const abortSignal = context.get(KeysHttp.httpAbortSignal);
-    const abort = (): void => quadStream.destroy(abortSignal!.reason);
+    // Without an error, a destroyed stream emits nothing, and any value can be the reason of an abort
+    const abort = (): void => quadStream.destroy(<Error> abortSignal!.reason || new Error('The query was aborted'));
     if (abortSignal?.aborted) {
       abort();
     }

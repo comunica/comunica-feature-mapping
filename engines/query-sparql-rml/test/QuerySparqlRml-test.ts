@@ -213,6 +213,22 @@ describe('System test: QuerySparqlRml', () => {
     expect(new Set(dataCredentials)).toEqual(new Set([ undefined ]));
   });
 
+  it.each([
+    [ 'a pattern', '?person ex:address ?address' ],
+    [ 'a property path', '?person ex:address+ ?address' ],
+    [ 'a property path of alternatives', '?person (ex:address|ex:unknown)+ ?address' ],
+    [ 'a filter on the end of a property path', '?person ex:address/ex:unknown? ?address FILTER(?address != "one")' ],
+    [ 'a filter that exists', '?person ex:address ?address FILTER EXISTS { ?person ex:address ?any }' ],
+  ])('should apply a dataset clause to %s, also next to other sources', async(_, pattern) => {
+    const other = new Store([ DF.quad(ex('person/9'), ex('address'), ex('address/9'), ex('addresses')) ]);
+    const query = `SELECT * FROM ex:addresses WHERE { ${pattern} }`;
+    for (const others of [[], [ other ]]) {
+      const expected = await querySolutions(query, [ materialized, ...others ]);
+      expect(expected.length).toBeGreaterThan(0);
+      await expect(querySolutions(query, [ mapping, ...others ])).resolves.toEqual(expected);
+    }
+  });
+
   it('should apply the dataset clause of each update to its own patterns', async() => {
     const update = `${prefixes}
       INSERT { ?person ex:copy ?address } USING ex:addresses WHERE { ?person ex:address+ ?address } ;
@@ -331,7 +347,8 @@ describe('System test: QuerySparqlRml', () => {
         .resolves.toEqual(people);
     });
 
-    // TODO: waits for Comunica to tell sources with the same URL and other options apart in its source cache
+    // TODO: waits for Comunica to tell sources with the same URL and other options, or another context such as with
+    // unionDefaultGraph, apart in its source cache
     // eslint-disable-next-line jest/no-disabled-tests
     it.skip('should tell the sources of one mapping with other options apart', async() => {
       await expect(querySolutions(query, [ getSource({ baseIRI: 'http://base.org/' }) ])).resolves.toHaveLength(2);

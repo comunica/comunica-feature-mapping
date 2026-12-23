@@ -261,22 +261,22 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
       onView(AF.createPattern(varS, b, varO)),
     ]), [ a, b ], [ node ]))).resolves.toMatchObject({
       loaded: [ '? ex:a ? ex:a', '? ex:a ? ex:b', '? ex:b ? ex:node' ],
-      readers: [ 'link ex:a', 'link ex:a', 'link ex:b', 'pattern ex:a', 'pattern ex:a' ],
+      readers: [ 'link ex:a', 'link ex:b', 'pattern ex:a' ],
     });
   });
 
-  it('should apply each dataset clause to its own operations, also if nothing is loaded', async() => {
-    const createPatternIn = (graph?: RDF.Term): Algebra.Pattern => onView(AF.createPattern(varS, a, varO, graph));
-    const operation = AF.createUnion([
-      AF.createFrom(createPatternIn(), [ a ], []),
-      AF.createFrom(createPatternIn(), [ b ], []),
-      createPatternIn(),
-    ]);
-    await expect(actor.run({ operation, context })).resolves.toEqual({
-      operation: AF.createUnion([ createPatternIn(a), createPatternIn(b), createPatternIn() ]),
-      context,
+  it('should apply each dataset clause to its own operations', async() => {
+    const createPathIn = (graph?: RDF.Term): Algebra.Path =>
+      AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO, graph);
+    await expect(materialize(AF.createUnion([
+      AF.createFrom(createPathIn(), [ a ], []),
+      AF.createFrom(createPathIn(varG), [ node ], [ b ]),
+      AF.createFrom(createPathIn(node), [], [ a, b ]),
+      createPathIn(),
+    ]))).resolves.toMatchObject({
+      loaded: [ '? ex:a ? ex:a', '? ex:a ? ex:b', '? ex:a ?' ],
+      readers: [ 'link ex:a', 'link ex:a', 'link ex:a', 'link ex:a' ],
     });
-    expect(mediateQueryOperation).not.toHaveBeenCalled();
   });
 
   it('should not change an operation if no query source is a view', async() => {
@@ -318,6 +318,7 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     [ 'the query is aborted before the quads are loaded', 'aborted', (_, controller) => controller.abort() ],
     [ 'the query is aborted while the quads are loaded', 'aborted', (_, controller) =>
       setImmediate(() => controller.abort()) ],
+    [ 'the query is aborted with a reason that is no error', 'aborted', (_, controller) => controller.abort(null) ],
   ])('should fail and stop reading if %s', async(_, message, interrupt) => {
     const quadStream = new BufferedIterator<RDF.Quad>({ autoStart: false });
     mediateQueryOperation.mockResolvedValue({ type: 'quads', quadStream, metadata: <any> undefined });

@@ -6,7 +6,6 @@ An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/p
 that loads the quads of a view that a query reads repeatedly into a store, and has the query read them from there.
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources)
 unfolds the other patterns over the view, so this actor must run before it, and after the actors that assign sources and rewrite paths into patterns.
-It also applies the dataset clause of a query (`FROM`) to its patterns, as Comunica only does so when it evaluates them.
 
 ## What is materialized
 

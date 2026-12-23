@@ -107,6 +107,9 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
     const { operation } = await this.mediatorQueryParse
       .mediate({ query: mapping, queryFormat: RML_QUERY_FORMAT, baseIRI: url, context });
 
+    // The context of the source is meant for the origin that it names, and not for one that this redirects to
+    const isRedirected = URL.canParse(value) && new URL(value).origin !== new URL(url).origin;
+    const logicalSourceContext = isRedirected ? undefined : sourceContext;
     // Each SOURCE operation takes the context to read its logical source with along, to where it is evaluated
     const constructs = getOutermostConstructs(operation)
       .map(construct => mapMappingSources(construct, mappingSource => ({
@@ -114,7 +117,7 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         metadata: {
           ...mappingSource.metadata,
           sourceContext: ActorQuerySourceIdentifyRml
-            .getLogicalSourceContext(mappingSource.sourceUrl, url, sourceContext),
+            .getLogicalSourceContext(mappingSource.sourceUrl, url, logicalSourceContext),
         },
       })));
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);

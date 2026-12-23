@@ -252,6 +252,23 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(getContext('https://other.org/people.csv', 'file:///mappings/mapping.ttl')).toBe(credentials);
   });
 
+  it.each([
+    [ 'http://example.org/mapping', credentials.merge(blockFileAccess) ],
+    [ 'https://redirecting.org/mapping.ttl', blockFileAccess ],
+  ])('should only read logical sources with the context of the source if %s has their origin', async(
+    value,
+    logicalSourceContext,
+  ) => {
+    const querySourceUnidentified: IQuerySourceUnidentifiedRml = { type: 'rml', value, context: credentials };
+    const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
+    const contexts: (IActionContext | undefined)[] = [];
+    mapMappingSources((<QuerySourceRml> querySource.source).viewDefinitions[0].body, (mappingSource) => {
+      contexts.push(mappingSource.metadata?.sourceContext);
+      return mappingSource;
+    });
+    expect(contexts).toEqual([ logicalSourceContext ]);
+  });
+
   it('should fetch a mapping with the context of its source, which does not change how it is read', async() => {
     const sourceContext = credentials.set(KeysQueryParseMapping.mappingDirectory, 'http://example.org/ignored/');
     const { logicalSources } = await identifyView({ context: sourceContext });
