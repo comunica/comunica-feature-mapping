@@ -51,7 +51,7 @@ export function findHomomorphism(
 ): Homomorphism | undefined {
   const { groups } = target;
   const distinguishedMapping = new Map([ ...distinguishedNames ].map(name => [ name, groups.groupOf(name)! ]));
-  const targetConditions = target.conditions.map(condition => groups.getGroupOfExpression(condition));
+  const targetConditions = new Set(target.conditions.map(condition => groups.getGroupOfExpression(condition)));
 
   /**
    * Check if a homomorphism maps a condition onto one of the target, or onto true.
@@ -61,8 +61,7 @@ export function findHomomorphism(
    */
   const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
     const image = groups.getGroupOfExpression(condition, name => homomorphism.get(name)!);
-    return groups.knownTermOf(image)?.equals(termTrue) === true ||
-      targetConditions.some(targetCondition => groups.resolveGroup(targetCondition) === image);
+    return groups.termOf(image)?.equals(termTrue) === true || targetConditions.has(image);
   };
 
   // The search is only exponential in the atoms
@@ -87,7 +86,7 @@ export function findHomomorphism(
 function mapBinds(groups: BindingClusterSet, binds: Bind[], homomorphism: Homomorphism): Homomorphism | undefined {
   return binds.reduce<Homomorphism | undefined>(
     (partial, { variable, expression }) => partial &&
-      extend(groups, variable, groups.getGroupOfExpression(expression, name => partial.get(name)!), partial),
+      extend(variable, groups.getGroupOfExpression(expression, name => partial.get(name)!), partial),
     homomorphism,
   );
 }
@@ -170,7 +169,7 @@ function mapReferences(
   // The position of a record is only known to an operation that binds it
   const withRecord = mappingSource.recordVariable ?
     target.recordVariable &&
-      extend(groups, mappingSource.recordVariable, groups.groupOf(target.recordVariable.value)!, homomorphism) :
+      extend(mappingSource.recordVariable, groups.groupOf(target.recordVariable.value)!, homomorphism) :
     homomorphism;
   if (!withRecord) {
     return [];
@@ -179,7 +178,7 @@ function mapReferences(
     mappingSource.references,
     ontoAnyOf(target.references, ({ variable, reference }, targetReference, partial) =>
       reference === targetReference.reference ?
-        definedOnly(extend(groups, variable, groups.groupOf(targetReference.variable.value)!, partial)) :
+        definedOnly(extend(variable, groups.groupOf(targetReference.variable.value)!, partial)) :
           []),
     withRecord,
   );
@@ -225,10 +224,10 @@ function mapTerm(
   homomorphism: Homomorphism,
 ): Homomorphism | undefined {
   if (term.termType === 'Variable') {
-    return extend(groups, term, group, homomorphism);
+    return extend(term, group, homomorphism);
   }
   if (termIsStaticTerm(term)) {
-    return groups.knownTermOf(group)?.equals(term) ? homomorphism : undefined;
+    return groups.termOf(group)?.equals(term) ? homomorphism : undefined;
   }
   const children = groups.childrenOf(group);
   return children && triplePositions.reduce<Homomorphism | undefined>(
@@ -239,23 +238,17 @@ function mapTerm(
 
 /**
  * Extend a homomorphism to map a variable onto a group.
- * @param groups The groups of the conjunctive query that is mapped into.
  * @param variable The variable.
  * @param group The group.
  * @param homomorphism The homomorphism to extend.
  * @return The extension, or undefined if the homomorphism maps the variable onto another group.
  */
-function extend(
-  groups: BindingClusterSet,
-  variable: RDF.Variable,
-  group: number,
-  homomorphism: Homomorphism,
-): Homomorphism | undefined {
+function extend(variable: RDF.Variable, group: number, homomorphism: Homomorphism): Homomorphism | undefined {
   const image = homomorphism.get(variable.value);
   if (image === undefined) {
     return new Map(homomorphism).set(variable.value, group);
   }
-  return groups.resolveGroup(image) === groups.resolveGroup(group) ? homomorphism : undefined;
+  return image === group ? homomorphism : undefined;
 }
 
 /**

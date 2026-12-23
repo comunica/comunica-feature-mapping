@@ -180,12 +180,11 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * The term that the value of a group is known to be: what the group is pinned to ({@link termOf}), also where that is
-   * the shape of a triple term whose positions are all constants.
+   * The term that the value of a group is, also where it is pinned to the shape of a triple term of constants.
    * @param group - The group to look up
    * @returns the term, or `undefined` when its value is not known to be one term
    */
-  public knownTermOf(group: number): RDF.Term | undefined {
+  public override termOf(group: number): RDF.Term | undefined {
     return getTermOfKnownBinding(this.groupToKnownBinding[this.resolveGroup(group)]);
   }
 
@@ -227,7 +226,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
 
   /**
    * Gets the group of the value of an expression, which it creates where no group has that value yet. Creating it says
-   * nothing new of the other groups.
+   * nothing new of the other groups, so those are never merged by it.
    * @param expression - A stable expression
    * @param groupOfVariable - Gives the group of each variable it reads, by default that of the variable in the set
    * @returns the group
@@ -494,7 +493,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
       work.push({ kind: 'unify', left: args[0], right: group });
       return;
     }
-    const terms = args.map(arg => this.knownTermOf(arg));
+    const terms = args.map(arg => this.termOf(arg));
     const term = terms.every(argument => argument !== undefined) ? evaluate?.(terms) : undefined;
     if (term !== undefined) {
       work.push({ kind: 'pin', group, pin: { kind: 'term', term }});

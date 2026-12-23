@@ -59,7 +59,7 @@ function areEqual(groups: BindingClusterSet, left: string, right: string): boole
  * @return The term, if it is known.
  */
 function termOf(groups: BindingClusterSet, name: string): RDF.Term | undefined {
-  return groups.knownTermOf(groups.getGroup(name));
+  return groups.termOf(groups.getGroup(name));
 }
 
 /**
