@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798040674980,
+  "lastUpdate": 1798040677988,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -7565,6 +7565,156 @@ window.BENCHMARK_DATA = {
             "value": 0.0997907421494937,
             "unit": "ratio to reference",
             "extra": "Current: 529.5 ms, materialization and materialized: 5306.1 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7b6081dfc9a9aa606983b6bc8bac6cf93d3b1fc4",
+          "message": "Share a congruence closure between the assertion pushdown and the self-join elimination (#78)\n\n* Share a congruence closure between the assertion pushdown and the self-join elimination\n\n- Add BindingClusterSet, which groups the variables that an operation\n  binds to the same term: calls on equal arguments are equal, and equal\n  triple terms or templates that split in one way have equal parts.\n- Let TermClusterSet hold term generators as shapes, next to triple\n  terms, and ClusterSet the representative of a group.\n- Read the branches of a join, and the conjunctive queries of the\n  self-join elimination, through it.\n- Assert the value of a template on the reference itself where that is\n  known to be an xsd:string literal, rather than on its STR.\n\n* Make the congruence closure the only store of what a branch binds\n\n- The closure of a branch holds its term types too, so that BranchBindings goes.\n- Rules queue what they entail onto the work list instead of returning it.\n- The equations of a filter are read once, rather than per branch.\n- Operations without solutions are emptied where they are joined with others.\n- sameTermOperands, isOuterVariable, isFilterFalse and createStringValueExpression replace repeated code.\n\n* Assert the literal of the only natural datatype that admits a string value\n\nA filter that requires STR(?v) to be a constant asserts the only term with\nthat string value that ?v may be, and is false if there is none.\nWhat a variable is known to be bound to therefore has words per term kind,\nand is read through every operation that only passes solutions on.\n\nThe JSONPath resolver writes an infinite number as INF, so that every value\nis well-typed.\n\n* Read what an EXISTS pattern binds in the scope of its solution\n\nA BIND of a variable of the solution that an EXISTS is evaluated for does\nnot change its value, so nothing is known of it nor of its copies.\nReading a VALUES in an EXISTS no longer fails for a variable that is bound\nto no term type.\n\nThe self-join elimination maps shared variables by the binds of an operand\nagain, not by its conditions, which its patterns do not read.\n\n* Declare a singular JSONPath query single-valued\n\nA query that only selects by names and indexes, such as `$.name`, selects at\nmost one value of a record, so it is read once, and a constant that it has to\nbe reaches the other operand of a join on it.\n\n* Read what the input of a filter binds in one way\n\n- `=` of two strings is read as sameTerm where the input binds a variable to\n  strings, and a sameTerm that never holds is false, so a condition on a CSV\n  column reaches its source as one on a JSON value does.\n- A constant of a join operand is asserted on the SOURCE of another one too.\n- A union branch without solutions is emptied without join partners as well.\n- What an operation is known to bind is cached per operation, and a branch\n  only gets the term types that a filter or BIND narrows.\n\n* Know nothing of the variables of the solution of an EXISTS\n\nA union branch or OPTIONAL in the pattern that does not bind such a variable\nleaves it its value, whatever another one binds it to, as a BIND of one does.\n\n* Shape the terms of a cluster set by any construction\n\nA TermClusterSet knew the shapes of triple terms and term generators by kind.\nA TermConstruction now says how to construct a term, how to read its parts,\nand when another construction decides the same ones, so that a new kind of\nshape needs no change to the set.\n\n* Update the query plans of GTFS-Madrid-Bench q11\n\n* Give constants unambiguous keys in the binding closure\n\ntermToString writes the IRI \"a\" and the literal \"a\" alike, so the closure took\nthem for one value. The key now has the type and length of each term.\n\n* Key constants with termToUniqueKey of rdf-string\n\nIt is unique for every term, also for the invalid IRIs that an unsafe template\nmay give, unlike termsToCompactString of Comunica.",
+          "timestamp": "2026-12-23T16:27:41+01:00",
+          "tree_id": "4c918741d6f8c900ffb73781f68cf95aaede00da",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/7b6081dfc9a9aa606983b6bc8bac6cf93d3b1fc4"
+        },
+        "date": 1798040677425,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 5.4160506863780356,
+            "unit": "ratio to reference",
+            "extra": "Current: 5129 ms, materialized: 947 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5352508261338478,
+            "unit": "ratio to reference",
+            "extra": "Current: 5129 ms, materialization and materialized: 9582.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.9270833333333335,
+            "unit": "ratio to reference",
+            "extra": "Current: 281 ms, materialized: 96 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.03218261096788195,
+            "unit": "ratio to reference",
+            "extra": "Current: 281 ms, materialization and materialized: 8731.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 8.271428571428572,
+            "unit": "ratio to reference",
+            "extra": "Current: 289.5 ms, materialized: 35 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.033389373184587706,
+            "unit": "ratio to reference",
+            "extra": "Current: 289.5 ms, materialization and materialized: 8670.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 9,
+            "unit": "ratio to reference",
+            "extra": "Current: 184.5 ms, materialized: 20.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.02131488382178221,
+            "unit": "ratio to reference",
+            "extra": "Current: 184.5 ms, materialization and materialized: 8655.92 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.5779467680608366,
+            "unit": "ratio to reference",
+            "extra": "Current: 470.5 ms, materialized: 131.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.05366763032655305,
+            "unit": "ratio to reference",
+            "extra": "Current: 470.5 ms, materialization and materialized: 8766.92 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 4.923076923076923,
+            "unit": "ratio to reference",
+            "extra": "Current: 64 ms, materialized: 13 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.007400192799281179,
+            "unit": "ratio to reference",
+            "extra": "Current: 64 ms, materialization and materialized: 8648.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.7543307086614173,
+            "unit": "ratio to reference",
+            "extra": "Current: 239.5 ms, materialized: 317.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.026751038890808564,
+            "unit": "ratio to reference",
+            "extra": "Current: 239.5 ms, materialization and materialized: 8952.92 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 2.85,
+            "unit": "ratio to reference",
+            "extra": "Current: 28.5 ms, materialized: 10 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.0032965418736847205,
+            "unit": "ratio to reference",
+            "extra": "Current: 28.5 ms, materialization and materialized: 8645.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 5.210843373493976,
+            "unit": "ratio to reference",
+            "extra": "Current: 432.5 ms, materialized: 83 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04960759348069569,
+            "unit": "ratio to reference",
+            "extra": "Current: 432.5 ms, materialization and materialized: 8718.42 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 11.517985611510792,
+            "unit": "ratio to reference",
+            "extra": "Current: 800.5 ms, materialized: 69.5 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.09195945447157847,
+            "unit": "ratio to reference",
+            "extra": "Current: 800.5 ms, materialization and materialized: 8704.92 ms\nMachine: AMD EPYC 7763 64-Core Processor"
           },
           {
             "name": "Omitted instances vs materialized",
