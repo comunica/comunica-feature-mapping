@@ -1,13 +1,7 @@
 import { AlgebraFactory } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
-import {
-  createTransformationContext,
-  DF,
-  getKnownBindingOfTerm,
-  getKnownStringValue,
-  getTermOfKnownBinding,
-} from '../../lib';
+import { createTransformationContext, DF, getKnownBindingOfTerm, getKnownStringValue } from '../../lib';
 import { BindingClusterSet } from '../../lib/cpVars/BindingClusterSet';
 import { RangeSet } from '../../lib/cpVars/RangeSet';
 import { datatypeBoolean, datatypeInteger } from '../../lib/cpVars/rdfDatatypes';
@@ -110,12 +104,10 @@ describe('BindingClusterSet', () => {
       expect(groupOf('UCASE(STR(?other))')).toBe(groups.getGroup('x'));
       expect(groupOf('map:to-literal(xsd:string, "stop ", ?other, "!")')).toBe(groups.getGroup('y'));
       expect(groupOf('map:to-literal(xsd:string, "stop ", STR(?other), "!")')).toBe(groups.getGroup('y'));
+      const tripleTermGroup = groupOf('<<( ?other :p :b )>>');
       const { revision } = groups;
-      expect(groupOf('<<( ?other :p :b )>>')).toBe(groupOf('TRIPLE(?other, :p, :b)'));
-      expect(groups.revision).not.toBe(revision);
-      const known = groups.revision;
-      expect(groupOf('<<( ?other :p :b )>>')).toBe(groupOf('TRIPLE(?other, :p, :b)'));
-      expect(groups.revision).toBe(known);
+      expect(groupOf('TRIPLE(?other, :p, :b)')).toBe(tripleTermGroup);
+      expect(groups.revision).toBe(revision);
     });
 
     it('for triple terms, whose positions are equal in turn', () => {
@@ -130,7 +122,7 @@ describe('BindingClusterSet', () => {
       expect(areEqual(nested, 'y', 'z')).toBe(true);
       const equated = groupsOf('BIND(TRIPLE(:a, :p, ?y) AS ?x) FILTER(sameTerm(?y, <<( :a :p :b )>>))');
       expect(equated.isContradictory).toBe(false);
-      expect(getTermOfKnownBinding(equated.knownBindingOf('y'))?.termType).toBe('Quad');
+      expect(termOf(equated, 'y')?.termType).toBe('Quad');
     });
 
     it('for term generators, whose part texts are equal in turn if their values split in one way', () => {
@@ -276,6 +268,13 @@ describe('BindingClusterSet', () => {
     expect(areEqual(clone, 'y', 'z')).toBe(true);
     expect(termOf(clone, 'x')).toEqual(DF.namedNode('ex://a'));
     expect(groups.groupOf('z')).toBeUndefined();
+
+    // The clone finds the calls that read ?a and ?b, which become equal in it only
+    const calls = groupsOf('BIND(UCASE(?a) AS ?x) BIND(UCASE(?b) AS ?y)');
+    const equated = calls.clone();
+    equated.equate(c.AF.createTermExpression(DF.variable('a')), c.AF.createTermExpression(DF.variable('b')));
+    expect(areEqual(equated, 'x', 'y')).toBe(true);
+    expect(areEqual(calls, 'x', 'y')).toBe(false);
   });
 
   describe('gives the variables that others determine', () => {

@@ -228,9 +228,9 @@ function holdsNaN(term: RDF.Term): boolean {
  *
  * Only deterministic, side-effect free operators may be folded: `rand`, `uuid`, `struuid`, `bnode` and
  * `now` must survive to evaluation, and anything not listed is rebuilt unchanged. Only the folds sound
- * under SPARQL's error handling are applied - notably `=` folds to `true` for two identical terms but never
- * to `false`, comparing unsupported datatypes raising an error, and an error is not `false` in every
- * context (`COALESCE(Error, false, true) == false`).
+ * under SPARQL's error handling are applied - notably `=` folds to `true` for two identical terms, a NaN
+ * aside, but never to `false`, comparing unsupported datatypes raising an error, and an error is not `false`
+ * in every context (`COALESCE(Error, false, true) == false`).
  * @param c - The transformation context
  * @param operator - The operator to fold
  * @param args - Its arguments, already substituted into
@@ -322,11 +322,10 @@ export function constantFoldOperator(
       }
       // Everywhere else only the *positive* answer of `sameTerm` carries over: identical terms are
       // equal, but distinct ones may be equal by value, or raise the type error `sameTerm` never does.
-      // A variable may be bound to a NaN, which is not even equal to itself.
-      const identical = constantFoldOperator(c, 'sameterm', args, boundVariables);
-      const groundedTerm = exprAsGroundedTerm(left);
-      if (booleanConstantOf(identical) === true && groundedTerm !== undefined && !holdsNaN(groundedTerm)) {
-        return identical;
+      // A NaN is not even equal to itself, and a variable may be bound to one.
+      const leftTerm = exprAsGroundedTerm(left);
+      if (leftTerm !== undefined && !holdsNaN(leftTerm) && exprAsGroundedTerm(right)?.equals(leftTerm)) {
+        return createBooleanExpression(c, true);
       }
       break;
     }
