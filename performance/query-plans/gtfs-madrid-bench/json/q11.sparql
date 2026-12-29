@@ -137,5 +137,5 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
       }
     }
   }
-  && ( ( ?startDate < "2017-07-02"^^xsd:date ) && ( ?endDate > "2017-07-02"^^xsd:date ) ) ) )
+  && ( ( ?endDate > "2017-07-02"^^xsd:date ) && ( ?startDate < "2017-07-02"^^xsd:date ) ) ) )
 }

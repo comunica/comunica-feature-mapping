@@ -1,5 +1,5 @@
 import type * as RDF from '@rdfjs/types';
-import type { Patch } from '@traqula/core';
+import type { Patch } from '@traqula/core-ast';
 
 /**
  * Whether an object is an RDF term, i.e. has a `termType`.

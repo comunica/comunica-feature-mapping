@@ -1,7 +1,7 @@
 import type { Algebra as A, Algebra } from '@traqula/algebra-transformations-1-2';
 import { ExpressionTypes, Types } from '@traqula/algebra-transformations-1-2';
-import type { PreOrderMappingReturn } from '@traqula/core';
-import { forEveryNodeType } from '@traqula/core';
+import type { PreOrderMappingReturn } from '@traqula/core-ast';
+import { forEveryNodeType } from '@traqula/core-ast';
 import type { CPMeta, RangeContext } from './certainlyBoundVars';
 import { cpMetaOf, joinedMeta } from './certainlyBoundVars';
 import { containsExistenceExpression, holdsExpression } from './expressionHelpers';

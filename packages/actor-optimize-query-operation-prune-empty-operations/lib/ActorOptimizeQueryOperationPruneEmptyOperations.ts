@@ -21,7 +21,7 @@ import {
   rewriteExistenceExpressionsOf,
 } from '@comunica/utils-mapping';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import { forEveryNodeType } from '@traqula/core';
+import { forEveryNodeType } from '@traqula/core-ast';
 
 /**
  * A comunica Prune Empty Operations Optimize Query Operation Actor.
@@ -117,12 +117,9 @@ function pruneEmptyOperations(
       }),
       [Algebra.Types.FILTER]: pruneBy((filter: Algebra.Filter, original) =>
         isEmpty(filter) ? empty() : absorb(filter, original)),
-      // A SERVICE sends its pattern to its endpoint as SPARQL, which has no empty union, so the pattern is kept.
       // A SILENT service whose endpoint fails gives one empty solution, whatever its pattern.
-      [Algebra.Types.SERVICE]: {
-        ...pruneBy((service: Algebra.Service, original) => service.silent ? service : absorb(service, original)),
-        preVisitor: () => ({ continue: false }),
-      },
+      [Algebra.Types.SERVICE]: pruneBy((service: Algebra.Service, original) =>
+        service.silent ? service : absorb(service, original)),
       [Algebra.Types.PROJECT]: absorbEmptyInput,
       [Algebra.Types.EXTEND]: absorbEmptyInput,
       [Algebra.Types.FROM]: absorbEmptyInput,
