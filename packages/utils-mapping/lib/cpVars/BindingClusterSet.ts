@@ -66,6 +66,8 @@ export class BindingClusterSet extends TermClusterSet<string> {
   private calls!: Map<string, { call: StableCall; group: number }>;
   /** What the value of a group is known to be, such as the term it is pinned to. */
   private groupToKnownBinding!: Record<number, KnownBinding | undefined>;
+  /** The newest group that a call reads: groups are numbered as they are created, so no call reads a newer one. */
+  private newestReadGroup!: number;
   /** Whether no solution binds the variables as the set says, after which nothing else is to be read of it. */
   private contradictory!: boolean;
 
@@ -81,6 +83,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
     super.clear();
     this.calls = new Map();
     this.groupToKnownBinding = {};
+    this.newestReadGroup = -1;
     this.contradictory = false;
   }
 
@@ -98,6 +101,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
     super.copyInto(target);
     target.calls = new Map(this.calls);
     target.groupToKnownBinding = { ...this.groupToKnownBinding };
+    target.newestReadGroup = this.newestReadGroup;
     target.contradictory = this.contradictory;
   }
 
@@ -180,16 +184,6 @@ export class BindingClusterSet extends TermClusterSet<string> {
   }
 
   /**
-   * The term that the value of a group is known to be: what the group is pinned to ({@link termOf}), also where that is
-   * the shape of a triple term whose positions are all constants.
-   * @param group - The group to look up
-   * @returns the term, or `undefined` when its value is not known to be one term
-   */
-  public knownTermOf(group: number): RDF.Term | undefined {
-    return getTermOfKnownBinding(this.groupToKnownBinding[this.resolveGroup(group)]);
-  }
-
-  /**
    * Gets what a variable is known to be bound to.
    * @param name - The variable
    * @returns what it is known to be bound to, or `undefined` if nothing is known
@@ -227,7 +221,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
 
   /**
    * Gets the group of the value of an expression, which it creates where no group has that value yet. Creating it says
-   * nothing new of the other groups.
+   * nothing new of the other groups, so those are never merged by it.
    * @param expression - A stable expression
    * @param groupOfVariable - Gives the group of each variable it reads, by default that of the variable in the set
    * @returns the group
@@ -373,41 +367,25 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns the group
    */
   private getGroupPinnedTo(pin: Pin): number {
-    const knownGroup = this.groupOfCall(this.callOfPin(pin));
-    if (knownGroup !== undefined) {
-      return knownGroup;
-    }
-    const group = this.createEmptyGroup();
-    this.setPin(group, pin);
-    return this.resolveGroup(group);
+    return this.getGroupOfCall(callOfPin(pin), pin);
   }
 
   /**
-   * Gets the group of the value of a call on groups.
+   * Gets the group of the value of a call on groups, which it creates where no group has that value yet.
    * @param call - The call
+   * @param pin - The pin that says the value of the call, if any
    * @returns the group
    */
-  private getGroupOfCall(call: StableCall): number {
+  private getGroupOfCall(call: StableCall, pin?: Pin): number {
     const knownGroup = this.groupOfCall(call);
     if (knownGroup !== undefined) {
       return knownGroup;
     }
     const group = this.createEmptyGroup();
-    const work: GroupConstraint[] = [];
+    const work: GroupConstraint[] = pin === undefined ? [] : [{ kind: 'pin', group, pin }];
     this.registerCall(call, group, work);
     this.resolveAllConstraints(work);
     return this.resolveGroup(group);
-  }
-
-  /**
-   * Gets the call that gives the value that a pin says: a constant, or the construction of a shape from its parts.
-   * @param pin - The pin
-   * @returns the call
-   */
-  private callOfPin(pin: Pin): StableCall {
-    return pin.kind === 'term' ?
-        { functionName: `constant ${termToUniqueKey(pin.term)}`, args: []} :
-      callOfConstruction(pin.construction, pin.parts);
   }
 
   /**
@@ -475,6 +453,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
     if (known === undefined) {
       const resolvedCall = { ...call, args: call.args.map(arg => this.resolveGroup(arg)) };
       this.calls.set(signature, { call: resolvedCall, group });
+      this.newestReadGroup = Math.max(this.newestReadGroup, ...resolvedCall.args);
       this.entailByCall(resolvedCall, group, work);
     } else {
       work.push({ kind: 'unify', left: known.group, right: group });
@@ -494,7 +473,7 @@ export class BindingClusterSet extends TermClusterSet<string> {
       work.push({ kind: 'unify', left: args[0], right: group });
       return;
     }
-    const terms = args.map(arg => this.knownTermOf(arg));
+    const terms = args.map(arg => this.termOf(arg));
     const term = terms.every(argument => argument !== undefined) ? evaluate?.(terms) : undefined;
     if (term !== undefined) {
       work.push({ kind: 'pin', group, pin: { kind: 'term', term }});
@@ -526,11 +505,13 @@ export class BindingClusterSet extends TermClusterSet<string> {
    * @returns their signatures, with the calls and the groups of their values
    */
   private callsReading(group: number): [ string, { call: StableCall; group: number } ][] {
-    return [ ...this.calls ].filter(([ , { call }]) => call.args.includes(group));
+    return group > this.newestReadGroup ?
+        [] :
+        [ ...this.calls ].filter(([ , { call }]) => call.args.includes(group));
   }
 
   protected override entailByPin(group: number, pin: Pin, work: GroupConstraint[]): boolean {
-    this.registerCall(this.callOfPin(pin), group, work);
+    this.registerCall(callOfPin(pin), group, work);
     return pin.kind !== 'term' || this.learnKnownBinding(group, getKnownBindingOfTerm(pin.term), work);
   }
 
@@ -570,6 +551,17 @@ function callOfOperator(c: TransformationContext, operator: string, args: readon
       constantFoldOperator(c, operator, terms.map(term => c.AF.createTermExpression(term)), new Set()),
     ),
   };
+}
+
+/**
+ * Gets the call that gives the value that a pin says: a constant, or the construction of a shape from its parts.
+ * @param pin - The pin
+ * @returns the call
+ */
+function callOfPin(pin: Pin): StableCall {
+  return pin.kind === 'term' ?
+      { functionName: `constant ${termToUniqueKey(pin.term)}`, args: []} :
+    callOfConstruction(pin.construction, pin.parts);
 }
 
 /**

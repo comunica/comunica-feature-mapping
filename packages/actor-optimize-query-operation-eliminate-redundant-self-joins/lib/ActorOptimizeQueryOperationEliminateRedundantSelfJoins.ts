@@ -165,27 +165,23 @@ function eliminateRedundantSelfJoins(
       return;
     }
     // The join can read an image as the constant that it is, or as one of its variables: the representative of those
-    // that the other operand binds in every solution, as the names that it hides are its own, or else the first one
-    // that a replacement bind binds
+    // that the other operand binds in every solution, as the names that it hides are its own, or else one that a
+    // replacement bind binds
     const { groups } = otherQuery;
     const boundGroups = groups.restrictedTo(otherCVars);
     const replacementBinds: Bind[] = [];
     const replacementVariables = new Map<number, RDF.Variable>();
-    const getImage = (name: string): number => groups.resolveGroup(homomorphism.get(name)!);
     const getAvailableTerms = (name: string): RDF.Term[] => {
-      const image = getImage(name);
+      const image = homomorphism.get(name)!;
       const representativeName = boundGroups.representativeOf(image);
       return [
-        groups.knownTermOf(image),
+        groups.termOf(image),
         representativeName === undefined ? replacementVariables.get(image) : createVariable(representativeName),
       ].filter(term => term !== undefined);
     };
     const addReplacementBind = (variable: RDF.Variable, expression: Algebra.Expression): void => {
       replacementBinds.push({ variable, expression });
-      const image = getImage(variable.value);
-      if (!replacementVariables.has(image)) {
-        replacementVariables.set(image, variable);
-      }
+      replacementVariables.set(homomorphism.get(variable.value)!, variable);
     };
 
     const unavailableNames = new Set<string>();

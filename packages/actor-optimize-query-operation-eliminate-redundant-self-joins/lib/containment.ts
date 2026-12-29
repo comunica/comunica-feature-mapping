@@ -2,7 +2,6 @@ import type { BindingClusterSet, MappingSource } from '@comunica/utils-mapping';
 import {
   isMappingSource,
   readsSameRecords,
-  termIsStaticTerm,
   termTrue,
   triplePositions,
 } from '@comunica/utils-mapping';
@@ -10,22 +9,17 @@ import { getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { QUAD_TERM_NAMES } from 'rdf-terms';
-import type { Atom, Bind, ConjunctiveQuery } from './ConjunctiveQuery';
+import type { Atom, ConjunctiveQuery } from './ConjunctiveQuery';
 
 /**
  * The group of one conjunctive query that each variable of another one maps onto: its image.
  */
-export type Homomorphism = ReadonlyMap<string, number>;
+type Homomorphism = ReadonlyMap<string, number>;
 
 /**
  * Gives every extension of a homomorphism that maps an element onto a target.
  */
 type MapOne<T> = (element: T, target: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
-
-/**
- * Gives every extension of a homomorphism that maps an element.
- */
-type MapElement<T> = (element: T, homomorphism: Homomorphism) => Iterable<Homomorphism>;
 
 /**
  * The most pairs of atoms that one search for a homomorphism maps, as the search is exponential in the atoms: past it,
@@ -50,78 +44,62 @@ export function findHomomorphism(
   distinguishedNames: Iterable<string>,
 ): Homomorphism | undefined {
   const { groups } = target;
-  const distinguishedMapping = new Map([ ...distinguishedNames ].map(name => [ name, groups.groupOf(name)! ]));
-  const targetConditions = target.conditions.map(condition => groups.getGroupOfExpression(condition));
-
-  /**
-   * Check if a homomorphism maps a condition onto one of the target, or onto true.
-   * @param condition The condition.
-   * @param homomorphism The homomorphism.
-   * @return If it does, so that the target entails the condition.
-   */
-  const isEntailed = (condition: Algebra.Expression, homomorphism: Homomorphism): boolean => {
-    const image = groups.getGroupOfExpression(condition, name => homomorphism.get(name)!);
-    return groups.knownTermOf(image)?.equals(termTrue) === true ||
-      targetConditions.some(targetCondition => groups.resolveGroup(targetCondition) === image);
-  };
+  const distinguishedMapping = new Map([ ...distinguishedNames ].map(name => [ name, groups.getGroup(name) ]));
+  // The target entails its own conditions, and what is always true
+  const entailedGroups = new Set([
+    groups.getGroupOfTerm(termTrue),
+    ...target.conditions.map(condition => groups.getGroupOfExpression(condition)),
+  ]);
+  const boundExpressions = new Map(query.binds.map(({ variable, expression }) => [ variable.value, expression ]));
 
   // The search is only exponential in the atoms
   let remainingExtensions = MAX_EXTENSIONS;
-  const mapAtomOntoTargetAtom = ontoAnyOf<Atom>(target.atoms, (atom, targetAtom, homomorphism) =>
-    remainingExtensions-- > 0 ? mapAtom(groups, atom, targetAtom, homomorphism) : []);
-  for (const atomMapping of mapEach(query.atoms, mapAtomOntoTargetAtom, distinguishedMapping)) {
-    const homomorphism = mapBinds(groups, query.binds, atomMapping);
-    if (homomorphism && query.conditions.every(condition => isEntailed(condition, homomorphism))) {
+  const mapAtomWithinLimit: MapOne<Atom> = (atom, targetAtom, homomorphism) =>
+    remainingExtensions-- > 0 ? mapAtom(groups, atom, targetAtom, homomorphism) : [];
+  for (const atomMapping of mapEach(query.atoms, target.atoms, mapAtomWithinLimit, distinguishedMapping)) {
+    // Most mappings of the atoms fail on a condition, so the variable of a bind is only mapped once it is read
+    const homomorphism = new Map(atomMapping);
+    const imageOf = (name: string): number => {
+      let image = homomorphism.get(name);
+      if (image === undefined) {
+        image = groups.getGroupOfExpression(boundExpressions.get(name)!, imageOf);
+        homomorphism.set(name, image);
+      }
+      return image;
+    };
+    // A distinguished variable has an image already, which has to be that of the expression it is bound to
+    if (query.conditions.every(condition => entailedGroups.has(groups.getGroupOfExpression(condition, imageOf))) &&
+      query.binds.every(({ variable, expression }) =>
+        imageOf(variable.value) === groups.getGroupOfExpression(expression, imageOf))) {
       return homomorphism;
     }
   }
 }
 
 /**
- * Extend a homomorphism to map the variable of each bind onto the group of the value of its expression.
- * @param groups The groups of the conjunctive query that is mapped into.
- * @param binds The binds, in evaluation order.
- * @param homomorphism The homomorphism to extend, which maps the variables of the atoms.
- * @return The extension, or undefined if it maps a variable onto another group.
- */
-function mapBinds(groups: BindingClusterSet, binds: Bind[], homomorphism: Homomorphism): Homomorphism | undefined {
-  return binds.reduce<Homomorphism | undefined>(
-    (partial, { variable, expression }) => partial &&
-      extend(groups, variable, groups.getGroupOfExpression(expression, name => partial.get(name)!), partial),
-    homomorphism,
-  );
-}
-
-/**
- * Extend a homomorphism so that it maps each of some elements.
+ * Extend a homomorphism so that it maps each of some elements onto any of some targets.
  * @param elements The elements to map.
- * @param mapElement Gives every extension of a homomorphism that maps an element.
+ * @param targets The elements to map onto.
+ * @param mapOne Gives every extension of a homomorphism that maps an element onto a target.
  * @param homomorphism The homomorphism to extend.
  * @return Every extension, lazily.
  */
-function* mapEach<T>(elements: T[], mapElement: MapElement<T>, homomorphism: Homomorphism): Generator<Homomorphism> {
+function* mapEach<T>(
+  elements: T[],
+  targets: T[],
+  mapOne: MapOne<T>,
+  homomorphism: Homomorphism,
+): Generator<Homomorphism> {
   if (elements.length === 0) {
     yield homomorphism;
     return;
   }
   const [ element, ...rest ] = elements;
-  for (const extended of mapElement(element, homomorphism)) {
-    yield* mapEach(rest, mapElement, extended);
-  }
-}
-
-/**
- * Map an element onto any of some targets.
- * @param targets The elements to map onto.
- * @param mapOne Gives every extension of a homomorphism that maps an element onto a target.
- * @return Gives every extension of a homomorphism that maps an element onto one of the targets, lazily.
- */
-function ontoAnyOf<T>(targets: T[], mapOne: MapOne<T>): MapElement<T> {
-  return function* (element, homomorphism) {
-    for (const target of targets) {
-      yield* mapOne(element, target, homomorphism);
+  for (const target of targets) {
+    for (const extended of mapOne(element, target, homomorphism)) {
+      yield* mapEach(rest, targets, mapOne, extended);
     }
-  };
+  }
 }
 
 /**
@@ -170,17 +148,17 @@ function mapReferences(
   // The position of a record is only known to an operation that binds it
   const withRecord = mappingSource.recordVariable ?
     target.recordVariable &&
-      extend(groups, mappingSource.recordVariable, groups.groupOf(target.recordVariable.value)!, homomorphism) :
+      extend(mappingSource.recordVariable, groups.getGroupOfTerm(target.recordVariable), homomorphism) :
     homomorphism;
   if (!withRecord) {
     return [];
   }
   return mapEach(
     mappingSource.references,
-    ontoAnyOf(target.references, ({ variable, reference }, targetReference, partial) =>
-      reference === targetReference.reference ?
-        definedOnly(extend(groups, variable, groups.groupOf(targetReference.variable.value)!, partial)) :
-          []),
+    target.references,
+    ({ variable, reference }, targetReference, partial) => reference === targetReference.reference ?
+      definedOnly(extend(variable, groups.getGroupOfTerm(targetReference.variable), partial)) :
+        [],
     withRecord,
   );
 }
@@ -225,37 +203,31 @@ function mapTerm(
   homomorphism: Homomorphism,
 ): Homomorphism | undefined {
   if (term.termType === 'Variable') {
-    return extend(groups, term, group, homomorphism);
+    return extend(term, group, homomorphism);
   }
-  if (termIsStaticTerm(term)) {
-    return groups.knownTermOf(group)?.equals(term) ? homomorphism : undefined;
+  if (term.termType !== 'Quad') {
+    return groups.termOf(group)?.equals(term) ? homomorphism : undefined;
   }
   const children = groups.childrenOf(group);
   return children && triplePositions.reduce<Homomorphism | undefined>(
-    (partial, position) => partial && mapTerm(groups, (<RDF.BaseQuad> term)[position], children[position], partial),
+    (partial, position) => partial && mapTerm(groups, term[position], children[position], partial),
     homomorphism,
   );
 }
 
 /**
  * Extend a homomorphism to map a variable onto a group.
- * @param groups The groups of the conjunctive query that is mapped into.
  * @param variable The variable.
  * @param group The group.
  * @param homomorphism The homomorphism to extend.
  * @return The extension, or undefined if the homomorphism maps the variable onto another group.
  */
-function extend(
-  groups: BindingClusterSet,
-  variable: RDF.Variable,
-  group: number,
-  homomorphism: Homomorphism,
-): Homomorphism | undefined {
+function extend(variable: RDF.Variable, group: number, homomorphism: Homomorphism): Homomorphism | undefined {
   const image = homomorphism.get(variable.value);
   if (image === undefined) {
     return new Map(homomorphism).set(variable.value, group);
   }
-  return groups.resolveGroup(image) === groups.resolveGroup(group) ? homomorphism : undefined;
+  return image === group ? homomorphism : undefined;
 }
 
 /**

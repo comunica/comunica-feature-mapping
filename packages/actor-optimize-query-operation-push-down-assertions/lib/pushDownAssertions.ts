@@ -46,7 +46,7 @@ import {
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { PreOrderMappingReturn } from '@traqula/core';
+import type { PreOrderMappingReturn } from '@traqula/core-ast';
 import type { BranchBindingsContext, JoinPartner } from './branchBindings';
 import { getConstantBindings, getPartnersOfInputs, toJoinPartners } from './branchBindings';
 import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';

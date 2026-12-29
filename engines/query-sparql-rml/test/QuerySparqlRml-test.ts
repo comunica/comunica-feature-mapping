@@ -366,14 +366,19 @@ describe('System test: QuerySparqlRml', () => {
       });
     });
 
-    it('should query the service that a filter fixes the variable name to', async() => {
+    it.each<[string, (service: string) => string, number]>([
+      [ 'that a filter fixes the variable name to', service => `SELECT ?s WHERE {
+        VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
+      }`, 1 ],
+      [ 'with a variable name, of whose pattern a union branch never joins', service => `SELECT ?s WHERE {
+        VALUES (?service ?name) { (<${service}> "Alice"@en) (<${service}> "Nobody"@en) }
+        SERVICE ?service { { ?name ex:isNameOf ?s } UNION { ?s foaf:name ?name } }
+      }`, 2 ],
+    ])('should query the service %s', async(_, getQuery, solutionCount) => {
       await withServedTurtle(serviceTurtle, async(service) => {
-        const query = `SELECT ?s WHERE {
-          VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
-        }`;
         const bindings = await engine
-          .queryBindings(`${prefixes}\n${query}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
-        await expect(bindings.toArray()).resolves.toHaveLength(1);
+          .queryBindings(`${prefixes}\n${getQuery(service)}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
+        await expect(bindings.toArray()).resolves.toHaveLength(solutionCount);
       });
     });
 

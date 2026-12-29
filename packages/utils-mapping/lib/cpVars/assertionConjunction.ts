@@ -51,7 +51,7 @@ import {
 import type { AssertionView } from './partialExpressionEvaluation';
 import { exprAsGroundedTerm, substituteInExpression } from './partialExpressionEvaluation';
 import type { RangeSet } from './RangeSet';
-import { objectRange, positionRangeOf, rangeOfPosition, tripleTermRange } from './RangeSet';
+import { objectRange, positionRangeOf, rangeOfPosition, subjectRange, tripleTermRange } from './RangeSet';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF, triplePositions, tripleTerm } from './rdfDatatypes';
 import { isSubsetOf } from './setUtils';
@@ -1551,8 +1551,9 @@ export function collectAssertions(
 }
 
 /**
- * Read a conjunct as simpler conditions that hold where it does, by what the filtered operation binds: `=` of two
- * strings as `sameTerm`, and `sameTerm(e, term)` as the conditions on the parts of `e` under which it gives that term.
+ * Read a conjunct as simpler conditions that hold where it does, by what the filtered operation binds: `=` as
+ * `sameTerm` where it compares terms and not values, as of two strings or where an operand is an IRI or blank node,
+ * and `sameTerm(e, term)` as the conditions on the parts of `e` under which it gives that term.
  * This is sound for a conjunct only, as a condition reads an error, of an unbound variable, as false.
  * @param c - The transformation context
  * @param conjunct - A conjunct of a condition
@@ -1566,7 +1567,8 @@ function asSimplerConditions(
   input: Algebra.Operation,
 ): Algebra.Expression[] | undefined {
   if (conjunct.subType === Algebra.ExpressionTypes.OPERATOR && conjunct.operator === '=' &&
-    conjunct.args.every(arg => isKnownStringLiteral(getKnownBindingOver(arg, input, c)))) {
+    (conjunct.args.every(arg => isKnownStringLiteral(getKnownBindingOver(arg, input, c))) ||
+      conjunct.args.some(arg => isSubsetOf(c.expressionRange(c, arg, cpMetaOf(c, input)), subjectRange)))) {
     return [ c.AF.createOperatorExpression('sameterm', conjunct.args) ];
   }
   const operands = sameTermOperands(conjunct);
