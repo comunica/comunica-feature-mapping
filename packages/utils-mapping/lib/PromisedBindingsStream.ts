@@ -25,7 +25,16 @@ export function wrapPromisedBindingsStream(
   const bindingsStream: BindingsStream = wrap(output.then(
     prepared => prepared.bindingsStream,
     // Bindings that can not be prepared only fail once they are read, as nothing listens for their errors before
-    (error: Error) => new TransformIterator<Bindings>(() => Promise.reject(error), { autoStart: false }),
+    (error: Error) => {
+      const failedBindings = new TransformIterator<Bindings>(
+        // Comunica already reads the bindings of an update while it plans it, and only listens for errors right after
+        () => new Promise((_, reject) => setTimeout(() => reject(error), 0)),
+        { autoStart: false },
+      );
+      // The stream passes the error on, unless it was closed in the meantime
+      failedBindings.on('error', () => {});
+      return failedBindings;
+    },
   ), { autoStart: false });
 
   // The metadata is asked for before the bindings are read

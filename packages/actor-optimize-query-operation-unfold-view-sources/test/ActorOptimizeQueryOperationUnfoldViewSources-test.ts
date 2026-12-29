@@ -99,14 +99,13 @@ describe('ActorOptimizeQueryOperationUnfoldViewSources', () => {
     ]));
   });
 
-  it('should unfold the patterns of an EXISTS', async() => {
-    const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o'));
-    const createOperation = (existsInput: Algebra.Operation): Algebra.Operation =>
-      AF.createFilter(AF.createNop(), AF.createExistenceExpression(true, existsInput));
-
-    const { operation } = await actor
-      .run({ operation: createOperation(assignOperationSource(pattern, { source: viewSource })), context });
-    expect(operation).toEqual(createOperation(AF.createValues([ DF.variable('s') ], [])));
+  it('should not unfold the patterns of an EXISTS, into which a solution is still substituted', async() => {
+    const pattern = assignOperationSource(
+      AF.createPattern(DF.variable('s'), DF.namedNode('ex:p'), DF.variable('o')),
+      { source: viewSource },
+    );
+    const operation = AF.createFilter(AF.createNop(), AF.createExistenceExpression(true, pattern));
+    await expect(actor.run({ operation, context })).resolves.toMatchObject({ operation });
   });
 
   it('should keep an operation without views among the query sources', async() => {

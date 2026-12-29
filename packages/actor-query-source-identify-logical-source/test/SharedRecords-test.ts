@@ -4,8 +4,9 @@ import { ActionContext } from '@comunica/core';
 import type { IActionContext } from '@comunica/types';
 import type { Algebra } from '@comunica/utils-algebra';
 import { AlgebraFactory } from '@comunica/utils-algebra';
-import type { MappingSource } from '@comunica/utils-mapping';
+import type { IQuerySourceView, MappingSource } from '@comunica/utils-mapping';
 import { MappingAlgebraFactory } from '@comunica/utils-mapping';
+import { assignOperationSource } from '@comunica/utils-query-operation';
 import { ArrayIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import { SharedRecords } from '../lib/SharedRecords';
@@ -13,11 +14,21 @@ import { SharedRecords } from '../lib/SharedRecords';
 const DF = new DataFactory();
 const AF = new AlgebraFactory();
 const MAF = new MappingAlgebraFactory();
-const path = AF.createPath(
-  DF.variable('subject'),
-  AF.createOneOrMorePath(AF.createLink(DF.namedNode('predicate'))),
-  DF.variable('object'),
+function createPath(source: Partial<IQuerySourceView>): Algebra.Path {
+  return AF.createPath(
+    DF.variable('subject'),
+    AF.createOneOrMorePath(
+      assignOperationSource(AF.createLink(DF.namedNode('predicate')), { source: <IQuerySourceView> source }),
+    ),
+    DF.variable('object'),
+  );
+}
+const viewPath = createPath({ unfoldPattern: jest.fn() });
+const viewPattern = assignOperationSource(
+  AF.createPattern(DF.variable('subject'), DF.namedNode('predicate'), DF.variable('object')),
+  { source: <IQuerySourceView> <Partial<IQuerySourceView>> { unfoldPattern: jest.fn() }},
 );
+const storePath = createPath({ referenceValue: 'store' });
 
 describe('SharedRecords', () => {
   let sharedRecords: SharedRecords;
@@ -84,7 +95,7 @@ describe('SharedRecords', () => {
 
   it('should not evaluate a query on the records that were read while it was optimized', async() => {
     const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(AF.createFilter(id, AF.createExistenceExpression(false, id)));
+    const context = createContext(AF.createUnion([ id, id ]));
     await getReferences(id, context);
     await expect(getReferences(id, context.set(KeysInitQuery.query, AF.createUnion([ id, name ])))).resolves
       .toEqual([ 'id', 'name' ]);
@@ -95,7 +106,9 @@ describe('SharedRecords', () => {
     [ 'wait for each other in a union', true, sources =>
       AF.createDistinct(AF.createUnion(sources.map(source => AF.createProject(source, [])))) ],
     [ 'not wait for each other in a join', false, sources => AF.createUnion([ AF.createJoin(sources) ]) ],
-    [ 'not wait for each other next to a property path', false, sources => AF.createUnion([ ...sources, path ]) ],
+    [ 'not wait for each other next to a path over a view', false, sources =>
+      AF.createUnion([ ...sources, viewPath ]) ],
+    [ 'wait for each other next to a path over a store', true, sources => AF.createUnion([ ...sources, storePath ]) ],
   ])('should let operations %s', async(_, isWaiting, createQuery) => {
     readRecords.mockImplementation(async() => ({
       referencedValues: new ArrayIterator(Array.from({ length: 2_000 }, () => ({})), { autoStart: false }),
@@ -114,29 +127,16 @@ describe('SharedRecords', () => {
     expect(read).toBe(2_000);
   });
 
-  it('should keep the records for the operations that a property path creates, by their references', async() => {
+  it.each<[string, Algebra.Operation]>([
+    [ 'a property path', viewPath ],
+    [ 'the pattern of an EXISTS', AF.createFilter(AF.createNop(), AF.createExistenceExpression(false, viewPattern)) ],
+  ])('should keep the records for the operations that %s over a view creates, by their references', async(_, query) => {
     const [ id, name ] = [ createSource('id'), createSource('name') ];
-    const context = createContext(path);
+    const context = createContext(query);
     for (const source of [ id, name, id, name ]) {
       await getReferences(source, context);
     }
     expect(readRecords.mock.calls).toEqual([[[ 'id' ]], [[ 'name' ]]]);
-  });
-
-  it('should only keep the records that an EXISTS reads, which is evaluated for each solution', async() => {
-    const [ id, name, other ] = [ createSource('id'), createSource('name'), createSource('id', 'other') ];
-    const context = createContext(AF.createFilter(
-      AF.createUnion([ id, other ]),
-      AF.createExistenceExpression(false, name),
-    ));
-    for (const source of [ id, name, name, name ]) {
-      await getReferences(source, context);
-    }
-    expect(readRecords).toHaveBeenCalledTimes(1);
-
-    await getReferences(other, context);
-    await getReferences(other, context);
-    expect(readRecords).toHaveBeenCalledTimes(3);
   });
 
   it('should fail for every operation if the records can not be read', async() => {
