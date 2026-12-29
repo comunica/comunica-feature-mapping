@@ -9,19 +9,20 @@ import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-ide
 import { KeysHttp, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, passTestVoid } from '@comunica/core';
-import type { IActionContext, IQuerySourceWrapper } from '@comunica/types';
-import type { Algebra } from '@comunica/utils-algebra';
-import { AlgebraFactory } from '@comunica/utils-algebra';
+import type { IActionContext, IQuerySource } from '@comunica/types';
+import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { getView } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
 import { promisifyEventEmitter } from 'event-emitter-promisify';
 import { RdfStore } from 'rdf-stores';
-import { getReadGraphs, getRepeatedPatterns, isCovered, mapQuadReaders } from './quadReaders';
+import { getRepeatedPatterns, isCovered, mapQuadReaders } from './quadReaders';
+import { QuerySourceMaterializedView } from './QuerySourceMaterializedView';
 
 /**
  * A comunica Materialize View Sources Optimize Query Operation Actor.
- * It loads the quads of a view that a query reads repeatedly into a store, and assigns the operations that only read
- * those quads to that store. The other operations remain assigned to the view.
+ * It assigns the operations of a query that read quads of a view repeatedly to a store, and also the others that only
+ * read those quads. The store loads them once the query reads it.
  */
 export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOptimizeQueryOperation {
   public readonly mediatorQueryOperation: MediatorQueryOperation;
@@ -40,52 +41,73 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
 
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
     const { context } = action;
-    if (!context.get(KeysQueryOperation.querySources)?.some(({ source }) => getView(source))) {
-      return { operation: action.operation, context };
-    }
     let { operation } = action;
-    // The views are loaded one after another, so that none is still being loaded after another one has failed
-    for (const [ view, patterns ] of getRepeatedPatterns(operation, context)) {
-      const store = await this.materialize(view, patterns, context);
-      // An RDF/JS source of which the default graph is a union also gives its quads for a graph variable
-      const namedGraphStore =
-        { ...store, context: store.context!.set(KeysQueryOperation.unionDefaultGraph, false) };
-      operation = mapQuadReaders(operation, context.getSafe(KeysInitQuery.dataFactory), (reader, pattern, dataset) =>
-        getOperationSource(reader) === view && getReadGraphs(pattern.graph, view, context, dataset)
-          .every(graph => isCovered({ ...pattern, graph }, patterns)) ?
-          assignOperationSource(reader, pattern.graph.termType === 'DefaultGraph' ? store : namedGraphStore) :
+    const querySources = context.get(KeysQueryOperation.querySources) ?? [];
+    // TODO: also handle dataset clauses, and a default graph that is the union of all graphs. These change the graphs
+    // that are read, which https://github.com/comunica/comunica/pull/2119 has to settle first
+    const changesGraphs = context.get(KeysQueryOperation.unionDefaultGraph) === true ||
+      algebraUtils.hasOperationType(operation, [ Algebra.Types.FROM ]);
+    if (changesGraphs || !querySources.some(({ source }) => getView(source))) {
+      return { operation, context };
+    }
+    const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
+    for (const [ view, patterns ] of getRepeatedPatterns(operation, dataFactory)) {
+      const store = await this.createStore(view.source, patterns, context);
+      operation = mapQuadReaders(operation, dataFactory, (reader, pattern) =>
+        getOperationSource(reader) === view && isCovered(pattern, patterns) ?
+          assignOperationSource(reader, { source: store }) :
           reader);
     }
     return { operation, context };
   }
 
   /**
-   * Load quads of a view into a store.
-   * @param view The query source that is a view.
+   * Create a store with quads of a view, which are only loaded once the query reads the store.
+   * @param viewSource The query source that is the view.
    * @param patterns The patterns of the quads.
    * @param context The query context.
-   * @return The store as a query source, with the context of the view.
+   * @return The store as a query source.
    */
-  private async materialize(
-    view: IQuerySourceWrapper,
+  protected async createStore(
+    viewSource: IQuerySource,
     patterns: Algebra.Pattern[],
     context: IActionContext,
-  ): Promise<IQuerySourceWrapper> {
-    const algebraFactory = new AlgebraFactory(context.getSafe(KeysInitQuery.dataFactory));
-    // Each pattern only matches the quads of its own graph
-    const unfoldContext = context.delete(KeysQueryOperation.unionDefaultGraph);
-    const operation = algebraFactory.createUnion(patterns.map(pattern => algebraFactory
-      .createConstruct(getView(view.source)!.unfoldPattern(pattern, unfoldContext), [ pattern ])));
+  ): Promise<QuerySourceMaterializedView> {
+    const store = RdfStore.createOrdered();
+    const { querySource } = await this.mediatorQuerySourceIdentify
+      .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store, context: new ActionContext() }, context });
+    return new QuerySourceMaterializedView(
+      getView(viewSource)!.toString(),
+      querySource.source,
+      () => this.loadStore(store, getView(viewSource)!, patterns, context),
+    );
+  }
 
+  /**
+   * Load quads of a view into a store.
+   * @param store The store.
+   * @param view The view.
+   * @param patterns The patterns of the quads.
+   * @param context The query context.
+   */
+  protected async loadStore(
+    store: RdfStore,
+    view: IQuerySourceView,
+    patterns: Algebra.Pattern[],
+    context: IActionContext,
+  ): Promise<void> {
+    const algebraFactory = new AlgebraFactory(context.getSafe(KeysInitQuery.dataFactory));
+    const operation = algebraFactory.createUnion(patterns.map(pattern =>
+      algebraFactory.createConstruct(view.unfoldPattern(pattern, context), [ pattern ])));
     const { quadStream } = getSafeQuads(await this.mediatorQueryOperation.mediate({
       operation,
       // The operation is a query of its own, for the actors that read what a query plans
       context: context.set(KeysInitQuery.query, operation).delete(KeysInitQuery.physicalQueryPlanLogger),
     }));
-    const store = RdfStore.createOrdered();
     const imported = promisifyEventEmitter(store.import(quadStream));
     const abortSignal = context.get(KeysHttp.httpAbortSignal);
     // Without an error, a destroyed stream emits nothing, and any value can be the reason of an abort
+
     const abort = (): void => quadStream.destroy(<Error> abortSignal!.reason || new Error('The query was aborted'));
     if (abortSignal?.aborted) {
       abort();
@@ -98,11 +120,6 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
       // Nothing else stops reading the sources of the view after an error
       quadStream.destroy();
     }
-    const { querySource } = await this.mediatorQuerySourceIdentify.mediate({
-      querySourceUnidentified: { type: 'rdfjs', value: store, context: view.context ?? new ActionContext() },
-      context,
-    });
-    return querySource;
   }
 }
 

@@ -276,14 +276,6 @@ describe('ActorQuerySourceIdentifyRml', () => {
     expect(logicalSources[0].value).toBe('http://example.org/mappings/people.csv');
   });
 
-  it('should only keep if the default graph is a union from the context of its source', async() => {
-    const unionDefaultGraph = new ActionContext().set(KeysQueryOperation.unionDefaultGraph, true);
-    const querySourceUnidentified: IQuerySourceUnidentifiedRml =
-      { type: 'rml', value: 'mapping.ttl', context: credentials.merge(unionDefaultGraph) };
-    const { querySource } = await actor.run({ querySourceUnidentified, context }, querySourceUnidentified);
-    expect(querySource.context).toEqual(unionDefaultGraph);
-  });
-
   it('should have the mapping parsed with the base IRI of the source, and not that of the query', async() => {
     context = context.set(KeysInitQuery.baseIRI, 'http://query.org/');
     // Without a base IRI, generated relative IRIs follow the default base IRI

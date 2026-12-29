@@ -121,7 +121,6 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
         },
       })));
     const dataFactory = action.context.getSafe(KeysInitQuery.dataFactory);
-    const unionDefaultGraph = sourceContext?.get(KeysQueryOperation.unionDefaultGraph);
 
     return {
       querySource: {
@@ -131,10 +130,8 @@ export class ActorQuerySourceIdentifyRml extends ActorQuerySourceIdentify<IQuery
           dataFactory,
           this.mediatorQueryOperation,
         ),
-        // Operations over other logical sources are evaluated in this context, so it must not hold any credentials
-        context: unionDefaultGraph === undefined ?
-          undefined :
-          new ActionContext().set(KeysQueryOperation.unionDefaultGraph, unionDefaultGraph),
+        // The context of the source is left out, as logical sources on other origins would be read with its credentials
+        // TODO: keep its unionDefaultGraph, once https://github.com/comunica/comunica/pull/2119 settles what that means
       },
     };
   }

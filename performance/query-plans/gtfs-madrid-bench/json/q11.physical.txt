@@ -61,4 +61,4 @@ sources:
   0: QuerySourceLogicalSource(TRIPS.json)
   1: QuerySourceLogicalSource(CALENDAR.json)
   2: QuerySourceLogicalSource(CALENDAR_DATES.json)
-  3: QuerySourceRdfJs(RdfStore)
+  3: QuerySourceMaterializedView(QuerySourceRml(mapping.rml.ttl))

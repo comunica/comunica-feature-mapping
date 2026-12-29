@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/%40comunica%2Factor-optimize-query-operation-materialize-view-sources.svg)](https://www.npmjs.com/package/@comunica/actor-optimize-query-operation-materialize-view-sources)
 
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
-that loads the quads of a view that a query reads repeatedly into a store, and has the query read them from there.
+that has a query read the quads of a view that it needs repeatedly from a store, which loads them once it is read for the first time.
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources)
 unfolds the other patterns over the view, so this actor must run before it, and after the actors that assign sources and rewrite paths into patterns.
 
@@ -12,12 +12,15 @@ unfolds the other patterns over the view, so this actor must run before it, and 
 | Read repeatedly | Loaded |
 |-|-|
 | The steps of a recursive path, such as `ex:p+` | The quads with the predicates of the path, or all quads for a negated property set |
-| The nodes of a graph, for a path that matches each with itself, such as `?x ex:p? ?y` from an unknown node | All quads |
+| All nodes, for a path that matches each with itself, such as `?x ex:p? ?y` from an unknown node | All quads |
 | The patterns of an `EXISTS`, which is evaluated for each solution | The quads that match them |
 
-Only the quads of the graphs that these read are loaded. Another pattern or path step of the query reads the store too if all its quads are loaded.
+Another pattern or path step of the query reads the store too if all its quads are loaded.
 The store only lives as long as the plan of the query, so it is never out of date.
-It is loaded in full while the query is optimized, so a query with a `LIMIT` waits for that too, and a source that never ends can not be read repeatedly.
+It is loaded in full once it is read, so a query with a `LIMIT` waits for that too, and a source that never ends can not be read repeatedly.
+
+Only quads of the default graph are loaded. Named graphs, and queries with a dataset clause or a default graph that is the union of all graphs,
+wait for Comunica to [settle how graphs are handled](https://github.com/comunica/comunica/pull/2119), and are only unfolded.
 
 What is read once is not materialized, however many patterns there are. The optimizers prune most of the view for the patterns of a join,
 while a store needs all quads of each pattern.
