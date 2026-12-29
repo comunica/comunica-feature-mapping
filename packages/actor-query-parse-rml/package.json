@@ -46,7 +46,7 @@
     "@comunica/utils-mapping": "^0.0.0",
     "@rdfjs/types": "*",
     "@traqula/algebra-rml-alpha": "^0.0.0",
-    "arrayify-stream": "^2.0.1",
+    "arrayify-stream": "^3.0.0",
     "readable-stream": "^4.8.0"
   }
 }
