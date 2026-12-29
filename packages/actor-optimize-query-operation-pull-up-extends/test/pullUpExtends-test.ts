@@ -839,6 +839,31 @@ WHERE {
 }`,
       );
     });
+
+    it('only keeps the columns in an EXISTS of the variables that its solution may bind', () => {
+      expectTransform(
+        `SELECT * WHERE {
+          ?s :p ?x OPTIONAL { ?s :q ?y }
+          FILTER EXISTS { VALUES (?x ?y ?z) { (:c :d :e) } ?z :p ?x }
+        }`,
+        `SELECT ?s ?x ?y WHERE {
+  ?s <ex://p> ?x .
+  OPTIONAL {
+    ?s <ex://q> ?y .
+  }
+  FILTER ( EXISTS {
+    {
+      VALUES( ?x ?y ){
+        ( <ex://c> <ex://d> )
+      }
+      BIND( <ex://e> AS ?z )
+    }
+    ?z <ex://p> ?x .
+  }
+  )
+}`,
+      );
+    });
   });
 
   describe('triple term constructions', () => {
