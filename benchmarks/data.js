@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798584566118,
+  "lastUpdate": 1798584568280,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -8933,6 +8933,156 @@ window.BENCHMARK_DATA = {
             "value": 0.09807967270519527,
             "unit": "ratio to reference",
             "extra": "Current: 716 ms, materialization and materialized: 7300.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a957732b1a665033b2ca4094e87957585864d59b",
+          "message": "Load the quads that a query reads repeatedly from a mapping into a store (#82)\n\n* Bump asynciterator to 3.12.1, as patterns unfolded at run time could hang\n\nA promised iterator of 3.12.0 can miss that its source became readable, after which its reader waits forever. A negated property set over a mapping hung at random, and the shared reads of logical sources wrap a promise too.\n\n* Load the quads that a query reads repeatedly from a mapping into a store\n\nThe steps of a recursive path, the nodes of a graph and the patterns of an EXISTS were unfolded and evaluated anew every time. Their quads are now loaded once into an ordered store while optimizing, which other operations with the same predicates read too. An EXISTS over a mapping also gave wrong answers, as a pattern that is unfolded binds the variables of the outer solution again.\n\n* Load the patterns that a query reads repeatedly, instead of all quads with their predicates\n\n- An EXISTS over `?s a ex:Class` loaded the types of the whole mapping, and a path in one graph the quads of all graphs.\n- The order of the store is hidden from every operation, as a UNION with a merge join over it never ends in Comunica 5.6.1.\n- A path in a named graph keeps its alternatives, which Comunica 5.6.1 prunes if they have no quads in the default graph.\n- The shared reads no longer consider an EXISTS, as its patterns are never unfolded into SOURCE operations anymore.\n- A load that fails stops reading its sources.\n\n* Load all graphs for a dataset clause, and keep the context of a mapping for its store\n\n- A path below a FROM lost its solutions, as Comunica only applies the clause while evaluating.\n- A union default graph in the context of a mapping was ignored for its store.\n- A graph variable no longer matches the default graph if that is the union of all graphs, as for unfolded patterns.\n- Mappings are loaded one after another, so that none keeps loading after another one has failed.\n\n* Update the query plans of GTFS-Madrid-Bench q11\n\n* Load less for a zero-length path in an EXISTS, and drop the workarounds\n\n* A zero-length path in an EXISTS that starts from a node that each solution\n  binds no longer loads all quads.\n* Named graphs are loaded once if the default graph is their union, and a\n  dataset clause applies regardless of the context of the source.\n* The unfolding leaves the patterns of an EXISTS on the view, as Comunica\n  substitutes a solution into them, so it no longer relies on the store.\n* The workarounds for bugs of Comunica are gone. The tests that need their\n  fixes are skipped until these are released.\n\n* Keep credentials on their origin, and survive several failing loads\n\n* The context of the source of a mapping, such as its credentials, no longer\n  reaches logical sources on another origin when a pattern is unfolded while\n  the query is evaluated, or loaded into a store.\n* A stream that is closed after an error no longer emits the errors that come\n  after it, which ended the process.\n* A dataset clause only loads the graphs that it names.\n* Loading stops if the query is aborted.\n* All quads are loaded for a zero-length path in an EXISTS with a filter that\n  Comunica substitutes no solution below.\n* asynciterator 3.12.2 ends unions that read merge joins.\n\n* Declare the RDF/JS types that the materialize actor exports\n\n* Apply dataset clauses before loading and unfolding the patterns of a view\n\n* Each dataset clause now only applies to its own operations, such as in a\n  sequence of updates, and also to the patterns that are unfolded.\n* A pattern is unfolded in the context of its source, so a source can have the\n  union of all graphs as its default graph.\n* Only filters within an EXISTS make its zero-length paths load all quads.\n* A failing bind ends its solutions, instead of failing for each of them.\n\n* Keep the dataset clause of a query while its patterns are unfolded\n\nComunica's optimizers rely on the clause. Without it, queries over several\nsources failed, and paths of alternatives lost solutions. It is now applied to\neach pattern where that is unfolded or loaded.\n\n* The context of a mapping, such as its credentials, does not follow a redirect\n  to another origin.\n* An abort with a reason that is no error no longer hangs the query.\n* A failing bind no longer keeps the streams that read it from ending.\n\n* Give the variables of a pattern that matches no view definition\n\nWithout them, a MINUS or projection over a path of such a predicate gave wrong\nsolutions.\n\n* Load the quads of a view once they are read, and only of the default graph\n\nThe quads were loaded while a query was optimized, also if it was only\nexplained or never read them. The store is now a query source that loads them\nwhen it is read for the first time.\n\nHow Comunica handles graphs is still being settled in its pull request 2119.\nUntil then, named graphs, dataset clauses and a union default graph are only\nunfolded, as before.\n\n* Reject an update of which the data can not be read\n\nComunica reads the bindings of an update while it plans it, and only listens\nfor their errors right after. Bindings that could not be prepared failed in\nbetween, which ended the process.\n\n* Never load the quads of a view while a query is optimized\n\nComunica asked the store if it is empty for the alternatives of a path, and\nwith several sources. It does not do so for a source that is marked as still\nincomplete.\n\nAlso remove the checks for dataset clauses and a union default graph. The\nlatter does not need one, and the former waits for the pull request 2119 of\nComunica.\n\n* Test which quads of a mapping are loaded into a store\n\n* style",
+          "timestamp": "2026-12-29T23:35:18+01:00",
+          "tree_id": "8dddabef2c9ed0ca18a302c6f3d460f20092f25f",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/a957732b1a665033b2ca4094e87957585864d59b"
+        },
+        "date": 1798584567883,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 4.8044144696505215,
+            "unit": "ratio to reference",
+            "extra": "Current: 3918 ms, materialized: 815.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.48460603091977894,
+            "unit": "ratio to reference",
+            "extra": "Current: 3918 ms, materialization and materialized: 8084.92 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.8208955223880596,
+            "unit": "ratio to reference",
+            "extra": "Current: 189 ms, materialized: 67 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.025761891046154537,
+            "unit": "ratio to reference",
+            "extra": "Current: 189 ms, materialization and materialized: 7336.42 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 7.762711864406779,
+            "unit": "ratio to reference",
+            "extra": "Current: 229 ms, materialized: 29.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.03137451351600711,
+            "unit": "ratio to reference",
+            "extra": "Current: 229 ms, materialization and materialized: 7298.92 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 9.285714285714286,
+            "unit": "ratio to reference",
+            "extra": "Current: 162.5 ms, materialized: 17.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.022300237360405442,
+            "unit": "ratio to reference",
+            "extra": "Current: 162.5 ms, materialization and materialized: 7286.92 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.6037735849056602,
+            "unit": "ratio to reference",
+            "extra": "Current: 382 ms, materialized: 106 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.051793674932391495,
+            "unit": "ratio to reference",
+            "extra": "Current: 382 ms, materialization and materialized: 7375.42 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 10.583333333333334,
+            "unit": "ratio to reference",
+            "extra": "Current: 63.5 ms, materialized: 6 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.008728020905670156,
+            "unit": "ratio to reference",
+            "extra": "Current: 63.5 ms, materialization and materialized: 7275.42 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.7122736418511066,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, materialized: 248.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.023543752549976284,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, materialization and materialized: 7517.92 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 3.6,
+            "unit": "ratio to reference",
+            "extra": "Current: 27 ms, materialized: 7.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.003710362020113,
+            "unit": "ratio to reference",
+            "extra": "Current: 27 ms, materialization and materialized: 7276.92 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 5.583333333333333,
+            "unit": "ratio to reference",
+            "extra": "Current: 335 ms, materialized: 60 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04570622143565644,
+            "unit": "ratio to reference",
+            "extra": "Current: 335 ms, materialization and materialized: 7329.42 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 3.3529411764705883,
+            "unit": "ratio to reference",
+            "extra": "Current: 171 ms, materialized: 51 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.023359321977860937,
+            "unit": "ratio to reference",
+            "extra": "Current: 171 ms, materialization and materialized: 7320.42 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs materialized",
