@@ -1,0 +1,673 @@
+{
+ "source": "Medians of five runs of the participants of the KGCW 2026 challenge, on an Intel Xeon Gold 5220 with 16 GiB; rounded to three digits",
+ "cases": {
+  "raw_10000_20_0": {
+   "SDM-RDFizer": {
+    "median_s": 4.67
+   },
+   "CARML": {
+    "median_s": 5.81
+   },
+   "CARML-reactive": {
+    "median_s": 4.74
+   }
+  },
+  "raw_100000_1_0": {
+   "SDM-RDFizer": {
+    "median_s": 4.47
+   },
+   "CARML": {
+    "median_s": 8.44
+   },
+   "CARML-reactive": {
+    "median_s": 5.61
+   }
+  },
+  "raw_100000_20_0": {
+   "SDM-RDFizer": {
+    "median_s": 25.0
+   },
+   "CARML": {
+    "median_s": 14.4
+   },
+   "CARML-reactive": {
+    "median_s": 13.6
+   }
+  },
+  "raw_1000000_10_0": {
+   "SDM-RDFizer": {
+    "median_s": 122.0
+   },
+   "CARML": {
+    "median_s": 53.3
+   },
+   "CARML-reactive": {
+    "median_s": 56.3
+   }
+  },
+  "raw_1000000_20_0": {
+   "SDM-RDFizer": {
+    "median_s": 232.0
+   },
+   "CARML": {
+    "median_s": 94.8
+   },
+   "CARML-reactive": {
+    "median_s": 99.5
+   }
+  },
+  "raw_1000000_30_0": {
+   "SDM-RDFizer": {
+    "median_s": 342.0
+   },
+   "CARML": {
+    "median_s": 137.0
+   },
+   "CARML-reactive": {
+    "median_s": 142.0
+   }
+  },
+  "raw_1000000_40_0": {
+   "SDM-RDFizer": {
+    "median_s": 452.0
+   },
+   "CARML": {
+    "median_s": 181.0
+   },
+   "CARML-reactive": {
+    "median_s": 189.0
+   }
+  },
+  "raw_1000000_50_0": {
+   "SDM-RDFizer": {
+    "median_s": 493.0
+   },
+   "CARML": {
+    "median_s": 224.0
+   },
+   "CARML-reactive": {
+    "median_s": 241.0
+   }
+  },
+  "duplicates_0.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 25.4
+   }
+  },
+  "duplicates_25.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 23.3
+   }
+  },
+  "duplicates_50.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 21.6
+   }
+  },
+  "duplicates_75.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 19.7
+   }
+  },
+  "duplicates_100.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 18.6
+   }
+  },
+  "empty_0.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 24.9
+   }
+  },
+  "empty_25.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 21.6
+   }
+  },
+  "empty_50.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 17.3
+   }
+  },
+  "empty_75.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 13.5
+   }
+  },
+  "empty_100.0_percentage": {
+   "SDM-RDFizer": {
+    "median_s": 9.77
+   }
+  },
+  "mappings_1_5": {
+   "SDM-RDFizer": {
+    "median_s": 9.35
+   },
+   "CARML": {
+    "median_s": 9.45
+   },
+   "CARML-reactive": {
+    "median_s": 7.29
+   }
+  },
+  "mappings_10_5": {
+   "SDM-RDFizer": {
+    "median_s": 73.1
+   },
+   "CARML": {
+    "median_s": 20.5
+   },
+   "CARML-reactive": {
+    "median_s": 39.1
+   }
+  },
+  "mappings_20_5": {
+   "SDM-RDFizer": {
+    "median_s": 153.0
+   },
+   "CARML": {
+    "median_s": 28.2
+   },
+   "CARML-reactive": {
+    "median_s": 75.4
+   }
+  },
+  "mappings_30_5": {
+   "SDM-RDFizer": {
+    "median_s": 245.0
+   },
+   "CARML": {
+    "median_s": 38.6
+   },
+   "CARML-reactive": {
+    "median_s": 112.0
+   }
+  },
+  "joins_perc_1-1_0": {
+   "SDM-RDFizer": {
+    "median_s": 165.0
+   },
+   "CARML": {
+    "median_s": 7.61
+   },
+   "CARML-reactive": {
+    "median_s": 6.56
+   }
+  },
+  "joins_perc_1-1_25.0": {
+   "SDM-RDFizer": {
+    "median_s": 167.0
+   },
+   "CARML": {
+    "median_s": 7.48
+   },
+   "CARML-reactive": {
+    "median_s": 7.06
+   }
+  },
+  "joins_perc_1-1_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 166.0
+   },
+   "CARML": {
+    "median_s": 7.81
+   },
+   "CARML-reactive": {
+    "median_s": 7.28
+   }
+  },
+  "joins_perc_1-1_75.0": {
+   "SDM-RDFizer": {
+    "median_s": 170.0
+   },
+   "CARML": {
+    "median_s": 7.91
+   },
+   "CARML-reactive": {
+    "median_s": 7.59
+   }
+  },
+  "joins_perc_1-1_100.0": {
+   "SDM-RDFizer": {
+    "median_s": 8.21
+   },
+   "CARML": {
+    "median_s": 8.13
+   },
+   "CARML-reactive": {
+    "median_s": 8.0
+   }
+  },
+  "joins_duplicates_10_0": {
+   "SDM-RDFizer": {
+    "median_s": 163.0
+   },
+   "CARML": {
+    "median_s": 8.29
+   },
+   "CARML-reactive": {
+    "median_s": 8.3
+   }
+  },
+  "joins_duplicates_10_25.0": {
+   "SDM-RDFizer": {
+    "median_s": 154.0
+   },
+   "CARML": {
+    "median_s": 8.41
+   },
+   "CARML-reactive": {
+    "median_s": 8.42
+   }
+  },
+  "joins_duplicates_10_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 147.0
+   },
+   "CARML": {
+    "median_s": 8.52
+   },
+   "CARML-reactive": {
+    "median_s": 8.3
+   }
+  },
+  "joins_duplicates_10_75.0": {
+   "SDM-RDFizer": {
+    "median_s": 163.0
+   },
+   "CARML": {
+    "median_s": 8.21
+   },
+   "CARML-reactive": {
+    "median_s": 8.52
+   }
+  },
+  "joins_duplicates_10_100.0": {
+   "SDM-RDFizer": {
+    "median_s": 8.0
+   },
+   "CARML": {
+    "median_s": 8.21
+   },
+   "CARML-reactive": {
+    "median_s": 8.2
+   }
+  },
+  "joins_duplicates_5_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 150.0
+   },
+   "CARML": {
+    "median_s": 8.74
+   },
+   "CARML-reactive": {
+    "median_s": 8.52
+   }
+  },
+  "joins_duplicates_15_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 147.0
+   },
+   "CARML": {
+    "median_s": 8.52
+   },
+   "CARML-reactive": {
+    "median_s": 8.51
+   }
+  },
+  "joins_relations_1-5_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 102.0
+   },
+   "CARML": {
+    "median_s": 9.02
+   },
+   "CARML-reactive": {
+    "median_s": 9.04
+   }
+  },
+  "joins_relations_3-5_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 101.0
+   },
+   "CARML": {
+    "median_s": 10.6
+   },
+   "CARML-reactive": {
+    "median_s": 10.5
+   }
+  },
+  "joins_relations_5-1_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 148.0
+   },
+   "CARML": {
+    "median_s": 8.84
+   },
+   "CARML-reactive": {
+    "median_s": 8.74
+   }
+  },
+  "joins_relations_5-3_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 114.0
+   },
+   "CARML": {
+    "median_s": 10.5
+   },
+   "CARML-reactive": {
+    "median_s": 10.1
+   }
+  },
+  "joins_mutiple_1-1_5jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 7.68
+   },
+   "CARML": {
+    "median_s": 8.31
+   },
+   "CARML-reactive": {
+    "median_s": 9.03
+   }
+  },
+  "joins_mutiple_1-1_10jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 9.14
+   },
+   "CARML": {
+    "median_s": 8.34
+   },
+   "CARML-reactive": {
+    "median_s": 10.1
+   }
+  },
+  "joins_mutiple_1-1_15jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 10.8
+   },
+   "CARML": {
+    "median_s": 8.42
+   },
+   "CARML-reactive": {
+    "median_s": 11.2
+   }
+  },
+  "joins_mutiple_3-5_5jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 8.0
+   },
+   "CARML": {
+    "median_s": 10.1
+   },
+   "CARML-reactive": {
+    "median_s": 10.5
+   }
+  },
+  "joins_mutiple_3-5_10jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 9.56
+   },
+   "CARML": {
+    "median_s": 10.4
+   },
+   "CARML-reactive": {
+    "median_s": 12.6
+   }
+  },
+  "joins_mutiple_3-5_15jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 11.0
+   },
+   "CARML": {
+    "median_s": 10.7
+   },
+   "CARML-reactive": {
+    "median_s": 13.9
+   }
+  },
+  "joins_mutiple_5-3_5jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 7.99
+   },
+   "CARML": {
+    "median_s": 9.86
+   },
+   "CARML-reactive": {
+    "median_s": 10.7
+   }
+  },
+  "joins_mutiple_5-3_10jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 9.56
+   },
+   "CARML": {
+    "median_s": 10.2
+   },
+   "CARML-reactive": {
+    "median_s": 11.9
+   }
+  },
+  "joins_mutiple_5-3_15jc_50.0": {
+   "SDM-RDFizer": {
+    "median_s": 11.2
+   },
+   "CARML": {
+    "median_s": 10.3
+   },
+   "CARML-reactive": {
+    "median_s": 13.4
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.19,
+    "doubtful": "1M-row instance finished in under 15 s"
+   },
+   "CARML": {
+    "median_s": 27.8
+   },
+   "CARML-reactive": {
+    "median_s": 21.9
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_5POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 2.2M triples/s for 5M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 56.8
+   },
+   "CARML-reactive": {
+    "median_s": 53.4
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_10POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.38,
+    "doubtful": "1M-row instance finished in under 15 s; implies 4.2M triples/s for 10M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 94.6
+   },
+   "CARML-reactive": {
+    "median_s": 92.4
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_15POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.38,
+    "doubtful": "1M-row instance finished in under 15 s; implies 6.3M triples/s for 15M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 131.0
+   },
+   "CARML-reactive": {
+    "median_s": 137.0
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_16POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.39,
+    "doubtful": "1M-row instance finished in under 15 s; implies 6.7M triples/s for 16M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 142.0
+   },
+   "CARML-reactive": {
+    "median_s": 143.0
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_18POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.39,
+    "doubtful": "1M-row instance finished in under 15 s; implies 7.5M triples/s for 18M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 156.0
+   },
+   "CARML-reactive": {
+    "median_s": 162.0
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_20POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.39,
+    "doubtful": "1M-row instance finished in under 15 s; implies 8.4M triples/s for 20M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 172.0
+   },
+   "CARML-reactive": {
+    "median_s": 176.0
+   }
+  },
+  "namedgraph_0SM-NG_1POM-NG_1TM_25POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.39,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   },
+   "CARML": {
+    "median_s": 9.41,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   }
+  },
+  "namedgraph_0SM-NG_5POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 2.2M triples/s for 5M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 43.9
+   },
+   "CARML-reactive": {
+    "median_s": 41.2
+   }
+  },
+  "namedgraph_0SM-NG_10POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 4.4M triples/s for 10M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 68.4
+   },
+   "CARML-reactive": {
+    "median_s": 66.5
+   }
+  },
+  "namedgraph_0SM-NG_15POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 6.6M triples/s for 15M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 94.4
+   },
+   "CARML-reactive": {
+    "median_s": 92.6
+   }
+  },
+  "namedgraph_0SM-NG_16POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 7.0M triples/s for 16M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 98.5
+   },
+   "CARML-reactive": {
+    "median_s": 97.3
+   }
+  },
+  "namedgraph_0SM-NG_17POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 7.4M triples/s for 17M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 103.0
+   },
+   "CARML-reactive": {
+    "median_s": 104.0
+   }
+  },
+  "namedgraph_0SM-NG_20POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 8.7M triples/s for 20M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 119.0
+   },
+   "CARML-reactive": {
+    "median_s": 117.0
+   }
+  },
+  "namedgraph_0SM-NG_25POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.38,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   },
+   "CARML": {
+    "median_s": 9.34,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)"
+   }
+  },
+  "namedgraph_0SM-NG_30POM-NG_1TM_1POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p30)"
+   },
+   "CARML": {
+    "median_s": 9.65,
+    "doubtful": "1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p30)"
+   }
+  },
+  "namedgraph_0SM-NG_5POM-NG_1TM_5POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.29,
+    "doubtful": "1M-row instance finished in under 15 s; implies 10.9M triples/s for 25M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 135.0
+   },
+   "CARML-reactive": {
+    "median_s": 135.0
+   }
+  },
+  "namedgraph_0SM-NG_5POM-NG_1TM_10POM_False": {
+   "SDM-RDFizer": {
+    "median_s": 2.39,
+    "doubtful": "1M-row instance finished in under 15 s; implies 21.0M triples/s for 50M expected triples, far above this engine's rate elsewhere"
+   },
+   "CARML": {
+    "median_s": 264.0
+   },
+   "CARML-reactive": {
+    "median_s": 16.5,
+    "doubtful": "implies 3.0M triples/s for 50M expected triples, far above this engine's rate elsewhere"
+   }
+  }
+ }
+}
