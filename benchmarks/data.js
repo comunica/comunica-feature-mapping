@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798584428361,
+  "lastUpdate": 1798584566118,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -6615,6 +6615,198 @@ window.BENCHMARK_DATA = {
             "value": 0.2180763381611322,
             "unit": "ratio to reference",
             "extra": "Current: 5505.56 ms, 98460e8: 25246.02 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a957732b1a665033b2ca4094e87957585864d59b",
+          "message": "Load the quads that a query reads repeatedly from a mapping into a store (#82)\n\n* Bump asynciterator to 3.12.1, as patterns unfolded at run time could hang\n\nA promised iterator of 3.12.0 can miss that its source became readable, after which its reader waits forever. A negated property set over a mapping hung at random, and the shared reads of logical sources wrap a promise too.\n\n* Load the quads that a query reads repeatedly from a mapping into a store\n\nThe steps of a recursive path, the nodes of a graph and the patterns of an EXISTS were unfolded and evaluated anew every time. Their quads are now loaded once into an ordered store while optimizing, which other operations with the same predicates read too. An EXISTS over a mapping also gave wrong answers, as a pattern that is unfolded binds the variables of the outer solution again.\n\n* Load the patterns that a query reads repeatedly, instead of all quads with their predicates\n\n- An EXISTS over `?s a ex:Class` loaded the types of the whole mapping, and a path in one graph the quads of all graphs.\n- The order of the store is hidden from every operation, as a UNION with a merge join over it never ends in Comunica 5.6.1.\n- A path in a named graph keeps its alternatives, which Comunica 5.6.1 prunes if they have no quads in the default graph.\n- The shared reads no longer consider an EXISTS, as its patterns are never unfolded into SOURCE operations anymore.\n- A load that fails stops reading its sources.\n\n* Load all graphs for a dataset clause, and keep the context of a mapping for its store\n\n- A path below a FROM lost its solutions, as Comunica only applies the clause while evaluating.\n- A union default graph in the context of a mapping was ignored for its store.\n- A graph variable no longer matches the default graph if that is the union of all graphs, as for unfolded patterns.\n- Mappings are loaded one after another, so that none keeps loading after another one has failed.\n\n* Update the query plans of GTFS-Madrid-Bench q11\n\n* Load less for a zero-length path in an EXISTS, and drop the workarounds\n\n* A zero-length path in an EXISTS that starts from a node that each solution\n  binds no longer loads all quads.\n* Named graphs are loaded once if the default graph is their union, and a\n  dataset clause applies regardless of the context of the source.\n* The unfolding leaves the patterns of an EXISTS on the view, as Comunica\n  substitutes a solution into them, so it no longer relies on the store.\n* The workarounds for bugs of Comunica are gone. The tests that need their\n  fixes are skipped until these are released.\n\n* Keep credentials on their origin, and survive several failing loads\n\n* The context of the source of a mapping, such as its credentials, no longer\n  reaches logical sources on another origin when a pattern is unfolded while\n  the query is evaluated, or loaded into a store.\n* A stream that is closed after an error no longer emits the errors that come\n  after it, which ended the process.\n* A dataset clause only loads the graphs that it names.\n* Loading stops if the query is aborted.\n* All quads are loaded for a zero-length path in an EXISTS with a filter that\n  Comunica substitutes no solution below.\n* asynciterator 3.12.2 ends unions that read merge joins.\n\n* Declare the RDF/JS types that the materialize actor exports\n\n* Apply dataset clauses before loading and unfolding the patterns of a view\n\n* Each dataset clause now only applies to its own operations, such as in a\n  sequence of updates, and also to the patterns that are unfolded.\n* A pattern is unfolded in the context of its source, so a source can have the\n  union of all graphs as its default graph.\n* Only filters within an EXISTS make its zero-length paths load all quads.\n* A failing bind ends its solutions, instead of failing for each of them.\n\n* Keep the dataset clause of a query while its patterns are unfolded\n\nComunica's optimizers rely on the clause. Without it, queries over several\nsources failed, and paths of alternatives lost solutions. It is now applied to\neach pattern where that is unfolded or loaded.\n\n* The context of a mapping, such as its credentials, does not follow a redirect\n  to another origin.\n* An abort with a reason that is no error no longer hangs the query.\n* A failing bind no longer keeps the streams that read it from ending.\n\n* Give the variables of a pattern that matches no view definition\n\nWithout them, a MINUS or projection over a path of such a predicate gave wrong\nsolutions.\n\n* Load the quads of a view once they are read, and only of the default graph\n\nThe quads were loaded while a query was optimized, also if it was only\nexplained or never read them. The store is now a query source that loads them\nwhen it is read for the first time.\n\nHow Comunica handles graphs is still being settled in its pull request 2119.\nUntil then, named graphs, dataset clauses and a union default graph are only\nunfolded, as before.\n\n* Reject an update of which the data can not be read\n\nComunica reads the bindings of an update while it plans it, and only listens\nfor their errors right after. Bindings that could not be prepared failed in\nbetween, which ended the process.\n\n* Never load the quads of a view while a query is optimized\n\nComunica asked the store if it is empty for the alternatives of a path, and\nwith several sources. It does not do so for a source that is marked as still\nincomplete.\n\nAlso remove the checks for dataset clauses and a union default graph. The\nlatter does not need one, and the former waits for the pull request 2119 of\nComunica.\n\n* Test which quads of a mapping are loaded into a store\n\n* style",
+          "timestamp": "2026-12-29T23:35:18+01:00",
+          "tree_id": "8dddabef2c9ed0ca18a302c6f3d460f20092f25f",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/a957732b1a665033b2ca4094e87957585864d59b"
+        },
+        "date": 1798584565771,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.6545272302038089,
+            "unit": "ratio to reference",
+            "extra": "Current: 3918 ms, 2cfac35: 5986 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.2971698113207547,
+            "unit": "ratio to reference",
+            "extra": "Current: 189 ms, 61959ba: 636 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.19597774925117672,
+            "unit": "ratio to reference",
+            "extra": "Current: 229 ms, 61959ba: 1168.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.26683087027914615,
+            "unit": "ratio to reference",
+            "extra": "Current: 162.5 ms, 61959ba: 609 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.330592816962354,
+            "unit": "ratio to reference",
+            "extra": "Current: 382 ms, 61959ba: 1155.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.11053089643167972,
+            "unit": "ratio to reference",
+            "extra": "Current: 63.5 ms, 61959ba: 574.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.03443914777702111,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, 61959ba: 5139.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.04192546583850932,
+            "unit": "ratio to reference",
+            "extra": "Current: 27 ms, 61959ba: 644 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.08900106269925612,
+            "unit": "ratio to reference",
+            "extra": "Current: 335 ms, 6a7b2e5: 3764 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 0.2427253371185238,
+            "unit": "ratio to reference",
+            "extra": "Current: 171 ms, 9dc67a9: 704.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.6615705350938151,
+            "unit": "ratio to reference",
+            "extra": "Current: 476 ms, 6b96bb1: 719.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 0.8121546961325967,
+            "unit": "ratio to reference",
+            "extra": "Current: 73.5 ms, 6b96bb1: 90.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.8437047756874095,
+            "unit": "ratio to reference",
+            "extra": "Current: 291.5 ms, 6b96bb1: 345.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.6600496277915633,
+            "unit": "ratio to reference",
+            "extra": "Current: 399 ms, 6b96bb1: 604.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 0.08307307932542161,
+            "unit": "ratio to reference",
+            "extra": "Current: 199.5 ms, 9dc67a9: 2401.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.14314300467192384,
+            "unit": "ratio to reference",
+            "extra": "Current: 1662.61 ms, 98460e8: 11615.05 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.18524160524954938,
+            "unit": "ratio to reference",
+            "extra": "Current: 930.43 ms, 98460e8: 5022.82 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.144497119359021,
+            "unit": "ratio to reference",
+            "extra": "Current: 4545.12 ms, 98460e8: 31454.74 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.30642474317638485,
+            "unit": "ratio to reference",
+            "extra": "Current: 3204.41 ms, 98460e8: 10457.43 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.3086160852547682,
+            "unit": "ratio to reference",
+            "extra": "Current: 3706.44 ms, 98460e8: 12009.86 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.2852640095071706,
+            "unit": "ratio to reference",
+            "extra": "Current: 4696.72 ms, 98460e8: 16464.48 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.22742103740678157,
+            "unit": "ratio to reference",
+            "extra": "Current: 5744.93 ms, 98460e8: 25261.21 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs 98460e8",
