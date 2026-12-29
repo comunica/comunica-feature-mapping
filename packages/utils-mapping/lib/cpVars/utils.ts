@@ -1,7 +1,7 @@
 import { transformer } from '@comunica/utils-algebra';
 import type * as RDF from '@rdfjs/types';
 import type { Algebra } from '@traqula/algebra-transformations-1-2';
-import type { TransformerSubTyped } from '@traqula/core';
+import type { TransformerSubTyped } from '@traqula/core-ast';
 import type { TriplePosition } from './rdfDatatypes';
 import { DF } from './rdfDatatypes';
 import { unionSets } from './setUtils';

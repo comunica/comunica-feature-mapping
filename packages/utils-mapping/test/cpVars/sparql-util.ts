@@ -1,10 +1,10 @@
 import { toAlgebra, toAst } from '@traqula/algebra-sparql-1-2';
 import { Algebra, AlgebraFactory } from '@traqula/algebra-transformations-1-2';
-import { GeneratorBuilder } from '@traqula/core';
+import { completeGeneratorContext } from '@traqula/ast-sparql-1-2';
+import type { Query } from '@traqula/ast-sparql-1-2';
+import { GeneratorBuilder } from '@traqula/core-ast';
 import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import { Parser } from '@traqula/parser-sparql-1-2';
-import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
-import type { Query } from '@traqula/rules-sparql-1-2';
 import { createTransformationContext, operationTransformer } from '../../lib';
 import { createFilterFalse } from '../../lib/cpVars/operationhelpers';
 import { datatypeBoolean, datatypeString } from '../../lib/cpVars/rdfDatatypes';

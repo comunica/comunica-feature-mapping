@@ -42,7 +42,7 @@
     "@rdfjs/types": "*",
     "@traqula/algebra-rml-alpha": "^0.0.0",
     "@traqula/algebra-transformations-1-2": "^1.8.0",
-    "@traqula/core": "^1.8.0",
+    "@traqula/core-ast": "^1.8.0",
     "asynciterator": "^3.12.3",
     "rdf-data-factory": "^2.1.0",
     "rdf-string": "^2.1.0",

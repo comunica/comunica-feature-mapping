@@ -5504,7 +5504,7 @@
     "@traqula/ast-types-sparql" "^1.8.0"
     "@traqula/core-ast" "^1.8.0"
 
-"@traqula/ast-sparql-1-2@^1.8.0":
+"@traqula/ast-sparql-1-2@^1.8.0", "@traqula/ast-sparql-1-2@~1.8.0":
   version "1.8.0"
   resolved "https://registry.yarnpkg.com/@traqula/ast-sparql-1-2/-/ast-sparql-1-2-1.8.0.tgz#898a92aae06884454b4b6e65b776e05b29411533"
   integrity sha512-hVIAoU7VIsjBBHHQcIAOEDN401/PPpb/Lt4sCPqwA3FH6lIJUzFJ7ModeRSOnkopSi332RhQBmyXhHZxx4K6gw==
@@ -5538,7 +5538,7 @@
     "@traqula/chevrotain" "^1.1.0"
     "@traqula/core-ast" "^1.8.0"
 
-"@traqula/generator-rules-sparql-1-1@^1.8.0":
+"@traqula/generator-rules-sparql-1-1@^1.8.0", "@traqula/generator-rules-sparql-1-1@~1.8.0":
   version "1.8.0"
   resolved "https://registry.yarnpkg.com/@traqula/generator-rules-sparql-1-1/-/generator-rules-sparql-1-1-1.8.0.tgz#379bb0aa4ac39d8e73fc69596f5b20997f9a8855"
   integrity sha512-7FMI5/Vk4D5r4oZ2WM/UjUiWifzXBQl1R3oeprBmCBUacQ1D14cf3V0fx9VlHRWTQXRIcm0H16XDHyZxtcR8ww==
@@ -5595,7 +5595,7 @@
     "@traqula/rules-sparql-1-2" "^1.8.0"
     rdf-data-factory "^2.0.1"
 
-"@traqula/rules-sparql-1-1@^1.8.0", "@traqula/rules-sparql-1-1@~1.8.0":
+"@traqula/rules-sparql-1-1@^1.8.0":
   version "1.8.0"
   resolved "https://registry.yarnpkg.com/@traqula/rules-sparql-1-1/-/rules-sparql-1-1-1.8.0.tgz#a26482610e5b656a6bb041e4303e2c203da3682e"
   integrity sha512-zks2RJNMcvVFCgFupoDeyjkOOVRIS47Eo6YA7am41IJ3KBU0pBjIJ9uoM70y1KvwGKrnqBBt7IP8nhFWEeScjw==
@@ -5605,7 +5605,7 @@
     "@traqula/core" "^1.8.0"
     "@traqula/generator-rules-sparql-1-1" "^1.8.0"
 
-"@traqula/rules-sparql-1-2@^1.0.0", "@traqula/rules-sparql-1-2@^1.8.0", "@traqula/rules-sparql-1-2@~1.8.0":
+"@traqula/rules-sparql-1-2@^1.0.0", "@traqula/rules-sparql-1-2@^1.8.0":
   version "1.8.0"
   resolved "https://registry.yarnpkg.com/@traqula/rules-sparql-1-2/-/rules-sparql-1-2-1.8.0.tgz#81bd4063337c1ec407db0e339d95d9cb69942c79"
   integrity sha512-BuVNI4LKI0TSBpx8TiR89Z8YHEgGKI3sQPxOX5Q1QUyWabxRQkpJ3NIQ2q77PnpSuCLIOluX666eyn/wxydkgQ==

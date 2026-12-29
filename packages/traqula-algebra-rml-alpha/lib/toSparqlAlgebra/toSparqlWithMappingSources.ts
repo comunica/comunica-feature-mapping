@@ -1,29 +1,27 @@
 import { toAst12Builder } from '@traqula/algebra-sparql-1-2';
 import type { Algebra } from '@traqula/algebra-transformations-1-1';
-import { translateAlgPattern, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
+import { convertAlgUpdatePatterns, translateAlgTerm } from '@traqula/algebra-transformations-1-1';
 import { createAstContext } from '@traqula/algebra-transformations-1-2';
-import type { Node } from '@traqula/core';
-import { GeneratorBuilder, IndirBuilder, traqulaIndentation } from '@traqula/core';
-import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import type {
   Pattern,
   PatternBgp,
   QueryConstruct,
   Quads,
-  TermIri,
   TermIriFull,
   TermLiteralStr,
   TermVariable,
-} from '@traqula/rules-sparql-1-1';
-import { gram } from '@traqula/rules-sparql-1-1';
-import { completeGeneratorContext } from '@traqula/rules-sparql-1-2';
+} from '@traqula/ast-sparql-1-1';
+import { completeGeneratorContext } from '@traqula/ast-sparql-1-2';
+import type { Node } from '@traqula/core';
+import { GeneratorBuilder, IndirBuilder, traqulaIndentation } from '@traqula/core';
+import { gram } from '@traqula/generator-rules-sparql-1-1';
+import { sparql12GeneratorBuilder } from '@traqula/generator-sparql-1-2';
 import { RML_NAMESPACE } from '../RmlVocabulary';
 import type { MappingSource } from './MappingAlgebra';
 import { TypesMapping } from './TypesMapping';
 
 // Generates SPARQL queries from the SPARQL algebra of mappings, to read them: Traqula generates SPARQL algebra,
-// patched to also generate SOURCE operations, the graphs of construct templates, which SPARQL has not,
-// and empty unions, which the optimizers prune operations into.
+// patched to also generate SOURCE operations, and the graphs of construct templates, which SPARQL has not.
 
 /**
  * The prefixes that IRIs are written with, which the queries do not declare.
@@ -54,7 +52,6 @@ interface PatternBgpWithGraphs extends PatternBgp {
 
 const translateSinglePattern = toAst12Builder.getRule('translateSinglePattern');
 const translateConstruct = toAst12Builder.getRule('translateConstruct');
-const translateUnion = toAst12Builder.getRule('translateUnion');
 const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
   .patchRule({
     name: translateSinglePattern.name,
@@ -92,28 +89,11 @@ const toAstWithMappingSources = IndirBuilder.create(toAst12Builder)
       const { SUBRULE } = $;
       return (c, op: Algebra.Construct) => {
         const group = translateConstruct12(c, op);
-        const { astFactory: F } = c;
         const query = <QueryConstruct> <unknown> group.patterns[0];
-        // TODO: use Traqula's convertUpdatePatterns once it no longer merges graphs of the same value, see
-        //  https://github.com/comunica/traqula/pull/275#issuecomment-7584776847
-        const quads = op.template.map((pattern): Quads => {
-          const triples = F.patternBgp([ SUBRULE(translateAlgPattern, pattern) ], F.gen());
-          return pattern.graph.termType === 'DefaultGraph' ?
-            triples :
-            F.graphQuads(<TermIri | TermVariable> SUBRULE(translateAlgTerm, pattern.graph), triples, F.gen());
-        });
+        const quads = SUBRULE(convertAlgUpdatePatterns, op.template);
         query.template = <PatternBgpWithGraphs> { ...query.template, quads };
         return group;
       };
-    },
-  })
-  // TODO: remove once Traqula translates a union without operands, which Comunica's optimizers create
-  .patchRule({
-    name: translateUnion.name,
-    fun: ($) => {
-      const translateUnion12 = translateUnion.fun($);
-      return (c, op: Algebra.Union) =>
-        op.input.length === 0 ? c.astFactory.patternValues([], [], c.astFactory.gen()) : translateUnion12(c, op);
     },
   })
   .build();
