@@ -90,16 +90,14 @@ export function getConstantBindings(partners: JoinPartner[]): [ string, RDF.Term
 }
 
 /**
- * Get what a join partner is known to bind its variables to: for each variable, what one of its branches binds it to.
+ * Get what a join partner is known to bind its variables to: the union of what its branches bind each of them to.
  * @param branches The bindings of each branch.
- * @return Each variable of which something is known in every branch, with the union of that.
+ * @return What it binds each variable to, or undefined if nothing is known of it in a branch.
  */
-function getKnownBindingsOfPartner(branches: JoinPartner): Map<string, KnownBinding> {
+function getKnownBindingsOfPartner(branches: JoinPartner): Map<string, KnownBinding | undefined> {
   // A variable that the first branch does not hold is not known in every branch
-  return new Map((branches[0]?.names() ?? []).flatMap((name) => {
-    const knownBinding = unionKnownBindings(branches.map(branch => branch.knownBindingOf(name)));
-    return knownBinding ? [[ name, knownBinding ]] : [];
-  }));
+  return new Map((branches[0]?.names() ?? []).map(name =>
+    [ name, unionKnownBindings(branches.map(branch => branch.knownBindingOf(name))) ]));
 }
 
 /**
@@ -248,7 +246,7 @@ function readEquations(c: BranchBindingsContext, filter: Algebra.Filter): Equati
 
 /**
  * Read the bindings of an operation without branches of its own: a join binds a variable to what each of its operands
- * binds it to, and another operation to what {@link getKnownBindings} finds, such as the terms of the rows of a VALUES.
+ * binds it to, and another operation to what {@link getKnownBindings} finds.
  * @param c The context, with the bindings of each branch read so far.
  * @param operation The operation.
  * @return Its bindings.

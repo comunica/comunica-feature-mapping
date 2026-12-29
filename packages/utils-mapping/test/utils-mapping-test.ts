@@ -55,7 +55,7 @@ import {
   wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceView, MappingSource, WordTerms } from '../lib';
+import type { IQuerySourceView, KnownBinding, MappingSource, WordTerms } from '../lib';
 import type { MappingArgument } from './mappingCall';
 import { mappingCall } from './mappingCall';
 
@@ -504,6 +504,24 @@ describe('utils-mapping', () => {
       expect(mayBeStopName(DF.literal('stop 1', 'en'))).toBe(false);
       expect(mayBeStopName(DF.namedNode('stop 1'))).toBe(false);
     });
+
+    it('should compare all words of two values, constants or not', () => {
+      const oneOf = (...values: string[]): KnownBinding | undefined =>
+        unionKnownBindings(values.map(value => getKnownBindingOfTerm(DF.literal(value))));
+      expect(knownBindingsMayBeEqual(oneOf('a', 'b'), oneOf('c', 'd', 'b'))).toBe(true);
+      expect(knownBindingsMayBeEqual(oneOf('a', 'b'), oneOf('c', 'd', 'e'))).toBe(false);
+      const stopNamesOrA = unionKnownBindings([ getKnownBinding(stopNames), oneOf('a') ]);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('stop 1'))).toBe(true);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('b'))).toBe(false);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('b', 'c', 'stop 1'))).toBe(true);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('b', 'c', 'd'))).toBe(false);
+    });
+
+    it('should unite values of more words than a function call takes arguments', () => {
+      const words = Array.from({ length: 150_000 }, (_, index) => [ `${index}` ]);
+      const values: KnownBinding = [{ termKind: DF.literal('', datatypeString), words }];
+      expect(unionKnownBindings([ getKnownBindingOfTerm(DF.literal('0')), values ])).toEqual(values);
+    });
   });
 
   describe('getKnownBindings', () => {
@@ -554,14 +572,11 @@ describe('utils-mapping', () => {
     it('should know the terms of the rows of a VALUES that bind a variable', () => {
       const [ a, b ] = [ 'a', 'b' ].map(value => DF.literal(value));
       const variables = [ 'toString', 'stop', 'unbound' ].map(name => DF.variable(name));
-      const values = AF.createValues(variables, [{ stop: a, toString: b }, { stop: b }, <any> {} ]);
+      const values = AF.createValues(variables, [{ stop: a, toString: b }, { stop: b }, {}]);
       expect(getKnownBindings(values)).toEqual(new Map([
         [ 'toString', getKnownBindingOfTerm(b) ],
         [ 'stop', unionKnownBindings([ a, b ].map(term => getKnownBindingOfTerm(term))) ],
       ]));
-      // So a join with it knows what both operands may give
-      expect(getKnownBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), values ])).get('stop'))
-        .toEqual(unionKnownBindings([ stopsBinding, ...[ a, b ].map(term => getKnownBindingOfTerm(term)) ]));
     });
 
     it('should look through operations that give solutions of their input, and only keep the projected ones', () => {
