@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798584979000,
+  "lastUpdate": 1798584980867,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -9275,6 +9275,156 @@ window.BENCHMARK_DATA = {
             "value": 0.023359321977860937,
             "unit": "ratio to reference",
             "extra": "Current: 171 ms, materialization and materialized: 7320.42 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c508d10b0863ca433d0d2c9aa77be29026b7da3a",
+          "message": "Bump rdf-isomorphic to 2.1.0 (#91)\n\nIt could consider different graphs isomorphic, as it wrote terms and quads to ambiguous keys. The specification tests\nand the matchers of jest-rdf compare graphs with it.",
+          "timestamp": "2026-12-29T23:40:15+01:00",
+          "tree_id": "ae4a0c95165ea7f65c75bf913085774e167a4e88",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/c508d10b0863ca433d0d2c9aa77be29026b7da3a"
+        },
+        "date": 1798584980708,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 5.44043321299639,
+            "unit": "ratio to reference",
+            "extra": "Current: 3014 ms, materialized: 554 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5827271239239276,
+            "unit": "ratio to reference",
+            "extra": "Current: 3014 ms, materialization and materialized: 5172.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.956043956043956,
+            "unit": "ratio to reference",
+            "extra": "Current: 134.5 ms, materialized: 45.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.028839563238987943,
+            "unit": "ratio to reference",
+            "extra": "Current: 134.5 ms, materialization and materialized: 4663.73 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 8.119047619047619,
+            "unit": "ratio to reference",
+            "extra": "Current: 170.5 ms, materialized: 21 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.036751771043596886,
+            "unit": "ratio to reference",
+            "extra": "Current: 170.5 ms, materialization and materialized: 4639.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 9.296296296296296,
+            "unit": "ratio to reference",
+            "extra": "Current: 125.5 ms, materialized: 13.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.027095694291013425,
+            "unit": "ratio to reference",
+            "extra": "Current: 125.5 ms, materialization and materialized: 4631.73 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.75177304964539,
+            "unit": "ratio to reference",
+            "extra": "Current: 264.5 ms, materialized: 70.5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.05641183760417829,
+            "unit": "ratio to reference",
+            "extra": "Current: 264.5 ms, materialization and materialized: 4688.73 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 10,
+            "unit": "ratio to reference",
+            "extra": "Current: 40 ms, materialized: 4 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.008653827454506012,
+            "unit": "ratio to reference",
+            "extra": "Current: 40 ms, materialization and materialized: 4622.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.8506944444444444,
+            "unit": "ratio to reference",
+            "extra": "Current: 122.5 ms, materialized: 144 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.025723231165159836,
+            "unit": "ratio to reference",
+            "extra": "Current: 122.5 ms, materialization and materialized: 4762.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 3.7,
+            "unit": "ratio to reference",
+            "extra": "Current: 18.5 ms, materialized: 5 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.0040015294840663,
+            "unit": "ratio to reference",
+            "extra": "Current: 18.5 ms, materialization and materialized: 4623.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 6.445945945945946,
+            "unit": "ratio to reference",
+            "extra": "Current: 238.5 ms, materialized: 37 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.05123267524392731,
+            "unit": "ratio to reference",
+            "extra": "Current: 238.5 ms, materialization and materialized: 4655.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 3.65625,
+            "unit": "ratio to reference",
+            "extra": "Current: 117 ms, materialized: 32 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.02516003389000654,
+            "unit": "ratio to reference",
+            "extra": "Current: 117 ms, materialization and materialized: 4650.23 ms\nMachine: AMD EPYC 9V45 96-Core Processor"
           },
           {
             "name": "Omitted instances vs materialized",
