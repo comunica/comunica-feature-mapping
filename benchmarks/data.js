@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798584426451,
+  "lastUpdate": 1798584428361,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -8591,6 +8591,156 @@ window.BENCHMARK_DATA = {
             "value": 0.09201220190154834,
             "unit": "ratio to reference",
             "extra": "Current: 581.5 ms, materialization and materialized: 6319.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a8600cc36f2281d5e78e51e4aaba34045f79fdc9",
+          "message": "Map homomorphisms onto the groups of the binding closure (#80)\n\n* Share a congruence closure between the assertion pushdown and the self-join elimination\n\n- Add BindingClusterSet, which groups the variables that an operation\n  binds to the same term: calls on equal arguments are equal, and equal\n  triple terms or templates that split in one way have equal parts.\n- Let TermClusterSet hold term generators as shapes, next to triple\n  terms, and ClusterSet the representative of a group.\n- Read the branches of a join, and the conjunctive queries of the\n  self-join elimination, through it.\n- Assert the value of a template on the reference itself where that is\n  known to be an xsd:string literal, rather than on its STR.\n\n* Make the congruence closure the only store of what a branch binds\n\n- The closure of a branch holds its term types too, so that BranchBindings goes.\n- Rules queue what they entail onto the work list instead of returning it.\n- The equations of a filter are read once, rather than per branch.\n- Operations without solutions are emptied where they are joined with others.\n- sameTermOperands, isOuterVariable, isFilterFalse and createStringValueExpression replace repeated code.\n\n* Assert the literal of the only natural datatype that admits a string value\n\nA filter that requires STR(?v) to be a constant asserts the only term with\nthat string value that ?v may be, and is false if there is none.\nWhat a variable is known to be bound to therefore has words per term kind,\nand is read through every operation that only passes solutions on.\n\nThe JSONPath resolver writes an infinite number as INF, so that every value\nis well-typed.\n\n* Read what an EXISTS pattern binds in the scope of its solution\n\nA BIND of a variable of the solution that an EXISTS is evaluated for does\nnot change its value, so nothing is known of it nor of its copies.\nReading a VALUES in an EXISTS no longer fails for a variable that is bound\nto no term type.\n\nThe self-join elimination maps shared variables by the binds of an operand\nagain, not by its conditions, which its patterns do not read.\n\n* Map homomorphisms onto the groups of the binding closure\n\nThe self-join elimination maps each variable of an operand onto a group of\nthe other operand, instead of onto a term. It no longer needs copies,\nrepresentatives or fixed terms of its own, as the closure tells which\nvalues are equal, by the conditions of the other operand too.\n\nOne thing that a value is known to be is only more precise than another if\nthat is no single term yet, so that the closure of nested constant triple\nterms ends.\n\n* Do not fold the equality of a NaN with itself to true\n\nA NaN equals nothing, so `=` of two identical terms is only true for terms\nwithout one, and of a variable with itself only if it is bound to none.\n\n* Replace a dropped operand by the terms of the groups it maps onto\n\nAn image is a group, which the join reads as the constant it is or as its\nrepresentative among the bound variables. A variable that a replacement\nbind binds can be read as well, but is not certainly bound.\n\n* Declare a singular JSONPath query single-valued\n\nA query that only selects by names and indexes, such as `$.name`, selects at\nmost one value of a record, so it is read once, and a constant that it has to\nbe reaches the other operand of a join on it.\n\n* Read what the input of a filter binds in one way\n\n- `=` of two strings is read as sameTerm where the input binds a variable to\n  strings, and a sameTerm that never holds is false, so a condition on a CSV\n  column reaches its source as one on a JSON value does.\n- A constant of a join operand is asserted on the SOURCE of another one too.\n- A union branch without solutions is emptied without join partners as well.\n- What an operation is known to bind is cached per operation, and a branch\n  only gets the term types that a filter or BIND narrows.\n\n* Know nothing of the variables of the solution of an EXISTS\n\nA union branch or OPTIONAL in the pattern that does not bind such a variable\nleaves it its value, whatever another one binds it to, as a BIND of one does.\n\n* Shape the terms of a cluster set by any construction\n\nA TermClusterSet knew the shapes of triple terms and term generators by kind.\nA TermConstruction now says how to construct a term, how to read its parts,\nand when another construction decides the same ones, so that a new kind of\nshape needs no change to the set.\n\n* Update the query plans of GTFS-Madrid-Bench q11\n\n* Give constants unambiguous keys in the binding closure\n\ntermToString writes the IRI \"a\" and the literal \"a\" alike, so the closure took\nthem for one value. The key now has the type and length of each term.\n\n* Key constants with termToUniqueKey of rdf-string\n\nIt is unique for every term, also for the invalid IRIs that an unsafe template\nmay give, unlike termsToCompactString of Comunica.\n\n* Read the term of a group by one name, and drop needless resolving\n\n- BindingClusterSet overrides termOf, instead of having a knownTermOf next to it\n- creating a group never merges those that exist, so a homomorphism compares\n  them as they are\n- the README lists what a homomorphism maps and when an operand is dropped\n\n* Simplify the homomorphism search, and bound the work of each mapping\n\n- a bind is only mapped once a condition or an accepted mapping reads it, and a\n  new group no longer scans all calls: 0.45 s instead of 3.3 s in a worst case\n- a shape keeps the term that it is known to be, so that termOf is one method\n- the target entails its conditions and what is always true, as one set of\n  groups, and mapping elements onto targets is one function\n\n* Only fold = of terms that equal themselves, and read = of IRIs as sameTerm\n\n- = of an ill-typed literal with itself is an error, so a filter on it dropped\n  an operand that has no solutions\n- where an operand of = is no literal or triple term, it compares terms, so that\n  ?s = ?s2 of two subjects is an assertion now\n\n* Only take a term to equal itself where that is known\n\nIt was the other way around: any term type and any datatype outside XSD that the\ncheck did not name was taken to equal itself.",
+          "timestamp": "2026-12-29T23:32:44+01:00",
+          "tree_id": "40796b3d53ea496b2e45dd41ac57f42ede2cacc3",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/a8600cc36f2281d5e78e51e4aaba34045f79fdc9"
+        },
+        "date": 1798584427824,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 5.011063306699447,
+            "unit": "ratio to reference",
+            "extra": "Current: 4076.5 ms, materialized: 813.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5057888415078775,
+            "unit": "ratio to reference",
+            "extra": "Current: 4076.5 ms, materialization and materialized: 8059.69 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.7518248175182483,
+            "unit": "ratio to reference",
+            "extra": "Current: 188.5 ms, materialized: 68.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.025770068807504144,
+            "unit": "ratio to reference",
+            "extra": "Current: 188.5 ms, materialization and materialized: 7314.69 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 7.383333333333334,
+            "unit": "ratio to reference",
+            "extra": "Current: 221.5 ms, materialized: 30 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.03044176640762657,
+            "unit": "ratio to reference",
+            "extra": "Current: 221.5 ms, materialization and materialized: 7276.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 9.647058823529411,
+            "unit": "ratio to reference",
+            "extra": "Current: 164 ms, materialized: 17 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.02257961813020211,
+            "unit": "ratio to reference",
+            "extra": "Current: 164 ms, materialization and materialized: 7263.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.304932735426009,
+            "unit": "ratio to reference",
+            "extra": "Current: 368.5 ms, materialized: 111.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.05008367103802461,
+            "unit": "ratio to reference",
+            "extra": "Current: 368.5 ms, materialization and materialized: 7357.69 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 9.583333333333334,
+            "unit": "ratio to reference",
+            "extra": "Current: 57.5 ms, materialized: 6 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.007928642227672754,
+            "unit": "ratio to reference",
+            "extra": "Current: 57.5 ms, materialization and materialized: 7252.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.7618025751072961,
+            "unit": "ratio to reference",
+            "extra": "Current: 177.5 ms, materialized: 233 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.023732524444149538,
+            "unit": "ratio to reference",
+            "extra": "Current: 177.5 ms, materialization and materialized: 7479.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 3.5,
+            "unit": "ratio to reference",
+            "extra": "Current: 24.5 ms, materialized: 7 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.0033778252697375844,
+            "unit": "ratio to reference",
+            "extra": "Current: 24.5 ms, materialization and materialized: 7253.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 5.444444444444445,
+            "unit": "ratio to reference",
+            "extra": "Current: 343 ms, materialized: 63 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04692724058980436,
+            "unit": "ratio to reference",
+            "extra": "Current: 343 ms, materialization and materialized: 7309.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 13.25925925925926,
+            "unit": "ratio to reference",
+            "extra": "Current: 716 ms, materialized: 54 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.09807967270519527,
+            "unit": "ratio to reference",
+            "extra": "Current: 716 ms, materialization and materialized: 7300.19 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs materialized",
