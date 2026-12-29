@@ -3017,6 +3017,28 @@ GROUP BY ?x ( ?x AS ?y )`,
       );
     });
 
+    it('reads = as sameTerm where an operand is no literal or triple term, as it then compares terms', () => {
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?n . ?t :q ?o FILTER(?s = ?t) }`,
+        `SELECT ?n ?o ?s ( ?s AS ?t ) WHERE {
+  ?s <ex://p> ?n .
+  ?s <ex://q> ?o .
+}`,
+      );
+      // An object may be a literal, which = compares by value
+      expectStableTransform(
+        `SELECT * WHERE { ?s :p ?n . ?t :q ?o FILTER(?n = ?o) }`,
+        `SELECT ?n ?o ?s ?t WHERE {
+  ?s <ex://p> ?n .
+  ?t <ex://q> ?o .
+  FILTER ( ( ?n = ?o ) )
+}`,
+      );
+      // So may a variable of the solution that an EXISTS is evaluated for
+      expect(transform('SELECT * WHERE { ?s :p ?n FILTER EXISTS { ?t :q ?o FILTER(?n = 1) } }'))
+        .toContain('( ?n = "1"');
+    });
+
     it('leaves a disjunction over two different accesses where it is', () => {
       // A row the condition keeps need satisfy only one of the disjuncts, so it says nothing about either
       // access on its own - and an accessor is an access other than the variable it reads. So it stays above

@@ -96,11 +96,33 @@ describe('BindingClusterSet', () => {
       expect(areEqual(groups, 'x', 'y')).toBe(false);
     });
 
+    it('for an expression over the variables of another set, which it creates once', () => {
+      const groups = groupsOf('BIND(UCASE(STR(?a)) AS ?x) BIND(map:to-literal(xsd:string, "stop ", ?a, "!") AS ?y)');
+      const groupOfVariable = (name: string): number => groups.getGroup(name === 'other' ? 'a' : name);
+      const groupOf = (expression: string): number => groups.getGroupOfExpression((<Algebra.Extend>
+        (<Algebra.Project> parseQuery(`${prefixes}SELECT * WHERE { BIND(${expression} AS ?bound) }`)).input).expression, groupOfVariable);
+      expect(groupOf('UCASE(STR(?other))')).toBe(groups.getGroup('x'));
+      expect(groupOf('map:to-literal(xsd:string, "stop ", ?other, "!")')).toBe(groups.getGroup('y'));
+      expect(groupOf('map:to-literal(xsd:string, "stop ", STR(?other), "!")')).toBe(groups.getGroup('y'));
+      const tripleTermGroup = groupOf('<<( ?other :p :b )>>');
+      const { revision } = groups;
+      expect(groupOf('TRIPLE(?other, :p, :b)')).toBe(tripleTermGroup);
+      expect(groups.revision).toBe(revision);
+    });
+
     it('for triple terms, whose positions are equal in turn', () => {
       const pattern = 'BIND(TRIPLE(?a, :p, ?b) AS ?x) BIND(TRIPLE(?c, :p, ?d) AS ?y)';
       expect(areEqual(groupsOf(`${pattern} FILTER(sameTerm(?x, ?y))`), 'b', 'd')).toBe(true);
       const upward = groupsOf('BIND(TRIPLE(?a, :p, ?b) AS ?x) BIND(<<( ?a :p ?b )>> AS ?y)');
       expect(areEqual(upward, 'x', 'y')).toBe(true);
+    });
+
+    it('for triple terms of constants, also where one holds another', () => {
+      const nested = groupsOf('BIND(TRIPLE(:a, :p, :b) AS ?y) BIND(TRIPLE(:a, :p, ?y) AS ?x) BIND(OBJECT(?x) AS ?z)');
+      expect(areEqual(nested, 'y', 'z')).toBe(true);
+      const equated = groupsOf('BIND(TRIPLE(:a, :p, ?y) AS ?x) FILTER(sameTerm(?y, <<( :a :p :b )>>))');
+      expect(equated.isContradictory).toBe(false);
+      expect(termOf(equated, 'y')?.termType).toBe('Quad');
     });
 
     it('for term generators, whose part texts are equal in turn if their values split in one way', () => {
@@ -246,6 +268,13 @@ describe('BindingClusterSet', () => {
     expect(areEqual(clone, 'y', 'z')).toBe(true);
     expect(termOf(clone, 'x')).toEqual(DF.namedNode('ex://a'));
     expect(groups.groupOf('z')).toBeUndefined();
+
+    // The clone finds the calls that read ?a and ?b, which become equal in it only
+    const calls = groupsOf('BIND(UCASE(?a) AS ?x) BIND(UCASE(?b) AS ?y)');
+    const equated = calls.clone();
+    equated.equate(c.AF.createTermExpression(DF.variable('a')), c.AF.createTermExpression(DF.variable('b')));
+    expect(areEqual(equated, 'x', 'y')).toBe(true);
+    expect(areEqual(calls, 'x', 'y')).toBe(false);
   });
 
   describe('gives the variables that others determine', () => {

@@ -19,11 +19,13 @@ export type PinChildren = Readonly<Record<TriplePosition, number>>;
 export type Pin = Shape | { kind: 'term'; term: RDF.Term };
 
 /** A term that a {@link TermConstruction} gives for its parts, each of which is a group in its own right. */
-export interface Shape {
+interface Shape {
   kind: 'shape';
   construction: TermConstruction;
   /** The group of each part, in the order in which the construction takes them. */
   parts: readonly number[];
+  /** The term itself, where a group keeps the shape of a term that it is known to be. */
+  term?: RDF.Term;
 }
 
 /**
@@ -150,11 +152,10 @@ export abstract class TermClusterSet<T> extends ClusterSet<T> {
   /**
    * The term a group is pinned to.
    * @param group - The group to look up
-   * @returns the term, or `undefined` when nothing pins it, or a shape does instead
+   * @returns the term, or `undefined` when nothing pins it, or only a shape does
    */
   public termOf(group: number): RDF.Term | undefined {
-    const pin = this.pinOf(group);
-    return pin?.kind === 'term' ? pin.term : undefined;
+    return this.pinOf(group)?.term;
   }
 
   /**
@@ -560,7 +561,7 @@ function meetPins(left: Pin, right: Pin): PinMeet | false {
   }
   const partPairs = left.construction.decidesSamePartsAs(right.construction) ? left.parts : [];
   return {
-    pin: left,
+    pin: { ...left, term: left.term ?? right.term },
     entailed: partPairs.map((part, index) => ({ kind: 'unify', left: part, right: right.parts[index] })),
   };
 }
@@ -568,7 +569,7 @@ function meetPins(left: Pin, right: Pin): PinMeet | false {
 /**
  * A term meeting a shape, whose parts it decides.
  * @param shape - The shape the group carries, and the pin it keeps if no other shape has more to say of the term: its
- * parts are groups other things may be equal to, and the term reads back off a shape all of whose parts are decided
+ * parts are groups other things may be equal to
  * @param term - The term it has to agree with, and the pin the group keeps otherwise
  * @returns the pin and the pins its parts take, or `false` when the term does not have the shape
  */
@@ -576,7 +577,7 @@ function meetShapeWithTerm(shape: Shape, term: RDF.Term): PinMeet | false {
   const { construction, parts } = shape;
   const partTerms = construction.getParts(term);
   return partTerms !== undefined && {
-    pin: construction.coversRange ? shape : { kind: 'term', term },
+    pin: construction.coversRange ? { ...shape, term } : { kind: 'term', term },
     entailed: partTerms.map((partTerm, index) =>
       ({ kind: 'pin', group: parts[index], pin: { kind: 'term', term: partTerm }})),
   };

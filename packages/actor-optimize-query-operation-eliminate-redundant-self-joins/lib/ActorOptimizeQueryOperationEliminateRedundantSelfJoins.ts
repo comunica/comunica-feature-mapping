@@ -8,27 +8,26 @@ import { KeysInitQuery } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { passTestVoid } from '@comunica/core';
 import { AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
-import type { AssertionView, ChainBind, TransformationContext } from '@comunica/utils-mapping';
+import type { AssertionView, TransformationContext } from '@comunica/utils-mapping';
 import {
   admitsTermSubstitution,
   collectVariableNames,
   cpMetaOf,
   createTransformationContext,
   expressionsEvaluatedBy,
+  intersectSets,
   isStableExpression,
   isSubsetOf,
   leaveExistencePatterns,
   replantExtends,
   substituteInExpression,
-  termIsStaticTerm,
 } from '@comunica/utils-mapping';
 import type * as RDF from '@rdfjs/types';
 import { Algebra } from '@traqula/algebra-transformations-1-2';
 import { someTermsNested } from 'rdf-terms';
 import type { Bind, ConjunctiveQuery } from './ConjunctiveQuery';
 import { toConjunctiveQuery } from './ConjunctiveQuery';
-import type { Homomorphism } from './containment';
-import { bindsReadFor, findHomomorphism } from './containment';
+import { findHomomorphism } from './containment';
 
 /**
  * A comunica Eliminate Redundant Self Joins Optimize Query Operation Actor.
@@ -120,36 +119,8 @@ Set<Algebra.Operation> {
 }
 
 /**
- * How a dropped operand binds the variables it does not share: to their images in the operand that implies it, or by
- * its own binds over those images.
- */
-interface IReplacementPlan {
-  /**
-   * The conjunctive query of the operand.
-   */
-  query: ConjunctiveQuery;
-  /**
-   * The variables it shares with the other operands, which a homomorphism maps onto themselves.
-   */
-  sharedNames: Set<string>;
-  /**
-   * The variables bound to their images.
-   */
-  mappedNames: string[];
-  /**
-   * The binds that compute the other variables, in evaluation order.
-   */
-  computedBinds: ComputedBind[];
-}
-
-/**
- * A bind that computes a variable of a dropped operand over the images of the variables it reads.
- */
-type ComputedBind = Pick<ChainBind, 'variable' | 'expression' | 'reads'>;
-
-/**
- * Drop each operand of a join that another operand implies, bottom-up, and bind its other variables to their images in
- * that operand, or compute them over those images.
+ * Drop each operand of a join that another operand implies, bottom-up, and bind its other variables to a constant or
+ * variable of the group of that operand that they map onto, or compute them.
  * @param c The context, with the binding analysis.
  * @param createVariable Creates the variable of a name.
  * @param operation The operation.
@@ -170,99 +141,104 @@ function eliminateRedundantSelfJoins(
   };
 
   /**
-   * Plan how an operand binds its other variables once dropped, which does not depend on the operand that implies it.
+   * Get the binds that replace an operand that another operand implies: each variable that is not shared is bound to a
+   * constant or variable of the group of the other operand that it maps onto, or computed by its own bind.
    * @param query The conjunctive query of the operand.
    * @param names The variables of the operand.
-   * @param sharedNames Those that the other operands bind too.
-   * @return The plan, or undefined if the shared variables do not determine the others, or a bind would bind a
-   *   variable that a projection hides.
-   */
-  function planReplacement(query: ConjunctiveQuery, names: string[], sharedNames: Set<string>):
-  IReplacementPlan | undefined {
-    // Its other variables are those of atoms, or of binds that the plan computes the same way
-    if (!isSubsetOf(new Set(names), query.groups.namesDeterminedBy(sharedNames))) {
-      return;
-    }
-    const mappedBinds = new Set(bindsReadFor(query, [ ...sharedNames ].map(createVariable)));
-    const computedBinds = bindsReadFor(query, names.map(createVariable)).filter(bind => !mappedBinds.has(bind));
-    const computedNames = new Set(computedBinds.map(({ variable }) => variable.value));
-    // A bind of a variable that a projection hides would bind it in the join
-    if (!isSubsetOf(computedNames, new Set(names))) {
-      return;
-    }
-    return {
-      query,
-      sharedNames,
-      mappedNames: names.filter(name => !sharedNames.has(name) && !computedNames.has(name)),
-      computedBinds: computedBinds
-        .map(bind => ({ ...bind, reads: collectVariableNames(c.astTransformer, bind.expression) })),
-    };
-  }
-
-  /**
-   * Substitute the images of a homomorphism into the expression of a computed bind, as an assertion is substituted into
-   * an expression: a term such as the text that `to-iri` inserts for an encoded part, and a variable for another.
-   * @param expression The expression of the bind.
-   * @param homomorphism The homomorphism, whose terms {@link admitsTermSubstitution} admits in the expression.
-   * @return The expression over the other operand.
-   */
-  function substituteImages(expression: Algebra.Expression, homomorphism: Homomorphism): Algebra.Expression {
-    const imagesOfVariables: AssertionView = {
-      resolve: ({ name, positions }) => positions.length === 0 ? homomorphism.get(name) : undefined,
-      // An image is bound in every solution of the other operand
-      bound: new Set(homomorphism.keys()),
-    };
-    return substituteInExpression(c, expression, imagesOfVariables, new Set());
-  }
-
-  /**
-   * Get the binds that replace an operand that another operand implies.
-   * @param plan How the operand binds its other variables once dropped.
+   * @param sharedNames Those that the other operands of the join bind too.
    * @param other The other operand.
    * @return The binds of the variables that are not shared, or undefined if the other operand does not imply it.
    */
-  function getReplacementBinds(plan: IReplacementPlan, other: Algebra.Operation): Bind[] | undefined {
-    const { query, sharedNames, mappedNames, computedBinds } = plan;
+  function getReplacementBinds(
+    query: ConjunctiveQuery,
+    names: Set<string>,
+    sharedNames: Set<string>,
+    other: Algebra.Operation,
+  ): Bind[] | undefined {
     const otherCVars = cpMetaOf(c, other).cVars;
     const otherQuery = conjunctiveQueryOf(other);
     if (!isSubsetOf(sharedNames, otherCVars) || !otherQuery) {
       return;
     }
-    // An image is available as a variable of its group that the other operand binds in every solution, as the names it
-    // hides are its own, or as the constant that its group is
-    const { groups } = otherQuery;
-    const getAvailableTerm = (image: RDF.Term): RDF.Term | undefined => {
-      if (image.termType !== 'Variable') {
-        return termIsStaticTerm(image) ? image : undefined;
-      }
-      const group = groups.groupOf(image.value)!;
-      const boundName = groups.valuesOf(group).find(name => otherCVars.has(name));
-      return boundName === undefined ? groups.termOf(group) : createVariable(boundName);
-    };
-    // A computed bind reads the images of mapped variables, written into it, and the variables of earlier ones, which
-    // the homomorphism does not map
-    const canCompute = ({ expression, reads }: ComputedBind, candidate: Homomorphism): boolean =>
-      [ ...reads ].filter(name => candidate.has(name)).every((name) => {
-        const term = getAvailableTerm(candidate.get(name)!);
-        return term && (term.termType === 'Variable' || admitsTermSubstitution(c, expression, name, term, true));
-      });
-    const homomorphism = findHomomorphism(query, otherQuery, [ ...sharedNames ].map(createVariable), candidate =>
-      mappedNames.every(name => getAvailableTerm(candidate.get(name)!)) &&
-      computedBinds.every(bind => canCompute(bind, candidate)));
+    const homomorphism = findHomomorphism(query, otherQuery, sharedNames);
     if (!homomorphism) {
       return;
     }
-    // The images that no bind reads need not be available
-    const availableImages = new Map([ ...homomorphism ].map(([ name, image ]) =>
-      [ name, getAvailableTerm(image) ?? image ]));
-    return [
-      ...mappedNames.map(name => ({
-        variable: createVariable(name),
-        expression: c.AF.createTermExpression(availableImages.get(name)!),
-      })),
-      ...computedBinds
-        .map(({ variable, expression }) => ({ variable, expression: substituteImages(expression, availableImages) })),
-    ];
+    // The join can read an image as the constant that it is, or as one of its variables: the representative of those
+    // that the other operand binds in every solution, as the names that it hides are its own, or else one that a
+    // replacement bind binds
+    const { groups } = otherQuery;
+    const boundGroups = groups.restrictedTo(otherCVars);
+    const replacementBinds: Bind[] = [];
+    const replacementVariables = new Map<number, RDF.Variable>();
+    const getAvailableTerms = (name: string): RDF.Term[] => {
+      const image = homomorphism.get(name)!;
+      const representativeName = boundGroups.representativeOf(image);
+      return [
+        groups.termOf(image),
+        representativeName === undefined ? replacementVariables.get(image) : createVariable(representativeName),
+      ].filter(term => term !== undefined);
+    };
+    const addReplacementBind = (variable: RDF.Variable, expression: Algebra.Expression): void => {
+      replacementBinds.push({ variable, expression });
+      replacementVariables.set(homomorphism.get(variable.value)!, variable);
+    };
+
+    const unavailableNames = new Set<string>();
+    for (const name of names) {
+      const [ term ] = getAvailableTerms(name);
+      if (!term) {
+        unavailableNames.add(name);
+      } else if (!sharedNames.has(name)) {
+        addReplacementBind(createVariable(name), c.AF.createTermExpression(term));
+      }
+    }
+    // The binds are in evaluation order, so those of the variables that a bind reads are replaced before it
+    for (const { variable, expression } of query.binds) {
+      if (unavailableNames.delete(variable.value)) {
+        const [ term ] = getAvailableTerms(variable.value);
+        const replacement = term ?
+          c.AF.createTermExpression(term) :
+          substituteAvailableTerms(expression, otherCVars, getAvailableTerms);
+        if (!replacement) {
+          return;
+        }
+        addReplacementBind(variable, replacement);
+      }
+    }
+    // A variable of an atom has no bind that computes it
+    return unavailableNames.size === 0 ? replacementBinds : undefined;
+  }
+
+  /**
+   * Substitute the variables that a bind of a dropped operand reads by terms that the join can read their images as, as
+   * an assertion is substituted into an expression: by a term such as the text that `to-iri` inserts for an encoded
+   * part, or by another variable.
+   * @param expression The expression of the bind.
+   * @param otherCVars The variables that the other operand binds in every solution, unlike those of a replacement bind,
+   *   which an error leaves unbound.
+   * @param getAvailableTerms Gets the terms that the join can read the image of a variable as.
+   * @return The expression over the other operand, or undefined if the expression admits no available term for a
+   *   variable.
+   */
+  function substituteAvailableTerms(
+    expression: Algebra.Expression,
+    otherCVars: ReadonlySet<string>,
+    getAvailableTerms: (name: string) => RDF.Term[],
+  ): Algebra.Expression | undefined {
+    const substitution = new Map([ ...collectVariableNames(c.astTransformer, expression) ]
+      .map(name => [ name, getAvailableTerms(name).find(term =>
+        term.termType === 'Variable' || admitsTermSubstitution(c, expression, name, term, true)) ]));
+    if ([ ...substitution.values() ].includes(undefined)) {
+      return;
+    }
+    const assertions: AssertionView = {
+      resolve: ({ name, positions }) => positions.length === 0 ? substitution.get(name) : undefined,
+      bound: new Set([ ...substitution ]
+        .filter(([ , term ]) => term?.termType !== 'Variable' || otherCVars.has(term.value))
+        .map(([ name ]) => name)),
+    };
+    return substituteInExpression(c, expression, assertions, new Set());
   }
 
   /**
@@ -283,17 +259,16 @@ function eliminateRedundantSelfJoins(
         continue;
       }
       const { cVars, vRanges } = cpMetaOf(c, operand);
-      const names = [ ...vRanges.keys() ];
+      const names = new Set(vRanges.keys());
       const others = kept.filter(other => other !== operand);
       const otherNames = new Set(others.flatMap(other => [ ...cpMetaOf(c, other).vRanges.keys() ]));
-      const sharedNames = new Set(names.filter(name => otherNames.has(name)));
+      const sharedNames = intersectSets([ names, otherNames ]);
       const query = isSubsetOf(sharedNames, cVars) ? conjunctiveQueryOf(operand) : undefined;
-      const plan = query && planReplacement(query, names, sharedNames);
-      if (!plan) {
+      if (!query || !isSubsetOf(names, query.groups.namesDeterminedBy(sharedNames))) {
         continue;
       }
       for (const other of others) {
-        const operandReplacementBinds = getReplacementBinds(plan, other);
+        const operandReplacementBinds = getReplacementBinds(query, names, sharedNames, other);
         if (operandReplacementBinds) {
           kept = others;
           replacementBinds = [ ...operandReplacementBinds, ...replacementBinds ];

@@ -32,8 +32,7 @@ export type Bind = Pick<ChainBind, 'variable' | 'expression'>;
  */
 export interface ConjunctiveQuery extends ConjunctiveQueryParts {
   /**
-   * The groups of all of its variables that each solution binds to the same term. Each bind and condition reads the
-   * representatives of the groups that its binds alone give, of which the binds of the other variables are copies.
+   * The groups of the values that are equal in each of its solutions, those of its variables among them.
    */
   groups: BindingClusterSet;
 }
@@ -114,25 +113,17 @@ export function toConjunctiveQuery(
   if (!query || !bindsOnlyUnboundVariables(c, query)) {
     return undefined;
   }
-  const groups = groupBoundVariables(c, query);
-  const readQuery = readRepresentatives(c, query, groups);
-  // The conditions only hold of its solutions, so that no variable is read as another one that they equate it with
-  for (const condition of query.conditions) {
-    const operands = sameTermOperands(condition);
-    if (operands) {
-      groups.equate(...operands);
-    }
-  }
-  return groups.isContradictory ? undefined : { ...readQuery, groups };
+  const groups = groupEqualValues(c, query);
+  return groups.isContradictory ? undefined : { ...query, groups };
 }
 
 /**
- * Group the variables that each solution of a conjunctive query binds to the same term, by its atoms and binds.
+ * Group the values that are equal in each solution of a conjunctive query, by its atoms, binds and conditions.
  * @param c The context, with the factory.
- * @param query The atoms and binds of the conjunctive query.
- * @return The groups, whose representatives are bound before the other variables of their group.
+ * @param query The parts of the conjunctive query.
+ * @return The groups, which hold all of its variables.
  */
-function groupBoundVariables(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
+function groupEqualValues(c: TransformationContext, query: ConjunctiveQueryParts): BindingClusterSet {
   const groups = new BindingClusterSet(c);
   for (const atom of query.atoms) {
     const knownBindings = getKnownBindings(atom, c);
@@ -143,38 +134,13 @@ function groupBoundVariables(c: TransformationContext, query: ConjunctiveQueryPa
   for (const { variable, expression } of query.binds) {
     groups.bind(variable, expression);
   }
-  return groups;
-}
-
-/**
- * Let each bind and condition of a conjunctive query read the representative of a group rather than another variable of
- * it, and copy it to the other variables: `BIND(?a AS ?b) BIND(UCASE(?b) AS ?c) BIND(UCASE(?a) AS ?d) FILTER(?d != 1)`
- * becomes `BIND(?a AS ?b) BIND(UCASE(?a) AS ?c) BIND(?c AS ?d) FILTER(?c != 1)`.
- * @param c The context, with the transformer.
- * @param query The conjunctive query.
- * @param groups The groups of its variables that are bound to the same term.
- * @return The conjunctive query that reads representatives only.
- */
-function readRepresentatives(
-  c: TransformationContext,
-  query: ConjunctiveQueryParts,
-  groups: BindingClusterSet,
-): ConjunctiveQueryParts {
-  const representativeNames = new Map(groups.groups().flatMap((group) => {
-    const [ representativeName, ...otherNames ] = groups.valuesOf(group);
-    return otherNames.map(name => [ name, representativeName ]);
-  }));
-  if (representativeNames.size === 0) {
-    return query;
+  for (const condition of query.conditions) {
+    const operands = sameTermOperands(condition);
+    if (operands) {
+      groups.equate(...operands);
+    }
   }
-  return {
-    atoms: query.atoms,
-    binds: query.binds.map(({ variable, expression }) => {
-      const copied = representativeNames.has(variable.value) ? c.AF.createTermExpression(variable) : expression;
-      return { variable, expression: renameVariables(c, copied, representativeNames) };
-    }),
-    conditions: query.conditions.map(condition => renameVariables(c, condition, representativeNames)),
-  };
+  return groups;
 }
 
 /**
