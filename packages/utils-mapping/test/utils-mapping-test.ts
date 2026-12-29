@@ -571,10 +571,10 @@ describe('utils-mapping', () => {
 
     it('should know the terms of the rows of a VALUES that bind a variable', () => {
       const [ a, b ] = [ 'a', 'b' ].map(value => DF.literal(value));
-      const variables = [ 'toString', 'stop', 'unbound' ].map(name => DF.variable(name));
-      const values = AF.createValues(variables, [{ stop: a, toString: b }, { stop: b }, {}]);
+      const variables = [ 'route', 'stop', 'unbound' ].map(name => DF.variable(name));
+      const values = AF.createValues(variables, [{ stop: a, route: b }, { stop: b }, {}]);
       expect(getKnownBindings(values)).toEqual(new Map([
-        [ 'toString', getKnownBindingOfTerm(b) ],
+        [ 'route', getKnownBindingOfTerm(b) ],
         [ 'stop', unionKnownBindings([ a, b ].map(term => getKnownBindingOfTerm(term))) ],
       ]));
     });

@@ -281,8 +281,9 @@ function readKnownBindings(
   if (isKnownOperation(operation, Algebra.Types.VALUES)) {
     // A row that leaves a variable out does not bind it
     return new Map(operation.variables.map(({ value: name }) => [ name, unionKnownBindings(operation.bindings
-      .filter(row => Object.hasOwn(row, name))
-      .map(row => getKnownBindingOfTerm(row[name]))) ]));
+      .map(row => row[name])
+      .filter(term => term !== undefined)
+      .map(term => getKnownBindingOfTerm(term))) ]));
   }
   if (isMappingSource(operation)) {
     // The values of a reference are literals of its natural datatypes, which its reference formulation declares
