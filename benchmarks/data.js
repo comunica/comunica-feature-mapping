@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798056230034,
+  "lastUpdate": 1798540030623,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -6231,6 +6231,198 @@ window.BENCHMARK_DATA = {
             "value": 0.21387954297320155,
             "unit": "ratio to reference",
             "extra": "Current: 6203.09 ms, 98460e8: 29002.74 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cc456457bfc83031eb45f2b1ec7dab9b1434bf22",
+          "message": "Bump Comunica to 5.6.2 and Traqula to 1.8.0 (#90)\n\n* Bump Comunica to 5.6.2 and Traqula to 1.8.0\n\n* Drop the workarounds that Traqula 1.8 resolves\n\nTraqula writes a union without operands, and keeps the graphs of a template apart by their term type.\nThe generator and transformers are imported from its packages without a parser.\n\n* Prune the pattern of a SERVICE\n\nIt was kept because SPARQL had no empty union, but Traqula writes one as VALUES without rows. A branch that the\nassertion pushdown emptied was left as a FILTER(FALSE), which made a SERVICE with a variable name fail to join.",
+          "timestamp": "2026-12-29T11:13:16+01:00",
+          "tree_id": "10c7488f80b796d04da0240170f95359d6a31510",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/cc456457bfc83031eb45f2b1ec7dab9b1434bf22"
+        },
+        "date": 1798540029677,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.6842152466367712,
+            "unit": "ratio to reference",
+            "extra": "Current: 3814.5 ms, 2cfac35: 5575 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.2979842243645925,
+            "unit": "ratio to reference",
+            "extra": "Current: 170 ms, 61959ba: 570.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.20038628681796233,
+            "unit": "ratio to reference",
+            "extra": "Current: 207.5 ms, 61959ba: 1035.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.29916897506925205,
+            "unit": "ratio to reference",
+            "extra": "Current: 162 ms, 61959ba: 541.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.313039309683605,
+            "unit": "ratio to reference",
+            "extra": "Current: 326.5 ms, 61959ba: 1043 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.09847715736040609,
+            "unit": "ratio to reference",
+            "extra": "Current: 48.5 ms, 61959ba: 492.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.037707711972731144,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, 61959ba: 4694 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.03633217993079585,
+            "unit": "ratio to reference",
+            "extra": "Current: 21 ms, 61959ba: 578 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.08968676122931442,
+            "unit": "ratio to reference",
+            "extra": "Current: 303.5 ms, 6a7b2e5: 3384 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 0.9699749791492911,
+            "unit": "ratio to reference",
+            "extra": "Current: 581.5 ms, 9dc67a9: 599.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.6814516129032258,
+            "unit": "ratio to reference",
+            "extra": "Current: 422.5 ms, 6b96bb1: 620 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.2203389830508475,
+            "unit": "ratio to reference",
+            "extra": "Current: 72 ms, 6b96bb1: 59 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.7738693467336684,
+            "unit": "ratio to reference",
+            "extra": "Current: 231 ms, 6b96bb1: 298.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.6666666666666666,
+            "unit": "ratio to reference",
+            "extra": "Current: 332 ms, 6b96bb1: 498 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 0.946627299568476,
+            "unit": "ratio to reference",
+            "extra": "Current: 2084 ms, 9dc67a9: 2201.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.15161150367091114,
+            "unit": "ratio to reference",
+            "extra": "Current: 1489.33 ms, 98460e8: 9823.36 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.1946295594117492,
+            "unit": "ratio to reference",
+            "extra": "Current: 834.87 ms, 98460e8: 4289.55 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.1376797208987778,
+            "unit": "ratio to reference",
+            "extra": "Current: 3826.02 ms, 98460e8: 27789.28 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.3059521256890638,
+            "unit": "ratio to reference",
+            "extra": "Current: 2806.69 ms, 98460e8: 9173.63 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.3066751427171368,
+            "unit": "ratio to reference",
+            "extra": "Current: 3224.08 ms, 98460e8: 10513.03 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.29298206441657315,
+            "unit": "ratio to reference",
+            "extra": "Current: 4129.87 ms, 98460e8: 14095.98 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.20779167236377422,
+            "unit": "ratio to reference",
+            "extra": "Current: 4846.93 ms, 98460e8: 23325.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
           },
           {
             "name": "Omitted instances vs 98460e8",
