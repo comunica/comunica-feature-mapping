@@ -4,7 +4,7 @@
 
 A [Query Source Identify](https://github.com/comunica/comunica/tree/master/packages/bus-query-source-identify) actor
 that identifies an [RML](https://w3id.org/rml/portal) mapping as a view with the quads that the mapping generates.
-The quads are not materialized: a quad pattern over the view is unfolded into the operations of the mapping
+A quad pattern over the view is unfolded into the operations of the mapping
 that generate the matching quads, over the logical sources of the mapping.
 
 It handles the query sources of type `rml`, with the URL or path of a mapping as value:
@@ -32,7 +32,8 @@ Identified sources are cached, so this happens once per mapping, not once per qu
 
 **Unfolding.** The patterns of a query are unfolded while it is optimized, by
 [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-unfold-view-sources).
-Other patterns are unfolded when they are evaluated, such as those of recursive property paths.
+The quads that a query reads repeatedly, such as for a recursive property path, are loaded into a store before that, by
+[`@comunica/actor-optimize-query-operation-materialize-view-sources`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-optimize-query-operation-materialize-view-sources).
 A pattern only unfolds into the view definitions that may generate a matching quad.
 The optimized head holds the constants, such as a predicate or class,
 and the unification of a pattern with a head knows the IRIs of the templates that the body binds head variables to, such as `http://example.org/stops/{stop_id}`.
@@ -40,7 +41,8 @@ A view definition is left out if a term of the pattern is never the head term at
 and if the values that a repeated pattern variable meets are never the same term, as for `?x ?p ?x` over a head whose subject is `ex:a` and whose object is a template that never gives it.
 The body binds a template with a BIND, which a naive walk over the body finds:
 a view definition whose BIND it misses is still unfolded, and left out by the optimizations after the unfolding.
-Non-recursive paths become patterns before the unfolding, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
+Paths become patterns before the unfolding where possible, in engines with `@comunica/actor-optimize-query-operation-path-to-patterns`.
+The steps of the remaining ones, such as `ex:p?` from a known node, are unfolded when they are evaluated.
 A pattern over the default graph also matches the quads of named graphs if the context sets `unionDefaultGraph`.
 A blank node is identified by its scope and the value it is generated from, so it needs no skolemization.
 

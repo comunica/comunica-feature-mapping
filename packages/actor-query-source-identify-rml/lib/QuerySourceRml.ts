@@ -71,14 +71,19 @@ export class QuerySourceRml extends QuerySourceBindingsOnly implements IQuerySou
     if (!isKnownOperation(pattern, Algebra.Types.PATTERN)) {
       throw new Error(`${this.toString()} only supports quad patterns, as its selector shape says`);
     }
+    const variables = getVariables(pattern);
     const output = this.mediatorQueryOperation.mediate({
       operation: this.unfoldPattern(pattern, context),
       context,
     }).then(async(result) => {
       const { bindingsStream, metadata } = getSafeBindings(result);
-      return { bindingsStream, metadata: await metadata() };
+      // Without any view definition that matches, the unfolded operation has no variables
+      return {
+        bindingsStream,
+        metadata: { ...await metadata(), variables: variables.map(variable => ({ variable, canBeUndef: false })) },
+      };
     });
-    return wrapPromisedBindingsStream(output, getVariables(pattern));
+    return wrapPromisedBindingsStream(output, variables);
   }
 
   public toString(): string {

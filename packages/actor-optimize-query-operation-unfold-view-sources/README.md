@@ -5,6 +5,7 @@
 An [Optimize Query Operation](https://github.com/comunica/comunica/tree/master/packages/bus-optimize-query-operation) actor
 that replaces the quad patterns that are assigned to a view by the operations that define the quads of the view.
 The following optimizations and the query planning then see through the view, down to the sources it is defined on.
+The patterns of an `EXISTS` are only unfolded when they are evaluated, as Comunica substitutes a solution into them first.
 
 A view is a query source that implements `IQuerySourceView` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping),
 such as the RML mappings of [`@comunica/actor-query-source-identify-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/actor-query-source-identify-rml).

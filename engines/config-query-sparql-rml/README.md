@@ -7,7 +7,7 @@ They add RML mappings as query sources to the default configuration of
 [`@comunica/config-query-sparql`](https://github.com/comunica/comunica/tree/master/engines/config-query-sparql),
 with the mapping actors of [`@comunica/config-materialize-rml`](https://github.com/comunica/comunica-feature-mapping/tree/main/engines/config-materialize-rml).
 
-* `config/optimize-query-operation/actors.json` unfolds the patterns over mappings right after sources are assigned.
+* `config/optimize-query-operation/actors.json` materializes what a query reads repeatedly from a mapping, and unfolds the other patterns over it, right after sources are assigned.
 * `config/query-operation/override-extend.json` replaces the extend actor by one that evaluates a chain of `EXTEND` operations
   in groups of independent binds. The package depends on the replaced actor, as the override needs its definition.
 * `config/query-source-identify/actors.json` identifies mappings and their logical sources before the hypermedia actor, which accepts any URL.

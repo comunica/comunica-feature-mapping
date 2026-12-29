@@ -10,7 +10,8 @@ Utilities shared by the Comunica mapping packages, which Comunica itself does no
   replace them, get the variables they bind, and check if two read the same records.
 * `IQuerySourceUnidentifiedLogicalSource`, `QUERY_SOURCE_TYPE_LOGICAL_SOURCE`, `isQuerySourceUnidentifiedLogicalSource`:
   The description of the query source that a `SOURCE` operation is assigned to.
-* `IQuerySourceView`, `isQuerySourceView`: A query source whose quads are defined by operations over other sources.
+* `IQuerySourceView`, `getView`, `getOperationView`: A query source whose quads are defined by operations over other sources,
+  and the view that a source is, or that an operation is assigned to.
 * `QuerySourceBindingsOnly`: A query source that rejects construct, ask and update operations.
 * `mapOperationVariables`: Renames the variables of an operation.
 * `Word`, `wordsMayBeEqual`: Words are strings with variables, such as the values that a template gives.
