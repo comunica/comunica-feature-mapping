@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798540030623,
+  "lastUpdate": 1798540033097,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -8249,6 +8249,156 @@ window.BENCHMARK_DATA = {
             "value": 0.09387191018797061,
             "unit": "ratio to reference",
             "extra": "Current: 796.5 ms, materialization and materialized: 8484.97 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs materialized",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cc456457bfc83031eb45f2b1ec7dab9b1434bf22",
+          "message": "Bump Comunica to 5.6.2 and Traqula to 1.8.0 (#90)\n\n* Bump Comunica to 5.6.2 and Traqula to 1.8.0\n\n* Drop the workarounds that Traqula 1.8 resolves\n\nTraqula writes a union without operands, and keeps the graphs of a template apart by their term type.\nThe generator and transformers are imported from its packages without a parser.\n\n* Prune the pattern of a SERVICE\n\nIt was kept because SPARQL had no empty union, but Traqula writes one as VALUES without rows. A branch that the\nassertion pushdown emptied was left as a FILTER(FALSE), which made a SERVICE with a variable name fail to join.",
+          "timestamp": "2026-12-29T11:13:16+01:00",
+          "tree_id": "10c7488f80b796d04da0240170f95359d6a31510",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/cc456457bfc83031eb45f2b1ec7dab9b1434bf22"
+        },
+        "date": 1798540032713,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialized",
+            "value": 4.618038740920097,
+            "unit": "ratio to reference",
+            "extra": "Current: 3814.5 ms, materialized: 826 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs materialization and materialized",
+            "value": 0.5373054368645763,
+            "unit": "ratio to reference",
+            "extra": "Current: 3814.5 ms, materialization and materialized: 7099.31 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialized",
+            "value": 2.7868852459016393,
+            "unit": "ratio to reference",
+            "extra": "Current: 170 ms, materialized: 61 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs materialization and materialized",
+            "value": 0.026837949699039396,
+            "unit": "ratio to reference",
+            "extra": "Current: 170 ms, materialization and materialized: 6334.31 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialized",
+            "value": 7.545454545454546,
+            "unit": "ratio to reference",
+            "extra": "Current: 207.5 ms, materialized: 27.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs materialization and materialized",
+            "value": 0.03293225297964879,
+            "unit": "ratio to reference",
+            "extra": "Current: 207.5 ms, materialization and materialized: 6300.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialized",
+            "value": 10.451612903225806,
+            "unit": "ratio to reference",
+            "extra": "Current: 162 ms, materialized: 15.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs materialization and materialized",
+            "value": 0.025760024145958276,
+            "unit": "ratio to reference",
+            "extra": "Current: 162 ms, materialization and materialized: 6288.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialized",
+            "value": 3.124401913875598,
+            "unit": "ratio to reference",
+            "extra": "Current: 326.5 ms, materialized: 104.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs materialization and materialized",
+            "value": 0.05119308919524287,
+            "unit": "ratio to reference",
+            "extra": "Current: 326.5 ms, materialization and materialized: 6377.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialized",
+            "value": 10.777777777777779,
+            "unit": "ratio to reference",
+            "extra": "Current: 48.5 ms, materialized: 4.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs materialization and materialized",
+            "value": 0.007725619164057228,
+            "unit": "ratio to reference",
+            "extra": "Current: 48.5 ms, materialization and materialized: 6277.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialized",
+            "value": 0.910025706940874,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, materialized: 194.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs materialization and materialized",
+            "value": 0.027366278702504323,
+            "unit": "ratio to reference",
+            "extra": "Current: 177 ms, materialization and materialized: 6467.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialized",
+            "value": 3.5,
+            "unit": "ratio to reference",
+            "extra": "Current: 21 ms, materialized: 6 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs materialization and materialized",
+            "value": 0.003344314373121327,
+            "unit": "ratio to reference",
+            "extra": "Current: 21 ms, materialization and materialized: 6279.31 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialized",
+            "value": 5.836538461538462,
+            "unit": "ratio to reference",
+            "extra": "Current: 303.5 ms, materialized: 52 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs materialization and materialized",
+            "value": 0.04798180784569024,
+            "unit": "ratio to reference",
+            "extra": "Current: 303.5 ms, materialization and materialized: 6325.31 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialized",
+            "value": 12.505376344086022,
+            "unit": "ratio to reference",
+            "extra": "Current: 581.5 ms, materialized: 46.5 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs materialization and materialized",
+            "value": 0.09201220190154834,
+            "unit": "ratio to reference",
+            "extra": "Current: 581.5 ms, materialization and materialized: 6319.81 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
           },
           {
             "name": "Omitted instances vs materialized",
