@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798540033097,
+  "lastUpdate": 1798584426451,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -6423,6 +6423,198 @@ window.BENCHMARK_DATA = {
             "value": 0.20779167236377422,
             "unit": "ratio to reference",
             "extra": "Current: 4846.93 ms, 98460e8: 23325.9 ms\nMachine: AMD EPYC 9V74 80-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "35114273+jitsedesmet@users.noreply.github.com",
+            "name": "Jitse De Smet",
+            "username": "jitsedesmet"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a8600cc36f2281d5e78e51e4aaba34045f79fdc9",
+          "message": "Map homomorphisms onto the groups of the binding closure (#80)\n\n* Share a congruence closure between the assertion pushdown and the self-join elimination\n\n- Add BindingClusterSet, which groups the variables that an operation\n  binds to the same term: calls on equal arguments are equal, and equal\n  triple terms or templates that split in one way have equal parts.\n- Let TermClusterSet hold term generators as shapes, next to triple\n  terms, and ClusterSet the representative of a group.\n- Read the branches of a join, and the conjunctive queries of the\n  self-join elimination, through it.\n- Assert the value of a template on the reference itself where that is\n  known to be an xsd:string literal, rather than on its STR.\n\n* Make the congruence closure the only store of what a branch binds\n\n- The closure of a branch holds its term types too, so that BranchBindings goes.\n- Rules queue what they entail onto the work list instead of returning it.\n- The equations of a filter are read once, rather than per branch.\n- Operations without solutions are emptied where they are joined with others.\n- sameTermOperands, isOuterVariable, isFilterFalse and createStringValueExpression replace repeated code.\n\n* Assert the literal of the only natural datatype that admits a string value\n\nA filter that requires STR(?v) to be a constant asserts the only term with\nthat string value that ?v may be, and is false if there is none.\nWhat a variable is known to be bound to therefore has words per term kind,\nand is read through every operation that only passes solutions on.\n\nThe JSONPath resolver writes an infinite number as INF, so that every value\nis well-typed.\n\n* Read what an EXISTS pattern binds in the scope of its solution\n\nA BIND of a variable of the solution that an EXISTS is evaluated for does\nnot change its value, so nothing is known of it nor of its copies.\nReading a VALUES in an EXISTS no longer fails for a variable that is bound\nto no term type.\n\nThe self-join elimination maps shared variables by the binds of an operand\nagain, not by its conditions, which its patterns do not read.\n\n* Map homomorphisms onto the groups of the binding closure\n\nThe self-join elimination maps each variable of an operand onto a group of\nthe other operand, instead of onto a term. It no longer needs copies,\nrepresentatives or fixed terms of its own, as the closure tells which\nvalues are equal, by the conditions of the other operand too.\n\nOne thing that a value is known to be is only more precise than another if\nthat is no single term yet, so that the closure of nested constant triple\nterms ends.\n\n* Do not fold the equality of a NaN with itself to true\n\nA NaN equals nothing, so `=` of two identical terms is only true for terms\nwithout one, and of a variable with itself only if it is bound to none.\n\n* Replace a dropped operand by the terms of the groups it maps onto\n\nAn image is a group, which the join reads as the constant it is or as its\nrepresentative among the bound variables. A variable that a replacement\nbind binds can be read as well, but is not certainly bound.\n\n* Declare a singular JSONPath query single-valued\n\nA query that only selects by names and indexes, such as `$.name`, selects at\nmost one value of a record, so it is read once, and a constant that it has to\nbe reaches the other operand of a join on it.\n\n* Read what the input of a filter binds in one way\n\n- `=` of two strings is read as sameTerm where the input binds a variable to\n  strings, and a sameTerm that never holds is false, so a condition on a CSV\n  column reaches its source as one on a JSON value does.\n- A constant of a join operand is asserted on the SOURCE of another one too.\n- A union branch without solutions is emptied without join partners as well.\n- What an operation is known to bind is cached per operation, and a branch\n  only gets the term types that a filter or BIND narrows.\n\n* Know nothing of the variables of the solution of an EXISTS\n\nA union branch or OPTIONAL in the pattern that does not bind such a variable\nleaves it its value, whatever another one binds it to, as a BIND of one does.\n\n* Shape the terms of a cluster set by any construction\n\nA TermClusterSet knew the shapes of triple terms and term generators by kind.\nA TermConstruction now says how to construct a term, how to read its parts,\nand when another construction decides the same ones, so that a new kind of\nshape needs no change to the set.\n\n* Update the query plans of GTFS-Madrid-Bench q11\n\n* Give constants unambiguous keys in the binding closure\n\ntermToString writes the IRI \"a\" and the literal \"a\" alike, so the closure took\nthem for one value. The key now has the type and length of each term.\n\n* Key constants with termToUniqueKey of rdf-string\n\nIt is unique for every term, also for the invalid IRIs that an unsafe template\nmay give, unlike termsToCompactString of Comunica.\n\n* Read the term of a group by one name, and drop needless resolving\n\n- BindingClusterSet overrides termOf, instead of having a knownTermOf next to it\n- creating a group never merges those that exist, so a homomorphism compares\n  them as they are\n- the README lists what a homomorphism maps and when an operand is dropped\n\n* Simplify the homomorphism search, and bound the work of each mapping\n\n- a bind is only mapped once a condition or an accepted mapping reads it, and a\n  new group no longer scans all calls: 0.45 s instead of 3.3 s in a worst case\n- a shape keeps the term that it is known to be, so that termOf is one method\n- the target entails its conditions and what is always true, as one set of\n  groups, and mapping elements onto targets is one function\n\n* Only fold = of terms that equal themselves, and read = of IRIs as sameTerm\n\n- = of an ill-typed literal with itself is an error, so a filter on it dropped\n  an operand that has no solutions\n- where an operand of = is no literal or triple term, it compares terms, so that\n  ?s = ?s2 of two subjects is an assertion now\n\n* Only take a term to equal itself where that is known\n\nIt was the other way around: any term type and any datatype outside XSD that the\ncheck did not name was taken to equal itself.",
+          "timestamp": "2026-12-29T23:32:44+01:00",
+          "tree_id": "40796b3d53ea496b2e45dd41ac57f42ede2cacc3",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/a8600cc36f2281d5e78e51e4aaba34045f79fdc9"
+        },
+        "date": 1798584426074,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.687900776240297,
+            "unit": "ratio to reference",
+            "extra": "Current: 4076.5 ms, 2cfac35: 5926 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.3037872683319903,
+            "unit": "ratio to reference",
+            "extra": "Current: 188.5 ms, 61959ba: 620.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.19210754553339116,
+            "unit": "ratio to reference",
+            "extra": "Current: 221.5 ms, 61959ba: 1153 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.27129859387923905,
+            "unit": "ratio to reference",
+            "extra": "Current: 164 ms, 61959ba: 604.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.32438380281690143,
+            "unit": "ratio to reference",
+            "extra": "Current: 368.5 ms, 61959ba: 1136 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.1061865189289012,
+            "unit": "ratio to reference",
+            "extra": "Current: 57.5 ms, 61959ba: 541.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.03358561967833491,
+            "unit": "ratio to reference",
+            "extra": "Current: 177.5 ms, 61959ba: 5285 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.0381619937694704,
+            "unit": "ratio to reference",
+            "extra": "Current: 24.5 ms, 61959ba: 642 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.09232839838492597,
+            "unit": "ratio to reference",
+            "extra": "Current: 343 ms, 6a7b2e5: 3715 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 0.9801505817932923,
+            "unit": "ratio to reference",
+            "extra": "Current: 716 ms, 9dc67a9: 730.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.6651069518716578,
+            "unit": "ratio to reference",
+            "extra": "Current: 497.5 ms, 6b96bb1: 748 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 1.1044776119402986,
+            "unit": "ratio to reference",
+            "extra": "Current: 74 ms, 6b96bb1: 67 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.7782312925170068,
+            "unit": "ratio to reference",
+            "extra": "Current: 286 ms, 6b96bb1: 367.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.640397857689365,
+            "unit": "ratio to reference",
+            "extra": "Current: 418.5 ms, 6b96bb1: 653.5 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 0.9611853088480802,
+            "unit": "ratio to reference",
+            "extra": "Current: 2303 ms, 9dc67a9: 2396 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.14427081448660153,
+            "unit": "ratio to reference",
+            "extra": "Current: 1643.67 ms, 98460e8: 11392.92 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.19865998983996186,
+            "unit": "ratio to reference",
+            "extra": "Current: 916.01 ms, 98460e8: 4610.93 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.14101671026657428,
+            "unit": "ratio to reference",
+            "extra": "Current: 4466.38 ms, 98460e8: 31672.71 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.31257524010240223,
+            "unit": "ratio to reference",
+            "extra": "Current: 3153.91 ms, 98460e8: 10090.09 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.3153947126991449,
+            "unit": "ratio to reference",
+            "extra": "Current: 3653.93 ms, 98460e8: 11585.25 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.2912110804787605,
+            "unit": "ratio to reference",
+            "extra": "Current: 4668.48 ms, 98460e8: 16031.25 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.2180763381611322,
+            "unit": "ratio to reference",
+            "extra": "Current: 5505.56 ms, 98460e8: 25246.02 ms\nMachine: INTEL(R) XEON(R) PLATINUM 8573C"
           },
           {
             "name": "Omitted instances vs 98460e8",
