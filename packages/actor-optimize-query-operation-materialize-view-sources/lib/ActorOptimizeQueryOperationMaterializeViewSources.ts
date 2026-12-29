@@ -6,11 +6,12 @@ import type {
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysHttp, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
+import { KeysHttp, KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
 import type { IActorTest, TestResult } from '@comunica/core';
 import { ActionContext, passTestVoid } from '@comunica/core';
-import type { IActionContext, IQuerySource } from '@comunica/types';
-import { Algebra, AlgebraFactory, algebraUtils } from '@comunica/utils-algebra';
+import type { IActionContext, IQuerySource, IQuerySourceWrapper } from '@comunica/types';
+import type { Algebra } from '@comunica/utils-algebra';
+import { AlgebraFactory } from '@comunica/utils-algebra';
 import type { IQuerySourceView } from '@comunica/utils-mapping';
 import { getView } from '@comunica/utils-mapping';
 import { assignOperationSource, getOperationSource, getSafeQuads } from '@comunica/utils-query-operation';
@@ -42,12 +43,7 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
   public async run(action: IActionOptimizeQueryOperation): Promise<IActorOptimizeQueryOperationOutput> {
     const { context } = action;
     let { operation } = action;
-    const querySources = context.get(KeysQueryOperation.querySources) ?? [];
-    // TODO: also handle dataset clauses, and a default graph that is the union of all graphs. These change the graphs
-    // that are read, which https://github.com/comunica/comunica/pull/2119 has to settle first
-    const changesGraphs = context.get(KeysQueryOperation.unionDefaultGraph) === true ||
-      algebraUtils.hasOperationType(operation, [ Algebra.Types.FROM ]);
-    if (changesGraphs || !querySources.some(({ source }) => getView(source))) {
+    if (!context.get(KeysQueryOperation.querySources)?.some(({ source }) => getView(source))) {
       return { operation, context };
     }
     const dataFactory = context.getSafe(KeysInitQuery.dataFactory);
@@ -55,7 +51,7 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
       const store = await this.createStore(view.source, patterns, context);
       operation = mapQuadReaders(operation, dataFactory, (reader, pattern) =>
         getOperationSource(reader) === view && isCovered(pattern, patterns) ?
-          assignOperationSource(reader, { source: store }) :
+          assignOperationSource(reader, store) :
           reader);
     }
     return { operation, context };
@@ -72,15 +68,19 @@ export class ActorOptimizeQueryOperationMaterializeViewSources extends ActorOpti
     viewSource: IQuerySource,
     patterns: Algebra.Pattern[],
     context: IActionContext,
-  ): Promise<QuerySourceMaterializedView> {
+  ): Promise<IQuerySourceWrapper> {
     const store = RdfStore.createOrdered();
     const { querySource } = await this.mediatorQuerySourceIdentify
       .mediate({ querySourceUnidentified: { type: 'rdfjs', value: store, context: new ActionContext() }, context });
-    return new QuerySourceMaterializedView(
-      getView(viewSource)!.toString(),
-      querySource.source,
-      () => this.loadStore(store, getView(viewSource)!, patterns, context),
-    );
+    return {
+      source: new QuerySourceMaterializedView(
+        getView(viewSource)!.toString(),
+        querySource.source,
+        () => this.loadStore(store, getView(viewSource)!, patterns, context),
+      ),
+      // Comunica does not check if a source is empty while it optimizes if the source is marked as still incomplete
+      context: new ActionContext().set(KeysQuerySourceIdentify.traverse, true),
+    };
   }
 
   /**

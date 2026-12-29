@@ -2,7 +2,7 @@ import { QuerySourceRdfJs } from '@comunica/actor-query-source-identify-rdfjs';
 import { ActorOptimizeQueryOperation } from '@comunica/bus-optimize-query-operation';
 import type { IActionQueryOperation, MediatorQueryOperation } from '@comunica/bus-query-operation';
 import type { IActionQuerySourceIdentify, MediatorQuerySourceIdentify } from '@comunica/bus-query-source-identify';
-import { KeysHttp, KeysInitQuery, KeysQueryOperation } from '@comunica/context-entries';
+import { KeysHttp, KeysInitQuery, KeysQueryOperation, KeysQuerySourceIdentify } from '@comunica/context-entries';
 import { ActionContext, Bus } from '@comunica/core';
 import type {
   IActionContext,
@@ -218,12 +218,6 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
   });
 
   it.each<[string, () => Algebra.Operation]>([
-    [ 'below a dataset clause', () =>
-      AF.createFrom(AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO), [ a ], []) ],
-    [ 'if the default graph is the union of all graphs', () => {
-      context = context.set(KeysQueryOperation.unionDefaultGraph, true);
-      return AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO);
-    } ],
     [ 'if no query source is a view', () => {
       context = context.set(KeysQueryOperation.querySources, [{ source: <IQuerySource> { referenceValue: 'other' }}]);
       return AF.createPath(varS, AF.createOneOrMorePath(AF.createLink(a)), varO);
@@ -236,6 +230,15 @@ describe('ActorOptimizeQueryOperationMaterializeViewSources', () => {
     const operation = createOperation();
     const output = await actor.run({ operation, context });
     expect(output.operation).toBe(operation);
+  });
+
+  it('should mark the store as incomplete, so that it is not read to check if it is empty', async() => {
+    const { operation } = await actor.run({
+      operation: AF.createPath(varS, AF.createOneOrMorePath(link(a)), varO),
+      context,
+    });
+    const store = getOperationSource((<Algebra.OneOrMorePath> (<Algebra.Path> operation).predicate).path)!;
+    expect(store.context!.get(KeysQuerySourceIdentify.traverse)).toBe(true);
   });
 
   it('should load the quads as a query of its own, into an ordered store that names the view', async() => {

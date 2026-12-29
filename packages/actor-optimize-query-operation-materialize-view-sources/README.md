@@ -19,8 +19,8 @@ Another pattern or path step of the query reads the store too if all its quads a
 The store only lives as long as the plan of the query, so it is never out of date.
 It is loaded in full once it is read, so a query with a `LIMIT` waits for that too, and a source that never ends can not be read repeatedly.
 
-Only quads of the default graph are loaded. Named graphs, and queries with a dataset clause or a default graph that is the union of all graphs,
-wait for Comunica to [settle how graphs are handled](https://github.com/comunica/comunica/pull/2119), and are only unfolded.
+Only quads of the default graph are loaded, and named graphs are only unfolded.
+Dataset clauses (`FROM`) are not supported until Comunica [settles how graphs are handled](https://github.com/comunica/comunica/pull/2119).
 
 What is read once is not materialized, however many patterns there are. The optimizers prune most of the view for the patterns of a join,
 while a store needs all quads of each pattern.
