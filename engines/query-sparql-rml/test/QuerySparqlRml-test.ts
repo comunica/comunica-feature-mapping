@@ -129,6 +129,7 @@ describe('System test: QuerySparqlRml', () => {
       SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name ; ex:id ?id }` ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
     [ 'a property path of zero steps', 'SELECT * WHERE { ?subject ex:livesIn* ?object }' ],
+    [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
     [ 'a union with a join on a property path', `
       SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
     [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
@@ -159,24 +160,14 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, [ mapping ], unionDefaultGraph)).resolves.toEqual(expected);
   });
 
-  // eslint-disable-next-line jest/no-disabled-tests
-  it.skip.each([
-    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2152
-    [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
-  ])('should answer %s like over the materialized quads', async(_, query) => {
-    const expected = await querySolutions(query, [ materialized ]);
-    expect(expected.length).toBeGreaterThan(0);
-    await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
-  });
-
   // Not over the materialized quads, for which Comunica gives the same wrong solutions
   // eslint-disable-next-line jest/no-disabled-tests
   it.skip.each([
-    // TODO: waits for https://github.com/jitsedesmet/comunica/pull/34
+    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2189
     [ 'alternatives of which all quads are in a named graph', `
       SELECT ?person WHERE { GRAPH ex:addresses { ?person (ex:address|ex:unknown)+ ?address } }`, `
       SELECT ?person WHERE { GRAPH ex:addresses { ?person ex:address ?address } }` ],
-    // TODO: waits for a fix of Comunica, for which there is no pull request yet
+    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2167
     [ 'a sequence of negated predicates', `
       SELECT ?end WHERE { <http://example.org/person/1> (!foaf:name/!foaf:name)+ ?end }`, `
       SELECT ?end WHERE { <http://example.org/person/1> ex:livesIn/ex:country ?end }` ],
@@ -464,14 +455,19 @@ describe('System test: QuerySparqlRml', () => {
       });
     });
 
-    it('should query the service that a filter fixes the variable name to', async() => {
+    it.each<[string, (service: string) => string, number]>([
+      [ 'that a filter fixes the variable name to', service => `SELECT ?s WHERE {
+        VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
+      }`, 1 ],
+      [ 'with a variable name, of whose pattern a union branch never joins', service => `SELECT ?s WHERE {
+        VALUES (?service ?name) { (<${service}> "Alice"@en) (<${service}> "Nobody"@en) }
+        SERVICE ?service { { ?name ex:isNameOf ?s } UNION { ?s foaf:name ?name } }
+      }`, 2 ],
+    ])('should query the service %s', async(_, getQuery, solutionCount) => {
       await withServedTurtle(serviceTurtle, async(service) => {
-        const query = `SELECT ?s WHERE {
-          VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
-        }`;
         const bindings = await engine
-          .queryBindings(`${prefixes}\n${query}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
-        await expect(bindings.toArray()).resolves.toHaveLength(1);
+          .queryBindings(`${prefixes}\n${getQuery(service)}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
+        await expect(bindings.toArray()).resolves.toHaveLength(solutionCount);
       });
     });
 
