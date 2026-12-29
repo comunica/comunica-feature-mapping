@@ -103,13 +103,15 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 
   it('should empty a JOIN with an empty operand, and what stands on it, up to the query', async() => {
     await expectPruned('SELECT ?s WHERE { { SELECT DISTINCT ?s ?x WHERE { ?s :p ?o FILTER(false) BIND(:a AS ?x) } } ?s :q ?w }', `SELECT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
   });
 
   it('should empty a UNION whose branches are all empty, and keep a GROUP over it', async() => {
     await expectPruned('SELECT (COUNT(*) AS ?c) WHERE { { ?s :p ?o FILTER(false) } UNION { ?s :q ?o FILTER(false) } }', `SELECT ( COUNT( * ) AS ?c ) WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
   });
 
@@ -117,7 +119,8 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
     const pattern = AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o'));
     const pruned = await prune(AF.createProject(AF.createJoin([ pattern, AF.createUnion([]) ]), [ DF.variable('s') ]));
     expect(generateValidQuery(pruned)).toBe(`SELECT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
   });
 
@@ -126,13 +129,15 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
   ?s <ex://p> ?o .
 }`);
     await expectPruned('SELECT ?s WHERE { { ?s :p ?o FILTER(false) } MINUS { ?s :q ?o } }', `SELECT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
     await expectPruned('SELECT * WHERE { ?s :p ?o OPTIONAL { ?s :q ?w FILTER(false) } }', `SELECT ?o ?s ?w WHERE {
   ?s <ex://p> ?o .
 }`);
     await expectPruned('SELECT ?s WHERE { ?s :p ?o OPTIONAL { ?s :q ?w } FILTER(false) }', `SELECT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
   });
 
@@ -146,27 +151,28 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
   it('should keep a SILENT SERVICE, which gives one solution if its endpoint fails, and empty another', async() => {
     await expectPruned('SELECT * WHERE { SERVICE SILENT :e { ?s :p ?o FILTER(false) } }', `SELECT ?o ?s WHERE {
   SERVICE SILENT <ex://e> {
-    {
-      ?s <ex://p> ?o .
-      FILTER ( FALSE )
+    VALUES( ){
     }
   }
 }`);
     await expectPruned('SELECT ?s WHERE { ?s :q ?w SERVICE :e { ?s :p ?o FILTER(false) } }', `SELECT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
   });
 
-  it('should leave the pattern of a SERVICE as it is, as its endpoint gets it as SPARQL', async() => {
-    const query = 'SELECT * WHERE { SERVICE :e { SELECT (COUNT(*) AS ?c) WHERE { ?s :p ?o FILTER(false) } } }';
-    const pruned = await prune(parseQuery(prefixes + query));
-    expect(JSON.stringify(pruned)).not.toContain('"input":[]');
-    expect(generateValidQuery(pruned)).toContain('?s <ex://p> ?o .');
+  it('should prune the pattern of a SERVICE', async() => {
+    await expectPruned('SELECT * WHERE { SERVICE :e { { ?s :p ?o } UNION { ?s :q ?o FILTER(false) } } }', `SELECT ?o ?s WHERE {
+  SERVICE <ex://e> {
+    ?s <ex://p> ?o .
+  }
+}`);
   });
 
   it('should turn EXISTS of an empty pattern into false, and NOT EXISTS into true', async() => {
     await expectPruned('SELECT ?s WHERE { ?s :p ?o FILTER(EXISTS { ?s :q ?w FILTER(false) }) }', `SELECT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
     await expectPruned('SELECT ?s WHERE { ?s :p ?o FILTER(NOT EXISTS { ?s :q ?w FILTER(false) }) }', `SELECT ?s WHERE {
   ?s <ex://p> ?o .
@@ -176,7 +182,8 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 
   it('should empty an operation that certainly binds a variable to no term, as IRI joined with literal', async() => {
     await expectPruned('SELECT * WHERE { VALUES ?x { :a } VALUES ?x { "l" } }', `SELECT ?x WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }`);
   });
 
@@ -206,7 +213,8 @@ describe('ActorOptimizeQueryOperationPruneEmptyOperations', () => {
 
   it('should keep the solution modifiers of the query', async() => {
     await expectPruned('SELECT DISTINCT ?s WHERE { ?s :p ?o FILTER(false) } LIMIT 5', `SELECT DISTINCT ?s WHERE {
-  FILTER ( FALSE )
+  VALUES( ){
+  }
 }
 LIMIT 5`);
   });
