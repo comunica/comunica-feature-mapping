@@ -231,6 +231,7 @@ describe('System test: QuerySparqlRml', () => {
   });
 
   it.each<[string, string, Record<string, number>]>([
+    // How many quads of each predicate the query is expected to load into the store
     [ 'the predicate of a recursive path', '?s ex:p1+ ?o', { p1: 3 }],
     [ 'the predicates of two recursive paths', '?s1 ex:p1+ ?o1 . ?s2 ex:p2+ ?o2', { p1: 3, p2: 2 }],
     [ 'the predicate of a recursive path, and not of a pattern', '?s ex:p1+ ?o1 ; ex:p2 ?o2', { p1: 3 }],
