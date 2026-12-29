@@ -174,7 +174,6 @@ function printIri(iri: string): string {
  * Generate the SPARQL query of an operation of the SPARQL algebra of mappings, with `rml:` and `xsd:` IRIs prefixed.
  * A SOURCE operation is written as `SOURCE <formulation> "<source>" ITERATOR "<iterator>" { ?v "<reference>" . }`,
  * without ITERATOR if it has none, and with `RECORD ?r .` in the block if it binds the position of each record to ?r.
- * A union without operands, which has no solutions, is written as VALUES without variables and rows.
  * @param operation The operation.
  * @return The query.
  */
