@@ -840,7 +840,7 @@ WHERE {
       );
     });
 
-    it('only keeps the columns in an EXISTS of the variables that its solution may bind', () => {
+    it('keeps the columns that the outer solution of an EXISTS may bind', () => {
       expectTransform(
         `SELECT * WHERE {
           ?s :p ?x OPTIONAL { ?s :q ?y }

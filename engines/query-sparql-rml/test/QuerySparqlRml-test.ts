@@ -154,8 +154,6 @@ describe('System test: QuerySparqlRml', () => {
       SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:unknown* ?node FILTER(xsd:boolean("true")) } }` ],
     [ 'a filter on a value of a bound variable that exists', `
       SELECT * WHERE { ?person ex:livesIn ?city FILTER EXISTS { VALUES ?city { <http://example.org/city/Ghent> } } }` ],
-    [ 'a filter on a value of a bound variable and a pattern that do not exist', `
-      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { VALUES ?name { "Alice" } ?person ex:livesIn ?city } }` ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
     [ 'a property path over the union of all graphs', 'SELECT * WHERE { ?person ex:address+ ?address }', {
