@@ -9,6 +9,7 @@ import type { QuerySourceUnidentified } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
+import { RdfStore } from 'rdf-stores';
 import { termToString } from 'rdf-string';
 import { RmlEngine } from '../../materialize-rml/lib/RmlEngine';
 import { QueryEngine } from '../lib/QueryEngine';
@@ -98,6 +99,10 @@ describe('System test: QuerySparqlRml', () => {
 
   beforeEach(() => {
     engine = new QueryEngine();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it.each<[string, string, { unionDefaultGraph?: boolean; isEmpty?: boolean }?]>([
@@ -223,6 +228,53 @@ describe('System test: QuerySparqlRml', () => {
       await expect(engine.queryVoid(`${prefixes} ${update}`, { sources, destination: new Store() }))
         .rejects.toThrow('Could not retrieve');
     }));
+  });
+
+  it.each<[string, string, Record<string, number>]>([
+    [ 'the predicate of a recursive path', '?s ex:p1+ ?o', { p1: 3 }],
+    [ 'the predicates of two recursive paths', '?s1 ex:p1+ ?o1 . ?s2 ex:p2+ ?o2', { p1: 3, p2: 2 }],
+    [ 'the predicate of a recursive path, and not of a pattern', '?s ex:p1+ ?o1 ; ex:p2 ?o2', { p1: 3 }],
+    [ 'the predicate that is read repeatedly from a known node', 'ex:n1 ex:p1* ?o1 ; ex:p2? ?o2', { p1: 3 }],
+    // Such a path matches each node with itself, so also the nodes that only have other predicates
+    [ 'all predicates, for paths of zero steps from any node', '?s1 ex:p1* ?o1 . ?s2 ex:p2? ?o2', {
+      p1: 3,
+      p2: 2,
+      p3: 1,
+    }],
+    [ 'no predicates, for patterns', '?s ex:p1 ?o1 ; ex:p2 ?o2', {}],
+  ])('should only load the quads of %s', async(_, pattern, expected) => {
+    const createStore = jest.spyOn(RdfStore, 'createOrdered');
+    await withServer((request, response) => {
+      if (request.url === '/mapping.ttl') {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(`
+          @prefix rml: <http://w3id.org/rml/> .
+          @prefix ex: <http://example.org/> .
+          [] a rml:TriplesMap ;
+            rml:logicalSource [
+              rml:source [ a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "nodes.csv" ] ;
+              rml:referenceFormulation rml:CSV
+            ] ;
+            rml:subjectMap [ rml:template "http://example.org/n{id}" ] ;
+            rml:predicateObjectMap ${[ 'p1', 'p2', 'p3' ].map(predicate =>
+              `[ rml:predicate ex:${predicate} ; rml:objectMap [ rml:template "http://example.org/n{${predicate}}" ] ]`)
+              .join(' , ')} .`);
+      } else {
+        response.end('id,p1,p2,p3\n1,2,3,4\n2,3,1,\n3,4,,\n');
+      }
+    }, async(url) => {
+      const source: QuerySourceUnidentified = { type: 'rml', value: `${url}mapping.ttl` };
+      const solutions = await querySolutions(`SELECT * WHERE { ${pattern} }`, [ source ]);
+      expect(solutions.length).toBeGreaterThan(0);
+    });
+    const loaded: Record<string, number> = {};
+    for (const { value: store } of createStore.mock.results) {
+      for (const { predicate } of (<RdfStore> store).getQuads()) {
+        const name = predicate.value.replace('http://example.org/', '');
+        loaded[name] = (loaded[name] ?? 0) + 1;
+      }
+    }
+    expect(loaded).toEqual(expected);
   });
 
   it.each<[string, string, QuerySourceUnidentified[]]>([
