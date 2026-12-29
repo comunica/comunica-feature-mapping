@@ -1,3 +1,4 @@
+import { RDF_LANG_STRING } from '@traqula/algebra-rml-alpha';
 import { xsd } from './cpVars/rdfDatatypes';
 
 // The lexical representations of XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes
@@ -20,6 +21,9 @@ const LEXICAL_SPACES = new Map<string, RegExp>([
   [ `${xsd}dateTime`, new RegExp(`^${DATE}T${TIME}${TIME_ZONE}$`, 'u') ],
 ]);
 
+/** The datatypes that have no ill-typed literals, as any string is in their lexical space. */
+const DATATYPES_OF_ANY_STRING = new Set<string>([ `${xsd}string`, RDF_LANG_STRING ]);
+
 /**
  * Check if a literal is well-typed, as RML-Core asks of a literal with a datatype that overrides its natural one.
  * @param value The lexical form of the literal.
@@ -40,14 +44,11 @@ export function isWellTyped(value: string, datatype: string): boolean {
 }
 
 /**
- * Check if a literal is known to be well-typed, so that an expression can read its value.
+ * Check if a literal is known to be well-typed, where {@link isWellTyped} also accepts one that it can not validate.
  * @param value The lexical form of the literal.
  * @param datatype The IRI of its datatype.
- * @return If {@link isWellTyped} validates it, or no lexical form is ill-typed, as for xsd:string and for a datatype
- *   outside XSD, of which no value is read.
+ * @return If it is, which is false for a datatype that is not validatable and may have ill-typed literals.
  */
 export function isKnownWellTyped(value: string, datatype: string): boolean {
-  return LEXICAL_SPACES.has(datatype) || datatype === `${xsd}string` || !datatype.startsWith(xsd) ?
-    isWellTyped(value, datatype) :
-    false;
+  return DATATYPES_OF_ANY_STRING.has(datatype) || (LEXICAL_SPACES.has(datatype) && isWellTyped(value, datatype));
 }

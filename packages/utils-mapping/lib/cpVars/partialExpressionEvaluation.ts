@@ -214,21 +214,16 @@ export function exprAsGroundedTerm(expression: Algebra.Expression): RDF.Term | u
 }
 
 /**
- * Whether `=` of a term with itself is known to be true. It is an error for an ill-typed literal, false for a NaN, and
+ * Whether `=` of a term with itself is known to be true: it is an error for an ill-typed literal, false for a NaN, and
  * compares a triple term by its positions.
  * @param term - The term to check
- * @returns whether it is, never for a literal with a direction, which Comunica does not find equal to itself
+ * @returns whether it is, which is false for any term of which that is not known
  */
 function equalsItself(term: RDF.Term): boolean {
-  switch (term.termType) {
-    case 'Quad':
-      return triplePositions.every(position => equalsItself(term[position]));
-    case 'Literal':
-      return !term.direction && isKnownWellTyped(term.value, term.datatype.value) &&
-        !(term.value === 'NaN' && term.datatype.value === `${xsd}double`);
-    default:
-      return true;
-  }
+  return term.termType === 'NamedNode' ||
+    (term.termType === 'Literal' && isKnownWellTyped(term.value, term.datatype.value) &&
+      !(term.value === 'NaN' && term.datatype.value === `${xsd}double`)) ||
+    (term.termType === 'Quad' && triplePositions.every(position => equalsItself(term[position])));
 }
 
 /**
