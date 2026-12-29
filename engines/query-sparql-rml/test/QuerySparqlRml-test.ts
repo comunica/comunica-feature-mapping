@@ -207,6 +207,21 @@ describe('System test: QuerySparqlRml', () => {
     expect(new Set(dataCredentials)).toEqual(new Set([ undefined ]));
   });
 
+  it.each([
+    [ 'INSERT', 'a pattern', 'INSERT { ?node ex:copy ?next } WHERE { ?node ex:next ?next }' ],
+    [ 'INSERT', 'a property path', 'INSERT { ?node ex:copy ?next } WHERE { ?node ex:next+ ?next }' ],
+    [ 'DELETE', 'a property path', 'DELETE { ?node ex:copy ?next } WHERE { ?node ex:next+ ?next }' ],
+  ])('should reject an %s with %s of which the data can not be read', async(_, __, update) => {
+    await withServer((request, response) => {
+      response.statusCode = 500;
+      response.end();
+    }, dataUrl => withServedTurtle(NODES_MAPPING.replace('rml:MappingDirectory', `"${dataUrl}"`), async(url) => {
+      const sources: [QuerySourceUnidentified] = [{ type: 'rml', value: url }];
+      await expect(engine.queryVoid(`${prefixes} ${update}`, { sources, destination: new Store() }))
+        .rejects.toThrow('Could not retrieve');
+    }));
+  });
+
   it('should not load any quads to explain the logical plan of a query', async() => {
     let reads = 0;
     await withServer((request, response) => {
