@@ -1,5 +1,5 @@
 node_modules
 data
-out
+out/
 vendor
 tmp

@@ -50,6 +50,9 @@ ENGINE_SPEC = {
     'MorphKGCLatest1P': ('MorphKGCLatest', 'morphkgclatest', {'KROWN_MORPH_PROCESSES': '1'}),
     # Comunica re-run back to back with MorphKGCLatest1P (same engine and image)
     'ComunicaRMLPaired': ('ComunicaRML', 'comunicarml', {}),
+    # A later version of Comunica, and the draft re-run next to it (trees by scripts/make_comunica_trees.py)
+    'ComunicaMain': ('ComunicaRML', 'comunicarml', {'KROWN_COMUNICA_VERSION': 'c508d10'}),
+    'ComunicaDraftRerun': ('ComunicaRML', 'comunicarml', {'KROWN_COMUNICA_VERSION': '7082dbf'}),
 }
 CASES = os.path.join(ROOT, 'cases')
 RES = os.path.join(ROOT, 'results')
@@ -140,6 +143,7 @@ def run_one(engine, key, rep):
     case_dir = os.path.join(CASES, engine, 'csv', key)
     _, sub, env = ENGINE_SPEC[engine]
     os.environ.pop('KROWN_MORPH_PROCESSES', None)
+    os.environ.pop('KROWN_COMUNICA_VERSION', None)
     os.environ.update(env)
     with open(os.path.join(case_dir, 'metadata.json')) as f:
         data = json.load(f)
@@ -245,7 +249,7 @@ def main():
         RUNS = os.path.abspath(args[args.index('--ledger') + 1])
     if '--engines' in args:
         ENGINES = args[args.index('--engines') + 1].split(',')
-    # --paired-max-s S: run ComunicaRMLPaired only on instances whose earlier
+    # --paired-max-s S: run ComunicaRMLPaired and ComunicaDraftRerun only on instances whose earlier
     # ComunicaRML median harness time (runs.jsonl) is below S seconds
     paired_max = float(args[args.index('--paired-max-s') + 1]) if '--paired-max-s' in args else None
     paired_ok = set()
@@ -287,7 +291,8 @@ def main():
             json.dump(exp_cache, open(exp_cache_path, 'w'), indent=1)
         reps = 3 if rows_of(key) <= 100000 else 1
         for engine in ENGINES:
-            if engine == 'ComunicaRMLPaired' and paired_max is not None and key not in paired_ok:
+            if engine in ('ComunicaRMLPaired', 'ComunicaDraftRerun') and paired_max is not None \
+                    and key not in paired_ok:
                 continue
             done = load_runs()
             # skip rule: a timeout on a strictly smaller instance of the same family

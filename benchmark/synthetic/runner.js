@@ -50,7 +50,7 @@ async function main() {
   const { start, count } = engine.kind === 'comunica' ?
     await comunica() :
     await require('./others').run(id, { dir, workload, format, out });
-  console.log(JSON.stringify({ quads: count, mapMs: performance.now() - start, maxRssKB: process.resourceUsage().maxRSS }));
+  console.log(JSON.stringify({ quads: count, mapMs: performance.now() - start }));
 }
 
 main().then(() => process.exit(0), (error) => {

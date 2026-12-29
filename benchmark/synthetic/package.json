@@ -1,0 +1,16 @@
+{
+  "name": "benchmark-synthetic",
+  "private": true,
+  "description": "The other RML engines of the synthetic benchmark; Comunica is loaded from its checkouts",
+  "dependencies": {
+    "@comake/rmlmapper-js": "0.5.2",
+    "@rmlio/rmlmapper-java-wrapper": "2.1.2",
+    "flexrml-node": "2.0.4",
+    "rocketrml": "3.0.0"
+  },
+  "overrides": {
+    "rocketrml": {
+      "jsonld": "8.3.3"
+    }
+  }
+}

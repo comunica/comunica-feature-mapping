@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 
 """
-Comunica materialize-rml (comunica-feature-rml, branch
-claude/relaxed-wozniak-kzzyfd, commit 7082dbf) as a KROWN executor.
+Comunica materialize-rml as a KROWN executor. KROWN_COMUNICA_VERSION, the short
+commit id, selects the image (default 7082dbf, the draft of November).
 
 Added for this benchmark run (not part of the official challenge harness).
 Modelled on carml.py. The engine has no CLI; the container runs a small
@@ -17,7 +17,6 @@ from timeout_decorator import timeout, TimeoutError  # type: ignore
 from bench_executor.container import Container
 from bench_executor.logger import Logger
 
-VERSION = '7082dbf'
 RUN_TIMEOUT = int(os.environ.get('KROWN_RUN_TIMEOUT', '600'))
 TIMEOUT = RUN_TIMEOUT + 120  # backstop; the wrapper kills the engine first
 HEAP_MB = 10000
@@ -35,7 +34,8 @@ class ComunicaRML(Container):
         os.umask(0)
         os.makedirs(os.path.join(self._data_path, 'comunicarml'),
                     exist_ok=True)
-        super().__init__(f'krown/comunica-rml:{VERSION}', 'ComunicaRML',
+        version = os.environ.get('KROWN_COMUNICA_VERSION', '7082dbf')
+        super().__init__(f'krown/comunica-rml:{version}', 'ComunicaRML',
                          self._logger,
                          volumes=[f'{self._data_path}/comunicarml:/data',
                                   f'{self._data_path}/shared:/data/shared'])

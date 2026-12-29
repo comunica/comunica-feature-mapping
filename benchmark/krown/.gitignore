@@ -9,3 +9,5 @@ results/summary.json
 results/correctness.json
 results/verify_fastgen.json
 results/profile/
+__pycache__
+work/

@@ -14,7 +14,7 @@ fi
 cp executors/*.py harness/bench_executor/
 
 python3 -m venv .venv
-.venv/bin/pip install -q -r harness/requirements.txt morph-kgc==2.10.0
+.venv/bin/pip install -q -r harness/requirements.txt 'pandas==3.0.*' morph-kgc==2.10.0  # the generator needs pandas < 3.1
 
 NODE_DIR="${NODE_DIR:-$(dirname "$(dirname "$(command -v node)")")}"
 docker build -t krown/comunica-rml:7082dbf --build-context common=images/common \

@@ -33,16 +33,16 @@ for (const [ size, reps ] of sizes.map(arg => arg.split(':').map(Number))) {
         } else {
           const out = path.join(OUT, `${engine}.${workload}.nq`);
           fs.rmSync(out, { force: true });
-          const start = process.hrtime.bigint();
-          const child = spawnSync('node', [ '--max-old-space-size=10000', path.join(__dirname, 'runner.js'), engine, workload, String(size), out ], { encoding: 'utf8', timeout: TIMEOUT_S * 1000, killSignal: 'SIGKILL', maxBuffer: 1e8 });
-          run.wallMs = Number(process.hrtime.bigint() - start) / 1e6;
-          if (child.error?.code === 'ETIMEDOUT') {
+          const child = JSON.parse(spawnSync('python3', [ path.join(__dirname, 'measure.py'), String(TIMEOUT_S), 'node', '--max-old-space-size=10000', path.join(__dirname, 'runner.js'), engine, workload, String(size), out ], { encoding: 'utf8', maxBuffer: 1e8 }).stdout);
+          run.wallMs = child.wallMs;
+          run.maxRssKB = child.maxRssKB;
+          if (child.timeout) {
             Object.assign(run, { status: 'timeout', error: `killed after ${TIMEOUT_S}s` });
-          } else if (child.status === 0) {
+          } else if (child.code === 0) {
             Object.assign(run, JSON.parse(child.stdout.trim().split('\n').pop()));
             run.status = run.quads === expected(workload, size) ? 'ok' : 'count differs';
           } else {
-            Object.assign(run, { status: 'crash', error: child.stderr.split('\n').filter(line => /error/iu.test(line)).slice(0, 2).join(' | ').slice(0, 300) || `exit ${child.status} ${child.signal}` });
+            Object.assign(run, { status: 'crash', error: child.stderr.split('\n').filter(line => /error/iu.test(line)).slice(0, 2).join(' | ').slice(0, 300) || `exit ${child.code}` });
           }
           // Keep small outputs for check.js
           if (size > 10000) {
