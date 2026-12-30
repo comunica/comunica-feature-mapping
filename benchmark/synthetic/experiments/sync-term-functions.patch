@@ -1,0 +1,60 @@
+--- a/packages/actor-query-operation-extend-chain/lib/ActorQueryOperationExtendChain.js
++++ b/packages/actor-query-operation-extend-chain/lib/ActorQueryOperationExtendChain.js
+@@ -49,6 +49,21 @@
+      */
+     async extendBindingsStream(bindingsStream, group, context) {
+         const evaluators = await Promise.all(group.map(({ expression }) => this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context })));
++        if (process.env.EXP_SYNC) {
++            const DF = context.getSafe(require('@comunica/context-entries').KeysInitQuery.dataFactory);
++            const compiled = evaluators.map(e => compileSync(e.expr, DF));
++            if (compiled.every(Boolean)) {
++                return bindingsStream.map((bindings) => {
++                    let extended = bindings;
++                    for (let i = 0; i < compiled.length; i++) {
++                        const term = compiled[i](bindings);
++                        if (term) { extended = extended.set(group[i].variable, term); }
++                    }
++                    return extended;
++                });
++            }
++            console.error('NOT COMPILED');
++        }
+         const transform = async (bindings, done, push) => {
+             try {
+                 const terms = await Promise.all(evaluators.map(evaluator => this.evaluate(evaluator, bindings, context)));
+@@ -105,4 +120,33 @@
+     }
+     return variables;
+ }
+-//# sourceMappingURL=ActorQueryOperationExtendChain.js.map
+\ No newline at end of file
++//# sourceMappingURL=ActorQueryOperationExtendChain.js.map
++// Prototype: evaluates the term functions of a mapping without promises
++const M = require('@comunica/utils-mapping');
++function compileSync(expr, DF) {
++    if (expr.expressionType !== 'operator') { return; }
++    const name = expr.name.split('/').pop();
++    const start = name === 'to-iri' ? 2 : 1;
++    if (!['to-iri', 'to-literal', 'to-langstr'].includes(name) || expr.args.some((a, i) => a.expressionType !== 'term' && (i < start || a.expressionType !== 'variable'))) { return; }
++    const parts = expr.args.slice(start).map(a => a.expressionType === 'term' ? { text: a.str() } : { key: a.name.slice(1) });
++    const concat = (bindings, encode) => {
++        let value = '';
++        for (const part of parts) {
++            if (part.key === undefined) { value += part.text; continue; }
++            const term = bindings.get(part.key);
++            if (!term) { return; }
++            value += encode ? encode(term.value) : term.value;
++        }
++        return value;
++    };
++    if (name === 'to-iri') {
++        const { encode, checkAs } = M.getIriValueEncoding(expr.args[1].str()), base = expr.args[0].str();
++        return (b) => { const v = concat(b, encode); return v === undefined ? undefined : DF.namedNode(M.toAbsoluteIri(v, base, checkAs)); };
++    }
++    if (name === 'to-langstr') {
++        const language = M.toLanguageTag(expr.args[0].str());
++        return (b) => { const v = concat(b); return v === undefined ? undefined : DF.literal(v, language); };
++    }
++    const datatype = expr.args[0].str(), dt = DF.namedNode(datatype); M.checkLiteralDatatype(datatype);
++    return (b) => { const v = concat(b); if (v === undefined) { return; } M.checkLiteralLexicalForm(v, datatype); return DF.literal(v, dt); };
++}

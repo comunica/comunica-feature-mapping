@@ -28,5 +28,9 @@ python3 report/build.py                    # writes report/report.html
 `node semi-space.js <engine,...> <workload,...> <rows:repetitions,...>` compares the default young generation of V8 with a
 larger one (`results/semi-space.jsonl`).
 
+`synthetic/experiments/` measures where main spends its time compared with comake: `layers.js` adds one layer at a time,
+and `sync-term-functions.patch` is a prototype (against the compiled files of c508d10) that evaluates the term functions
+of a mapping without promises.
+
 Finished runs are skipped, so an interrupted command can be run again. `run-all.sh` runs both benchmarks the way they
 were run on 29 December. It also commits and pushes after each stage.
