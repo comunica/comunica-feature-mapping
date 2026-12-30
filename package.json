@@ -50,7 +50,7 @@
     "@traqula/parser-sparql-1-2": "^1.8.0",
     "@types/jest": "^30.0.0",
     "@types/n3": "^1.21.1",
-    "@types/node": "^24.10.0",
+    "@types/node": "^26.0.0",
     "asynciterator": "^3.12.3",
     "componentsjs-generator": "^4.2.0",
     "eslint": "^8.57.0",
