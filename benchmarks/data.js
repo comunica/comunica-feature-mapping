@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798611840544,
+  "lastUpdate": 1798613190378,
   "repoUrl": "https://github.com/comunica/comunica-feature-mapping",
   "entries": {
     "KROWN": [
@@ -7191,6 +7191,198 @@ window.BENCHMARK_DATA = {
             "value": 0.21158901472771088,
             "unit": "ratio to reference",
             "extra": "Current: 6050.99 ms, 98460e8: 28597.86 ms\nMachine: AMD EPYC 7763 64-Core Processor"
+          },
+          {
+            "name": "Omitted instances vs 98460e8",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 61959ba",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6a7b2e5",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 6b96bb1",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 2cfac35",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          },
+          {
+            "name": "Omitted instances vs 9dc67a9",
+            "value": 0,
+            "unit": "instances",
+            "extra": ""
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "29139614+renovate[bot]@users.noreply.github.com",
+            "name": "renovate[bot]",
+            "username": "renovate[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": false,
+          "id": "65137599c3b66f4d5cba446df6d30ea087d3d42a",
+          "message": "Update dependency @types/node to v26",
+          "timestamp": "2026-12-30T06:08:53Z",
+          "tree_id": "b5ec298c73391a65612c6f073e49b2b1c369fd60",
+          "url": "https://github.com/comunica/comunica-feature-mapping/commit/65137599c3b66f4d5cba446df6d30ea087d3d42a"
+        },
+        "date": 1798613189652,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "GTFS-Madrid-Bench - q1 vs 2cfac35",
+            "value": 0.6700733437537574,
+            "unit": "ratio to reference",
+            "extra": "Current: 2786.5 ms, 2cfac35: 4158.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q10 vs 61959ba",
+            "value": 0.30562060889929743,
+            "unit": "ratio to reference",
+            "extra": "Current: 130.5 ms, 61959ba: 427 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q12 vs 61959ba",
+            "value": 0.19267139479905437,
+            "unit": "ratio to reference",
+            "extra": "Current: 163 ms, 61959ba: 846 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q13 vs 61959ba",
+            "value": 0.2304093567251462,
+            "unit": "ratio to reference",
+            "extra": "Current: 98.5 ms, 61959ba: 427.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q14 vs 61959ba",
+            "value": 0.35279805352798055,
+            "unit": "ratio to reference",
+            "extra": "Current: 290 ms, 61959ba: 822 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q18 vs 61959ba",
+            "value": 0.10588235294117647,
+            "unit": "ratio to reference",
+            "extra": "Current: 40.5 ms, 61959ba: 382.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q3 vs 61959ba",
+            "value": 0.033864275197430065,
+            "unit": "ratio to reference",
+            "extra": "Current: 126.5 ms, 61959ba: 3735.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q4 vs 61959ba",
+            "value": 0.03513513513513514,
+            "unit": "ratio to reference",
+            "extra": "Current: 19.5 ms, 61959ba: 555 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q7 vs 6a7b2e5",
+            "value": 0.08967082860385925,
+            "unit": "ratio to reference",
+            "extra": "Current: 237 ms, 6a7b2e5: 2643 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench - q11 vs 9dc67a9",
+            "value": 0.2526829268292683,
+            "unit": "ratio to reference",
+            "extra": "Current: 129.5 ms, 9dc67a9: 512.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q14 vs 6b96bb1",
+            "value": 0.6769078295341923,
+            "unit": "ratio to reference",
+            "extra": "Current: 341.5 ms, 6b96bb1: 504.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q18 vs 6b96bb1",
+            "value": 0.9433962264150944,
+            "unit": "ratio to reference",
+            "extra": "Current: 50 ms, 6b96bb1: 53 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q3 vs 6b96bb1",
+            "value": 0.8813953488372093,
+            "unit": "ratio to reference",
+            "extra": "Current: 189.5 ms, 6b96bb1: 215 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q7 vs 6b96bb1",
+            "value": 0.7418576598311218,
+            "unit": "ratio to reference",
+            "extra": "Current: 307.5 ms, 6b96bb1: 414.5 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "GTFS-Madrid-Bench JSON - q11 vs 9dc67a9",
+            "value": 0.08716136631330977,
+            "unit": "ratio to reference",
+            "extra": "Current: 148 ms, 9dc67a9: 1698 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-members#10K vs 98460e8",
+            "value": 0.13944440742236636,
+            "unit": "ratio to reference",
+            "extra": "Current: 1147.99 ms, 98460e8: 8232.58 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - number-of-properties#1 vs 98460e8",
+            "value": 0.2003116232419413,
+            "unit": "ratio to reference",
+            "extra": "Current: 654.17 ms, 98460e8: 3265.75 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - mappings#1TM5POM vs 98460e8",
+            "value": 0.14009659685853446,
+            "unit": "ratio to reference",
+            "extra": "Current: 3048.31 ms, 98460e8: 21758.61 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/percentage/1-1#50 vs 98460e8",
+            "value": 0.31823798580697327,
+            "unit": "ratio to reference",
+            "extra": "Current: 2261.53 ms, 98460e8: 7106.41 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/duplicate/1-1#50 vs 98460e8",
+            "value": 0.31578855601618244,
+            "unit": "ratio to reference",
+            "extra": "Current: 2597.3 ms, 98460e8: 8224.8 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/relation/5-3#50 vs 98460e8",
+            "value": 0.29549551810371455,
+            "unit": "ratio to reference",
+            "extra": "Current: 3345.59 ms, 98460e8: 11321.96 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "KROWN - joins/multiple/1-1#5JC vs 98460e8",
+            "value": 0.22713806693193872,
+            "unit": "ratio to reference",
+            "extra": "Current: 3967.07 ms, 98460e8: 17465.44 ms\nMachine: Intel(R) Xeon(R) 6975P-C"
           },
           {
             "name": "Omitted instances vs 98460e8",
