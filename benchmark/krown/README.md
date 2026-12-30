@@ -62,6 +62,20 @@ cd benchmark/krown
 
 The driver is resumable: run the same command again after an interruption. `node scripts/print_plan.js <mapping>` prints the plan Comunica builds for a mapping.
 
+## Runs of 29 December 2026
+
+`results/runs_2026-12-29.jsonl` has a second round, with all engines on one machine: `ComunicaMain` (comunica-feature-mapping c508d10), `ComunicaDraftRerun` (7082dbf), `MorphKGCLatest` and `MorphKGCLatest1P`. The tables above are still those of November; `../report/build.py --digest` prints the ratios of the second round.
+
+```sh
+# ENGINE is a built checkout; repeat for 7082dbf
+docker build -t krown/comunica-rml:c508d10 --build-context common=images/common \
+  --build-context engine="$ENGINE" --build-context node="$NODE_DIR" images/comunica
+.venv/bin/python scripts/make_comunica_trees.py
+.venv/bin/python scripts/driver.py --engines ComunicaMain,ComunicaDraftRerun,MorphKGCLatest,MorphKGCLatest1P --ledger results/runs_2026-12-29.jsonl --paired-max-s 100
+```
+
+`make_comunica_trees.py` makes the source paths in the mappings relative to the mapping directory, for both versions of Comunica.
+
 ## Files
 
 - `results/runs.jsonl`, `results/runs_1p.jsonl`: one line per run (the ledgers).

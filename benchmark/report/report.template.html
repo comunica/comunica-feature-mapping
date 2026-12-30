@@ -1,5 +1,5 @@
 <title>RML Engines in Node.js</title>
-<meta name="claude:search" content="Benchmark report on RML mapping engines: two versions of Comunica materialize-rml against RocketRML, comake rmlmapper-js, FlexRML, RMLMapper and Morph-KGC. Charts and tables of time, memory and throughput on synthetic CSV and JSON and on the KROWN benchmark, with an analysis of what makes the current version slower than the November draft. Also known as: RML performance comparison, knowledge graph construction benchmark.">
+<meta name="claude:search" content="Benchmark report on RML mapping engines: the draft and the current main of Comunica materialize-rml against RocketRML, comake rmlmapper-js, FlexRML, RMLMapper and Morph-KGC. Charts and tables of time, memory and throughput on synthetic CSV and JSON and on the KROWN benchmark, with an analysis of what still separates main from the November draft. Also known as: RML performance comparison, knowledge graph construction benchmark.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,7 +10,7 @@
   --bg: #f6f7f9; --surface: #ffffff; --fg: #18202c; --muted: #5a6474; --rule: #dfe3ea; --grid: #eceff3;
   --accent: #1f6fd1; --chip: #eef3fb;
   --s-comunica: #257de0; --s-rocketrml: #f47230; --s-comake: #00b894; --s-flexrml: #f2a600; --s-rmlmapper: #ee7fac;
-  --s-morph8: #008a17; --s-morph1: #d4458c; --s-mapping: #7b1fa2; --s-draft: #257de0; --s-draft2: #257de0;
+  --s-morph8: #008a17; --s-morph1: #d4458c; --s-mapping: #7b1fa2; --s-previous: #b48ad0;
   --bad: #c62828; --bad-bg: #fdecec; --warn: #9a6400; --warn-bg: #fff4dc; --ok: #1b7a33; --ok-bg: #e7f5ea;
   --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-head: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
@@ -20,14 +20,14 @@
   --bg: #11141a; --surface: #171b22; --fg: #e5e9f0; --muted: #9aa4b4; --rule: #2a313c; --grid: #222832;
   --accent: #5aa2f0; --chip: #1c2633;
   --s-comunica: #338ced; --s-rocketrml: #e76624; --s-comake: #00a888; --s-flexrml: #d28e05; --s-rmlmapper: #e24d8b;
-  --s-morph8: #0aac23; --s-morph1: #e65a9c; --s-mapping: #9b45d8; --s-draft: #338ced; --s-draft2: #338ced;
+  --s-morph8: #0aac23; --s-morph1: #e65a9c; --s-mapping: #9b45d8; --s-previous: #7d5a9c;
   --bad: #ff8a80; --bad-bg: #3a1c1c; --warn: #f0c060; --warn-bg: #352a12; --ok: #7fd18f; --ok-bg: #16301d;
   color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #11141a; --surface: #171b22; --fg: #e5e9f0; --muted: #9aa4b4; --rule: #2a313c; --grid: #222832;
   --accent: #5aa2f0; --chip: #1c2633;
   --s-comunica: #338ced; --s-rocketrml: #e76624; --s-comake: #00a888; --s-flexrml: #d28e05; --s-rmlmapper: #e24d8b;
-  --s-morph8: #0aac23; --s-morph1: #e65a9c; --s-mapping: #9b45d8; --s-draft: #338ced; --s-draft2: #338ced;
+  --s-morph8: #0aac23; --s-morph1: #e65a9c; --s-mapping: #9b45d8; --s-previous: #7d5a9c;
   --bad: #ff8a80; --bad-bg: #3a1c1c; --warn: #f0c060; --warn-bg: #352a12; --ok: #7fd18f; --ok-bg: #16301d;
   color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -103,66 +103,71 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 <header>
   <div class="eyebrow">Benchmark report · Comunica · KNoWS / IDLab</div>
   <h1>RML engines in Node.js</h1>
-  <p class="lede prose"><code>@comunica/materialize-rml</code> in two versions, the draft of November and the current <a href="https://github.com/comunica/comunica-feature-mapping">comunica-feature-mapping</a>, against the RML processors that run in Node.js, on synthetic CSV and JSON from 1,000 to 1,000,000 rows (one fresh process per number), and against Morph-KGC on the KROWN benchmark.</p>
+  <p class="lede prose"><code>@comunica/materialize-rml</code> in two versions, the draft of November and the current main of <a href="https://github.com/comunica/comunica-feature-mapping">comunica-feature-mapping</a>, against the RML processors that run in Node.js, on synthetic CSV and JSON from 1,000 to 1,000,000 rows (one fresh process per number), and against Morph-KGC on the KROWN benchmark. All engines ran again on 29 and 30 December, on one machine.</p>
   <dl class="facts" id="facts"></dl>
 </header>
 
 <section id="summary">
   <h2>Findings</h2>
   <ol class="findings">
-<li><b>The current version is slower than the draft on 7 of 8 workloads.</b> At 100k rows it takes 1.2× (1 POM, CSV) to 8.1× (20 POMs, JSON) the draft's time. Only the CSV join got faster (0.90×). KROWN shows the same split: 0.68 to 0.92× on all 25 joins, 2.2 to 4.6× on nearly everything else (<a href="#krown">details</a>).</li>
-<li><b>Two changes explain all of it:</b> a source is read once per quad map instead of once per triples map, and JSONPath queries are parsed again for every record. <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a>, merged after the version charted here, fixes the first for joins and single predicate-object maps, and part of it for wide mappings. With both undone, the engine beats the draft everywhere (<a href="#versions">details</a>).</li>
-<li><b>The lead over the JavaScript engines is gone for now.</b> The draft took 0.44× to 1.2× the time of the faster of RocketRML and comake without joins. The current version takes 1.5× to 3.6×.</li>
-<li><b>Extra predicate-object maps are expensive again.</b> From 1 to 20 POMs on CSV (100k rows), time grows 9.5× (4.7 s → 44.7 s), against 4.0× for the draft, for 10.5× more triples.</li>
-<li><b>Memory is still lower than that of the other engines on CSV, but no longer on JSON.</b> 100k rows, 20 POMs: 0.7 GB on CSV against 2.8 to 2.9 GB for RocketRML and comake; 4.2 GB on JSON (draft: 1.2 GB) against 3.3 to 3.4 GB.</li>
-<li><b>At 1M rows it finishes 5 of 8 workloads, the draft 6.</b> 5 POMs on JSON now times out at 300 s (draft: 83 s), and 20 POMs on JSON runs out of its 10 GB heap. It remains, with the draft, the only engine to finish 5 POMs on CSV (134 s), where it needs half the draft's memory (1.2 against 2.5 GB).</li>
+<li><b>Main is faster than the draft on 2 of 8 workloads, and slower on 6.</b> At 100k rows the CSV join takes 0.67× the draft's time and 1 POM on CSV 0.95×. The others take 1.2× (5 POMs, CSV) to 3.2× (20 POMs, JSON). <!--KROWN-SUMMARY--></li>
+<li><b>Reading each source once closed much of the gap.</b> Compared with <code>c36481a</code>, the version charted here before, main takes 21 to 61% less time on every workload, mostly thanks to <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a>.</li>
+<li><b>Two causes remain:</b> the subject and the bindings are built once per quad map, which costs time with many predicate-object maps, and <code>jsonpathly</code> parses each JSONPath query again for every record, which costs time on JSON (<a href="#versions">details</a>).</li>
+<li><b>The faster JavaScript engine, comake, still beats main at 100k rows,</b> by 1.4× to 1.9×. The draft beat it on JSON without joins. At 1M rows main draws level on 1 POM CSV (21 s each).</li>
+<li><b>At 1M rows main finishes 7 of 8 workloads, the draft 6, RocketRML and comake 4.</b> No other engine finishes 20 POMs on CSV (21M triples, 212 s). No engine finishes 20 POMs on JSON within 300 s.</li>
+<li><b>Main uses less memory than RocketRML and comake on every workload</b> at 100k and 1M rows. At 100k rows with 20 POMs it needs 0.9 GB on CSV and 1.2 GB on JSON, against 2.9 to 3.4 GB. Compared with the draft it uses 0.6 to 1.2× the memory.</li>
 <li><b>All engines produce identical output</b> at 1k and 10k rows, and the expected triple count on every successful run at 100k and 1M.</li>
 </ol>
   <div class="tbl-wrap"><table id="headline"></table></div>
-  <p class="muted" style="font-size:13px">Wall-clock time of one whole process, median, 100,000 rows.</p>
+  <p class="muted" style="font-size:13px">Wall-clock time of one whole process, median of 3, 100,000 rows.</p>
 </section>
 
 <section id="versions">
-  <h2>What separates the current version from the draft</h2>
-  <p class="prose">Two changes account for the whole slowdown. With both undone, on top of <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a> (merged on 22 December, after the version charted here), the engine is 14 to 37% faster than the draft on every workload. Everything else that changed costs at most 5%.</p>
+  <h2>What separates main from the draft</h2>
+  <p class="prose">In the draft, one plan per triples map read the source and built all terms in one pass. Main lowers every mapping to the RML algebra, with one <code>CONSTRUCT</code> per class, predicate-object map and graph. That lowering is what allows SPARQL queries over virtual sources, which the draft cannot do. Since <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a> those constructs share one read of the source.</p>
 <div class="cols2">
 <div class="prose">
 <ol class="findings">
-<li><b>One source read per quad map.</b> The draft reads a source once per triples map and builds all its terms in one pass. Since <a href="https://github.com/comunica/comunica-feature-mapping/pull/22">#22</a>, every class, predicate-object map and graph gets its own <code>CONSTRUCT</code> over its own <code>SOURCE</code>: 6 reads of the file for 5 POMs, 21 for 20 POMs. Each read parses the file again and builds the subject again.</li>
-<li><b>JSONPath per reference, per record.</b> The draft reads <code>$.name</code> directly as a member. Since <a href="https://github.com/comunica/comunica-feature-mapping/pull/27">#27</a>, every reference goes through <code>jsonpathly</code>, which parses the query again on every call (<code>MappingSourceResolverJsonPath.ts:113</code>). It has no compiled form, so nothing can be reused. This only affects JSON, and multiplies with the extra reads.</li>
+<li><b>Work per quad map.</b> The constructs share the parsed records, but each still builds the subject, its own bindings and its own quads: 6 times per row for 5 POMs, 21 times for 20. This is all that is left on CSV: 0.95× with 1 POM, 1.22× with 5, 1.63× with 20.</li>
+<li><b>JSONPath per reference, per record.</b> The draft reads <code>$.name</code> directly as a member. Main calls <code>jsonpathly</code>, as RFC 9535 requires more than member access, and that library parses the query on every call: 78% of the time of a call. It has no way to parse once and evaluate many times (<a href="https://github.com/atamano/jsonpathly/issues/17">jsonpathly#17</a> asks for one).</li>
 </ol>
 </div>
 <div class="chart" id="cAblation"><h3>Time relative to the draft</h3><div class="sub">100k rows, median of 3, log scale; left of the blue line is faster than the draft</div></div>
 </div>
 <div class="legend" id="ablLegend"></div>
+<p class="muted prose" style="font-size:13px">Filled and round marks: 29 December. Square and diamond: experiments of 22 December on top of #79, divided by the draft's time on that day. #79 itself was then measured at 0.68 to 3.38×, within 7% of main now.</p>
 <details><summary>The same numbers as a table</summary><div class="tbl-wrap"><table id="ablTable"></table></div></details>
 <h3>When it happened</h3>
-<div class="tbl-wrap"><table><thead><tr><th>100k rows, median of 3</th><th class="num">Draft<div class="muted mono" style="font-size:11px;text-transform:none">7082dbf</div></th><th class="num">First merge<div class="muted mono" style="font-size:11px;text-transform:none">42a2a6f</div></th><th class="num">7 Dec<div class="muted mono" style="font-size:11px;text-transform:none">f68e9c3</div></th><th class="num">RFC 9535 JSONPath <a href="https://github.com/comunica/comunica-feature-mapping/pull/27">#27</a><div class="muted mono" style="font-size:11px;text-transform:none">09f46bf</div></th><th class="num">RML algebra <a href="https://github.com/comunica/comunica-feature-mapping/pull/22">#22</a><div class="muted mono" style="font-size:11px;text-transform:none">98460e8</div></th><th class="num">Current<div class="muted mono" style="font-size:11px;text-transform:none">c36481a</div></th></tr></thead><tbody><tr><td>1 POM, CSV</td><td class="num">3.6 s</td><td class="num">3.6 s</td><td class="num">3.8 s</td><td class="num">3.7 s</td><td class="num">14.9 s</td><td class="num">4.6 s</td></tr><tr><td>5 POMs, CSV</td><td class="num">6.3 s</td><td class="num">6.0 s</td><td class="num">6.5 s</td><td class="num">6.6 s</td><td class="num">41.8 s</td><td class="num">13.0 s</td></tr><tr><td>Join, CSV</td><td class="num">8.1 s</td><td class="num">7.8 s</td><td class="num">8.2 s</td><td class="num">8.3 s</td><td class="num">26.6 s</td><td class="num">7.6 s</td></tr><tr><td>5 POMs, JSON</td><td class="num">6.1 s</td><td class="num">5.8 s</td><td class="num">6.4 s</td><td class="num">12.8 s</td><td class="num">84.4 s</td><td class="num">23.4 s</td></tr></tbody></table></div>
-<p class="prose">The JSONPath change doubled the time on JSON (6.4 s → 12.9 s for 5 POMs) and left CSV alone. The RML algebra then made everything 3.2 to 6.6× slower, and the optimizer work since has won back 3.2 to 3.6× of that. The performance dashboard in CI compares with <code>98460e8</code>, the slowest commit in this table, so its 0.22 to 0.35 ratios show that recovery and not the distance to the draft.</p>
-<h3>What closes the gap</h3>
+<div class="tbl-wrap"><table><thead><tr><th>Time ÷ draft, 100k rows</th><th class="num">First merge<div class="muted mono" style="font-size:11px;text-transform:none">42a2a6f</div></th><th class="num">7 Dec<div class="muted mono" style="font-size:11px;text-transform:none">f68e9c3</div></th><th class="num">RFC 9535 JSONPath <a href="https://github.com/comunica/comunica-feature-mapping/pull/27">#27</a><div class="muted mono" style="font-size:11px;text-transform:none">09f46bf</div></th><th class="num">RML algebra <a href="https://github.com/comunica/comunica-feature-mapping/pull/22">#22</a><div class="muted mono" style="font-size:11px;text-transform:none">98460e8</div></th><th class="num">21 Dec<div class="muted mono" style="font-size:11px;text-transform:none">c36481a</div></th><th class="num">Main, 29 Dec<div class="muted mono" style="font-size:11px;text-transform:none">c508d10</div></th></tr></thead><tbody>
+<tr><td>1 POM, CSV</td><td class="num">1.0×</td><td class="num">1.1×</td><td class="num">1.0×</td><td class="num">4.1×</td><td class="num">1.3×</td><td class="num"><b>0.95×</b></td></tr>
+<tr><td>5 POMs, CSV</td><td class="num">0.95×</td><td class="num">1.0×</td><td class="num">1.0×</td><td class="num">6.6×</td><td class="num">2.2×</td><td class="num"><b>1.2×</b></td></tr>
+<tr><td>Join, CSV</td><td class="num">0.96×</td><td class="num">1.0×</td><td class="num">1.0×</td><td class="num">3.3×</td><td class="num">0.98×</td><td class="num"><b>0.67×</b></td></tr>
+<tr><td>5 POMs, JSON</td><td class="num">0.95×</td><td class="num">1.0×</td><td class="num">2.1×</td><td class="num">13.8×</td><td class="num">3.7×</td><td class="num"><b>2.2×</b></td></tr>
+</tbody></table></div>
+<p class="muted prose" style="font-size:13px">The last two columns are from 29 December, the others from 21 and 22 December.</p>
+<h3>What would close the rest</h3>
 <ol class="findings">
-<li><b><a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a>, merged: read each source once per query.</b> It keeps the separate constructs of the RML algebra. On CSV it goes from 0.92–2.99× the draft to 0.96× with 1 POM, 0.68× on the join, 1.25× with 5 POMs and 1.66× with 20. On JSON it saves 25 to 63% of the time and up to two thirds of the memory, but still takes 1.5 to 3.4× the draft's time. With 20 POMs on CSV it needs a third more memory than now (0.9 against 0.7 GB).</li>
-<li><b>JSONPath queries that are not parsed again for every record.</b> Measured as a direct read of plain member references (<code>$.name</code>). With <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a>, JSON then looks like CSV: 0.95× with 1 POM, 0.93× on the join, 1.34× and 1.63× with 5 and 20 POMs. With <code>jsonpathly</code> itself patched to parse each query once, <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a> takes 1.13×, 0.94×, 1.44× and 1.97× in the same order (a separate session). That needs a small addition to its API: it exports <code>parse</code>, but nothing that evaluates the result.</li>
-<li><b>Merging the constructs of one triples map in the optimizer</b> (<a href="https://github.com/comunica/comunica-feature-mapping/issues/17">#17</a>, tried in <a href="https://github.com/comunica/comunica-feature-mapping/pull/45">#45</a> and parked). The subject and the bindings are still built once per quad map after <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a>, which is what remains with 5 and 20 POMs. Merging happens on the optimized plan, so the lowering to the RML algebra stays as it is. With all three, every workload takes 0.63 to 0.86× the draft's time. The variant measured here is an experiment that is only correct without missing values.</li>
+<li><b>Parsing each JSONPath query once.</b> With a patched <code>jsonpathly</code>, JSON took 1.13×, 1.44× and 1.97× the draft's time with 1, 5 and 20 POMs, and 0.94× on the join (22 December). Reading plain member references directly gave 0.95×, 1.34×, 1.63× and 0.93×, which without joins is the same as on CSV.</li>
+<li><b>Merging the constructs of one triples map in the optimizer</b> (<a href="https://github.com/comunica/comunica-feature-mapping/issues/17">#17</a>). With direct JSON reads as well, every workload took 0.63 to 0.86× the draft's time. That variant was an experiment that is only correct without missing values. The correct version, <a href="https://github.com/comunica/comunica-feature-mapping/pull/83">#83</a>, is parked until logical views (<a href="https://github.com/comunica/comunica-feature-mapping/issues/73">#73</a>) are supported.</li>
 </ol>
-<p class="prose">With merged constructs, the current version also finishes 1M rows with 20 POMs on CSV (21M triples) in 142 s, a single run. No engine on this page does that within 300 s; the draft stops at 2<sup>23</sup> distinct quads, a limit that Comunica 5.6 lifted.</p>
+<p class="prose">The store for quads that a query reads repeatedly (<a href="https://github.com/comunica/comunica-feature-mapping/pull/82">#82</a>) is also in main, but only for SPARQL queries. Materialization does not use it, so it does not affect any number here.</p>
 </section>
 
 <section id="engines">
   <h2>What was compared</h2>
   <div class="tbl-wrap"><table id="engineTable"></table></div>
   <ul class="plain prose">
-<li>The draft's charted numbers are the ones of November, kept as they were. The draft was also re-run in December, alternating with the current version; at 100k rows the re-run is within 8% of November. Ratios between the two versions use the re-run.</li>
 <li>RocketRML and its fork <code>@comake/rmlmapper-js</code> are the pure-JavaScript RML processors on npm. Other forks of the same code were left out. FlexRML (WebAssembly) and the Java RMLMapper (npm wrapper) run from Node.js but are not JavaScript; they are dashed reference lines.</li>
 <li>RocketRML 3.0.0 does not load on Node 22 as published; it ran with an npm override that pins <code>jsonld</code> to 8.3.3, the version comake uses.</li>
 <li>FlexRML only reads CSV, with sources declared as <code>sd:DatasetSpecification</code>; its mappings differ only there.</li>
+<li><code>c36481a</code>, the version that this page charted as current before, ran again at 100k rows, next to main and the draft. It is in the versions chart and in the table of all results.</li>
 </ul>
 </section>
 
 <section id="workloads">
   <h2>Workloads</h2>
   <div class="cols2">
-<p class="prose">A seeded generator (<code>gen.js</code>) writes a 21-column <code>people</code> table as CSV and as JSON at 1k, 10k, 100k and 1M rows, plus a <code>cities</code> table of rows/10 entries. No empty values, no repeated rows. Each mapping exists in the new RML vocabulary (Comunica) and in the legacy vocabulary (the others). Every run is a fresh <code>node</code> process writing N-Quads to a file; 5 repetitions at 1k and 10k, 3 at 100k, 1 at 1M; timeout 300 s; a configuration that fails is not run at larger sizes.</p>
+<p class="prose">A seeded generator (<code>gen.js</code>) writes a 21-column <code>people</code> table as CSV and as JSON at 1k, 10k, 100k and 1M rows, plus a <code>cities</code> table of rows/10 entries. No empty values, no repeated rows. Each mapping exists in the new RML vocabulary (Comunica) and in the legacy vocabulary (the others). Every run is a fresh <code>node</code> process writing N-Quads to a file; 5 repetitions at 1k and 10k, 3 at 100k, 1 at 1M, with the engines taking turns; timeout 300 s; an engine that fails on a workload is not run on it at larger sizes.</p>
 <div class="tbl-wrap"><table>
 <thead><tr><th>Workload</th><th>Mapping</th><th class="num">Triples per row</th></tr></thead>
 <tbody>
@@ -186,11 +191,18 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
     <div class="chart" id="cTput"></div>
   </div>
   <p class="muted prose" style="font-size:13px">Log axes; medians, min–max in the tooltip. Missing points are explained under each chart. Dashed: not JavaScript.</p>
+  <p class="prose">Without joins, time on CSV grows 9 to 13× from 100k to 1M rows. On JSON it grows 16 to 21×, for all JavaScript engines: they keep the whole parsed file in memory.</p>
 </section>
 
 <section id="poms">
   <h2>Cost of more predicate-object maps</h2>
-  <p class="prose">How the draft got to its speed in November: median time at 100k rows across the main changes to its plan (the second column is a single run). The current version has no single read per triples map.</p>
+  <p class="prose">From 1 to 20 POMs on CSV, main's time grows 7.9× for 10.5× more triples, the draft's 4.6× and comake's 6.7×. On JSON it grows 9.2×, 4.8× and 8.2×.</p>
+  <div class="legend" id="legend2"></div>
+  <div class="charts">
+    <div class="chart" id="cPomCsv"></div>
+    <div class="chart" id="cPomJson"></div>
+  </div>
+<details><summary>How the draft got to its speed in November</summary>
 <div class="tbl-wrap"><table>
 <thead><tr><th>Workload (100k rows)</th><th class="num">First version</th><th class="num">One read per triples map</th><th class="num">All terms in one pass</th><th class="num">Final draft</th><th class="num">Faster of RocketRML, comake</th></tr></thead>
 <tbody>
@@ -200,17 +212,13 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 <tr><td>Join, CSV</td><td class="num">25.0 s</td><td class="num">18.3 s</td><td class="num">17.5 s</td><td class="num">8.3 s</td><td class="num">3.8 s</td></tr>
 <tr><td>Join, JSON</td><td class="num">21.8 s</td><td class="num">17.5 s</td><td class="num">16.0 s</td><td class="num">6.9 s</td><td class="num">5.9 s</td></tr>
 </tbody></table></div>
-<p class="prose">A CPU profile of the draft (20 POMs, 100k CSV rows): 23% in the DISTINCT over the generated quads, 21% garbage collection, 9% iterators between operations, 5% <code>csv-parse</code>.</p>
-  <div class="legend" id="legend2"></div>
-  <div class="charts">
-    <div class="chart" id="cPomCsv"></div>
-    <div class="chart" id="cPomJson"></div>
-  </div>
+<p class="muted prose" style="font-size:13px;margin-top:8px">Medians on the slower machine of November; the second column is a single run.</p>
+</details>
 </section>
 
 <section id="join">
   <h2>Join between two sources</h2>
-  <p class="prose">The CSV join is the one workload where the current version beats the draft: 7.3 against 8.2 s at 100k rows, 82 against 89 s at 1M. On JSON it takes twice the draft's time (13.3 against 6.6 s), all of it JSONPath. Both grow linearly, as do RocketRML and comake (comake: 0.7, 3.8, 53 s on CSV). FlexRML's join grows roughly quadratically (148 s at 100k, timeout at 1M); the Java RMLMapper timed out at 100k.</p>
+  <p class="prose">Main beats the draft on the CSV join at every size from 10k rows: 3.8 against 5.7 s at 100k, 40 against 67 s at 1M. On JSON it takes 1.4 to 1.5× the draft's time, because of JSONPath. On CSV both grow linearly, as do RocketRML and comake (comake: 0.4, 2.0 and 34 s). FlexRML's join grows roughly quadratically (1.2 s at 10k, 105 s at 100k); the Java RMLMapper timed out at 100k.</p>
   <div class="legend" id="legend3"></div>
   <div class="charts">
     <div class="chart" id="cJoinCsv"></div>
@@ -223,41 +231,36 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
   <div class="controls">
     <label class="ctl" for="fWl">Workload <select id="fWl"></select></label>
     <label class="ctl" for="fSize">Rows <select id="fSize"></select></label>
+    <label class="ctl" for="fWhen">Measured <select id="fWhen"><option value="now">29–30 December</option><option value="earlier">Earlier, on other machines</option><option value="">All</option></select></label>
   </div>
   <div class="tbl-wrap" style="max-height: 560px"><table id="allTable"></table></div>
-  <p class="muted" style="font-size:13px">Wall = whole process; Mapping = after module loading until the output is written; Throughput = triples / median wall time.</p>
+  <p class="muted prose" style="font-size:13px">Wall = whole process; Mapping = after module loading until the output is written; Throughput = triples / median wall time. The earlier results are those that this page showed before: the draft and the other engines of 27 November, and <code>c36481a</code> with a re-run of the draft of 21 December. Those machines were slower, so only compare seconds within one date.</p>
 </section>
 
 <section id="correctness">
   <h2>Correctness check</h2>
-  <p class="prose">Every engine ran every workload at 1k and 10k rows; outputs were parsed, de-duplicated and compared line by line with the draft's (no blank nodes, so this equals an isomorphism check). All are identical and match the expected count. Not covered: values needing escaping, empty values, nested JSON, named graphs. The table used the first version of the draft; the final draft gives byte-identical sorted output at 10k rows.</p>
+  <p class="prose">Every engine ran every workload at 1k and 10k rows; outputs were parsed, de-duplicated and compared line by line with the draft's (no blank nodes, so this equals an isomorphism check). All are identical and match the expected count. Not covered: values needing escaping, empty values, nested JSON, named graphs.</p>
   <div class="tbl-wrap"><table id="corrTable"></table></div>
 </section>
 
 <section id="limits">
   <h2>Limitations</h2>
   <ul class="plain prose">
-<li>Only the Comunica versions were run in December. The other engines and the charted draft are from 27 November on the same kind of VM; the draft's re-run differs from November by at most 8% at 100k rows.</li>
-<li>In December, all versions of Comunica got JSON mappings with RFC 9535 references (<code>$.id</code>), which the current version requires. In November the draft got <code>id</code>.</li>
 <li>One 4-vCPU VM; 5 runs at 1k and 10k, 3 at 100k, a single run at 1M. Inputs were in the page cache.</li>
+<li>The machine of 29 December is faster than the earlier ones: the same engines take 0.4 to 0.8× their November time. The ratios are stable: <code>c36481a</code> against the draft is within 9% of 21 December on all 8 workloads.</li>
+<li>The benchmark scripts were rebuilt, as the first ones were lost with their machine. The data comes from a new seeded generator with the same columns and triple counts, not from the same file.</li>
+<li>All versions of Comunica got JSON mappings with RFC 9535 references (<code>$.id</code>), which main requires.</li>
 <li>Synthetic, clean, flat data: no XML, functions, named graphs, nested JSON or dirty values.</li>
-<li>A timeout means slower than 300 s, not unable to finish.</li>
-<li>These workloads only materialize. The current version also answers SPARQL queries over virtual sources, which the draft cannot do and which is not measured here.</li>
+<li>A timeout means slower than 300 s, not unable to finish. On 20 POMs the draft would not finish at 1M rows anyway: it stops at 2<sup>23</sup> distinct quads, a limit that Comunica 5.6 lifted.</li>
+<li>These workloads only materialize. Main also answers SPARQL queries over virtual sources, which is not measured here.</li>
 <li>Java RMLMapper times include JVM start-up and a copy of the inputs; its memory is not comparable with the Node.js engines.</li>
 </ul>
 </section>
 
 <section id="krown">
   <h2>KROWN benchmark (KGCW 2026 Track 2)</h2>
-  <p class="prose">Track 2 of the KGCW 2026 challenge runs the KROWN benchmark, adapted to the new RML vocabulary (<a href="https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance">kgc-challenge <code>track_2_performance</code></a>, commit df475f9). Run here: the 65 CSV case directories up to 1M rows, through the official harness in Docker. Compared: the current version of Comunica (c36481a) and the draft (7082dbf), both on one thread, and Morph-KGC 2.10.0 with its default 8 worker processes and with 1 process. 3 runs up to 100K rows, 1 run at 1M, 600 s timeout; after a timeout, larger instances of the same family are skipped.</p>
-<ol class="findings">
-<li><b>The current version beats the draft on every join, and loses almost everywhere else.</b> Run back to back, it takes 0.68× to 0.92× the draft's time on all 25 join instances. On the other 18 it takes 2.2× to 4.6×, except where the mapping has a single predicate-object map: 0.81× on 100K rows, 1.10× on 1M rows with a named graph. That is the pattern of one source read per quad map.</li>
-<li><b>Duplicates hurt most.</b> The more duplicate rows, the faster the draft gets, since there is less to store and write (11.9 s with none, 6.8 s with 100%). The current version stays at 31 to 36 s, because it goes through all rows once per column whatever the values are.</li>
-<li><b>The draft's limit of 8,388,608 (2<sup>23</sup>) distinct quads is gone.</b> The draft finishes 43 of the 65 instances, the current version 52. The 9 extra ones have 10M to 20M triples and take 158 to 554 s. Two instances reach the 600 s timeout and 11 larger ones were skipped. Morph-KGC finishes 61 with 8 processes and 62 with 1.</li>
-<li><b>Against Morph-KGC with 1 process, joins got closer and wide mappings got worse</b> (family medians). On data size, duplicates and empty values the draft was about as fast (1.03–1.11×); the current version takes 2.9 to 4.0× the time. On joins the ratio went from 2.0–2.6× to 1.8–2.1×.</li>
-<li><b>Memory is about the same as the draft's</b> (median 0.95×, range 0.53–1.41×), and 0.53× and 0.64× on the two named-graph instances with 5M quads. Morph-KGC with 8 processes has a higher summed RSS on all 52 instances, with 1 process a lower one on 45.</li>
-<li><b>All outputs agree.</b> The 52 outputs of the current version have the expected count and the same sorted-set hash as the reference output. The draft and Morph-KGC produce identical sets where both finish.</li>
-</ol>
+  <p class="prose">Track 2 of the KGCW 2026 challenge runs the KROWN benchmark, adapted to the new RML vocabulary (<a href="https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance">kgc-challenge <code>track_2_performance</code></a>, commit df475f9). Run here: the 65 CSV case directories up to 1M rows, through the official harness in Docker. Compared: main (c508d10) and the draft (7082dbf), both on one thread, and Morph-KGC 2.10.0 with its default 8 worker processes and with 1 process. 3 runs up to 100K rows, 1 run at 1M, 600 s timeout; after a timeout, larger instances of the same family are skipped.</p>
+<!--KROWN-FINDINGS-->
 <div class="controls">
   <div class="seg" id="kMetric" role="group" aria-label="Measure">
     <button type="button" data-m="t" aria-pressed="true">Time</button><button type="button" data-m="rss" aria-pressed="false">Peak RSS</button><button type="button" data-m="pss" aria-pressed="false">Peak PSS</button>
@@ -265,100 +268,21 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 </div>
 <div class="legend" id="kLegend"></div>
 <div class="charts" id="kCharts"></div>
-<p class="muted prose" style="font-size:13px">Harness step time (container start to exit), median; min–max in the tooltip. × = timeout at 600 s. Skipped and failed runs are listed under each chart. The draft and Morph-KGC with 8 processes are the runs of November, Morph-KGC with 1 process is from a later day, and the current version is from December. Compare lines from different days only roughly (see Limitations). Summed RSS counts the pages that Morph-KGC's forked workers share once per worker; PSS counts them once.</p>
+<p class="muted prose" style="font-size:13px">Harness step time (container start to exit), median; min–max in the tooltip. × = timeout at 600 s. Skipped and failed runs are listed under each chart. Summed RSS counts the pages that Morph-KGC's forked workers share once per worker; PSS counts them once.</p>
 <script type="application/json" id="krown-data">/*KROWN-DATA*/</script>
 <h3>Per family</h3>
-<div class="tbl-wrap"><table>
-<thead><tr><th>Family</th><th class="num">Instances</th><th class="num">Completed: current / draft / Morph 8P / Morph 1P</th><th class="num">Current ÷ draft, back to back</th><th class="num">Draft ÷ Morph 8P</th><th class="num">Draft ÷ Morph 1P, back to back</th></tr></thead><tbody>
-<tr><td>raw</td><td class="num">8</td><td class="num">5 / 3 / 8 / 8</td><td class="num">2.26× <span class="muted">(0.81–2.94)</span> <span class="muted">n=3</span></td><td class="num">1.25× <span class="muted">(0.70–2.28)</span></td><td class="num">1.03× <span class="muted">(0.69–1.19)</span> <span class="muted">n=3</span></td></tr>
-<tr><td>duplicates</td><td class="num">5</td><td class="num">5 / 5 / 5 / 5</td><td class="num">3.53× <span class="muted">(2.99–4.59)</span> <span class="muted">n=5</span></td><td class="num">2.37× <span class="muted">(2.15–2.65)</span></td><td class="num">1.11× <span class="muted">(1.02–1.20)</span> <span class="muted">n=5</span></td></tr>
-<tr><td>empty</td><td class="num">5</td><td class="num">5 / 5 / 5 / 5</td><td class="num">2.83× <span class="muted">(2.71–3.02)</span> <span class="muted">n=5</span></td><td class="num">2.57× <span class="muted">(2.32–2.65)</span></td><td class="num">1.08× <span class="muted">(1.05–1.31)</span> <span class="muted">n=5</span></td></tr>
-<tr><td>mappings</td><td class="num">4</td><td class="num">4 / 2 / 4 / 4</td><td class="num">2.21× <span class="muted">(2.20–2.22)</span> <span class="muted">n=2</span></td><td class="num">3.49× <span class="muted">(1.75–5.22)</span></td><td class="num">1.44× <span class="muted">(1.16–1.73)</span> <span class="muted">n=2</span></td></tr>
-<tr><td>joins-percentage</td><td class="num">5</td><td class="num">5 / 5 / 5 / 5</td><td class="num">0.84× <span class="muted">(0.79–0.92)</span> <span class="muted">n=5</span></td><td class="num">1.89× <span class="muted">(1.56–2.11)</span></td><td class="num">1.96× <span class="muted">(1.78–2.36)</span> <span class="muted">n=5</span></td></tr>
-<tr><td>joins-duplicates</td><td class="num">7</td><td class="num">7 / 7 / 7 / 7</td><td class="num">0.77× <span class="muted">(0.68–0.79)</span> <span class="muted">n=7</span></td><td class="num">2.15× <span class="muted">(2.07–2.29)</span></td><td class="num">2.18× <span class="muted">(2.11–2.36)</span> <span class="muted">n=7</span></td></tr>
-<tr><td>joins-relation</td><td class="num">4</td><td class="num">4 / 4 / 4 / 4</td><td class="num">0.74× <span class="muted">(0.72–0.78)</span> <span class="muted">n=4</span></td><td class="num">2.41× <span class="muted">(2.18–2.83)</span></td><td class="num">2.55× <span class="muted">(2.27–2.80)</span> <span class="muted">n=4</span></td></tr>
-<tr><td>joins-multiple</td><td class="num">9</td><td class="num">9 / 9 / 9 / 9</td><td class="num">0.79× <span class="muted">(0.69–0.86)</span> <span class="muted">n=9</span></td><td class="num">2.54× <span class="muted">(1.93–2.92)</span></td><td class="num">2.41× <span class="muted">(1.95–2.87)</span> <span class="muted">n=9</span></td></tr>
-<tr><td>named-graphs</td><td class="num">18</td><td class="num">8 / 3 / 14 / 15</td><td class="num">2.52× <span class="muted">(1.10–2.59)</span> <span class="muted">n=3</span></td><td class="num">3.11× <span class="muted">(1.80–5.01)</span></td><td class="num">3.30× <span class="muted">(3.30–3.30)</span> <span class="muted">n=1</span></td></tr>
-<tr><td><b>All</b></td><td class="num">65</td><td class="num">52 / 43 / 61 / 62</td><td class="num">0.84× <span class="muted">(0.68–4.59)</span> <span class="muted">n=43</span></td><td class="num">2.28× <span class="muted">(0.70–5.22)</span> <span class="muted">n=43</span></td><td class="num">2.12× <span class="muted">(0.69–3.30)</span> <span class="muted">n=41</span></td></tr>
-</tbody></table></div>
-<p class="muted prose" style="font-size:13px">Ratios: median (range) over the instances that both finished. "Back to back" means that the draft was run again right next to the other engine; the 1-process column covers instances where both take under 60 s.</p>
+<!--KROWN-FAMILIES-->
+<p class="muted prose" style="font-size:13px">Ratios: median (range) over the instances that both finished.</p>
 <details><summary>All 65 instances (median seconds, peak memory, checks, published values)</summary>
-<div class="tbl-wrap" style="max-height:560px"><table>
-<thead><tr><th>Family</th><th>Instance</th><th class="num">Expected triples</th><th class="num">Current</th><th class="num">÷ draft re-run</th><th class="num">Draft</th><th class="num">Morph 8P</th><th class="num">Morph 1P</th><th class="num">RSS current</th><th class="num">RSS draft</th><th class="num">RSS Morph 8P</th><th class="num">PSS Morph 8P</th><th class="num">RSS Morph 1P</th><th>Check</th><th class="num" style="border-left:2px solid var(--rule)">SDM-RDFizer*</th><th class="num">CARML*</th><th class="num">CARML-reactive*</th></tr></thead><tbody>
-<tr><td>raw</td><td>10K rows × 20 col</td><td class="num">200,000</td><td class="num">4.59</td><td class="num">2.26×</td><td class="num">1.93</td><td class="num">2.76</td><td class="num">2.96</td><td class="num">270 MB</td><td class="num">190 MB</td><td class="num">884 MB</td><td class="num">261 MB</td><td class="num">150 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">4.67</td><td class="num">5.81</td><td class="num">4.74</td></tr>
-<tr><td>raw</td><td>100K rows × 1 col</td><td class="num">100,000</td><td class="num">2.14</td><td class="num">0.81×</td><td class="num">2.55</td><td class="num">2.04</td><td class="num">2.14</td><td class="num">153 MB</td><td class="num">163 MB</td><td class="num">827 MB</td><td class="num">174 MB</td><td class="num">192 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">4.47</td><td class="num">8.44</td><td class="num">5.61</td></tr>
-<tr><td>raw</td><td>100K rows × 20 col</td><td class="num">2,000,000</td><td class="num">36.3</td><td class="num">2.94×</td><td class="num">10.7</td><td class="num">4.68</td><td class="num">12.0</td><td class="num">585 MB</td><td class="num">784 MB</td><td class="num">1.21 GB</td><td class="num">558 MB</td><td class="num">242 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">25.0</td><td class="num">14.4</td><td class="num">13.6</td></tr>
-<tr><td>raw</td><td>1M rows × 10 col</td><td class="num">10,000,000</td><td class="num">158</td><td class="num">–</td><td class="num"><span class="pill bad">timeout</span></td><td class="num">19.3</td><td class="num">53.7</td><td class="num">1.82 GB</td><td class="num">–</td><td class="num">4.94 GB</td><td class="num">4.32 GB</td><td class="num">1011 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">122</td><td class="num">53.3</td><td class="num">56.3</td></tr>
-<tr><td>raw</td><td>1M rows × 20 col</td><td class="num">20,000,000</td><td class="num">474</td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">34.9</td><td class="num">116</td><td class="num">2.98 GB</td><td class="num">–</td><td class="num">5.57 GB</td><td class="num">4.94 GB</td><td class="num">1.20 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">232</td><td class="num">94.8</td><td class="num">99.5</td></tr>
-<tr><td>raw</td><td>1M rows × 30 col</td><td class="num">30,000,000</td><td class="num"><span class="pill bad">timeout</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">55.6</td><td class="num">188</td><td class="num">–</td><td class="num">–</td><td class="num">5.39 GB</td><td class="num">4.78 GB</td><td class="num">1.19 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">342</td><td class="num">137</td><td class="num">142</td></tr>
-<tr><td>raw</td><td>1M rows × 40 col</td><td class="num">40,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">77.5</td><td class="num">271</td><td class="num">–</td><td class="num">–</td><td class="num">5.42 GB</td><td class="num">4.80 GB</td><td class="num">1.29 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">452</td><td class="num">181</td><td class="num">189</td></tr>
-<tr><td>raw</td><td>1M rows × 50 col</td><td class="num">50,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">115</td><td class="num">360</td><td class="num">–</td><td class="num">–</td><td class="num">5.28 GB</td><td class="num">4.57 GB</td><td class="num">1.37 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">493</td><td class="num">224</td><td class="num">241</td></tr>
-<tr><td>duplicates</td><td>0% duplicate rows</td><td class="num">2,000,000</td><td class="num">35.7</td><td class="num">2.99×</td><td class="num">11.6</td><td class="num">4.78</td><td class="num">12.1</td><td class="num">586 MB</td><td class="num">768 MB</td><td class="num">1.21 GB</td><td class="num">574 MB</td><td class="num">242 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">25.4</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>duplicates</td><td>25% duplicate rows</td><td class="num">1,500,020</td><td class="num">35.8</td><td class="num">3.25×</td><td class="num">10.5</td><td class="num">4.69</td><td class="num">10.1</td><td class="num">527 MB</td><td class="num">766 MB</td><td class="num">1.14 GB</td><td class="num">528 MB</td><td class="num">229 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">23.3</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>duplicates</td><td>50% duplicate rows</td><td class="num">1,000,020</td><td class="num">33.8</td><td class="num">3.53×</td><td class="num">9.46</td><td class="num">3.58</td><td class="num">8.55</td><td class="num">454 MB</td><td class="num">480 MB</td><td class="num">1.04 GB</td><td class="num">432 MB</td><td class="num">197 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">21.6</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>duplicates</td><td>75% duplicate rows</td><td class="num">500,020</td><td class="num">34.7</td><td class="num">4.15×</td><td class="num">7.00</td><td class="num">2.96</td><td class="num">7.24</td><td class="num">387 MB</td><td class="num">343 MB</td><td class="num">1.01 GB</td><td class="num">364 MB</td><td class="num">176 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">19.7</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>duplicates</td><td>100% duplicate rows</td><td class="num">20</td><td class="num">31.4</td><td class="num">4.59×</td><td class="num">5.69</td><td class="num">2.65</td><td class="num">6.21</td><td class="num">221 MB</td><td class="num">180 MB</td><td class="num">963 MB</td><td class="num">303 MB</td><td class="num">155 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">18.6</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>empty</td><td>0% NULL rows</td><td class="num">2,000,000</td><td class="num">36.3</td><td class="num">3.02×</td><td class="num">11.9</td><td class="num">4.49</td><td class="num">11.7</td><td class="num">588 MB</td><td class="num">769 MB</td><td class="num">1.20 GB</td><td class="num">614 MB</td><td class="num">242 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">24.9</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>empty</td><td>25% NULL rows</td><td class="num">2,000,000</td><td class="num">34.8</td><td class="num">2.99×</td><td class="num">10.5</td><td class="num">4.27</td><td class="num">11.3</td><td class="num">616 MB</td><td class="num">763 MB</td><td class="num">1.21 GB</td><td class="num">532 MB</td><td class="num">233 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">21.6</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>empty</td><td>50% NULL rows</td><td class="num">2,000,000</td><td class="num">33.8</td><td class="num">2.83×</td><td class="num">9.65</td><td class="num">4.17</td><td class="num">11.1</td><td class="num">635 MB</td><td class="num">761 MB</td><td class="num">1.17 GB</td><td class="num">517 MB</td><td class="num">223 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">17.3</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>empty</td><td>75% NULL rows</td><td class="num">2,000,000</td><td class="num">31.8</td><td class="num">2.74×</td><td class="num">10.5</td><td class="num">4.07</td><td class="num">9.77</td><td class="num">687 MB</td><td class="num">758 MB</td><td class="num">1.16 GB</td><td class="num">551 MB</td><td class="num">214 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">13.5</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>empty</td><td>100% NULL rows</td><td class="num">2,000,000</td><td class="num">30.7</td><td class="num">2.71×</td><td class="num">9.86</td><td class="num">3.77</td><td class="num">9.37</td><td class="num">757 MB</td><td class="num">770 MB</td><td class="num">1.13 GB</td><td class="num">520 MB</td><td class="num">207 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">9.77</td><td class="num muted">–</td><td class="num muted">–</td></tr>
-<tr><td>mappings</td><td>1 TM × 5 POM</td><td class="num">500,000</td><td class="num">11.3</td><td class="num">2.22×</td><td class="num">4.47</td><td class="num">2.55</td><td class="num">4.58</td><td class="num">304 MB</td><td class="num">317 MB</td><td class="num">993 MB</td><td class="num">364 MB</td><td class="num">225 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">9.35</td><td class="num">9.45</td><td class="num">7.29</td></tr>
-<tr><td>mappings</td><td>10 TM × 5 POM</td><td class="num">5,000,000</td><td class="num">110</td><td class="num">2.20×</td><td class="num">47.3</td><td class="num">9.05</td><td class="num">30.9</td><td class="num">983 MB</td><td class="num">1.21 GB</td><td class="num">1.93 GB</td><td class="num">1.27 GB</td><td class="num">416 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">73.1</td><td class="num">20.5</td><td class="num">39.1</td></tr>
-<tr><td>mappings</td><td>20 TM × 5 POM</td><td class="num">10,000,000</td><td class="num">240</td><td class="num">–</td><td class="num"><span class="pill bad">timeout</span></td><td class="num">15.4</td><td class="num">58.8</td><td class="num">1.72 GB</td><td class="num">–</td><td class="num">2.78 GB</td><td class="num">2.10 GB</td><td class="num">552 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">153</td><td class="num">28.2</td><td class="num">75.4</td></tr>
-<tr><td>mappings</td><td>30 TM × 5 POM</td><td class="num">15,000,000</td><td class="num">394</td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">28.3</td><td class="num">92.5</td><td class="num">2.37 GB</td><td class="num">–</td><td class="num">3.60 GB</td><td class="num">2.96 GB</td><td class="num">731 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">245</td><td class="num">38.6</td><td class="num">112</td></tr>
-<tr><td>joins-percentage</td><td>1-1, 0% joinable</td><td class="num">0</td><td class="num">3.77</td><td class="num">0.92×</td><td class="num">3.66</td><td class="num">2.34</td><td class="num">2.24</td><td class="num">169 MB</td><td class="num">170 MB</td><td class="num">816 MB</td><td class="num">133 MB</td><td class="num">165 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">165</td><td class="num">7.61</td><td class="num">6.56</td></tr>
-<tr><td>joins-percentage</td><td>1-1, 25% joinable</td><td class="num">25,000</td><td class="num">4.39</td><td class="num">0.90×</td><td class="num">4.28</td><td class="num">2.44</td><td class="num">2.44</td><td class="num">188 MB</td><td class="num">187 MB</td><td class="num">818 MB</td><td class="num">171 MB</td><td class="num">165 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">167</td><td class="num">7.48</td><td class="num">7.06</td></tr>
-<tr><td>joins-percentage</td><td>1-1, 50% joinable</td><td class="num">50,000</td><td class="num">4.39</td><td class="num">0.84×</td><td class="num">5.00</td><td class="num">2.65</td><td class="num">2.54</td><td class="num">202 MB</td><td class="num">205 MB</td><td class="num">830 MB</td><td class="num">176 MB</td><td class="num">174 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">166</td><td class="num">7.81</td><td class="num">7.28</td></tr>
-<tr><td>joins-percentage</td><td>1-1, 75% joinable</td><td class="num">75,000</td><td class="num">4.59</td><td class="num">0.80×</td><td class="num">5.19</td><td class="num">2.54</td><td class="num">2.55</td><td class="num">217 MB</td><td class="num">221 MB</td><td class="num">825 MB</td><td class="num">173 MB</td><td class="num">186 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">170</td><td class="num">7.91</td><td class="num">7.59</td></tr>
-<tr><td>joins-percentage</td><td>1-1, 100% joinable</td><td class="num">100,000</td><td class="num">5.01</td><td class="num">0.79×</td><td class="num">5.80</td><td class="num">2.75</td><td class="num">2.55</td><td class="num">229 MB</td><td class="num">237 MB</td><td class="num">843 MB</td><td class="num">186 MB</td><td class="num">197 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">8.21</td><td class="num">8.13</td><td class="num">8.00</td></tr>
-<tr><td>joins-duplicates</td><td>0% dup., groups of 10</td><td class="num">99,980</td><td class="num">5.00</td><td class="num">0.75×</td><td class="num">6.00</td><td class="num">2.85</td><td class="num">2.75</td><td class="num">239 MB</td><td class="num">255 MB</td><td class="num">868 MB</td><td class="num">195 MB</td><td class="num">217 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">163</td><td class="num">8.29</td><td class="num">8.30</td></tr>
-<tr><td>joins-duplicates</td><td>25% dup., groups of 10</td><td class="num">99,984</td><td class="num">5.21</td><td class="num">0.76×</td><td class="num">5.91</td><td class="num">2.75</td><td class="num">2.75</td><td class="num">241 MB</td><td class="num">255 MB</td><td class="num">847 MB</td><td class="num">198 MB</td><td class="num">217 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">154</td><td class="num">8.41</td><td class="num">8.42</td></tr>
-<tr><td>joins-duplicates</td><td>50% dup., groups of 10</td><td class="num">99,993</td><td class="num">5.00</td><td class="num">0.77×</td><td class="num">6.01</td><td class="num">2.85</td><td class="num">2.78</td><td class="num">240 MB</td><td class="num">254 MB</td><td class="num">856 MB</td><td class="num">206 MB</td><td class="num">216 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">147</td><td class="num">8.52</td><td class="num">8.30</td></tr>
-<tr><td>joins-duplicates</td><td>75% dup., groups of 10</td><td class="num">99,994</td><td class="num">4.99</td><td class="num">0.79×</td><td class="num">6.51</td><td class="num">2.85</td><td class="num">2.54</td><td class="num">240 MB</td><td class="num">256 MB</td><td class="num">844 MB</td><td class="num">211 MB</td><td class="num">215 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">163</td><td class="num">8.21</td><td class="num">8.52</td></tr>
-<tr><td>joins-duplicates</td><td>100% dup., groups of 10</td><td class="num">100,000</td><td class="num">4.89</td><td class="num">0.79×</td><td class="num">6.22</td><td class="num">2.75</td><td class="num">2.76</td><td class="num">238 MB</td><td class="num">255 MB</td><td class="num">861 MB</td><td class="num">200 MB</td><td class="num">213 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">8.00</td><td class="num">8.21</td><td class="num">8.20</td></tr>
-<tr><td>joins-duplicates</td><td>50% dup., groups of 5</td><td class="num">99,991</td><td class="num">5.09</td><td class="num">0.68×</td><td class="num">6.13</td><td class="num">2.85</td><td class="num">2.65</td><td class="num">237 MB</td><td class="num">255 MB</td><td class="num">847 MB</td><td class="num">207 MB</td><td class="num">216 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">150</td><td class="num">8.74</td><td class="num">8.52</td></tr>
-<tr><td>joins-duplicates</td><td>50% dup., groups of 15</td><td class="num">99,989</td><td class="num">4.99</td><td class="num">0.78×</td><td class="num">5.91</td><td class="num">2.85</td><td class="num">2.75</td><td class="num">237 MB</td><td class="num">255 MB</td><td class="num">867 MB</td><td class="num">198 MB</td><td class="num">216 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">147</td><td class="num">8.52</td><td class="num">8.51</td></tr>
-<tr><td>joins-relation</td><td>1-5, 50%</td><td class="num">125,187</td><td class="num">5.41</td><td class="num">0.75×</td><td class="num">6.42</td><td class="num">2.85</td><td class="num">2.85</td><td class="num">251 MB</td><td class="num">268 MB</td><td class="num">876 MB</td><td class="num">200 MB</td><td class="num">226 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">102</td><td class="num">9.02</td><td class="num">9.04</td></tr>
-<tr><td>joins-relation</td><td>3-5, 50%</td><td class="num">224,783</td><td class="num">6.52</td><td class="num">0.73×</td><td class="num">8.65</td><td class="num">3.35</td><td class="num">3.06</td><td class="num">304 MB</td><td class="num">323 MB</td><td class="num">919 MB</td><td class="num">251 MB</td><td class="num">270 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">101</td><td class="num">10.6</td><td class="num">10.5</td></tr>
-<tr><td>joins-relation</td><td>5-1, 50%</td><td class="num">124,928</td><td class="num">5.31</td><td class="num">0.72×</td><td class="num">6.42</td><td class="num">2.95</td><td class="num">2.96</td><td class="num">247 MB</td><td class="num">266 MB</td><td class="num">872 MB</td><td class="num">219 MB</td><td class="num">226 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">148</td><td class="num">8.84</td><td class="num">8.74</td></tr>
-<tr><td>joins-relation</td><td>5-3, 50%</td><td class="num">225,243</td><td class="num">7.69</td><td class="num">0.78×</td><td class="num">8.96</td><td class="num">3.16</td><td class="num">3.05</td><td class="num">303 MB</td><td class="num">324 MB</td><td class="num">923 MB</td><td class="num">272 MB</td><td class="num">272 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">114</td><td class="num">10.5</td><td class="num">10.1</td></tr>
-<tr><td>joins-multiple</td><td>1-1, 5 conditions</td><td class="num">75,096</td><td class="num">6.83</td><td class="num">0.69×</td><td class="num">9.16</td><td class="num">3.87</td><td class="num">3.76</td><td class="num">339 MB</td><td class="num">445 MB</td><td class="num">920 MB</td><td class="num">260 MB</td><td class="num">268 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">7.68</td><td class="num">8.31</td><td class="num">9.03</td></tr>
-<tr><td>joins-multiple</td><td>1-1, 10 conditions</td><td class="num">75,096</td><td class="num">10.8</td><td class="num">0.84×</td><td class="num">12.2</td><td class="num">6.01</td><td class="num">5.39</td><td class="num">528 MB</td><td class="num">580 MB</td><td class="num">1008 MB</td><td class="num">346 MB</td><td class="num">354 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">9.14</td><td class="num">8.34</td><td class="num">10.1</td></tr>
-<tr><td>joins-multiple</td><td>1-1, 15 conditions</td><td class="num">75,096</td><td class="num">14.0</td><td class="num">0.85×</td><td class="num">16.3</td><td class="num">8.47</td><td class="num">7.45</td><td class="num">684 MB</td><td class="num">710 MB</td><td class="num">1.07 GB</td><td class="num">437 MB</td><td class="num">443 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">10.8</td><td class="num">8.42</td><td class="num">11.2</td></tr>
-<tr><td>joins-multiple</td><td>3-5, 5 conditions</td><td class="num">175,142</td><td class="num">8.26</td><td class="num">0.69×</td><td class="num">12.2</td><td class="num">4.20</td><td class="num">3.87</td><td class="num">403 MB</td><td class="num">460 MB</td><td class="num">965 MB</td><td class="num">299 MB</td><td class="num">320 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">8.00</td><td class="num">10.1</td><td class="num">10.5</td></tr>
-<tr><td>joins-multiple</td><td>3-5, 10 conditions</td><td class="num">175,142</td><td class="num">12.5</td><td class="num">0.78×</td><td class="num">15.6</td><td class="num">5.82</td><td class="num">5.39</td><td class="num">604 MB</td><td class="num">657 MB</td><td class="num">1.03 GB</td><td class="num">376 MB</td><td class="num">408 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">9.56</td><td class="num">10.4</td><td class="num">12.6</td></tr>
-<tr><td>joins-multiple</td><td>3-5, 15 conditions</td><td class="num">175,142</td><td class="num">16.7</td><td class="num">0.81×</td><td class="num">20.4</td><td class="num">8.15</td><td class="num">7.94</td><td class="num">742 MB</td><td class="num">776 MB</td><td class="num">1.12 GB</td><td class="num">490 MB</td><td class="num">498 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">11.0</td><td class="num">10.7</td><td class="num">13.9</td></tr>
-<tr><td>joins-multiple</td><td>5-3, 5 conditions</td><td class="num">175,162</td><td class="num">8.68</td><td class="num">0.71×</td><td class="num">12.1</td><td class="num">4.39</td><td class="num">3.77</td><td class="num">421 MB</td><td class="num">447 MB</td><td class="num">964 MB</td><td class="num">274 MB</td><td class="num">319 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">7.99</td><td class="num">9.86</td><td class="num">10.7</td></tr>
-<tr><td>joins-multiple</td><td>5-3, 10 conditions</td><td class="num">175,162</td><td class="num">12.9</td><td class="num">0.79×</td><td class="num">16.0</td><td class="num">5.80</td><td class="num">5.39</td><td class="num">601 MB</td><td class="num">658 MB</td><td class="num">1.03 GB</td><td class="num">402 MB</td><td class="num">403 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">9.56</td><td class="num">10.2</td><td class="num">11.9</td></tr>
-<tr><td>joins-multiple</td><td>5-3, 15 conditions</td><td class="num">175,162</td><td class="num">16.9</td><td class="num">0.86×</td><td class="num">19.3</td><td class="num">7.63</td><td class="num">7.44</td><td class="num">742 MB</td><td class="num">784 MB</td><td class="num">1.12 GB</td><td class="num">466 MB</td><td class="num">495 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num">11.2</td><td class="num">10.3</td><td class="num">13.4</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 1 NG</td><td class="num">1,000,000</td><td class="num">31.6</td><td class="num">1.10×</td><td class="num">27.2</td><td class="num">8.77</td><td class="num">7.63</td><td class="num">610 MB</td><td class="num">531 MB</td><td class="num">1.51 GB</td><td class="num">922 MB</td><td class="num">906 MB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s">2.19 ?</span></td><td class="num">27.8</td><td class="num">21.9</td></tr>
-<tr><td>named-graphs</td><td>5 POM × 1 NG</td><td class="num">5,000,000</td><td class="num">161</td><td class="num">2.52×</td><td class="num">63.8</td><td class="num">12.7</td><td class="num">34.8</td><td class="num">1.22 GB</td><td class="num">1.91 GB</td><td class="num">4.06 GB</td><td class="num">3.46 GB</td><td class="num">1.26 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 2.2M triples/s for 5M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">56.8</td><td class="num">53.4</td></tr>
-<tr><td>named-graphs</td><td>10 POM × 1 NG</td><td class="num">10,000,000</td><td class="num">353</td><td class="num">–</td><td class="num"><span class="pill bad">timeout</span></td><td class="num">27.9</td><td class="num">73.4</td><td class="num">2.23 GB</td><td class="num">–</td><td class="num">6.24 GB</td><td class="num">5.45 GB</td><td class="num">1.36 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 4.2M triples/s for 10M expected triples, far above this engine&#x27;s rate elsewhere">2.38 ?</span></td><td class="num">94.6</td><td class="num">92.4</td></tr>
-<tr><td>named-graphs</td><td>15 POM × 1 NG</td><td class="num">15,000,000</td><td class="num">529</td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">35.9</td><td class="num">108</td><td class="num">3.00 GB</td><td class="num">–</td><td class="num">6.48 GB</td><td class="num">5.62 GB</td><td class="num">1.39 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 6.3M triples/s for 15M expected triples, far above this engine&#x27;s rate elsewhere">2.38 ?</span></td><td class="num">131</td><td class="num">137</td></tr>
-<tr><td>named-graphs</td><td>16 POM × 1 NG</td><td class="num">16,000,000</td><td class="num"><span class="pill bad">timeout</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">41.7</td><td class="num">111</td><td class="num">–</td><td class="num">–</td><td class="num">6.37 GB</td><td class="num">5.75 GB</td><td class="num">1.40 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 6.7M triples/s for 16M expected triples, far above this engine&#x27;s rate elsewhere">2.39 ?</span></td><td class="num">142</td><td class="num">143</td></tr>
-<tr><td>named-graphs</td><td>18 POM × 1 NG</td><td class="num">18,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">54.1</td><td class="num">127</td><td class="num">–</td><td class="num">–</td><td class="num">5.68 GB</td><td class="num">4.97 GB</td><td class="num">1.38 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 7.5M triples/s for 18M expected triples, far above this engine&#x27;s rate elsewhere">2.39 ?</span></td><td class="num">156</td><td class="num">162</td></tr>
-<tr><td>named-graphs</td><td>20 POM × 1 NG</td><td class="num">20,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">55.1</td><td class="num">159</td><td class="num">–</td><td class="num">–</td><td class="num">6.81 GB</td><td class="num">6.13 GB</td><td class="num">1.46 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 8.4M triples/s for 20M expected triples, far above this engine&#x27;s rate elsewhere">2.39 ?</span></td><td class="num">172</td><td class="num">176</td></tr>
-<tr><td>named-graphs</td><td>25 POM × 1 NG</td><td class="num">undefined</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num"><span class="pill bad">failed</span></td><td class="num"><span class="pill bad">failed</span></td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td>–</td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)">2.39 ?</span></td><td class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)">9.41 ?</span></td><td class="num muted">–</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 5 NG</td><td class="num">5,000,000</td><td class="num">153</td><td class="num">2.59×</td><td class="num">65.0</td><td class="num">36.2</td><td class="num">35.5</td><td class="num">1.21 GB</td><td class="num">1.91 GB</td><td class="num">2.52 GB</td><td class="num">1.79 GB</td><td class="num">1.92 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 2.2M triples/s for 5M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">43.9</td><td class="num">41.2</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 10 NG</td><td class="num">10,000,000</td><td class="num">318</td><td class="num">–</td><td class="num"><span class="pill bad">timeout</span></td><td class="num">77.0</td><td class="num">71.6</td><td class="num">2.20 GB</td><td class="num">–</td><td class="num">3.87 GB</td><td class="num">3.24 GB</td><td class="num">3.04 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 4.4M triples/s for 10M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">68.4</td><td class="num">66.5</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 15 NG</td><td class="num">15,000,000</td><td class="num">529</td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">116</td><td class="num">114</td><td class="num">2.94 GB</td><td class="num">–</td><td class="num">4.71 GB</td><td class="num">3.92 GB</td><td class="num">4.23 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 6.6M triples/s for 15M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">94.4</td><td class="num">92.6</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 16 NG</td><td class="num">16,000,000</td><td class="num">554</td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">128</td><td class="num">116</td><td class="num">3.08 GB</td><td class="num">–</td><td class="num">4.80 GB</td><td class="num">4.09 GB</td><td class="num">4.25 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 7.0M triples/s for 16M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">98.5</td><td class="num">97.3</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 17 NG</td><td class="num">17,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">152</td><td class="num">126</td><td class="num">–</td><td class="num">–</td><td class="num">4.83 GB</td><td class="num">4.22 GB</td><td class="num">4.30 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 7.4M triples/s for 17M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">103</td><td class="num">104</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 20 NG</td><td class="num">20,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">171</td><td class="num">171</td><td class="num">–</td><td class="num">–</td><td class="num">5.57 GB</td><td class="num">4.96 GB</td><td class="num">4.81 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 8.7M triples/s for 20M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">119</td><td class="num">117</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 25 NG</td><td class="num">undefined</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num"><span class="pill bad">failed</span></td><td class="num"><span class="pill bad">failed</span></td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td>–</td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)">2.38 ?</span></td><td class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p25)">9.34 ?</span></td><td class="num muted">–</td></tr>
-<tr><td>named-graphs</td><td>1 POM × 30 NG</td><td class="num">undefined</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num"><span class="pill bad">failed</span></td><td class="num"><span class="pill bad">failed</span></td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td>–</td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p30)">2.29 ?</span></td><td class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; mapping references columns missing from the data (p21..p30)">9.65 ?</span></td><td class="num muted">–</td></tr>
-<tr><td>named-graphs</td><td>5 POM × 5 NG</td><td class="num">25,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num">79.3</td><td class="num">214</td><td class="num">–</td><td class="num">–</td><td class="num">9.65 GB</td><td class="num">8.88 GB</td><td class="num">2.47 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 10.9M triples/s for 25M expected triples, far above this engine&#x27;s rate elsewhere">2.29 ?</span></td><td class="num">135</td><td class="num">135</td></tr>
-<tr><td>named-graphs</td><td>10 POM × 5 NG</td><td class="num">50,000,000</td><td class="num"><span class="pill na">skipped</span></td><td class="num">–</td><td class="num"><span class="pill na">skipped</span></td><td class="num"><span class="pill bad">timeout</span></td><td class="num">449</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">2.59 GB</td><td><span class="pill ok">ok</span></td><td style="border-left:2px solid var(--rule)" class="num"><span class="pill warn" title="1M-row instance finished in under 15 s; implies 21.0M triples/s for 50M expected triples, far above this engine&#x27;s rate elsewhere">2.39 ?</span></td><td class="num">264</td><td class="num"><span class="pill warn" title="implies 3.0M triples/s for 50M expected triples, far above this engine&#x27;s rate elsewhere">16.5 ?</span></td></tr>
-</tbody></table></div>
-<p class="muted prose" style="font-size:13px">Median seconds; peak memory of the engine's process tree. "÷ draft re-run" divides by the draft's December run, not by the draft column. Check: every engine's distinct count equals the expected count, the draft and Morph-KGC with 8 processes give identical sets, and the other two outputs have the same sorted-set hash. *Published: participants' medians from the KGCW 2026 challenge, measured on other hardware (Intel Xeon Gold 5220, 16 GiB) with five runs. They are context, not a comparison. "?" marks a doubtful value; hover for the reason.</p>
+<!--KROWN-ALL-->
+<p class="muted prose" style="font-size:13px">Median seconds; peak memory of the engine's process tree. Check: every engine's distinct count equals the expected count and its sorted-set hash equals the reference output of November. *Published: participants' medians from the KGCW 2026 challenge, measured on other hardware (Intel Xeon Gold 5220, 16 GiB) with five runs. They are context, not a comparison. "?" marks a doubtful value; hover for the reason.</p>
 </details>
 <h3>Limitations</h3>
 <ul class="plain prose">
 <li>8 processes against 1 thread: the ratios with 8 processes measure each engine as shipped.</li>
-<li>Host drift: speed drifted by up to about 30% in November, across two VM hosts. The draft's December re-run took 0.91× to 1.24× its November time (median 1.06×). Ratios between versions use runs made back to back.</li>
-<li>One run per engine on every 1M-row instance; 3 runs otherwise. The draft was re-run only where it finished within 100 s in November, which is all 43 instances it finished.</li>
-<li>For the December runs, source paths in the mappings were made relative to the mapping directory, for both versions of Comunica.</li>
+<li>One run per engine on every 1M-row instance; 3 runs otherwise.</li>
+<li>The draft was not run again where it reached its limit of 2<sup>23</sup> distinct quads in November; those instances show November's timeout.</li>
+<li>Source paths in the mappings were made relative to the mapping directory, for both versions of Comunica.</li>
 <li>Three named-graph instances reference columns p21–p30 that the generated data lacks. Morph-KGC stops with a <code>Usecols</code> error, which is correct; there is no defined result.</li>
 <li>Morph-KGC 2.10.0 cannot read <code>rml:RelativePathSource</code>, so its mappings use the same path as a literal source.</li>
 <li>Not run: the 18 RML-CC (JSON) instances, which Comunica rejects, and the 10M-row instance, whose data generator ran out of memory.</li>
@@ -367,17 +291,17 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 
 <section id="repro">
   <h2>Reproduce</h2>
-  <p class="prose">Everything is in <code>/home/user/rml-benchmark</code>: the generator, the mappings, the runner, the raw per-run results (<code>results/runs.jsonl</code>), the aggregates (<code>results/summary.csv</code>, <code>summary.json</code>) and the correctness results (<code>results/correctness.json</code>).</p>
-<pre>npm install                       # versions pinned in package-lock.json (jsonld override for rocketrml)
-node gen.js 1000 10000 100000 1000000   # seeded data + mappings (data/, mappings/)
-node check.js 1000 10000          # correctness guard -> results/correctness.json
-node bench.js                     # all engines; resumable -> results/runs.jsonl
-node aggregate.js                 # -> results/summary.json, summary.csv
-node build-report.js              # -> report.html
-python3 ablation/summary.py        # medians of the ablation runs (ablation/run.js, bench.js)
-ablation/timeline.sh              # the commits between the draft and the current version
-# one measurement by hand:
-node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
+  <p class="prose">The scripts, mappings and raw results of every run are on the branch <a href="https://github.com/comunica/comunica-feature-mapping/tree/claude/relaxed-wozniak-kzzyfd-benchmark/benchmark"><code>claude/relaxed-wozniak-kzzyfd-benchmark</code></a>, in <code>benchmark/</code>.</p>
+<pre># synthetic/: Comunica versions as built checkouts in $CHECKOUTS (names in engines.js)
+npm install
+node gen.js 1000 10000 100000 1000000     # seeded data and mappings
+node bench.js main,draft,comake 100000:3  # engines, rows:repetitions; resumable -> results/runs.jsonl
+node check.js                             # compares the outputs at 1k and 10k rows
+# krown/: needs Docker, see krown/README.md
+./setup.sh
+.venv/bin/python scripts/driver.py --engines ComunicaMain,MorphKGCLatest1P --ledger results/runs_2026-12-29.jsonl
+# this page
+python3 report/build.py</pre>
 <p class="prose muted" style="font-size:13px">The Java reference needs <code>vendor/rmlmapper-8.1.0-r380-all.jar</code> (Maven Central, <code>be.ugent.rml:rmlmapper:8.1.0</code>, classifier <code>r380-all</code>) and a Java runtime.</p>
 </section>
 </div>
@@ -386,13 +310,20 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
 <script>
 (function () {
   const D = JSON.parse(document.getElementById('bench-data').textContent);
-  const { env, rows, correctness } = D;
-  // The draft was re-run next to the current version; those rows are in the table of all results, not in the charts
-  const RERUN = new Set(['draft', 'draft2']);
-  const ENG = env.engines.filter(e => !RERUN.has(e.id));
+  const { env, rows, earlier, correctness } = D;
+  const LEGACY = 'Legacy rr: / rml: / ql:';
+  // The charts show these engines; c36481a (id previous) is only in the versions chart and in the table of all results
+  const ENG = [
+    { id: 'mapping', label: '@comunica/materialize-rml, main of 29 December', version: 'c508d10, Comunica 5.6.2', kind: 'JS', vocab: 'New RML-Core (w3id.org/rml/); JSON references must be RFC 9535 JSONPath', input: 'Reads the source files itself; quads streamed to an N3 writer' },
+    { id: 'comunica', label: '@comunica/materialize-rml, draft of 27 November', version: '6bbb55e, Comunica 5.5.1', kind: 'JS', vocab: 'New RML-Core (w3id.org/rml/)', input: 'Reads the source files itself; quads streamed to an N3 writer' },
+    { id: 'rocketrml', label: 'rocketrml', version: '3.0.0', kind: 'JS', vocab: LEGACY, input: 'Sources passed as in-memory strings (parseFileLive); output built as JSON-LD, then converted to N-Quads' },
+    { id: 'comake', label: '@comake/rmlmapper-js', version: '0.5.2', kind: 'JS (TypeScript fork of RocketRML)', vocab: LEGACY, input: 'Sources passed as in-memory strings (parseTurtle); JSON-LD, then N-Quads' },
+    { id: 'flexrml', label: 'flexrml-node', version: '2.0.4', kind: 'C++ compiled to WebAssembly (reference, CSV only)', vocab: 'Legacy, with sources as sd:DatasetSpecification + sd:name', input: 'Sources passed as in-memory strings; returns an N-Triples string' },
+    { id: 'rmlmapper', label: 'RMLMapper via @rmlio/rmlmapper-java-wrapper', version: 'jar 8.1.0-r380, wrapper 2.1.2', kind: 'Java jar behind a JS wrapper (reference only)', vocab: LEGACY, input: 'Wrapper writes the sources to a temporary folder and runs java -jar (JVM heap capped at 10 GB)' },
+  ];
   const REF = new Set(['flexrml', 'rmlmapper']);
-  const NAME = { mapping: 'Comunica, current', comunica: 'Comunica, draft', draft: 'Comunica, draft (re-run in December)', draft2: 'Comunica, draft at 7082dbf (re-run in December)', rocketrml: 'RocketRML', comake: 'rmlmapper-js (comake)', flexrml: 'FlexRML-node (WASM)', rmlmapper: 'RMLMapper (Java)' };
-  const SHORT = { mapping: 'Current', comunica: 'Draft', rocketrml: 'RocketRML', comake: 'comake', flexrml: 'FlexRML', rmlmapper: 'RMLMapper' };
+  const NAME = { mapping: 'Comunica, main', comunica: 'Comunica, draft', previous: 'Comunica, c36481a', rocketrml: 'RocketRML', comake: 'rmlmapper-js (comake)', flexrml: 'FlexRML-node (WASM)', rmlmapper: 'RMLMapper (Java)' };
+  const SHORT = { mapping: 'Main', comunica: 'Draft', rocketrml: 'RocketRML', comake: 'comake', flexrml: 'FlexRML', rmlmapper: 'RMLMapper' };
   const WL = ['pom1-csv', 'pom5-csv', 'pom20-csv', 'join-csv', 'pom1-json', 'pom5-json', 'pom20-json', 'join-json'];
   const WLNAME = w => { const [a, f] = w.split('-'); return (a === 'join' ? 'Join' : `${a.slice(3)} POM${a.slice(3) === '1' ? '' : 's'}`) + ' · ' + f.toUpperCase(); };
   const SIZES = [...new Set(rows.map(r => r.size))].sort((a, b) => a - b);
@@ -408,30 +339,27 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
 
   // ---- facts
   const facts = [
-    ['Machine', `${env.cpuModel}`], ['Cores / RAM', `${env.cores} vCPU · ${env.ramGB} GB, no swap`],
-    ['Node.js', env.node], ['OS', env.os],
-    ['Comunica, current', 'comunica-feature-mapping c36481a (21 Dec), before #79'], ['Comunica, draft', '6bbb55e (27 Nov); 7082dbf for KROWN'],
-    ['Limits per run', `${env.timeoutS} s timeout · ${env.heapMB / 1000} GB V8 heap`],
-    ['Runs', `${rows.reduce((a, r) => a + r.runs, 0)} processes, ${env.runsFrom ? env.runsFrom.slice(0, 10) : ''} and ${env.runsTo ? env.runsTo.slice(0, 10) : ''}`],
+    ['Machine', `${env.cpu.replace(/\((?:R|TM)\)/g, '').replace(' Processor', '')}, 4 vCPU, 15.7 GB, no swap`], ['Node.js', env.node],
+    ['Comunica, main', 'comunica-feature-mapping c508d10 (29 Dec)'], ['Comunica, draft', '6bbb55e (27 Nov); 7082dbf for KROWN'],
+    ['Limits per run', '300 s timeout, 10 GB V8 heap'],
+    ['Synthetic runs', `${rows.reduce((a, r) => a + r.runs, 0)} processes, 29 and 30 December 2026`],
   ];
   document.getElementById('facts').innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
 
   // ---- engine table
-  const engMeta = D.engineMeta || {};
   document.getElementById('engineTable').innerHTML = '<thead><tr><th>Engine</th><th>Version</th><th>Implementation</th><th>Mapping vocabulary</th><th>Input handling</th></tr></thead><tbody>' +
-    ENG.map(e => `<tr><td><span class="key"><span class="sw${REF.has(e.id) ? ' dash' : ''}" style="border-color:${col(e.id)}"></span>${NAME[e.id]}</span><div class="muted mono" style="font-size:12px">${esc(e.label)}</div></td><td class="mono">${esc(e.version)}</td><td class="wrap-cell">${esc(e.kind)}</td><td class="wrap-cell">${esc((engMeta[e.id] || {}).vocab || '')}</td><td class="wrap-cell">${esc((engMeta[e.id] || {}).input || '')}</td></tr>`).join('') + '</tbody>';
+    ENG.map(e => `<tr><td><span class="key"><span class="sw${REF.has(e.id) ? ' dash' : ''}" style="border-color:${col(e.id)}"></span>${NAME[e.id]}</span><div class="muted mono" style="font-size:12px">${esc(e.label)}</div></td><td class="mono">${esc(e.version)}</td><td class="wrap-cell">${esc(e.kind)}</td><td class="wrap-cell">${esc(e.vocab)}</td><td class="wrap-cell">${esc(e.input)}</td></tr>`).join('') + '</tbody>';
 
   // ---- headline table (100k)
   const HS = SIZES.includes(100000) ? 100000 : SIZES[SIZES.length - 1];
   const head = document.getElementById('headline');
-  head.innerHTML = `<thead><tr><th>Workload (${fmtN(HS)} rows)</th>${ENG.map(e => `<th class="num"><span class="key"><span class="sw${REF.has(e.id) ? ' dash' : ''}" style="border-color:${col(e.id)}"></span>${SHORT[e.id]}</span></th>`).join('')}<th class="num">Current vs draft</th><th class="num">Current vs best of RocketRML / comake</th></tr></thead><tbody>` +
+  head.innerHTML = `<thead><tr><th>Workload (${fmtN(HS)} rows)</th>${ENG.map(e => `<th class="num"><span class="key"><span class="sw${REF.has(e.id) ? ' dash' : ''}" style="border-color:${col(e.id)}"></span>${SHORT[e.id]}</span></th>`).join('')}<th class="num">Main ÷ draft</th><th class="num">Main ÷ faster of RocketRML, comake</th></tr></thead><tbody>` +
     WL.map(w => {
       const cells = ENG.map(e => { const r = get(e.id, w, HS); return `<td class="num">${r && r.status === 'ok' ? fmtS(r.wallMedS) : statusPill(r)}</td>`; }).join('');
       const c = get('mapping', w, HS);
       const others = ['rocketrml', 'comake'].map(id => get(id, w, HS)).filter(r => r && r.status === 'ok');
-      const ratio = (r, base) => { if (!r || r.status !== 'ok' || !base) return '–'; const x = r.wallMedS / base; return x >= 1 ? `${x.toFixed(1)}× slower` : `${(1 / x).toFixed(1)}× faster`; };
-      // Against the draft as re-run back to back with the current version
-      const d = get('draft', w, HS);
+      const ratio = (r, base) => { if (!r || r.status !== 'ok' || !base) return '–'; return `${(r.wallMedS / base).toFixed(2)}×`; };
+      const d = get('comunica', w, HS);
       return `<tr><td>${WLNAME(w)}</td>${cells}<td class="num">${ratio(c, d && d.wallMedS)}</td><td class="num">${ratio(c, others.length ? Math.min(...others.map(r => r.wallMedS)) : 0)}</td></tr>`;
     }).join('') + '</tbody>';
 
@@ -476,7 +404,7 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
       for (const x of (o.markY != null ? s.marks || [] : [])) { const cx = xSc(x) + (s.markDx || 0), cy = ySc(o.markY); g += `<path d="M${cx - 4} ${cy - 4}L${cx + 4} ${cy + 4}M${cx - 4} ${cy + 4}L${cx + 4} ${cy - 4}" stroke="${col(s.id)}" stroke-width="2.2" stroke-linecap="round"/>`; }
     }
     const lead = o.connect !== false && series.find(s => s.id === 'mapping'); const last = lead && lead.pts.filter(p => p.y > 0).at(o.leadFirst ? 0 : -1);
-    if (last) { const right = xSc(last.x) > W * 0.6; g += `<text class="lead" x="${xSc(last.x) + (o.leadFirst ? 0 : right ? -8 : 8)}" y="${Math.max(m.t + 8, ySc(last.y) - 9)}" text-anchor="${right ? 'end' : 'start'}">current</text>`; }
+    if (last) { const right = xSc(last.x) > W * 0.6; g += `<text class="lead" x="${xSc(last.x) + (o.leadFirst ? 0 : right ? -8 : 8)}" y="${Math.max(m.t + 8, ySc(last.y) - 9)}" text-anchor="${right ? 'end' : 'start'}">main</text>`; }
     g += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-width="1" opacity="0"/>`;
     g += `<rect class="hit" x="${m.l - 20}" y="0" width="${W - m.l - m.r + 34}" height="${H}" fill="transparent"/>`;
     svg.innerHTML = g;
@@ -513,7 +441,7 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
   function statusFn(e, w) { return s => { const r = get(e, w, s); return !r ? 'not run' : r.status === 'ok' ? '' : r.status; }; }
 
   const ALL = ENG.map(e => e.id);
-  const ORDER = ['mapping', 'draft', 'draft2', ...ALL.filter(e => e !== 'mapping')];
+  const ORDER = ['mapping', 'comunica', 'previous', ...ALL.slice(2)];
   function drawScaling(w) {
     const engs = ALL;
     const mk = (f, lo, hi) => engs.map(e => ({ id: e, status: statusFn(e, w), pts: SIZES.map(s => { const r = get(e, w, s); return r && r.status === 'ok' ? { x: s, y: f(r), lo: lo && lo(r), hi: hi && hi(r) } : null; }).filter(Boolean) }));
@@ -532,7 +460,7 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
   setWl(cur);
 
   // ---- POM effect
-  const PS = D.pomSize || HS;
+  const PS = HS;
   for (const [fmt, id] of [['csv', 'cPomCsv'], ['json', 'cPomJson']]) {
     const engs = ALL.filter(e => !(fmt === 'json' && e === 'flexrml'));
     const ks = [1, 5, 20];
@@ -554,22 +482,28 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
   const fWl = document.getElementById('fWl'), fSize = document.getElementById('fSize');
   fWl.innerHTML = '<option value="">All</option>' + WL.map(w => `<option value="${w}">${WLNAME(w)}</option>`).join('');
   fSize.innerHTML = '<option value="">All</option>' + SIZES.map(s => `<option value="${s}">${s.toLocaleString('en')}</option>`).join('');
+  const fWhen = document.getElementById('fWhen');
+  // The earlier results have their own ids: mapping was c36481a, comunica the draft of November, draft and draft2 its re-runs
+  const EARLIER = { mapping: ['previous', '21 Dec'], comunica: ['comunica', '27 Nov'], draft: ['comunica', '21 Dec'], draft2: ['comunica', '21 Dec, 7082dbf'] };
+  const everything = [...rows.map(r => ({ ...r, when: 'now', on: '29–30 Dec' })), ...earlier.map(r => { const [engine, on] = EARLIER[r.engine] || [r.engine, '27 Nov']; return { ...r, engine, on, when: 'earlier' }; })];
   function drawAll() {
-    const rs = rows.filter(r => (!fWl.value || r.workload === fWl.value) && (!fSize.value || r.size === Number(fSize.value)))
-      .sort((a, b) => WL.indexOf(a.workload) - WL.indexOf(b.workload) || a.size - b.size || ORDER.indexOf(a.engine) - ORDER.indexOf(b.engine));
-    document.getElementById('allTable').innerHTML = '<thead><tr><th>Workload</th><th class="num">Rows</th><th>Engine</th><th>Status</th><th class="num">Runs</th><th class="num">Triples</th><th class="num">Wall (median)</th><th class="num">Wall min–max</th><th class="num">Mapping</th><th class="num">Peak RSS</th><th class="num">Throughput</th><th>Note</th></tr></thead><tbody>' +
-      rs.map(r => `<tr><td>${WLNAME(r.workload)}</td><td class="num">${r.size.toLocaleString('en')}</td><td><span class="key"><span class="sw${REF.has(r.engine) ? ' dash' : ''}" style="border-color:${col(r.engine)}"></span>${NAME[r.engine]}</span></td><td>${statusPill(r)}</td><td class="num">${r.okRuns}/${r.runs}</td><td class="num">${r.quads != null ? r.quads.toLocaleString('en') : '–'}</td><td class="num">${fmtS(r.wallMedS)}</td><td class="num">${r.wallMinS != null ? fmtS(r.wallMinS) + ' – ' + fmtS(r.wallMaxS) : '–'}</td><td class="num">${fmtS(r.mapMedS)}</td><td class="num">${fmtMB(r.rssMedMB)}</td><td class="num">${fmtT(r.tputWall)}</td><td class="muted" style="white-space:normal;min-width:16ch;font-size:12px">${esc(r.error || '')}</td></tr>`).join('') + '</tbody>';
+    const rs = everything.filter(r => (!fWl.value || r.workload === fWl.value) && (!fSize.value || r.size === Number(fSize.value)) && (!fWhen.value || r.when === fWhen.value))
+      .sort((a, b) => WL.indexOf(a.workload) - WL.indexOf(b.workload) || a.size - b.size || b.when.localeCompare(a.when) || ORDER.indexOf(a.engine) - ORDER.indexOf(b.engine));
+    document.getElementById('allTable').innerHTML = '<thead><tr><th>Workload</th><th class="num">Rows</th><th>Engine</th><th>Measured</th><th>Status</th><th class="num">Runs</th><th class="num">Triples</th><th class="num">Wall (median)</th><th class="num">Wall min–max</th><th class="num">Mapping</th><th class="num">Peak RSS</th><th class="num">Throughput</th><th>Note</th></tr></thead><tbody>' +
+      rs.map(r => `<tr><td>${WLNAME(r.workload)}</td><td class="num">${r.size.toLocaleString('en')}</td><td><span class="key"><span class="sw${REF.has(r.engine) ? ' dash' : ''}" style="border-color:${col(r.engine)}"></span>${NAME[r.engine]}</span></td><td>${r.on}</td><td>${statusPill(r)}</td><td class="num">${r.okRuns}/${r.runs}</td><td class="num">${r.quads != null ? r.quads.toLocaleString('en') : '–'}</td><td class="num">${fmtS(r.wallMedS)}</td><td class="num">${r.wallMinS != null ? fmtS(r.wallMinS) + ' – ' + fmtS(r.wallMaxS) : '–'}</td><td class="num">${fmtS(r.mapMedS)}</td><td class="num">${fmtMB(r.rssMedMB)}</td><td class="num">${fmtT(r.tputWall)}</td><td class="muted" style="white-space:normal;min-width:16ch;font-size:12px">${esc(r.error || '')}</td></tr>`).join('') + '</tbody>';
   }
+  fWhen.addEventListener('change', drawAll);
   fWl.addEventListener('change', drawAll); fSize.addEventListener('change', drawAll); drawAll();
 
-  // ---- current against draft: ratio to the draft, with the two causes undone
+  // ---- main against the draft: the runs of 29 December, and the experiments of 22 December relative to the draft of that day
   const A = D.ablation;
   if (A && document.getElementById('cAblation')) {
+    const now = e => w => { const r = get(e, w, HS); return { s: r.wallMedS, x: r.wallMedS / get('comunica', w, HS).wallMedS }; };
     const VAR = [
-      { k: () => 'current/none', n: 'current version', shape: 'dot' },
-      { k: () => 'pr79/none', n: '#79: one read per source', shape: 'ring' },
-      { k: w => w.endsWith('json') ? 'pr79/jsonfast' : '', n: '#79 + direct JSON reads', shape: 'sq' },
-      { k: () => 'pr79/merge,jsonfast', n: '#79 + direct JSON reads + merged constructs', shape: 'dia' },
+      { f: now('mapping'), n: 'main', shape: 'dot' },
+      { f: now('previous'), n: 'c36481a, before #79', shape: 'ring' },
+      { f: w => w.endsWith('json') && A[w]['pr79/jsonfast'], n: 'experiment: direct JSON reads', shape: 'sq' },
+      { f: w => A[w]['pr79/merge,jsonfast'], n: 'experiment: direct JSON reads + merged constructs', shape: 'dia' },
     ];
     const mark = (sh, x, y) => sh === 'dot' ? `<circle cx="${x}" cy="${y}" r="6" fill="var(--s-mapping)" stroke="var(--surface)" stroke-width="2"/>`
       : sh === 'ring' ? `<circle cx="${x}" cy="${y}" r="5" fill="var(--surface)" stroke="var(--s-mapping)" stroke-width="2.2"/>`
@@ -585,26 +519,27 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
       let g = '';
       for (const t of [1, 2, 3, 5, 10]) g += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}" stroke="${t === 1 ? 'var(--s-comunica)' : 'var(--grid)'}" stroke-width="${t === 1 ? 2 : 1}"/><text x="${x(t)}" y="${H - B + 17}" text-anchor="middle">${t}×</text>`;
       WL.forEach((w, i) => {
-        const y = T + RH * (i + 0.5); const vals = VAR.map(v => A[w][v.k(w)]).map(a => a && a.x);
+        const y = T + RH * (i + 0.5); const vals = VAR.map(v => v.f(w)).map(a => a && a.x);
         const known = vals.filter(Boolean);
         g += `<text x="${L - 12}" y="${y + 3.5}" text-anchor="end" style="fill:var(--fg)">${WLNAME(w)}</text><line x1="${x(Math.min(...known))}" x2="${x(Math.max(...known))}" y1="${y}" y2="${y}" stroke="var(--s-mapping)" stroke-width="1.5" opacity="0.45"/>`;
         [3, 2, 1, 0].forEach(k => { if (vals[k]) g += mark(VAR[k].shape, x(vals[k]), y); });
         g += `<rect data-w="${w}" x="0" y="${y - RH / 2}" width="${W}" height="${RH}" fill="transparent"/>`;
       });
-      plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time relative to the draft per workload, for the charted version, with pull request 79 and with the other slowdowns undone">${g}</svg>`;
+      plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time relative to the draft per workload, for main, the version before pull request 79, and two experiments">${g}</svg>`;
     };
     draw(); new ResizeObserver(draw).observe(el);
     plot.addEventListener('pointermove', e => {
       const w = e.target.dataset && e.target.dataset.w; if (!w) { tip.hidden = true; return; }
-      const base = A[w]['draft/none'].s;
-      tip.innerHTML = `<div style="margin-bottom:4px"><b>${WLNAME(w)} · 100k rows</b></div><div class="row"><span>draft</span><span>${fmtS(base)}</span></div>` + VAR.map(v => { const a = A[w][v.k(w)]; return a ? `<div class="row"><span>${v.n}</span><span>${fmtS(a.s)} · ${a.x.toFixed(2)}×</span></div>` : ''; }).join('');
+      tip.innerHTML = `<div style="margin-bottom:4px"><b>${WLNAME(w)} · 100k rows</b></div><div class="row"><span>draft</span><span>${fmtS(get('comunica', w, HS).wallMedS)}</span></div>` + VAR.map((v, i) => { const a = v.f(w); return a ? `<div class="row"><span>${v.n}</span><span>${i < 2 ? fmtS(a.s) + ' · ' : ''}${a.x.toFixed(2)}×</span></div>` : ''; }).join('');
       tip.hidden = false; const b = el.getBoundingClientRect(); tip.style.maxWidth = '300px';
       tip.style.left = Math.max(4, Math.min(e.clientX - b.left + 14, b.width - tip.offsetWidth - 4)) + 'px'; tip.style.top = (e.clientY - b.top + 16) + 'px';
     });
     plot.addEventListener('pointerleave', () => { tip.hidden = true; });
-    const COLS = [['current/none', 'Current'], ['current/jsonfast', 'Current + direct JSON reads'], ['pr79/none', '#79'], ['pr79/jsonfast', '#79 + direct JSON reads'], ['pr79/merge,jsonfast', '#79 + direct JSON reads + merged constructs']];
-    document.getElementById('ablTable').innerHTML = `<thead><tr><th>100k rows, median of 3</th><th class="num">Draft</th>${COLS.map(c => `<th class="num">${c[1]}</th>`).join('')}</tr></thead><tbody>` + WL.map(w =>
-      `<tr><td>${WLNAME(w)}</td><td class="num">${fmtS(A[w]['draft/none'].s)}</td>${COLS.map(([k]) => { const a = A[w][k]; return a ? `<td class="num">${fmtS(a.s)} <span class="muted">${a.x.toFixed(2)}×</span></td>` : '<td class="num muted">as CSV</td>'; }).join('')}</tr>`).join('') + '</tbody>';
+    document.getElementById('ablTable').innerHTML = `<thead><tr><th>100k rows, median of 3</th><th class="num">Draft</th><th class="num">c36481a, before #79</th><th class="num">Main</th><th class="num">Experiment: direct JSON reads</th><th class="num">Experiment: direct JSON reads + merged constructs</th></tr></thead><tbody>` + WL.map(w => {
+      const both = v => { const a = v.f(w); return `<td class="num">${fmtS(a.s)} <span class="muted">${a.x.toFixed(2)}×</span></td>`; };
+      const ratio = v => { const a = v.f(w); return `<td class="num${a ? '">' + a.x.toFixed(2) + '×' : ' muted">as main'}</td>`; };
+      return `<tr><td>${WLNAME(w)}</td><td class="num">${fmtS(get('comunica', w, HS).wallMedS)}</td>${both(VAR[1])}${both(VAR[0])}${ratio(VAR[2])}${ratio(VAR[3])}</tr>`;
+    }).join('') + '</tbody>';
   }
 
   // ---- correctness table
@@ -614,7 +549,7 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
   document.getElementById('corrTable').innerHTML = `<thead><tr><th>Workload</th><th class="num">Rows</th><th class="num">Expected triples</th><th>Comunica, draft: count</th>${others.map(e => `<th>${NAME[e]}</th>`).join('')}</tr></thead><tbody>` +
     csizes.flatMap(s => WL.map(w => {
       const c = C.find(r => r.size === s && r.workload === w && r.engine === 'comunica');
-      const cell = e => { const r = C.find(r => r.size === s && r.workload === w && r.engine === e); if (!r) return '<span class="pill na">not checked</span>'; if (r.status === 'unsupported') return '<span class="pill na">unsupported</span>'; if (r.status !== 'ok') return `<span class="pill bad">${r.status}</span>`; return r.identicalToComunica ? '<span class="pill ok">identical</span>' : `<span class="pill bad">differs: −${r.onlyInComunica} / +${r.onlyInThis}</span>`; };
+      const cell = e => { const r = C.find(r => r.size === s && r.workload === w && r.engine === e); if (!r) return '<span class="pill na">not checked</span>'; if (r.status === 'unsupported') return '<span class="pill na">unsupported</span>'; if (r.status !== 'ok') return `<span class="pill bad">${r.status}</span>`; return r.identical ? '<span class="pill ok">identical</span>' : `<span class="pill bad">differs: −${r.onlyInDraft} / +${r.onlyInThis}</span>`; };
       return `<tr><td>${WLNAME(w)}</td><td class="num">${s.toLocaleString('en')}</td><td class="num">${c ? c.expected.toLocaleString('en') : '–'}</td><td>${c && c.status === 'ok' ? (c.countOk ? `<span class="pill ok">${c.distinct.toLocaleString('en')}</span>` : `<span class="pill bad">${c.distinct}</span>`) : '–'}</td>${others.map(e => `<td>${cell(e)}</td>`).join('')}</tr>`;
     })).join('') + '</tbody>';
   // ---- KROWN charts (data from the KROWN section; drawn with lineChart above)
@@ -624,7 +559,7 @@ node --max-old-space-size=10000 runner.js comunica pom5-csv 10000 out.nq</pre>
     const KS = ['mapping', 'comunica', 'morph8', 'morph1'];
     SHORT.morph8 = 'Morph-KGC 8P'; SHORT.morph1 = 'Morph-KGC 1P';
     REF.add('morph1'); // drawn dashed as a second cue next to its colour
-    const KNAME = { mapping: 'Comunica, current (1 thread)', comunica: 'Comunica, draft (1 thread)', morph8: 'Morph-KGC, 8 processes', morph1: 'Morph-KGC, 1 process' };
+    const KNAME = { mapping: 'Comunica, main (1 thread)', comunica: 'Comunica, draft (1 thread)', morph8: 'Morph-KGC, 8 processes', morph1: 'Morph-KGC, 1 process' };
     document.getElementById('kLegend').innerHTML = KS.map(id => `<span class="key"><span class="sw${REF.has(id) ? ' dash' : ''}" style="border-color:${col(id)}"></span>${KNAME[id]}</span>`).join('') +
       `<span class="key"><span class="xkey" aria-hidden="true">×</span>timeout (&gt;${K.timeout_s} s)</span>`;
     const STXT = { timeout: `timeout (>${K.timeout_s} s)`, skipped: 'skipped (after a smaller timeout)', failed: 'failed', 'not run': 'not run' };

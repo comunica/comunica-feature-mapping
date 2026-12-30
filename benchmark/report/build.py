@@ -120,7 +120,7 @@ def stats(xs):
 
 def family_table(cases, res):
     pairs = [('mapping', 'comunica'), ('mapping', 'morph1'), ('mapping', 'morph8'), ('comunica', 'morph1')]
-    head = ''.join(f'<th class="num">{t}</th>' for t in ('Instances', 'Completed: current / draft / Morph 8P / Morph 1P', 'Current ÷ draft', 'Current ÷ Morph 1P', 'Current ÷ Morph 8P', 'Draft ÷ Morph 1P'))
+    head = ''.join(f'<th class="num">{t}</th>' for t in ('Instances', 'Completed: main / draft / Morph 8P / Morph 1P', 'Main ÷ draft', 'Main ÷ Morph 1P', 'Main ÷ Morph 8P', 'Draft ÷ Morph 1P'))
     body = []
     for fam in [*FAMILY_KEYS, None]:
         keys = [k for k in cases if fam in (None, family_of(k))]
@@ -152,7 +152,7 @@ def full_table(cases, res, expected):
         rows.append(f'<tr><td>{family_of(k)}</td><td>{esc(label(k))}</td><td class="num">{fmt_n(exp) if exp is not None else "undefined"}</td>{time(m)}<td class="num">{f"{ratio[k]:.2f}×" if k in ratio else "–"}</td>{time(c)}{time(m8)}{time(m1)}'
                     f'{memory(m)}{memory(c)}{memory(m8)}{memory(m8, "pss")}{memory(m1)}<td>{check}</td>'
                     + ''.join(pub(published.get(k, {}).get(e), i == 0) for i, e in enumerate(('SDM-RDFizer', 'CARML', 'CARML-reactive'))) + '</tr>')
-    head = '<th>Family</th><th>Instance</th>' + ''.join(f'<th class="num">{t}</th>' for t in ('Expected triples', 'Current', '÷ draft', 'Draft', 'Morph 8P', 'Morph 1P', 'RSS current', 'RSS draft', 'RSS Morph 8P', 'PSS Morph 8P', 'RSS Morph 1P')) \
+    head = '<th>Family</th><th>Instance</th>' + ''.join(f'<th class="num">{t}</th>' for t in ('Expected triples', 'Main', '÷ draft', 'Draft', 'Morph 8P', 'Morph 1P', 'RSS main', 'RSS draft', 'RSS Morph 8P', 'PSS Morph 8P', 'RSS Morph 1P')) \
         + '<th>Check</th><th class="num" style="border-left:2px solid var(--rule)">SDM-RDFizer*</th><th class="num">CARML*</th><th class="num">CARML-reactive*</th>'
     return f'<div class="tbl-wrap" style="max-height:560px"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
 
