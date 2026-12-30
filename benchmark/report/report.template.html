@@ -110,7 +110,7 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 <section id="summary">
   <h2>Findings</h2>
   <ol class="findings">
-<li><b>Main is faster than the draft on 2 of 8 workloads, and slower on 6.</b> At 100k rows the CSV join takes 0.67× the draft's time and 1 POM on CSV 0.95×. The others take 1.2× (5 POMs, CSV) to 3.2× (20 POMs, JSON). <!--KROWN-SUMMARY--></li>
+<li><b>Main is faster than the draft on 2 of 8 workloads, and slower on 6.</b> At 100k rows the CSV join takes 0.67× the draft's time, and 1 POM on CSV is a narrow win at 0.95×. The others take 1.2× (5 POMs, CSV) to 3.2× (20 POMs, JSON). KROWN shows the same split: 0.70 to 1.04× on the 25 joins, 1.1 to 2.2× on 16 of the 18 others that both finish (<a href="#krown">details</a>).</li>
 <li><b>Reading each source once closed much of the gap.</b> Compared with <code>c36481a</code>, the version charted here before, main takes 21 to 61% less time on every workload, mostly thanks to <a href="https://github.com/comunica/comunica-feature-mapping/pull/79">#79</a>.</li>
 <li><b>Two causes remain:</b> the subject and the bindings are built once per quad map, which costs time with many predicate-object maps, and <code>jsonpathly</code> parses each JSONPath query again for every record, which costs time on JSON (<a href="#versions">details</a>).</li>
 <li><b>The faster JavaScript engine, comake, still beats main at 100k rows,</b> by 1.4× to 1.9×. The draft beat it on JSON without joins. At 1M rows main draws level on 1 POM CSV (21 s each).</li>
@@ -247,6 +247,7 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
   <h2>Limitations</h2>
   <ul class="plain prose">
 <li>One 4-vCPU VM; 5 runs at 1k and 10k, 3 at 100k, a single run at 1M. Inputs were in the page cache.</li>
+<li>Times at 1M rows are rough: main's 20 POMs on CSV took 212 s here and 169 s in a repeat. At 100k rows the medians of a repeat were within 5% of these for main on CSV; on 20 POMs JSON the repeat gave 2.8× the draft's time instead of 3.2×.</li>
 <li>The machine of 29 December is faster than the earlier ones: the same engines take 0.4 to 0.8× their November time. The ratios are stable: <code>c36481a</code> against the draft is within 9% of 21 December on all 8 workloads.</li>
 <li>The benchmark scripts were rebuilt, as the first ones were lost with their machine. The data comes from a new seeded generator with the same columns and triple counts, not from the same file.</li>
 <li>All versions of Comunica got JSON mappings with RFC 9535 references (<code>$.id</code>), which main requires.</li>
@@ -260,7 +261,14 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 <section id="krown">
   <h2>KROWN benchmark (KGCW 2026 Track 2)</h2>
   <p class="prose">Track 2 of the KGCW 2026 challenge runs the KROWN benchmark, adapted to the new RML vocabulary (<a href="https://github.com/kg-construct/kgc-challenge/tree/main/track_2_performance">kgc-challenge <code>track_2_performance</code></a>, commit df475f9). Run here: the 65 CSV case directories up to 1M rows, through the official harness in Docker. Compared: main (c508d10) and the draft (7082dbf), both on one thread, and Morph-KGC 2.10.0 with its default 8 worker processes and with 1 process. 3 runs up to 100K rows, 1 run at 1M, 600 s timeout; after a timeout, larger instances of the same family are skipped.</p>
-<!--KROWN-FINDINGS-->
+<ol class="findings">
+<li><b>Main beats the draft on 24 of the 25 joins and is slower on most other instances.</b> Joins take 0.70 to 1.04× the draft's time (median 0.82×), the other 18 that both finish 0.83 to 2.23× (median 1.67×). The version charted here before took 2.2 to 4.6× on nearly all of those.</li>
+<li><b>Main finishes 57 of the 65 instances, the draft 43.</b> The 14 extra ones have 10M to 50M triples and take 65 to 552 s; the draft stops at 2<sup>23</sup> = 8,388,608 distinct quads. Main times out once, at 18M quads with a graph per row, and 7 larger instances of that family were skipped. Morph-KGC finishes 62. The other 3 have no defined result.</li>
+<li><b>Against Morph-KGC with 1 process, main takes a median of 1.9× the time on joins and 2.2× elsewhere,</b> up to 5.5× on 16M quads with a graph per row. The draft took 2.1 to 2.6× on joins and about the same time as Morph-KGC on data size, duplicates and empty values.</li>
+<li><b>Removing duplicates gets slower as the output grows.</b> With a graph per row, 10M quads take 17 µs each and 16M take 33 µs. Main keeps one string per quad in a set, and the garbage collector of Node.js gets slower as that set grows. In a profile of the instance with 15 POMs (15M quads), main took 205 s without removing duplicates and 415 s with it; garbage collection took 43 and 193 s of that. <!--SEMI--></li>
+<li><b>Memory is about the draft's</b> (median 1.07×, range 0.87–1.34×). Morph-KGC with 1 process uses less on 54 of 57 instances: 1.4 against 8.3 GB on 50M triples.</li>
+<li><b>All outputs agree.</b> The 57 outputs of main have the expected count and the same sorted-set hash as the reference output.</li>
+</ol>
 <div class="controls">
   <div class="seg" id="kMetric" role="group" aria-label="Measure">
     <button type="button" data-m="t" aria-pressed="true">Time</button><button type="button" data-m="rss" aria-pressed="false">Peak RSS</button><button type="button" data-m="pss" aria-pressed="false">Peak PSS</button>
