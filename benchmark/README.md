@@ -25,5 +25,8 @@ cd ..
 python3 report/build.py                    # writes report/report.html
 ```
 
+`node semi-space.js <engine,...> <workload,...> <rows:repetitions,...>` compares the default young generation of V8 with a
+larger one (`results/semi-space.jsonl`).
+
 Finished runs are skipped, so an interrupted command can be run again. `run-all.sh` runs both benchmarks the way they
 were run on 29 December. It also commits and pushes after each stage.

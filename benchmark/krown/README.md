@@ -74,6 +74,8 @@ docker build -t krown/comunica-rml:c508d10 --build-context common=images/common 
 .venv/bin/python scripts/driver.py --engines ComunicaMain,ComunicaDraftRerun,MorphKGCLatest,MorphKGCLatest1P --ledger results/runs_2026-12-29.jsonl --paired-max-s 100
 ```
 
+Main finishes 57 of the 65 instances and the draft 43. Joins take a median of 0.82× the draft's time, the other instances that both finish 1.67×. `results/distinct_2026-12-30.log` shows what removing duplicates costs on one large instance: about half of the time and nearly all of the memory. Set `ALLOW_DUPLICATES=1` to run `images/comunica/run-comunica.js` without it.
+
 `make_comunica_trees.py` makes the source paths in the mappings relative to the mapping directory, for both versions of Comunica.
 
 ## Files

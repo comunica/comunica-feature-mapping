@@ -265,7 +265,7 @@ ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 <li><b>Main beats the draft on 24 of the 25 joins and is slower on most other instances.</b> Joins take 0.70 to 1.04× the draft's time (median 0.82×), the other 18 that both finish 0.83 to 2.23× (median 1.67×). The version charted here before took 2.2 to 4.6× on nearly all of those.</li>
 <li><b>Main finishes 57 of the 65 instances, the draft 43.</b> The 14 extra ones have 10M to 50M triples and take 65 to 552 s; the draft stops at 2<sup>23</sup> = 8,388,608 distinct quads. Main times out once, at 18M quads with a graph per row, and 7 larger instances of that family were skipped. Morph-KGC finishes 62. The other 3 have no defined result.</li>
 <li><b>Against Morph-KGC with 1 process, main takes a median of 1.9× the time on joins and 2.2× elsewhere,</b> up to 5.5× on 16M quads with a graph per row. The draft took 2.1 to 2.6× on joins and about the same time as Morph-KGC on data size, duplicates and empty values.</li>
-<li><b>Removing duplicates gets slower as the output grows.</b> With a graph per row, 10M quads take 17 µs each and 16M take 33 µs. Main keeps one string per quad in a set, and the garbage collector of Node.js gets slower as that set grows. In a profile of the instance with 15 POMs (15M quads), main took 205 s without removing duplicates and 415 s with it; garbage collection took 43 and 193 s of that. <!--SEMI--></li>
+<li><b>On large outputs, removing duplicates takes about half of main's time and nearly all of its memory.</b> With 15 POMs and a graph per row (15M quads), main takes 309 and 381 s in two runs. Without removing duplicates it takes 163 s, and 0.2 instead of 6.4 GB. Main keeps one string per quad in a set, and the garbage collector of Node.js gets slower as that set grows. This is why 10M quads of this family take 17 µs each, and 16M take 33 µs (<a href="https://github.com/comunica/comunica-feature-mapping/issues/2">#2</a>). A larger young generation (<code>--max-semi-space-size=128</code>) brings this instance to 256 and 263 s, but does not help on the synthetic workload with 20 POMs on CSV at 1M rows.</li>
 <li><b>Memory is about the draft's</b> (median 1.07×, range 0.87–1.34×). Morph-KGC with 1 process uses less on 54 of 57 instances: 1.4 against 8.3 GB on 50M triples.</li>
 <li><b>All outputs agree.</b> The 57 outputs of main have the expected count and the same sorted-set hash as the reference output.</li>
 </ol>
@@ -530,7 +530,13 @@ python3 report/build.py</pre>
         const y = T + RH * (i + 0.5); const vals = VAR.map(v => v.f(w)).map(a => a && a.x);
         const known = vals.filter(Boolean);
         g += `<text x="${L - 12}" y="${y + 3.5}" text-anchor="end" style="fill:var(--fg)">${WLNAME(w)}</text><line x1="${x(Math.min(...known))}" x2="${x(Math.max(...known))}" y1="${y}" y2="${y}" stroke="var(--s-mapping)" stroke-width="1.5" opacity="0.45"/>`;
-        [3, 2, 1, 0].forEach(k => { if (vals[k]) g += mark(VAR[k].shape, x(vals[k]), y); });
+        // Marks that would cover each other move above or below the line
+        const placed = [];
+        vals.forEach((v, k) => {
+          if (!v) return;
+          const free = [0, -10, 10].find(d => placed.every(q => Math.hypot(q[0] - x(v), q[1] - d) >= 11)) ?? 0;
+          placed.push([x(v), free]); g += mark(VAR[k].shape, x(v), y + free);
+        });
         g += `<rect data-w="${w}" x="0" y="${y - RH / 2}" width="${W}" height="${RH}" fill="transparent"/>`;
       });
       plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time relative to the draft per workload, for main, the version before pull request 79, and two experiments">${g}</svg>`;

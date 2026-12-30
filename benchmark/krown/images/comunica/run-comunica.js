@@ -19,6 +19,8 @@ async function main() {
   const quads = await new RmlEngine().materialize(mapping, {
     baseIRI: 'http://ex.com/',
     mappingDirectory: `file://${mappingDir}/`,
+    // Only set to measure the cost of removing duplicates; not used for the results in results/runs_*.jsonl
+    allowDuplicates: process.env.ALLOW_DUPLICATES === '1',
   });
   let n = 0;
   await new Promise((resolve, reject) => {
