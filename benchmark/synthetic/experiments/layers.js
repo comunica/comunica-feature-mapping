@@ -5,6 +5,7 @@ const B = path.join(__dirname, '..'), E = path.join(require('../engines').main.d
 const [ ,, variant, workload, size, out ] = process.argv;
 const dir = path.join(B, 'data', size), csv = path.join(dir, 'people.csv');
 const from = (n, ...at) => require(require.resolve(n, { paths: [ E, `${E}/../../packages/actor-resolve-mapping-source-csv`, `${E}/../../node_modules/@comunica/actor-query-operation-distinct-identity`, ...at ]}));
+const V = process.env.EXP_SYNC ? "prototype" : process.env.EXP || "main";
 const N = Number(/\d+/.exec(workload)[0]);
 const COLS = [ 'id', 'age', ...N >= 5 ? [ 'city_id', 'name', 'email', 'country' ] : [], ...N >= 20 ? Array.from({ length: 15 }, (_, i) => `attr${i + 1}`) : [] ];
 const X = 'http://example.org/', SAFE = /^[A-Za-z0-9\-._~]*$/u, iri = s => SAFE.test(s) ? s : encodeURIComponent(s);
@@ -49,4 +50,4 @@ async function comake(toRDF) {
   const r = await parseTurtle(fs.readFileSync(path.join(dir, `${workload}.legacy.ttl`), 'utf8'), { 'people.csv': fs.readFileSync(csv, 'utf8') }, { toRDF, replace: false, removeNameSpace: false, ignoreValues: [], ignoreEmptyStrings: false, csv: { delimiter: ',' }});
   if (toRDF) fs.writeFileSync(out, r); return r.length;
 }
-(async () => { t0 = performance.now(); const n = await variants[variant](); console.log(`${workload} ${variant.padEnd(14)} ${((performance.now() - t0) / 1000).toFixed(2)} s  n=${n}`); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });
+(async () => { t0 = performance.now(); const n = await variants[variant](); console.log(`${workload} ${V} ${variant.padEnd(14)} ${((performance.now() - t0) / 1000).toFixed(2)} s  n=${n}`); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });

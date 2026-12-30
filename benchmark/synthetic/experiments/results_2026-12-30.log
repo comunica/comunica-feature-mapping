@@ -112,3 +112,56 @@ pom20-json comake 24.23 3521 0
 join-json main 7.59 581 0
 join-json sync 6.58 552 0
 join-json comake 4.3 727 0
+
+# The effects in the prototype apart (layers.js main, 100k rows, 5 and 3 repetitions). EXP=same-transform: the same work and term objects,
+# without promises; EXP=same-map: also map instead of transform; prototype (EXP_SYNC=1): also without the term objects of the evaluator.
+pom5-csv main main           6.88 s  n=600000
+pom5-csv same-transform main           5.83 s  n=600000
+pom5-csv same-map main           4.90 s  n=600000
+pom5-csv prototype main           4.50 s  n=600000
+pom5-csv main main           7.14 s  n=600000
+pom5-csv same-transform main           5.87 s  n=600000
+pom5-csv same-map main           5.00 s  n=600000
+pom5-csv prototype main           4.27 s  n=600000
+pom5-csv main main           7.70 s  n=600000
+pom5-csv same-transform main           6.02 s  n=600000
+pom5-csv same-map main           5.04 s  n=600000
+pom5-csv prototype main           4.35 s  n=600000
+pom5-csv main main           6.29 s  n=600000
+pom5-csv same-transform main           5.15 s  n=600000
+pom5-csv same-map main           4.61 s  n=600000
+pom5-csv prototype main           4.20 s  n=600000
+pom5-csv main main           6.69 s  n=600000
+pom5-csv same-transform main           5.58 s  n=600000
+pom5-csv same-map main           5.06 s  n=600000
+pom5-csv prototype main           4.65 s  n=600000
+pom20-csv main main           23.65 s  n=2100000
+pom20-csv same-transform main           18.03 s  n=2100000
+pom20-csv same-map main           14.98 s  n=2100000
+pom20-csv prototype main           14.10 s  n=2100000
+pom20-csv main main           24.01 s  n=2100000
+pom20-csv same-transform main           19.82 s  n=2100000
+pom20-csv same-map main           15.15 s  n=2100000
+pom20-csv prototype main           13.48 s  n=2100000
+pom20-csv main main           22.75 s  n=2100000
+pom20-csv same-transform main           19.03 s  n=2100000
+pom20-csv same-map main           15.12 s  n=2100000
+pom20-csv prototype main           13.48 s  n=2100000
+
+# expression-errors.js: ns per evaluation
+┌────────────────────┬────────────┬───────────┐
+│ (index)            │ async (ns) │ sync (ns) │
+├────────────────────┼────────────┼───────────┤
+│ success            │ 404        │ 14        │
+│ throw              │ 5131       │ 2312      │
+│ return new Error   │ 3584       │ 2232      │
+│ return plain value │ 319        │ 10        │
+└────────────────────┴────────────┴───────────┘
+┌────────────────────┬────────────┬───────────┐
+│ (index)            │ async (ns) │ sync (ns) │
+├────────────────────┼────────────┼───────────┤
+│ success            │ 437        │ 14        │
+│ throw              │ 4361       │ 3871      │
+│ return new Error   │ 3309       │ 2792      │
+│ return plain value │ 322        │ 10        │
+└────────────────────┴────────────┴───────────┘

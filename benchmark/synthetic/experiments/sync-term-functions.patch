@@ -1,6 +1,6 @@
 --- a/packages/actor-query-operation-extend-chain/lib/ActorQueryOperationExtendChain.js
 +++ b/packages/actor-query-operation-extend-chain/lib/ActorQueryOperationExtendChain.js
-@@ -49,6 +49,21 @@
+@@ -49,6 +49,33 @@
       */
      async extendBindingsStream(bindingsStream, group, context) {
          const evaluators = await Promise.all(group.map(({ expression }) => this.mediatorExpressionEvaluatorFactory.mediate({ algExpr: expression, context })));
@@ -19,10 +19,22 @@
 +            }
 +            console.error('NOT COMPILED');
 +        }
++        if (process.env.EXP) {
++            // same: the same work on the evaluator's own term objects, without promises. transform/map: the stream it runs in
++            const [, how] = process.env.EXP.split('-');
++            const compiled = evaluators.map(e => compileSame(e, context));
++            if (process.env.EXP_THROWS) { process.on('exit', () => console.error('expression errors:', thrown)); }
++            if (compiled.every(Boolean)) {
++                const extend = (bindings) => group.reduce((extended, { variable }, i) => { const t = compiled[i](bindings); return t ? extended.set(variable, t) : extended; }, bindings);
++                return how === 'map' ? bindingsStream.map(extend) :
++                    bindingsStream.transform({ autoStart: false, transform(bindings, done, push) { push(extend(bindings)); done(); } });
++            }
++            console.error('NOT COMPILED');
++        }
          const transform = async (bindings, done, push) => {
              try {
                  const terms = await Promise.all(evaluators.map(evaluator => this.evaluate(evaluator, bindings, context)));
-@@ -105,4 +120,33 @@
+@@ -105,4 +132,53 @@
      }
      return variables;
  }
@@ -57,4 +69,24 @@
 +    }
 +    const datatype = expr.args[0].str(), dt = DF.namedNode(datatype); M.checkLiteralDatatype(datatype);
 +    return (b) => { const v = concat(b); if (v === undefined) { return; } M.checkLiteralLexicalForm(v, datatype); return DF.literal(v, dt); };
++}
++
++let thrown = 0;
++const EV = require('@comunica/utils-expression-evaluator'), CE = require('@comunica/context-entries');
++function compileSame(evaluator, context) {
++    const { expr, internalEvaluator } = evaluator;
++    const name = expr.name?.split('/').pop();
++    if (expr.expressionType !== 'operator' || !['to-iri', 'to-literal', 'to-langstr'].includes(name)) { return; }
++    // As concatenateMappingArguments, with the same evaluateDirectly, without its fallback for nested expressions
++    const concat = (args, start, mapping, encode) => { let value = ''; for (let i = start; i < args.length; i++) { const part = args[i], term = internalEvaluator.evaluateDirectly(part, mapping); value += encode && part.expressionType === 'variable' ? encode(term.str()) : term.str(); } return value; };
++    const apply = {
++        'to-iri': (args, mapping) => { const { encode, checkAs } = M.getIriValueEncoding(args[1].str()); const value = concat(args, 2, mapping, encode); return new EV.NamedNode(M.toAbsoluteIri(value, args[0].str(), checkAs)); },
++        'to-langstr': (args, mapping) => { const language = M.toLanguageTag(internalEvaluator.evaluateDirectly(args[0], mapping).str()); return new EV.LangStringLiteral(concat(args, 1, mapping), language); },
++        'to-literal': (args, mapping) => { const datatype = internalEvaluator.evaluateDirectly(args[0], mapping).str(); M.checkLiteralDatatype(datatype); const value = concat(args, 1, mapping); M.checkLiteralLexicalForm(value, datatype);
++            const DF = internalEvaluator.context.getSafe(CE.KeysInitQuery.dataFactory); return new EV.TermTransformer(internalEvaluator.context.getSafe(CE.KeysExpressionEvaluator.superTypeProvider)).transformLiteral(DF.literal(value, DF.namedNode(datatype))); },
++    }[name];
++    return (bindings) => {
++        try { return apply(expr.args, bindings).toRDF(evaluator.context.getSafe(CE.KeysInitQuery.dataFactory)); }
++        catch (error) { if (!EV.isExpressionError(error)) { throw error; } thrown++; return undefined; }
++    };
 +}
