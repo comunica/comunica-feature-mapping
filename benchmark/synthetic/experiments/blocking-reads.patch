@@ -1,0 +1,48 @@
+--- a/packages/actor-resolve-mapping-source-csv/lib/MappingSourceResolverCsv.js
++++ b/packages/actor-resolve-mapping-source-csv/lib/MappingSourceResolverCsv.js
+@@ -40,6 +40,15 @@
+         }
+         // Parse the data as a stream of rows.
+         // Closing the rows also closes the data, and an error of the data is emitted by the rows.
++        if (process.env.EXP_READ && data.path) {
++            const path = data.path;
++            data.destroy();
++            return {
++                referencedValues: new SyncRows(path, { columns, bom: true, skipEmptyLines: true }, Number(process.env.EXP_READ) * 1024)
++                    .map(row => MappingSourceResolverCsv.getReferencedValues(row, references, dataFactory)),
++                recordCount: this.estimateRecordCount(dataSize),
++            };
++        }
+         const parser = (0, readable_stream_1.pipeline)(data, (0, csv_parse_1.parse)({ columns, bom: true, skipEmptyLines: true }), () => {
+             // Errors are emitted by the parser
+         });
+@@ -82,4 +91,27 @@
+     }
+ }
+ exports.MappingSourceResolverCsv = MappingSourceResolverCsv;
+-//# sourceMappingURL=MappingSourceResolverCsv.js.map
+\ No newline at end of file
++//# sourceMappingURL=MappingSourceResolverCsv.js.map
++// Prototype: reads a local file with blocking reads, a chunk at a time, only when a row is asked for
++const fs = require('node:fs');
++class SyncRows extends asynciterator_1.AsyncIterator {
++    constructor(path, options, chunkSize) {
++        super();
++        this.fd = fs.openSync(path, 'r'); this.chunkSize = chunkSize; this.rows = []; this.at = 0; this.eof = false;
++        this.api = new csv_parse_1.Parser(options).api;
++        this.push = (row) => { this.rows.push(row); };
++        this.readable = true;
++    }
++    read() {
++        while (this.at === this.rows.length) {
++            if (this.eof) { if (!this.done) { this.close(); } return null; }
++            this.rows = []; this.at = 0;
++            const chunk = Buffer.allocUnsafe(this.chunkSize), size = fs.readSync(this.fd, chunk);
++            this.eof = size === 0;
++            const error = this.api.parse(this.eof ? undefined : chunk.subarray(0, size), this.eof, this.push, () => { this.eof = true; });
++            if (error) { this.eof = true; this.emit('error', error); return null; }
++        }
++        return this.rows[this.at++];
++    }
++    _end(destroy) { fs.closeSync(this.fd); super._end(destroy); }
++}
