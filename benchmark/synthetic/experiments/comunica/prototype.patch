@@ -1,0 +1,57 @@
+--- a/packages/actor-query-operation-extend/lib/ActorQueryOperationExtend.js
++++ b/packages/actor-query-operation-extend/lib/ActorQueryOperationExtend.js
+@@ -53,7 +53,23 @@
+             next();
+         };
+         // eslint-disable-next-line ts/no-misused-promises
+-        const bindingsStream = output.bindingsStream.transform({ autoStart: false, transform });
++        const { evaluateSynchronously } = evaluator;
++        if (process.env.EXP_BIND && !evaluateSynchronously) { console.error('BIND not synchronous'); }
++        const extendSynchronously = (bindings) => {
++            try {
++                return bindings.set(variable, evaluateSynchronously(bindings));
++            }
++            catch (error) {
++                if ((0, utils_expression_evaluator_1.isExpressionError)(error)) {
++                    this.logWarn(context, `Expression error for extend operation (${error.message})`, () => ({ bindings: (0, utils_bindings_factory_1.bindingsToString)(bindings) }));
++                }
++                else {
++                    bindingsStream.emit('error', error);
++                }
++                return bindings;
++            }
++        };
++        const bindingsStream = process.env.EXP_BIND && evaluateSynchronously ? output.bindingsStream.map(extendSynchronously) : output.bindingsStream.transform({ autoStart: false, transform });
+         return {
+             type: 'bindings',
+             bindingsStream,
+--- a/packages/utils-expression-evaluator/lib/util/Errors.js
++++ b/packages/utils-expression-evaluator/lib/util/Errors.js
+@@ -1,4 +1,5 @@
+ "use strict";
++let shared;
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.NoAggregator = exports.ExtensionFunctionError = exports.InvalidExpression = exports.InvalidArity = exports.UnexpectedError = exports.ParseError = exports.EmptyAggregateError = exports.IncompatibleLanguageOperation = exports.InvalidTimezoneCall = exports.CastError = exports.InvalidArgumentTypes = exports.InError = exports.CoalesceError = exports.RDFEqualTypeError = exports.EBVCoercionError = exports.UnboundVariableError = exports.InvalidLexicalForm = exports.ExpressionError = void 0;
+ exports.isExpressionError = isExpressionError;
+@@ -17,6 +18,10 @@
+  * @see isExpressionError
+  */
+ class ExpressionError extends Error {
++    constructor(message) {
++        if (process.env.EXP_ERR && shared) { return shared; }
++        super(message);
++    }
+ }
+ exports.ExpressionError = ExpressionError;
+ /**
+@@ -205,6 +210,8 @@
+ }
+ exports.NoAggregator = NoAggregator;
+ function pp(object) {
++    if (process.env.EXP_ERR) { return ''; }
+     return JSON.stringify(object);
+ }
+-//# sourceMappingURL=Errors.js.map
+\ No newline at end of file
++//# sourceMappingURL=Errors.js.map
++if (process.env.EXP_ERR) { shared = new ExpressionError('shared'); }

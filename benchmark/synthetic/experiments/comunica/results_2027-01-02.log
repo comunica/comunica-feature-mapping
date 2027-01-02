@@ -1,0 +1,83 @@
+# 2 January 2027, Comunica next/minor 7a8e805, Node.js 22.24.0, median ms of 4 rounds per process, in the order of the runs.
+# bind: EXP_BIND=1, BIND through evaluateSynchronously; err: EXP_ERR=1, one shared expression error without stack trace and message;
+# nostack: node --stack-trace-limit=0; both: bind and err. BIND(CONCAT) has no synchronous path yet.
+base {"name":"no expression","ms":100,"n":200000,"check":200000}
+base {"name":"BIND(?o + 1)","ms":736,"n":200000,"check":1088895}
+base {"name":"BIND(CONCAT)","ms":955,"n":200000,"check":1688890}
+base {"name":"BIND(STRLEN)","ms":656,"n":200000,"check":200000}
+base {"name":"BIND fails: string + 1","ms":2432,"n":200000,"check":200000}
+base {"name":"BIND(COALESCE(unbound, 0))","ms":2200,"n":200000,"check":200000}
+base {"name":"FILTER(?o + 1 > 5)","ms":531,"n":199995,"check":199995}
+base {"name":"FILTER fails: string + 1 > 5","ms":1916,"n":0,"check":0}
+bind {"name":"no expression","ms":92,"n":200000,"check":200000}
+bind {"name":"BIND(?o + 1)","ms":459,"n":200000,"check":1088895}
+bind {"name":"BIND(CONCAT)","ms":993,"n":200000,"check":1688890}
+bind {"name":"BIND(STRLEN)","ms":356,"n":200000,"check":200000}
+bind {"name":"BIND fails: string + 1","ms":1981,"n":200000,"check":200000}
+bind {"name":"BIND(COALESCE(unbound, 0))","ms":1496,"n":200000,"check":200000}
+bind {"name":"FILTER(?o + 1 > 5)","ms":532,"n":199995,"check":199995}
+bind {"name":"FILTER fails: string + 1 > 5","ms":2006,"n":0,"check":0}
+nostack {"name":"no expression","ms":89,"n":200000,"check":200000}
+nostack {"name":"BIND(?o + 1)","ms":695,"n":200000,"check":1088895}
+nostack {"name":"BIND(CONCAT)","ms":999,"n":200000,"check":1688890}
+nostack {"name":"BIND(STRLEN)","ms":648,"n":200000,"check":200000}
+nostack {"name":"BIND fails: string + 1","ms":1391,"n":200000,"check":200000}
+nostack {"name":"BIND(COALESCE(unbound, 0))","ms":1130,"n":200000,"check":200000}
+nostack {"name":"FILTER(?o + 1 > 5)","ms":543,"n":199995,"check":199995}
+nostack {"name":"FILTER fails: string + 1 > 5","ms":976,"n":0,"check":0}
+err {"name":"no expression","ms":88,"n":200000,"check":200000}
+err {"name":"BIND(?o + 1)","ms":762,"n":200000,"check":1088895}
+err {"name":"BIND(CONCAT)","ms":1021,"n":200000,"check":1688890}
+err {"name":"BIND(STRLEN)","ms":782,"n":200000,"check":200000}
+err {"name":"BIND fails: string + 1","ms":1066,"n":200000,"check":200000}
+err {"name":"BIND(COALESCE(unbound, 0))","ms":1030,"n":200000,"check":200000}
+err {"name":"FILTER(?o + 1 > 5)","ms":537,"n":199995,"check":199995}
+err {"name":"FILTER fails: string + 1 > 5","ms":641,"n":0,"check":0}
+both {"name":"no expression","ms":110,"n":200000,"check":200000}
+both {"name":"BIND(?o + 1)","ms":478,"n":200000,"check":1088895}
+both {"name":"BIND(CONCAT)","ms":1052,"n":200000,"check":1688890}
+both {"name":"BIND(STRLEN)","ms":372,"n":200000,"check":200000}
+both {"name":"BIND fails: string + 1","ms":606,"n":200000,"check":200000}
+both {"name":"BIND(COALESCE(unbound, 0))","ms":365,"n":200000,"check":200000}
+both {"name":"FILTER(?o + 1 > 5)","ms":546,"n":199995,"check":199995}
+both {"name":"FILTER fails: string + 1 > 5","ms":584,"n":0,"check":0}
+both {"name":"no expression","ms":113,"n":200000,"check":200000}
+both {"name":"BIND(?o + 1)","ms":496,"n":200000,"check":1088895}
+both {"name":"BIND(CONCAT)","ms":940,"n":200000,"check":1688890}
+both {"name":"BIND(STRLEN)","ms":332,"n":200000,"check":200000}
+both {"name":"BIND fails: string + 1","ms":574,"n":200000,"check":200000}
+both {"name":"BIND(COALESCE(unbound, 0))","ms":343,"n":200000,"check":200000}
+both {"name":"FILTER(?o + 1 > 5)","ms":534,"n":199995,"check":199995}
+both {"name":"FILTER fails: string + 1 > 5","ms":599,"n":0,"check":0}
+err {"name":"no expression","ms":85,"n":200000,"check":200000}
+err {"name":"BIND(?o + 1)","ms":758,"n":200000,"check":1088895}
+err {"name":"BIND(CONCAT)","ms":958,"n":200000,"check":1688890}
+err {"name":"BIND(STRLEN)","ms":673,"n":200000,"check":200000}
+err {"name":"BIND fails: string + 1","ms":1025,"n":200000,"check":200000}
+err {"name":"BIND(COALESCE(unbound, 0))","ms":931,"n":200000,"check":200000}
+err {"name":"FILTER(?o + 1 > 5)","ms":519,"n":199995,"check":199995}
+err {"name":"FILTER fails: string + 1 > 5","ms":609,"n":0,"check":0}
+nostack {"name":"no expression","ms":83,"n":200000,"check":200000}
+nostack {"name":"BIND(?o + 1)","ms":711,"n":200000,"check":1088895}
+nostack {"name":"BIND(CONCAT)","ms":911,"n":200000,"check":1688890}
+nostack {"name":"BIND(STRLEN)","ms":631,"n":200000,"check":200000}
+nostack {"name":"BIND fails: string + 1","ms":1338,"n":200000,"check":200000}
+nostack {"name":"BIND(COALESCE(unbound, 0))","ms":1096,"n":200000,"check":200000}
+nostack {"name":"FILTER(?o + 1 > 5)","ms":521,"n":199995,"check":199995}
+nostack {"name":"FILTER fails: string + 1 > 5","ms":952,"n":0,"check":0}
+bind {"name":"no expression","ms":77,"n":200000,"check":200000}
+bind {"name":"BIND(?o + 1)","ms":469,"n":200000,"check":1088895}
+bind {"name":"BIND(CONCAT)","ms":822,"n":200000,"check":1688890}
+bind {"name":"BIND(STRLEN)","ms":300,"n":200000,"check":200000}
+bind {"name":"BIND fails: string + 1","ms":1914,"n":200000,"check":200000}
+bind {"name":"BIND(COALESCE(unbound, 0))","ms":1455,"n":200000,"check":200000}
+bind {"name":"FILTER(?o + 1 > 5)","ms":503,"n":199995,"check":199995}
+bind {"name":"FILTER fails: string + 1 > 5","ms":1858,"n":0,"check":0}
+base {"name":"no expression","ms":86,"n":200000,"check":200000}
+base {"name":"BIND(?o + 1)","ms":722,"n":200000,"check":1088895}
+base {"name":"BIND(CONCAT)","ms":913,"n":200000,"check":1688890}
+base {"name":"BIND(STRLEN)","ms":615,"n":200000,"check":200000}
+base {"name":"BIND fails: string + 1","ms":2364,"n":200000,"check":200000}
+base {"name":"BIND(COALESCE(unbound, 0))","ms":2104,"n":200000,"check":200000}
+base {"name":"FILTER(?o + 1 > 5)","ms":497,"n":199995,"check":199995}
+base {"name":"FILTER fails: string + 1 > 5","ms":1893,"n":0,"check":0}
