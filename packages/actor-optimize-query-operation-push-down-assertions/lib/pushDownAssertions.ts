@@ -111,8 +111,9 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * ## What a residual adds
  *
  * What is no assertion over a union may be one in a branch of it: `STR(?o) = "stop 2"` asserts a literal in a branch
- * that binds ?o to strings, and empties one that binds it to the IRIs of a template. So the conjuncts of a residual go
- * into the branches of the unions below ({@link pushResidual}), and stay on top where no union takes them.
+ * that binds ?o to strings, and empties one that binds it to the IRIs of a template. So a conjunct of a residual goes
+ * to the operations below that decide it ({@link pushResidual}), and also stays on top unless they give every solution.
+ * Elsewhere, it would only keep the joins of Comunica from binding into the operation that it filters.
  *
  * ## What a join adds
  *
@@ -186,7 +187,7 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
 /**
  * Handles one filter met by the traversal: one carrying assertions is split first (SDecompI), so that the
  * assertions travel on their own and what is left of the condition stays on top with the strong ones
- * substituted into it (FReord), or goes into the union branches below ({@link pushResidual}).
+ * substituted into it (FReord), or goes to where it is decided ({@link pushResidual}).
  * @param c - The transformation context
  * @param namer - Coins the variables a materialised shape needs
  * @param filter - The copy of the filter the traversal met
@@ -201,7 +202,7 @@ function pushFilter(
 ): PreOrderMappingReturn {
   const carried = assertionsCarriedBy(c, original);
   if (carried === undefined) {
-    return pushResidual(c, filter.input, filter.expression, new AssertionConjunction(c));
+    return pushResidual(c, filter, filter.expression, new AssertionConjunction(c));
   }
   const { assertions, residual, contradictory } = carried;
   if (contradictory) {
@@ -209,40 +210,40 @@ function pushFilter(
     return empty(c, filter.input);
   }
   if (residual !== undefined) {
-    return pushResidual(c, filter.input, residual, assertions);
+    return pushResidual(c, filter, residual, assertions);
   }
   return pushAssertions(c, namer, assertions, filter.input);
 }
 
 /**
- * Pushes the conjuncts of a residual into the union branches below, where the traversal reads them anew, and leaves the
- * others on top of the assertions.
+ * Pushes the conjuncts of a residual to the operations below that decide them, where the traversal reads them anew, and
+ * leaves those that are not decided for every solution on top of the assertions.
  * @param c - The context of the pass
- * @param op - The operation the residual filters
+ * @param filter - The filter that the residual is of
  * @param residual - The residual
- * @param assertions - The assertions on that operation, which the traversal still has to push
+ * @param assertions - The assertions of the filter, which the traversal still has to push
  * @returns what the traversal should put in place of the filter
  */
 function pushResidual(
   c: AssertionFilterContext,
-  op: Algebra.Operation,
+  filter: Algebra.Filter,
   residual: Algebra.Expression,
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
   const conjuncts = splitConjunction(residual);
-  // As for an assertion, a variable of the outer solution of an EXISTS may not be the one of an operation below. No
-  // branch decides a conjunct without variables, which also is no filter on the keys of a GROUP.
+  // As for an assertion, a variable of the outer solution of an EXISTS may not be the one of an operation below
   const movable = conjuncts
     .map(expression => ({ expression, names: [ ...collectVariableNames(c.astTransformer, expression) ]}))
-    .filter(({ expression, names }) => names.length > 0 && isStableExpression(c, expression) &&
+    .filter(({ expression, names }) => isStableExpression(c, expression) &&
       !names.some(name => isOuterVariable(c.existenceScope, name)));
-  const { operation, pushed } = pushIntoUnionBranches(c, op, movable);
+  const { operation, decided } = pushToWhereDecided(c, filter.input, movable);
   const below = assertionFilter(c, operation, assertions);
-  const kept = conjuncts.filter(conjunct => !pushed.includes(conjunct));
-  // Without a residual on top, the traversal still has to meet what is below it
+  const kept = conjuncts.filter(conjunct => !decided.includes(conjunct));
   return kept.length === 0 ?
+  // Without a residual on top, the traversal still has to meet what is below it
       { newValue: below, reTransform: true } :
-    keep(c.AF.createFilter(below, conjunctionOf(c, kept)));
+    // The metadata of the filter stays, by which Comunica knows the filter of an OPTIONAL
+    keep({ ...filter, input: below, expression: conjunctionOf(c, kept) });
 }
 
 /**
@@ -254,37 +255,47 @@ interface ResidualConjunct {
 }
 
 /**
- * Pushes conjuncts into the branches of the closest unions below an operation (FUPush), each through the inputs that
- * are licensed for its variables ({@link isLicensed}), unless a union {@link readsServiceName | reads a SERVICE name}.
- * @param c - The transformation context
+ * Pushes conjuncts to the closest operations below an operation that decide them, each through the inputs that are
+ * licensed for its variables ({@link isLicensed}). An operation decides a conjunct that is an assertion over what it
+ * binds, or that none of its solutions satisfies.
+ * @param c - The context of the pass
  * @param op - The operation the conjuncts filter
  * @param conjuncts - The conjuncts
- * @returns the operation with the conjuncts in those branches, and the conjuncts that a union took
+ * @returns the operation with the conjuncts in place, and those that are decided for every solution of it
  */
-function pushIntoUnionBranches(
-  c: TransformationContext,
+function pushToWhereDecided(
+  c: AssertionFilterContext,
   op: Algebra.Operation,
   conjuncts: ResidualConjunct[],
-): { operation: Algebra.Operation; pushed: Algebra.Expression[] } {
-  if (conjuncts.length === 0 || !('input' in op) || (op.type === Algebra.Types.UNION && readsServiceName(op))) {
-    return { operation: op, pushed: []};
+): { operation: Algebra.Operation; decided: Algebra.Expression[] } {
+  if (conjuncts.length === 0 || !('input' in op)) {
+    return { operation: op, decided: []};
   }
-  if (op.type === Algebra.Types.UNION) {
-    const pushed = conjuncts.map(({ expression }) => expression);
-    const condition = conjunctionOf(c, pushed);
-    return { operation: withInputs(op, op.input.map(branch => c.AF.createFilter(branch, condition))), pushed };
-  }
-  const results = getInputs(op).map((input, index) => pushIntoUnionBranches(c, input, conjuncts
-    .filter(({ names }) => names.every(name => isLicensed(c, op, index, name)))));
+  const results = getInputs(op).map((input, index) => {
+    const licensed = conjuncts.filter(({ names }) => names.every(name => isLicensed(c, op, index, name)));
+    const decided = licensed
+      .map(({ expression }) => expression)
+      .filter(expression => assertionsCarriedBy(c, c.AF.createFilter(input, expression)) !== undefined);
+    const below = pushToWhereDecided(c, input, licensed.filter(({ expression }) => !decided.includes(expression)));
+    return {
+      operation: decided.length === 0 ?
+        below.operation :
+        c.AF.createFilter(below.operation, conjunctionOf(c, decided)),
+      decided: new Set([ ...decided, ...below.decided ]),
+    };
+  });
   return {
     operation: withInputs(op, results.map(({ operation }) => operation)),
-    pushed: results.flatMap(({ pushed }) => pushed),
+    // Each solution of a union comes from one branch, and that of another operation from every licensed input
+    decided: conjuncts.map(({ expression }) => expression).filter(expression => op.type === Algebra.Types.UNION ?
+      results.every(({ decided }) => decided.has(expression)) :
+      results.some(({ decided }) => decided.has(expression))),
   };
 }
 
 /**
- * Whether an input of an operation is licensed for a variable: every solution of the operation has the value that this
- * input gives it, so that a filter on it swaps places with the operation.
+ * Whether an input of an operation is licensed for a variable: every solution of the operation that comes from that
+ * input has the value it gives the variable, so that a filter on it swaps places with the operation.
  * @param c - The transformation context
  * @param op - The operation
  * @param index - The index of the input
@@ -293,6 +304,7 @@ function pushIntoUnionBranches(
  */
 function isLicensed(c: TransformationContext, op: Algebra.Operation, index: number, name: string): boolean {
   switch (op.type) {
+    case Algebra.Types.UNION:
     case Algebra.Types.DISTINCT:
     case Algebra.Types.REDUCED:
     case Algebra.Types.ORDER_BY:
@@ -444,7 +456,7 @@ function swapWith(
       return collected.residual === undefined ?
       // Nothing stays here, so the (bigger) conjunction has to be handed back to keep sinking.
           { newValue: assertionFilter(c, op.input, collected.assertions), reTransform: true } :
-        pushResidual(c, op.input, collected.residual, collected.assertions);
+        pushResidual(c, op, collected.residual, collected.assertions);
     }
     case Algebra.Types.EXTEND: {
       return pushIntoExtend(c, op, assertions);
@@ -1122,12 +1134,11 @@ function assertConstants(
  * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
  * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
  * @param operation - The operation
- * @param name - The name of the variable, or `undefined` for any variable
+ * @param name - The name of the variable
  * @returns whether it holds one
  */
-function readsServiceName(operation: Algebra.Operation, name?: string): boolean {
-  return (operation.type === Algebra.Types.SERVICE && operation.name.termType === 'Variable' &&
-    (name === undefined || operation.name.value === name)) ||
+function readsServiceName(operation: Algebra.Operation, name: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
     algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
 }
 

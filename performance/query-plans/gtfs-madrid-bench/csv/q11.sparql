@@ -54,35 +54,27 @@ SELECT ?calendarRule ?endDate ?service ?startDate ?trip WHERE {
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ?startDate WHERE {
-      {
-        SOURCE rml:CSV "CALENDAR.csv" {
-          ?view1 "service_id" .
-          ?view0 "start_date" .
-        }
-        BIND( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?startDate )
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?startDate ) WHERE {
+      SOURCE rml:CSV "CALENDAR.csv" {
+        ?view1 "service_id" .
+        ?view0 "start_date" .
       }
-      FILTER ( ( ?startDate < "2017-07-02"^^xsd:date ) )
     }
   }
   {
-    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ?endDate WHERE {
-      {
-        SOURCE rml:CSV "CALENDAR.csv" {
-          ?view1 "service_id" .
-          ?view0 "end_date" .
-        }
-        BIND( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?endDate )
+    SELECT DISTINCT ( <internal://mapping/to-iri> ( "http://example.org/"^^xsd:string , "iri"^^xsd:string , "http://transport.linkeddata.es/madrid/metro/calendar_rules/"^^xsd:string , ?view1 ) AS ?calendarRule ) ( <internal://mapping/to-literal> ( xsd:date , ?view0 ) AS ?endDate ) WHERE {
+      SOURCE rml:CSV "CALENDAR.csv" {
+        ?view1 "service_id" .
+        ?view0 "end_date" .
       }
-      FILTER ( ( ?endDate > "2017-07-02"^^xsd:date ) )
     }
   }
   ?service <http://vocab.gtfs.org/terms#serviceRule> ?calendarRule .
-  FILTER ( NOT EXISTS {
+  FILTER ( ( NOT EXISTS {
     ?service <http://vocab.gtfs.org/terms#serviceRule> ?calendarDateRule .
     ?calendarDateRule <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://vocab.gtfs.org/terms#CalendarDateRule> .
     ?calendarDateRule <http://purl.org/dc/terms/date> "2017-07-02"^^xsd:date .
     ?calendarDateRule <http://vocab.gtfs.org/terms#dateAddition> "false"^^xsd:boolean .
   }
-  )
+  && ( ( ?endDate > "2017-07-02"^^xsd:date ) && ( ?startDate < "2017-07-02"^^xsd:date ) ) ) )
 }

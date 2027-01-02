@@ -3050,21 +3050,20 @@ GROUP BY ?x ( ?x AS ?y )`,
         .toContain('( ?n = "1"');
     });
 
-    it('reads no assertion of a disjunction over two different accesses', () => {
+    it('leaves a disjunction over two different accesses where it is', () => {
       // A row the condition keeps need satisfy only one of the disjuncts, so it says nothing about either
-      // access on its own - and an accessor is an access other than the variable it reads. So each branch of the
-      // UNION takes it as the condition it is.
+      // access on its own - and an accessor is an access other than the variable it reads. So it stays above
+      // the UNION an assertion would have gone into both branches of.
       expectStableTransform(
         'SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o } FILTER(isIRI(?s) || isIRI(?o)) }',
         `SELECT ?o ?s WHERE {
   {
     ?s <ex://p> ?o .
-    FILTER ( ( ISIRI( ?s ) || ISIRI( ?o ) ) )
   }
   UNION {
     ?s <ex://q> ?o .
-    FILTER ( ( ISIRI( ?s ) || ISIRI( ?o ) ) )
   }
+  FILTER ( ( ISIRI( ?s ) || ISIRI( ?o ) ) )
 }`,
       );
       expectStableTransform(
@@ -3072,12 +3071,11 @@ GROUP BY ?x ( ?x AS ?y )`,
         `SELECT ?o ?s WHERE {
   {
     ?s <ex://p> ?o .
-    FILTER ( ( ISIRI( ?o ) || ISIRI( SUBJECT( ?o ) ) ) )
   }
   UNION {
     ?s <ex://q> ?o .
-    FILTER ( ( ISIRI( ?o ) || ISIRI( SUBJECT( ?o ) ) ) )
   }
+  FILTER ( ( ISIRI( ?o ) || ISIRI( SUBJECT( ?o ) ) ) )
 }`,
       );
     });
@@ -4076,40 +4074,65 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
   });
 
   describe('residuals over a union', () => {
-    // Only the first branch may bind ?o to a term with the string value of the condition
-    const union = '{ { ?s :p ?o } UNION { VALUES ?o { :b } ?s :q ?o } }';
     const condition = 'STR(?o) = "a"';
+    // The condition is an assertion in the first branch, as that binds ?o to strings, and the other has no solutions
+    const union = '{ { VALUES ?o { "a" "b" } ?s :p ?o } UNION { VALUES ?o { :b } ?s :q ?o } }';
 
     /**
-     * How often the pass writes the condition if it filters a group graph pattern.
+     * Apply the pass to a group graph pattern.
      * @param where - The group graph pattern
-     * @returns the number of times, one per union branch that takes it
+     * @returns if the condition is still written as it is, and if something is found to have no solutions
      */
-    function countAfterPass(where: string): number {
-      return transform(`SELECT * WHERE { ${where} FILTER(${condition}) }`).split('STR(').length - 1;
+    function transformPattern(where: string): { keepsCondition: boolean; isEmptied: boolean } {
+      const transformed = transform(`SELECT * WHERE { ${where} }`);
+      return { keepsCondition: transformed.includes('( STR( ?o ) ='), isEmptied: transformed.includes('( FALSE )') };
     }
 
-    it('go into the branches of a union, where what a branch binds may decide them', () => {
+    it('go to the branches that decide them, and the others stay on top', () => {
       expectTransform(
-        `SELECT * WHERE { ${union} FILTER(${condition}) }`,
+        `SELECT * WHERE { ${union} FILTER(${condition} && STRLEN(?o) > ?s) }`,
         `SELECT ?o ?s WHERE {
   {
-    ?s <ex://p> ?o .
-    FILTER ( ( STR( ?o ) = "a" ) )
+    {
+      BIND( "a" AS ?o )
+    }
+    {
+      ?s <ex://p> "a" .
+      BIND( "a" AS ?o )
+    }
   }
   UNION {
     {
       VALUES ?o {
         <ex://b>
       }
-      {
-        ?s <ex://q> <ex://b> .
-        BIND( <ex://b> AS ?o )
-      }
-      FILTER ( ( STR( ?o ) = "a" ) )
+      FILTER ( FALSE )
+    }
+    {
+      ?s <ex://q> ?o .
+      FILTER ( FALSE )
+    }
+  }
+  FILTER ( ( STRLEN( ?o ) > ?s ) )
+}`,
+      );
+    });
+
+    it('go to the branches that decide them, and stay on top too if another branch does not', () => {
+      expectTransform(
+        `SELECT * WHERE { { { ?s :p ?o } UNION { VALUES ?o { :b :c } } } FILTER(${condition}) }`,
+        `SELECT ?o ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+  }
+  UNION {
+    VALUES ?o {
+      <ex://b>
+      <ex://c>
     }
     FILTER ( FALSE )
   }
+  FILTER ( ( STR( ?o ) = "a" ) )
 }`,
       );
     });
@@ -4118,76 +4141,86 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       for (const where of [
         `{ SELECT DISTINCT ?s ?o WHERE { ${union} } ORDER BY ?s }`,
         `{ SELECT REDUCED ?s ?o WHERE { ${union} } }`,
+        `{ SELECT ?o (COUNT(*) AS ?n) WHERE { ${union} } GROUP BY ?o }`,
         `${union} BIND(STRLEN(?s) AS ?n)`,
         `${union} ?s :r ?t`,
         `${union} OPTIONAL { ?s :r ?t }`,
         `${union} MINUS { ?s :r ?o }`,
         `${union} FILTER(?s != ?o)`,
         `${union} FILTER(sameTerm(?s, :c))`,
-        `{ SELECT ?o (COUNT(*) AS ?n) WHERE { ${union} } GROUP BY ?o }`,
+        `{ ${union} UNION { VALUES ?o { "a" } ?s :r ?o } }`,
       ]) {
-        expect(countAfterPass(where)).toBe(2);
+        expect(transformPattern(`${where} FILTER(${condition})`)).toEqual({ keepsCondition: false, isEmptied: true });
       }
     });
 
-    it('go into the branches below an assertion too, whichever filter or join gives it', () => {
-      for (const where of [
-        `{ ${union} FILTER(${condition}) } FILTER(sameTerm(?s, :c))`,
-        `VALUES ?s { :c } { ${union} FILTER(${condition}) }`,
-      ]) {
-        expect(transform(`SELECT * WHERE { ${where} }`).split('STR(')).toHaveLength(3);
-      }
-      expect(countAfterPass(`{ { ?s :z ?t . ${union} } UNION { ?s :r ?o } } FILTER(sameTerm(?s, :c))`)).toBe(3);
-    });
-
-    it('go into a branch as one filter, except for the conjuncts that stay above', () => {
+    it('go to every operand of a join that binds their variables', () => {
+      const values = '{ { VALUES ?o { "a" "c" } } UNION { VALUES ?o { :c } } }';
       expectTransform(
-        'SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o } FILTER(?s != ?o && RAND() < 0.5 && STRLEN(?o) > 1) }',
-        `SELECT ?o ?s WHERE {
+        `SELECT * WHERE { ${values} ${values} FILTER(${condition}) }`,
+        `SELECT ?o WHERE {
   {
-    ?s <ex://p> ?o .
-    FILTER ( ( ( ?s != ?o ) && ( STRLEN( ?o ) > "1"^^<http://www.w3.org/2001/XMLSchema#integer> ) ) )
+    BIND( "a" AS ?o )
   }
   UNION {
-    ?s <ex://q> ?o .
-    FILTER ( ( ( ?s != ?o ) && ( STRLEN( ?o ) > "1"^^<http://www.w3.org/2001/XMLSchema#integer> ) ) )
+    VALUES ?o {
+      <ex://c>
+    }
+    FILTER ( FALSE )
   }
-  FILTER ( ( RAND( ) < "0.5"^^<http://www.w3.org/2001/XMLSchema#decimal> ) )
+  {
+    BIND( "a" AS ?o )
+  }
+  UNION {
+    VALUES ?o {
+      <ex://c>
+    }
+    FILTER ( FALSE )
+  }
 }`,
       );
     });
 
-    it('go into the unions of every operand of a join that binds their variables, and into nested ones', () => {
-      expect(countAfterPass(`${union} { { ?t :p ?o } UNION { ?t :q ?o } }`)).toBe(4);
-      expect(countAfterPass(`{ ${union} UNION { ?s :r ?o } }`)).toBe(3);
+    it('go below an assertion, whichever filter or join gives it', () => {
+      for (const where of [
+        `{ ${union} FILTER(${condition}) } FILTER(sameTerm(?s, :c))`,
+        `{ ${union} FILTER(sameTerm(?s, :c)) } FILTER(${condition})`,
+        `VALUES ?s { :c } { ${union} FILTER(${condition}) }`,
+      ]) {
+        expect(transformPattern(where)).toEqual({ keepsCondition: false, isEmptied: true });
+      }
     });
 
     it('stay above what gives their variables other values', () => {
       for (const where of [
         `?s :r ?t { SELECT ?s WHERE { ${union} } }`,
         `{ SELECT ?s ?o WHERE { ${union} } LIMIT 1 }`,
-        '{ { ?s :p ?t } UNION { ?s :q ?t } } BIND(IRI(?t) AS ?o)',
+        `{ SELECT (SAMPLE(?o) AS ?o) WHERE { ${union} } GROUP BY ?s }`,
         `?s :r ?t OPTIONAL ${union}`,
         `?s :r ?o MINUS ${union}`,
-        '{ { ?s :p ?t } UNION { ?s :q ?o } } { { ?s :p ?t } UNION { ?s :r ?o } }',
-        `{ SELECT (SAMPLE(?o) AS ?o) WHERE { ${union} } GROUP BY ?s }`,
+        '{ { ?s :p ?t } UNION { VALUES ?o { :b } } } { { ?s :p ?t } UNION { ?s :r ?o } }',
       ]) {
-        expect(countAfterPass(where)).toBe(1);
+        expect(transformPattern(`${where} FILTER(${condition})`)).toEqual({ keepsCondition: true, isEmptied: false });
+      }
+      // Below the BIND, ?o is never bound
+      expect(transformPattern('{ { ?s :p ?t } UNION { ?s :q ?t } } BIND(STR(?t) AS ?o) FILTER(?o = ?t)').isEmptied)
+        .toBe(false);
+    });
+
+    it('stay on top if they may differ between evaluations, or read a variable of the solution of an EXISTS', () => {
+      for (const where of [
+        `${union} FILTER(sameTerm(?o, STR(RAND())))`,
+        '?x :r ?w FILTER EXISTS { { { ?o :p ?w } UNION { ?x :p ?v } } FILTER(?v = ?w) }',
+      ]) {
+        expect(transformPattern(where).isEmptied).toBe(false);
       }
     });
 
-    it('stay above a union with a SERVICE that a variable names, which the join that binds it has to reach', () => {
-      expect(countAfterPass('VALUES ?e { :e :f } { { SERVICE ?e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(1);
-      expect(countAfterPass('{ { SERVICE :e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(2);
-    });
-
-    it('stay above a union if they may differ between evaluations, or read no variable or that of an EXISTS', () => {
-      expect(transform(`SELECT * WHERE { ${union} FILTER(STRLEN(?s) > RAND()) }`).split('RAND(')).toHaveLength(2);
-      // Without solutions, this GROUP still gives a row
-      expect(transform(`SELECT * WHERE { { SELECT (COUNT(*) AS ?n) WHERE { ${union} } } FILTER(STRLEN("a") > 1) }`)
-        .split('STRLEN(')).toHaveLength(2);
-      expect(transform(`SELECT * WHERE { ?x :r ?o FILTER EXISTS { ${union} FILTER(STRLEN(?s) > STRLEN(?o)) } }`)
-        .split('STRLEN( ?s )')).toHaveLength(2);
+    it('keep the metadata of their filter, by which a join knows the one of an OPTIONAL', () => {
+      const input = AF.createBgp([ AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o')) ]);
+      const expression = AF.createOperatorExpression('strlen', [ AF.createTermExpression(DF.variable('o')) ]);
+      const filter = { ...AF.createFilter(input, expression), metadata: { isHoistedLeftJoinFilter: true }};
+      expect(pushDownAssertions(createTransformationContext(AF), filter)).toEqual(filter);
     });
   });
 
