@@ -154,9 +154,9 @@ jobs:
             baselines/*/yarn.lock
       - name: Use Python
         id: python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.15'
       # The instances only change with the generator, its Python version and dependencies, or their selection
       - name: Load the KROWN instances cache
         id: krown-cache

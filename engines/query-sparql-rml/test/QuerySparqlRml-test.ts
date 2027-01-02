@@ -9,6 +9,7 @@ import type { QuerySourceUnidentified } from '@comunica/types';
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { DataFactory } from 'rdf-data-factory';
+import { RdfStore } from 'rdf-stores';
 import { termToString } from 'rdf-string';
 import { RmlEngine } from '../../materialize-rml/lib/RmlEngine';
 import { QueryEngine } from '../lib/QueryEngine';
@@ -21,7 +22,8 @@ const mappingPath = path.join(assets, 'mapping.ttl');
 const mapping: QuerySourceUnidentified = { type: 'rml', value: pathToFileURL(mappingPath).href };
 const prefixes = `
 PREFIX ex: <http://example.org/>
-PREFIX foaf: <http://xmlns.com/foaf/0.1/>`;
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>`;
 // A mapping of the links and versions of nodes, in a CSV file next to it
 const NODES_MAPPING = `
 @prefix rml: <http://w3id.org/rml/> .
@@ -99,6 +101,10 @@ describe('System test: QuerySparqlRml', () => {
     engine = new QueryEngine();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it.each<[string, string, { unionDefaultGraph?: boolean; isEmpty?: boolean }?]>([
     [ 'a single pattern', 'SELECT * WHERE { ?person foaf:name ?name }' ],
     [ 'a pattern of only variables', 'SELECT * WHERE { ?s ?p ?o }' ],
@@ -127,8 +133,32 @@ describe('System test: QuerySparqlRml', () => {
     [ 'a class next to properties of its triples map', `
       SELECT * WHERE { ?person a foaf:Person ; foaf:name ?name ; ex:id ?id }` ],
     [ 'a property path', 'SELECT * WHERE { ?person ex:livesIn+/ex:country ?country }' ],
+    [ 'a property path of zero steps', 'SELECT * WHERE { ?subject ex:livesIn* ?object }' ],
+    [ 'a join on a property path of zero steps', 'SELECT * WHERE { ?person ex:livesIn? ?object ; foaf:name ?name }' ],
+    [ 'a union with a join on a property path', `
+      SELECT * WHERE { { ?person ex:livesIn+ ?city ; ex:livesIn ?home } UNION { VALUES ?person { ex:unknown } } }` ],
+    [ 'a property path in any graph', 'SELECT * WHERE { GRAPH ?graph { ?person ex:address* ?address } }' ],
+    [ 'a filter that exists in a named graph', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { GRAPH ex:addresses { ?person ex:address ?address } } }` ],
+    [ 'a minus with a property path of a predicate that is not generated', `
+      SELECT * WHERE { ?person ex:livesIn ?city MINUS { ?city ex:unknown? <http://example.org/city/Ghent> } }` ],
+    [ 'a filter on patterns that do not exist', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
+    [ 'a filter on a property path that exists', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:livesIn+/ex:country "Belgium" } }` ],
+    [ 'a filter on a property path of zero steps from a bound node that exists', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:livesIn* ?node . ?node ex:country ?country } }` ],
+    [ 'a filter on a property path of zero steps from any node that exists', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?node ex:livesIn* ?person . ?node ex:id ?id } }` ],
+    [ 'a filter on a property path of zero steps and a filter that exist', `
+      SELECT * WHERE { ?person foaf:name ?name FILTER EXISTS { ?person ex:unknown* ?node FILTER(xsd:boolean("true")) } }` ],
+    [ 'a filter on a value of a bound variable that exists', `
+      SELECT * WHERE { ?person ex:livesIn ?city FILTER EXISTS { VALUES ?city { <http://example.org/city/Ghent> } } }` ],
     [ 'a blank node of a pattern and a property path', `
       SELECT * WHERE { GRAPH ex:addresses { ?person ex:address ?address . ?other ex:address+ ?address } }` ],
+    [ 'a property path over the union of all graphs', 'SELECT * WHERE { ?person ex:address+ ?address }', {
+      unionDefaultGraph: true,
+    }],
     [ 'the union of all graphs as default graph', 'SELECT * WHERE { ?person ex:address ?address }', {
       unionDefaultGraph: true,
     }],
@@ -138,20 +168,141 @@ describe('System test: QuerySparqlRml', () => {
     await expect(querySolutions(query, [ mapping ], unionDefaultGraph)).resolves.toEqual(expected);
   });
 
-  // TODO: the dataset clauses wait for Comunica to apply them before it optimizes, instead of when it evaluates
-  // them, see https://github.com/comunica/comunica/issues/1643. The EXISTS waits for Comunica to keep the BIND of
-  // a variable that the solution of the EXISTS already binds.
+  // TODO: the dataset clauses wait for https://github.com/comunica/comunica/pull/2119, as Comunica only applies them when
+  // it evaluates them, and the patterns are already unfolded or assigned to a store of the default graph then
   // eslint-disable-next-line jest/no-disabled-tests
   it.skip.each([
     [ 'a default graph of a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address ?address }' ],
+    [ 'a property path over a dataset clause', 'SELECT * FROM ex:addresses WHERE { ?person ex:address+ ?address }' ],
     [ 'a named graph of a dataset clause', `
       SELECT * FROM NAMED ex:addresses FROM NAMED ex:other WHERE { GRAPH ?graph { ?person ?predicate ?object } }` ],
-    [ 'a filter on patterns that do not exist', `
-      SELECT * WHERE { ?person foaf:name ?name FILTER NOT EXISTS { ?person ex:livesIn ?city } }` ],
   ])('should answer %s like over the materialized quads', async(_, query) => {
     const expected = await querySolutions(query, [ materialized ]);
     expect(expected.length).toBeGreaterThan(0);
     await expect(querySolutions(query, [ mapping ])).resolves.toEqual(expected);
+  });
+
+  // Not over the materialized quads, for which Comunica gives the same wrong solutions
+  // eslint-disable-next-line jest/no-disabled-tests
+  it.skip.each([
+    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2189
+    [ 'alternatives of which all quads are in a named graph', `
+      SELECT ?person WHERE { GRAPH ex:addresses { ?person (ex:address|ex:unknown)+ ?address } }`, `
+      SELECT ?person WHERE { GRAPH ex:addresses { ?person ex:address ?address } }` ],
+    // TODO: waits for the release of https://github.com/comunica/comunica/pull/2167
+    [ 'a sequence of negated predicates', `
+      SELECT ?end WHERE { <http://example.org/person/1> (!foaf:name/!foaf:name)+ ?end }`, `
+      SELECT ?end WHERE { <http://example.org/person/1> ex:livesIn/ex:country ?end }` ],
+  ])('should answer a property path with %s like the patterns that it matches', async(_, pathQuery, patternQuery) => {
+    const expected = await querySolutions(patternQuery, [ mapping ]);
+    expect(expected.length).toBeGreaterThan(0);
+    await expect(querySolutions(pathQuery, [ mapping ])).resolves.toEqual(expected);
+  });
+
+  it.each([
+    [ 'a pattern', '?node ex:next ?next' ],
+    [ 'an EXISTS', '?node ex:next ?next FILTER EXISTS { ?node ex:version ?version }' ],
+    [ 'a recursive property path', '?node ex:next+ ?next' ],
+    [ 'a property path that is unfolded when it is evaluated', 'ex:node1 ex:next? ?next' ],
+  ])('should not send the credentials of a mapping to another origin for %s', async(_, pattern) => {
+    const dataCredentials: (string | undefined)[] = [];
+    await withServer((request, response) => {
+      dataCredentials.push(request.headers.authorization);
+      response.end('id,next,version\n1,2,v1\n');
+    }, dataUrl => withServedTurtle(NODES_MAPPING.replace('rml:MappingDirectory', `"${dataUrl}"`), async(url) => {
+      const source: QuerySourceUnidentified = { type: 'rml', value: url, context: { httpAuth: 'user:password' }};
+      const solutions = await querySolutions(`SELECT * WHERE { ${pattern} }`, [ source ]);
+      expect(solutions.length).toBeGreaterThan(0);
+    }));
+    expect(new Set(dataCredentials)).toEqual(new Set([ undefined ]));
+  });
+
+  it.each([
+    [ 'INSERT', 'a pattern', 'INSERT { ?node ex:copy ?next } WHERE { ?node ex:next ?next }' ],
+    [ 'INSERT', 'a property path', 'INSERT { ?node ex:copy ?next } WHERE { ?node ex:next+ ?next }' ],
+    [ 'DELETE', 'a property path', 'DELETE { ?node ex:copy ?next } WHERE { ?node ex:next+ ?next }' ],
+  ])('should reject an %s with %s of which the data can not be read', async(_, __, update) => {
+    await withServer((request, response) => {
+      response.statusCode = 500;
+      response.end();
+    }, dataUrl => withServedTurtle(NODES_MAPPING.replace('rml:MappingDirectory', `"${dataUrl}"`), async(url) => {
+      const sources: [QuerySourceUnidentified] = [{ type: 'rml', value: url }];
+      await expect(engine.queryVoid(`${prefixes} ${update}`, { sources, destination: new Store() }))
+        .rejects.toThrow('Could not retrieve');
+    }));
+  });
+
+  it.each<[string, string, Record<string, number>]>([
+    // How many quads of each predicate the query is expected to load into the store
+    [ 'the predicate of a recursive path', '?s ex:p1+ ?o', { p1: 3 }],
+    [ 'the predicates of two recursive paths', '?s1 ex:p1+ ?o1 . ?s2 ex:p2+ ?o2', { p1: 3, p2: 2 }],
+    [ 'the predicate of a recursive path, and not of a pattern', '?s ex:p1+ ?o1 ; ex:p2 ?o2', { p1: 3 }],
+    [ 'the predicate that is read repeatedly from a known node', 'ex:n1 ex:p1* ?o1 ; ex:p2? ?o2', { p1: 3 }],
+    // Such a path matches each node with itself, so also the nodes that only have other predicates
+    [ 'all predicates, for paths of zero steps from any node', '?s1 ex:p1* ?o1 . ?s2 ex:p2? ?o2', {
+      p1: 3,
+      p2: 2,
+      p3: 1,
+    }],
+    [ 'no predicates, for patterns', '?s ex:p1 ?o1 ; ex:p2 ?o2', {}],
+  ])('should only load the quads of %s', async(_, pattern, expected) => {
+    const createStore = jest.spyOn(RdfStore, 'createOrdered');
+    await withServer((request, response) => {
+      if (request.url === '/mapping.ttl') {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(`
+          @prefix rml: <http://w3id.org/rml/> .
+          @prefix ex: <http://example.org/> .
+          [] a rml:TriplesMap ;
+            rml:logicalSource [
+              rml:source [ a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "nodes.csv" ] ;
+              rml:referenceFormulation rml:CSV
+            ] ;
+            rml:subjectMap [ rml:template "http://example.org/n{id}" ] ;
+            rml:predicateObjectMap ${[ 'p1', 'p2', 'p3' ].map(predicate =>
+              `[ rml:predicate ex:${predicate} ; rml:objectMap [ rml:template "http://example.org/n{${predicate}}" ] ]`)
+              .join(' , ')} .`);
+      } else {
+        response.end('id,p1,p2,p3\n1,2,3,4\n2,3,1,\n3,4,,\n');
+      }
+    }, async(url) => {
+      const source: QuerySourceUnidentified = { type: 'rml', value: `${url}mapping.ttl` };
+      const solutions = await querySolutions(`SELECT * WHERE { ${pattern} }`, [ source ]);
+      expect(solutions.length).toBeGreaterThan(0);
+    });
+    const loaded: Record<string, number> = {};
+    for (const { value: store } of createStore.mock.results) {
+      for (const { predicate } of (<RdfStore> store).getQuads()) {
+        const name = predicate.value.replace('http://example.org/', '');
+        loaded[name] = (loaded[name] ?? 0) + 1;
+      }
+    }
+    expect(loaded).toEqual(expected);
+  });
+
+  it.each<[string, string, QuerySourceUnidentified[]]>([
+    [ 'a property path', 'ex:next+', []],
+    [ 'a property path with alternatives', '(ex:next|ex:version)+', []],
+    [ 'a property path over several sources', 'ex:next+', [ new Store() ]],
+  ])('should not load any quads to explain the logical plan of %s', async(_, predicatePath, otherSources) => {
+    let reads = 0;
+    await withServer((request, response) => {
+      if (request.url === '/mapping.ttl') {
+        response.setHeader('content-type', 'text/turtle');
+        response.end(NODES_MAPPING);
+      } else {
+        reads++;
+        response.end('id,next,version\n1,2,v1\n');
+      }
+    }, async(url) => {
+      const mappingSource: QuerySourceUnidentified = { type: 'rml', value: `${url}mapping.ttl` };
+      const query = `${prefixes} SELECT * WHERE { ?node ${predicatePath} ?next }`;
+      await engine.explain(query, { sources: [ mappingSource, ...otherSources ]}, 'logical');
+      expect(reads).toBe(0);
+      const solutions = await querySolutions(query, [ mappingSource, ...otherSources ]);
+      expect(solutions.length).toBeGreaterThan(0);
+      expect(reads).toBeGreaterThan(0);
+    });
   });
 
   it.each<[string, string, (version: number) => string[]]>([
@@ -366,14 +517,19 @@ describe('System test: QuerySparqlRml', () => {
       });
     });
 
-    it('should query the service that a filter fixes the variable name to', async() => {
+    it.each<[string, (service: string) => string, number]>([
+      [ 'that a filter fixes the variable name to', service => `SELECT ?s WHERE {
+        VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
+      }`, 1 ],
+      [ 'with a variable name, of whose pattern a union branch never joins', service => `SELECT ?s WHERE {
+        VALUES (?service ?name) { (<${service}> "Alice"@en) (<${service}> "Nobody"@en) }
+        SERVICE ?service { { ?name ex:isNameOf ?s } UNION { ?s foaf:name ?name } }
+      }`, 2 ],
+    ])('should query the service %s', async(_, getQuery, solutionCount) => {
       await withServedTurtle(serviceTurtle, async(service) => {
-        const query = `SELECT ?s WHERE {
-          VALUES ?service { <${service}> } SERVICE ?service { ?s ex:livesIn ?o } FILTER(sameTerm(?service, <${service}>))
-        }`;
         const bindings = await engine
-          .queryBindings(`${prefixes}\n${query}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
-        await expect(bindings.toArray()).resolves.toHaveLength(1);
+          .queryBindings(`${prefixes}\n${getQuery(service)}`, { sources: [ mapping ], serviceAllowVariableTargets: true });
+        await expect(bindings.toArray()).resolves.toHaveLength(solutionCount);
       });
     });
 

@@ -219,6 +219,19 @@ describe('termClusterSet', () => {
       expect(set.groupOf('language')).toBe(set.groupOf('otherLanguage'));
     });
 
+    it('keeps the term of a triple term that meets the shape of another one', () => {
+      const set = newSet();
+      set.assertTriplePin(set.getGroup('x'));
+      set.setTerm(set.getGroup('x'), ground);
+      expect(set.termOf(set.getGroup('x'))).toEqual(ground);
+      // The group of ?y is the larger one, so it is the one that survives
+      set.assertTriplePin(set.getGroup('y'));
+      unify(set, 'y', 'z');
+      expect(set.termOf(set.getGroup('y'))).toBeUndefined();
+      expect(unify(set, 'x', 'y')).toBe(true);
+      expect(set.termOf(set.getGroup('y'))).toEqual(ground);
+    });
+
     it('decides the parts of one that meets a term, or reports that it does not have the shape', () => {
       const set = new ShapedSet(rangeOfPosition);
       set.setShape('x', languageLiteral, [ 'text', 'language' ]);

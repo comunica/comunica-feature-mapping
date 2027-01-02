@@ -8,20 +8,24 @@ After [`@comunica/actor-optimize-query-operation-unfold-view-sources`](https://g
 the class pattern of `?s a ex:Stop ; ex:name ?name` no longer reads the logical source of the triples map a second time.
 Neither does a referencing object map whose parent and child triples maps share a logical source, if the joined columns determine one side.
 
-An operand is implied if both operands are conjunctive queries: joins, filters, binds, projections and `DISTINCT`s
-over quad patterns and `SOURCE` operations, and a homomorphism maps the operand into the other one.
-It maps each variable onto a group of the other operand, whose values are equal in every solution of that operand:
-by copies, by calls of one function on equal arguments and by `sameTerm` conditions, as the `BindingClusterSet` of
-[`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping) says.
-Up to those groups, it has to map the patterns of the operand onto patterns over the same source,
-its `SOURCE` operations onto ones over the same logical source with its references, and its conditions onto conditions or onto true,
-while keeping the variables that it shares with the other operands, which both bind in every solution.
-The shared variables have to determine its other variables, through binds, copies and `sameTerm` conditions, through a triple term, which determines its positions,
-and through a key of a template whose value splits in one way, such as `city {city}`, which determines the string values of its parts:
-a part that the facts on its `SOURCE` operation declare an `xsd:string` literal is then determined too.
-Those are bound to the constant or a variable of the group they map onto, or computed by their binds.
-The operand has to be a `DISTINCT`, or the duplicates of the join have to be ignored: it is within a `DISTINCT` or `REDUCED`, through operations whose solutions as a set only depend on those of their inputs.
-Dropping the operand keeps the solutions of the join and never raises their multiplicities, which a `REDUCED` allows as well, as it may give each solution any multiplicity from one to the one it has without it.
+Another operand implies an operand if a homomorphism maps the operand into it.
+Both have to be conjunctive queries for that: joins, filters, binds, projections and `DISTINCT`s over quad patterns and `SOURCE` operations.
+The homomorphism maps:
+
+* each variable onto a group of the other operand, whose values are equal in every solution of it: by copies, by calls of one function on equal arguments and by `sameTerm` conditions.
+  These are the groups of the `BindingClusterSet` of [`@comunica/utils-mapping`](https://github.com/comunica/comunica-feature-mapping/tree/main/packages/utils-mapping);
+* each quad pattern onto one over the same source, and each `SOURCE` operation onto one over the same logical source with its references;
+* each condition onto one of the other operand, or onto true;
+* each variable that the operand shares with the other operands onto itself.
+
+The operand is then dropped if:
+
+* both operands bind the shared variables in every solution;
+* the shared variables determine the other ones of the operand: by its binds and `sameTerm` conditions, as the positions of a triple term, or as the parts of a template whose value splits in one way, such as `city {city}`.
+  A template only determines the string value of a part, unless the facts on its `SOURCE` operation declare the part an `xsd:string` literal;
+* it is a `DISTINCT`, or the duplicates of the join are ignored, as it is within a `DISTINCT` or `REDUCED`.
+
+Its other variables are bound to the constant or a variable of the group they map onto, or computed by their binds.
 This removes no join that needs a key, such as joining two properties of one subject: two records can generate the same subject.
 
 This module is part of the [Comunica framework](https://github.com/comunica/comunica),

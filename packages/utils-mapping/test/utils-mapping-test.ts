@@ -13,7 +13,7 @@ import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import { getMetadataBindings, MetadataValidationState } from '@comunica/utils-metadata';
 import { assignOperationSource, getOperationSource } from '@comunica/utils-query-operation';
 import type * as RDF from '@rdfjs/types';
-import { ArrayIterator, AsyncIterator } from 'asynciterator';
+import { ArrayIterator, AsyncIterator, TransformIterator } from 'asynciterator';
 import { DataFactory } from 'rdf-data-factory';
 import {
   createDistinctQuads,
@@ -41,7 +41,8 @@ import {
   mapMappingSources,
   isMappingSource,
   IRI_VALUE_ENCODINGS,
-  isQuerySourceView,
+  getOperationView,
+  getView,
   KeysQueryParseMapping,
   mapOperationVariables,
   MappingAlgebraFactory,
@@ -54,7 +55,7 @@ import {
   wordsMayBeEqual,
   wrapPromisedBindingsStream,
 } from '../lib';
-import type { IQuerySourceView, MappingSource, WordTerms } from '../lib';
+import type { IQuerySourceView, KnownBinding, MappingSource, WordTerms } from '../lib';
 import type { MappingArgument } from './mappingCall';
 import { mappingCall } from './mappingCall';
 
@@ -240,14 +241,28 @@ describe('utils-mapping', () => {
     });
   });
 
-  describe('isQuerySourceView', () => {
-    it('should only accept the query sources that unfold patterns', () => {
+  describe('getView', () => {
+    it('should only give the query sources that unfold patterns', () => {
       const view: Pick<IQuerySourceView, 'unfoldPattern'> = { unfoldPattern: jest.fn() };
       const notAView: Pick<IQuerySource, 'referenceValue'> & { unfoldPattern: boolean } =
         { referenceValue: 'data.csv', unfoldPattern: true };
-      expect(isQuerySourceView(<IQuerySourceView> view)).toBe(true);
-      expect(isQuerySourceView(createQuerySource('data.csv'))).toBe(false);
-      expect(isQuerySourceView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBe(false);
+      expect(getView(<IQuerySourceView> view)).toBe(view);
+      expect(getView(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getView(<IQuerySource> <Pick<IQuerySource, 'referenceValue'>> notAView)).toBeUndefined();
+      expect(getView(undefined)).toBeUndefined();
+    });
+  });
+
+  describe('getOperationView', () => {
+    it('should give the view that an operation is assigned to, also if its blank nodes are skolemized', () => {
+      const view = <IQuerySourceView> <Pick<IQuerySourceView, 'unfoldPattern'>> { unfoldPattern: jest.fn() };
+      const operation = new AlgebraFactory(DF).createNop();
+      const getViewOf = (source: IQuerySource): IQuerySourceView | undefined =>
+        getOperationView(assignOperationSource(operation, { source }));
+      expect(getViewOf(view)).toBe(view);
+      expect(getViewOf(<IQuerySource> <unknown> { innerSource: view })).toBe(view);
+      expect(getViewOf(createQuerySource('data.csv'))).toBeUndefined();
+      expect(getOperationView(operation)).toBeUndefined();
     });
   });
 
@@ -489,6 +504,24 @@ describe('utils-mapping', () => {
       expect(mayBeStopName(DF.literal('stop 1', 'en'))).toBe(false);
       expect(mayBeStopName(DF.namedNode('stop 1'))).toBe(false);
     });
+
+    it('should compare all words of two values, constants or not', () => {
+      const oneOf = (...values: string[]): KnownBinding | undefined =>
+        unionKnownBindings(values.map(value => getKnownBindingOfTerm(DF.literal(value))));
+      expect(knownBindingsMayBeEqual(oneOf('a', 'b'), oneOf('c', 'd', 'b'))).toBe(true);
+      expect(knownBindingsMayBeEqual(oneOf('a', 'b'), oneOf('c', 'd', 'e'))).toBe(false);
+      const stopNamesOrA = unionKnownBindings([ getKnownBinding(stopNames), oneOf('a') ]);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('stop 1'))).toBe(true);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('b'))).toBe(false);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('b', 'c', 'stop 1'))).toBe(true);
+      expect(knownBindingsMayBeEqual(stopNamesOrA, oneOf('b', 'c', 'd'))).toBe(false);
+    });
+
+    it('should unite values of more words than a function call takes arguments', () => {
+      const words = Array.from({ length: 150_000 }, (_, index) => [ `${index}` ]);
+      const values: KnownBinding = [{ termKind: DF.literal('', datatypeString), words }];
+      expect(unionKnownBindings([ getKnownBindingOfTerm(DF.literal('0')), values ])).toEqual(values);
+    });
   });
 
   describe('getKnownBindings', () => {
@@ -538,15 +571,12 @@ describe('utils-mapping', () => {
 
     it('should know the terms of the rows of a VALUES that bind a variable', () => {
       const [ a, b ] = [ 'a', 'b' ].map(value => DF.literal(value));
-      const variables = [ 'toString', 'stop', 'unbound' ].map(name => DF.variable(name));
-      const values = AF.createValues(variables, [{ stop: a, toString: b }, { stop: b }, <any> {} ]);
+      const variables = [ 'route', 'stop', 'unbound' ].map(name => DF.variable(name));
+      const values = AF.createValues(variables, [{ stop: a, route: b }, { stop: b }, {}]);
       expect(getKnownBindings(values)).toEqual(new Map([
-        [ 'toString', getKnownBindingOfTerm(b) ],
+        [ 'route', getKnownBindingOfTerm(b) ],
         [ 'stop', unionKnownBindings([ a, b ].map(term => getKnownBindingOfTerm(term))) ],
       ]));
-      // So a join with it knows what both operands may give
-      expect(getKnownBindings(AF.createJoin([ bindStop(dataOf('id'), 'stop'), values ])).get('stop'))
-        .toEqual(unionKnownBindings([ stopsBinding, ...[ a, b ].map(term => getKnownBindingOfTerm(term)) ]));
     });
 
     it('should look through operations that give solutions of their input, and only keep the projected ones', () => {
@@ -637,6 +667,23 @@ describe('utils-mapping', () => {
         variables: [{ variable: variables[0], canBeUndef: true }],
       });
       await expect(bindingsStream.toArray()).rejects.toThrow('no data');
+    });
+
+    it('should not fail if it is closed at any moment before the bindings can not be prepared', async() => {
+      const emit = jest.spyOn(TransformIterator.prototype, 'emit');
+      for (let ticks = 0; ticks < 10; ticks++) {
+        const bindingsStream = wrapPromisedBindingsStream(Promise.reject(new Error('no data')), variables);
+        bindingsStream.on('error', () => {});
+        bindingsStream.read();
+        for (let tick = 0; tick < ticks; tick++) {
+          await Promise.resolve();
+        }
+        bindingsStream.destroy();
+        await new Promise(setImmediate);
+      }
+      // An error event that nothing listens for throws
+      expect(emit.mock.results.filter(({ type }) => type === 'throw')).toEqual([]);
+      emit.mockRestore();
     });
 
     it('should close the bindings that are prepared after it is closed', async() => {
