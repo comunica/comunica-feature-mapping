@@ -101,8 +101,8 @@ export function getKnownStringValue(knownBinding?: KnownBinding): KnownBinding {
  */
 export function unionKnownBindings(knownBindings: (KnownBinding | undefined)[]): KnownBinding | undefined {
   const [ first, ...others ] = knownBindings;
-  if (!first) {
-    return undefined;
+  if (!first || others.length === 0) {
+    return first;
   }
   if ('term' in first) {
     return others.every(other => other && 'term' in other && other.term.equals(first.term)) ? first : undefined;
@@ -114,7 +114,9 @@ export function unionKnownBindings(knownBindings: (KnownBinding | undefined)[]):
   for (const { termKind, words } of [ first, ...others ].flat()) {
     const kind = termToUniqueKey(termKind);
     const terms = termsPerKind.get(kind) ?? { termKind, words: []};
-    terms.words.push(...words);
+    for (const word of words) {
+      terms.words.push(word);
+    }
     termsPerKind.set(kind, terms);
   }
   return [ ...termsPerKind.values() ].map(({ termKind, words }) => ({ termKind, words: withoutDuplicates(words) }));
@@ -143,7 +145,7 @@ export function getTermOfKnownBinding(knownBinding: KnownBinding | undefined): R
   }
   // A constant is a word without variables, which a union repeats for every value that is it
   const [{ termKind, words }] = knownBinding;
-  const values = new Set(words.map(word => word.includes(undefined) ? undefined : word.join('')));
+  const values = new Set(words.map(word => getConstantOfWord(word)));
   const [ value ] = values;
   return values.size === 1 && value !== undefined ? withStringValue(termKind, value) : undefined;
 }
@@ -206,8 +208,8 @@ const TYPES_OF_OPERAND_SOLUTIONS = new Set<string>([
 export type KnownBindingsContext = Pick<TransformationContext, 'existenceScope' | 'knownBindingsCache'>;
 
 /**
- * Get what an operation binds its variables to, as far as a naive walk finds over the operations with which a lowered
- * mapping binds the terms of its term maps, and those that a query puts above it.
+ * Get what an operation binds its variables to, as far as a naive walk finds from it to the BINDs, VALUES and mapping
+ * sources below it.
  * @param operation An operation.
  * @param c The context, if any, which caches the walk per operation and existence scope: nothing is known of the
  *   variables of the solution that an EXISTS is evaluated for, as a BIND of one, or a union branch without it, leaves
@@ -223,7 +225,8 @@ export function getKnownBindings(
   let cached = knownBindingsCache.get(operation);
   if (!cached || cached.existenceScope !== existenceScope) {
     const knownBindings = new Map([ ...readKnownBindings(operation, context) ]
-      .filter(([ name ]) => !isOuterVariable(existenceScope, name)));
+      .filter((entry): entry is [ string, KnownBinding ] =>
+        entry[1] !== undefined && !isOuterVariable(existenceScope, entry[0])));
     cached = { knownBindings, existenceScope };
     knownBindingsCache.set(operation, cached);
   }
@@ -253,9 +256,12 @@ export function getKnownBindingOver(
  * Read what an operation binds its variables to, one step of the walk of {@link getKnownBindings}.
  * @param operation An operation.
  * @param c The context, with what the operations below it bind.
- * @return What it binds each of those variables to, if it binds them at all.
+ * @return What it binds each of those variables to, if it binds them at all, or undefined if nothing is known.
  */
-function readKnownBindings(operation: Algebra.Operation, c: KnownBindingsContext): ReadonlyMap<string, KnownBinding> {
+function readKnownBindings(
+  operation: Algebra.Operation,
+  c: KnownBindingsContext,
+): ReadonlyMap<string, KnownBinding | undefined> {
   if (TYPES_OF_INPUT_SOLUTIONS.has(operation.type)) {
     return getKnownBindings((<Algebra.Single> operation).input, c);
   }
@@ -266,21 +272,26 @@ function readKnownBindings(operation: Algebra.Operation, c: KnownBindingsContext
   if (isKnownOperation(operation, Algebra.Types.EXTEND)) {
     // The variable of a BIND is not in scope of its input, so its input can not bind it otherwise, and a copy binds
     // it to what the copied variable is bound to
-    const knownBindings = getKnownBindings(operation.input, c);
-    const knownBinding = getKnownBindingOver(operation.expression, operation.input, c);
-    return knownBinding ? new Map(knownBindings).set(operation.variable.value, knownBinding) : knownBindings;
+    return new Map<string, KnownBinding | undefined>(getKnownBindings(operation.input, c))
+      .set(operation.variable.value, getKnownBindingOver(operation.expression, operation.input, c));
   }
   if (TYPES_OF_OPERAND_SOLUTIONS.has(operation.type)) {
     return getKnownBindingsOfOperands((<Algebra.Multi> operation).input, c);
   }
+  if (isKnownOperation(operation, Algebra.Types.VALUES)) {
+    // A row that leaves a variable out does not bind it
+    return new Map(operation.variables.map(({ value: name }) => [ name, unionKnownBindings(operation.bindings
+      .map(row => row[name])
+      .filter(term => term !== undefined)
+      .map(term => getKnownBindingOfTerm(term))) ]));
+  }
   if (isMappingSource(operation)) {
     // The values of a reference are literals of its natural datatypes, which its reference formulation declares
-    return new Map(operation.references.flatMap(({ variable, reference }) => {
-      const { naturalDatatypes } = getReferenceFacts(operation, reference);
-      const knownBinding = naturalDatatypes
-        ?.map(datatype => ({ termKind: DF.literal('', DF.namedNode(datatype)), words: [[ undefined ]]}));
-      return knownBinding ? [[ variable.value, knownBinding ]] : [];
-    }));
+    return new Map(operation.references.map(({ variable, reference }) => [
+      variable.value,
+      getReferenceFacts(operation, reference).naturalDatatypes
+        ?.map(datatype => ({ termKind: DF.literal('', DF.namedNode(datatype)), words: [[ undefined ]]})),
+    ]));
   }
   return new Map();
 }
@@ -290,27 +301,21 @@ function readKnownBindings(operation: Algebra.Operation, c: KnownBindingsContext
  * operand that binds it, so a variable is only kept if every operand that mentions it binds it to something known.
  * @param operands The operands of the join, OPTIONAL or union.
  * @param c The context, with what the operands bind.
- * @return For each variable that is kept, the union of what the operands bind it to.
+ * @return For each variable that an operand knows, the union of what the operands bind it to.
  */
 function getKnownBindingsOfOperands(
   operands: Algebra.Operation[],
   c: KnownBindingsContext,
-): Map<string, KnownBinding> {
+): Map<string, KnownBinding | undefined> {
   const knownBindingsPerOperand = operands.map(operand => getKnownBindings(operand, c));
   if (knownBindingsPerOperand.every(knownBindings => knownBindings.size === 0)) {
     return new Map();
   }
   const variablesPerOperand = operands.map(operand => algebraUtils.getVariableNames(operand));
-  const knownBindings = new Map<string, KnownBinding>();
-  for (const name of new Set(knownBindingsPerOperand.flatMap(operandBindings => [ ...operandBindings.keys() ]))) {
-    const knownBinding = unionKnownBindings(knownBindingsPerOperand
-      .filter((_, index) => variablesPerOperand[index].has(name))
-      .map(operandBindings => operandBindings.get(name)));
-    if (knownBinding) {
-      knownBindings.set(name, knownBinding);
-    }
-  }
-  return knownBindings;
+  const names = new Set(knownBindingsPerOperand.flatMap(knownBindings => [ ...knownBindings.keys() ]));
+  return new Map([ ...names ].map(name => [ name, unionKnownBindings(knownBindingsPerOperand
+    .filter((_, index) => variablesPerOperand[index].has(name))
+    .map(knownBindings => knownBindings.get(name))) ]));
 }
 
 /**
@@ -340,7 +345,35 @@ export function knownBindingsMayBeEqual(left: KnownBinding | undefined, right: K
   // ASSUMPTION: the words over-approximate the string values (see getKnownBinding and wordsMayBeEqual), so only their
   // answer that two words are never equal is acted on.
   return left.some(leftTerms => right.some(rightTerms => leftTerms.termKind.equals(rightTerms.termKind) &&
-    leftTerms.words.some(leftWord => rightTerms.words.some(rightWord => wordsMayBeEqual(leftWord, rightWord)))));
+    someWordsMayBeEqual(leftTerms.words, rightTerms.words)));
+}
+
+/**
+ * Check if one of some words may be the same string as one of some other words, by {@link wordsMayBeEqual}.
+ * @param left Some words.
+ * @param right Other words.
+ * @return If a word of one side may be equal to a word of the other.
+ */
+function someWordsMayBeEqual(left: Word[], right: Word[]): boolean {
+  const [ fewer, more ] = left.length < right.length ? [ left, right ] : [ right, left ];
+  // Constants are looked up instead of compared one by one, as each of two VALUES may hold thousands of them
+  const constants = new Set(fewer.map(word => getConstantOfWord(word)));
+  const wordsWithVariables = fewer.filter(word => getConstantOfWord(word) === undefined);
+  return more.some((word) => {
+    const constant = getConstantOfWord(word);
+    return constant === undefined ?
+      fewer.some(other => wordsMayBeEqual(word, other)) :
+      constants.has(constant) || wordsWithVariables.some(other => wordsMayBeEqual(word, other));
+  });
+}
+
+/**
+ * Get the string that a word without variables is.
+ * @param word The word.
+ * @return The string, or undefined if the word has a variable.
+ */
+function getConstantOfWord(word: Word): string | undefined {
+  return word.includes(undefined) ? undefined : word.join('');
 }
 
 /**
