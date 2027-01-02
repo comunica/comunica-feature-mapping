@@ -4,7 +4,6 @@ import type {
   AssertionConjunct,
   AssertionFilterContext,
   Assertions,
-  CPMeta,
   DerivedVarNamer,
   EquatedGroup,
   TransformationContext,
@@ -35,7 +34,6 @@ import {
   isAssertableTerm,
   isOuterVariable,
   isStableExpression,
-  isSubsetOf,
   leaveExistencePatternsPreOrder,
   rewriteInExistenceScopes,
   sameTermExpression,
@@ -110,12 +108,11 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * every surviving mapping - which is what lets the licences be read off the metadata of the operations
  * below without recomputing anything as they are rewritten.
  *
- * ## What a condition that is no assertion adds
+ * ## What a residual adds
  *
- * It cannot be written into a pattern, but what one union branch binds may decide it where what the whole union binds
- * does not: `STR(?o) = "stop 2"` asserts a literal in a branch that binds ?o to strings, and empties one that binds it
- * to the IRIs of another template. So it goes into the branches of the unions below ({@link pushResidual}), where it is
- * read anew, and stays on top where no union takes it.
+ * What is no assertion over a union may be one in a branch of it: `STR(?o) = "stop 2"` asserts a literal in a branch
+ * that binds ?o to strings, and empties one that binds it to the IRIs of a template. So the conjuncts of a residual go
+ * into the branches of the unions below ({@link pushResidual}), and stay on top where no union takes them.
  *
  * ## What a join adds
  *
@@ -204,7 +201,7 @@ function pushFilter(
 ): PreOrderMappingReturn {
   const carried = assertionsCarriedBy(c, original);
   if (carried === undefined) {
-    return pushResidual(c, filter.input, filter.expression);
+    return pushResidual(c, filter.input, filter.expression, new AssertionConjunction(c));
   }
   const { assertions, residual, contradictory } = carried;
   if (contradictory) {
@@ -212,107 +209,129 @@ function pushFilter(
     return empty(c, filter.input);
   }
   if (residual !== undefined) {
-    // The residual stays above the assertions, unless a union branch takes it
-    return pushResidual(c, assertionFilter(c, filter.input, assertions), residual);
+    return pushResidual(c, filter.input, residual, assertions);
   }
   return pushAssertions(c, namer, assertions, filter.input);
 }
 
 /**
- * Pushes each conjunct of a condition that is no assertion into the union branches below, and leaves the others on top.
- * What a branch binds decides more than what the whole union does, so the traversal reads the condition anew there.
- * @param c - The transformation context
- * @param op - The operation the condition filters
- * @param residual - The condition
+ * Pushes the conjuncts of a residual into the union branches below, where the traversal reads them anew, and leaves the
+ * others on top of the assertions.
+ * @param c - The context of the pass
+ * @param op - The operation the residual filters
+ * @param residual - The residual
+ * @param assertions - The assertions on that operation, which the traversal still has to push
  * @returns what the traversal should put in place of the filter
  */
 function pushResidual(
-  c: TransformationContext,
+  c: AssertionFilterContext,
   op: Algebra.Operation,
   residual: Algebra.Expression,
+  assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
-  let filtered = op;
-  const kept = splitConjunction(residual).filter((conjunct) => {
-    const names = collectVariableNames(c.astTransformer, conjunct);
-    // As for an assertion, a variable of the outer solution of an EXISTS may not be the one of an operation below
-    if (!isStableExpression(c, conjunct) || [ ...names ].some(name => isOuterVariable(c.existenceScope, name))) {
-      return true;
-    }
-    const pushed = pushIntoUnionBranches(c, filtered, conjunct, names);
-    const isPushed = pushed !== filtered;
-    filtered = pushed;
-    return !isPushed;
-  });
-  // Without a condition on top, the traversal still has to meet what is below it
+  const conjuncts = splitConjunction(residual);
+  // As for an assertion, a variable of the outer solution of an EXISTS may not be the one of an operation below. No
+  // branch decides a conjunct without variables, which also is no filter on the keys of a GROUP.
+  const movable = conjuncts
+    .map(expression => ({ expression, names: [ ...collectVariableNames(c.astTransformer, expression) ]}))
+    .filter(({ expression, names }) => names.length > 0 && isStableExpression(c, expression) &&
+      !names.some(name => isOuterVariable(c.existenceScope, name)));
+  const { operation, pushed } = pushIntoUnionBranches(c, op, movable);
+  const below = assertionFilter(c, operation, assertions);
+  const kept = conjuncts.filter(conjunct => !pushed.includes(conjunct));
+  // Without a residual on top, the traversal still has to meet what is below it
   return kept.length === 0 ?
-      { newValue: filtered, reTransform: true } :
-    keep(c.AF.createFilter(filtered, conjunctionOf(c, kept)));
+      { newValue: below, reTransform: true } :
+    keep(c.AF.createFilter(below, conjunctionOf(c, kept)));
 }
 
 /**
- * Pushes a condition into the branches of the closest unions below an operation (FUPush), through every operation that
- * a filter on its variables swaps places with ({@link swapsWithInput}), except where a branch holds a SERVICE that only
- * the join with what binds its name may evaluate ({@link readsServiceName}).
+ * A conjunct of a residual, with the names of the variables it reads.
+ */
+interface ResidualConjunct {
+  expression: Algebra.Expression;
+  names: string[];
+}
+
+/**
+ * Pushes conjuncts into the branches of the closest unions below an operation (FUPush), each through the inputs that
+ * are licensed for its variables ({@link isLicensed}), unless a union {@link readsServiceName | reads a SERVICE name}.
  * @param c - The transformation context
- * @param op - The operation the condition filters
- * @param condition - The condition
- * @param names - The variables it reads
- * @returns the operation with the condition in those branches, or the operation itself if there are none
+ * @param op - The operation the conjuncts filter
+ * @param conjuncts - The conjuncts
+ * @returns the operation with the conjuncts in those branches, and the conjuncts that a union took
  */
 function pushIntoUnionBranches(
   c: TransformationContext,
   op: Algebra.Operation,
-  condition: Algebra.Expression,
-  names: Set<string>,
-): Algebra.Operation {
-  if (op.type === Algebra.Types.UNION) {
-    return op.input.some(branch => readsServiceName(branch)) ?
-      op :
-      withInputs(op, op.input.map(branch => c.AF.createFilter(branch, condition)));
+  conjuncts: ResidualConjunct[],
+): { operation: Algebra.Operation; pushed: Algebra.Expression[] } {
+  if (conjuncts.length === 0 || !('input' in op) || (op.type === Algebra.Types.UNION && readsServiceName(op))) {
+    return { operation: op, pushed: []};
   }
-  return 'input' in op ?
-    withInputs(op, getInputs(op).map((input, index) =>
-      swapsWithInput(c, op, index, names) ? pushIntoUnionBranches(c, input, condition, names) : input)) :
-    op;
+  if (op.type === Algebra.Types.UNION) {
+    const pushed = conjuncts.map(({ expression }) => expression);
+    const condition = conjunctionOf(c, pushed);
+    return { operation: withInputs(op, op.input.map(branch => c.AF.createFilter(branch, condition))), pushed };
+  }
+  const results = getInputs(op).map((input, index) => pushIntoUnionBranches(c, input, conjuncts
+    .filter(({ names }) => names.every(name => isLicensed(c, op, index, name)))));
+  return {
+    operation: withInputs(op, results.map(({ operation }) => operation)),
+    pushed: results.flatMap(({ pushed }) => pushed),
+  };
 }
 
 /**
- * Whether a filter on an operation selects the same solutions as one on an input of it, as every solution of the
- * operation takes the variables that the filter reads from that input.
+ * Whether an input of an operation is licensed for a variable: every solution of the operation has the value that this
+ * input gives it, so that a filter on it swaps places with the operation.
  * @param c - The transformation context
  * @param op - The operation
  * @param index - The index of the input
- * @param names - The variables that the filter reads
- * @returns whether the filter swaps places with the operation
+ * @param name - The name of the variable
+ * @returns whether it is licensed, which no input of a barrier is, such as a SLICE
  */
-function swapsWithInput(
-  c: TransformationContext,
-  op: Algebra.Operation,
-  index: number,
-  names: Set<string>,
-): boolean {
+function isLicensed(c: TransformationContext, op: Algebra.Operation, index: number, name: string): boolean {
   switch (op.type) {
     case Algebra.Types.DISTINCT:
     case Algebra.Types.REDUCED:
     case Algebra.Types.ORDER_BY:
     case Algebra.Types.FILTER:
       return true;
-    // Below, a variable that is not projected is another one
+    // Below, a variable that is not projected, or no grouping key, is another one
     case Algebra.Types.PROJECT:
-      return isSubsetOf(names, new Set(op.variables.map(variable => variable.value)));
+    case Algebra.Types.GROUP:
+      return op.variables.some(variable => variable.value === name);
     case Algebra.Types.EXTEND:
-      return !names.has(op.variable.value);
-    case Algebra.Types.JOIN:
-    case Algebra.Types.LEFT_JOIN: {
-      // An OPTIONAL keeps the solutions of its left side only
-      const isLicensed = licencesOfOperands(op.input.map(operand => cpMetaOf(c, operand)))[index];
-      return (op.type === Algebra.Types.JOIN || index === 0) && [ ...names ].every(name => isLicensed(name));
-    }
+      return op.variable.value !== name;
+    // A MINUS or OPTIONAL keeps the solutions of its left side only
     case Algebra.Types.MINUS:
       return index === 0;
+    case Algebra.Types.LEFT_JOIN:
+      return index === 0 && isLicensedInJoin(c, op.input, index, name);
+    case Algebra.Types.JOIN:
+      return isLicensedInJoin(c, op.input, index, name);
     default:
       return false;
   }
+}
+
+/**
+ * Whether an operand of a join is licensed for a variable (FJPush): it certainly binds it, or no other operand can.
+ * @param c - The transformation context
+ * @param operands - The operands
+ * @param index - The index of the operand
+ * @param name - The name of the variable
+ * @returns whether it is licensed
+ */
+function isLicensedInJoin(
+  c: TransformationContext,
+  operands: Algebra.Operation[],
+  index: number,
+  name: string,
+): boolean {
+  return cpMetaOf(c, operands[index]).cVars.has(name) || operands.every((operand, otherIndex) =>
+    otherIndex === index || cpMetaOf(c, operand).vRanges.neverBinds(name));
 }
 
 /**
@@ -422,11 +441,10 @@ function swapWith(
       if (collected === undefined) {
         return empty(c, op);
       }
-      const below = assertionFilter(c, op.input, collected.assertions);
       return collected.residual === undefined ?
       // Nothing stays here, so the (bigger) conjunction has to be handed back to keep sinking.
-          { newValue: below, reTransform: true } :
-        keep(AF.createFilter(below, collected.residual));
+          { newValue: assertionFilter(c, op.input, collected.assertions), reTransform: true } :
+        pushResidual(c, op.input, collected.residual, collected.assertions);
     }
     case Algebra.Types.EXTEND: {
       return pushIntoExtend(c, op, assertions);
@@ -457,8 +475,7 @@ function swapWith(
       // those groups are formed from. Anything else stays above: filtering before the aggregation would
       // change the aggregate. An edge with one endpoint outside the keys is one of those, and kept on top
       // normalisation correctly empties the plan, that endpoint being out of scope above the GROUP.
-      const groupsOn = new Set(op.variables.map(variable => variable.value));
-      const { inside, outside } = assertions.split(name => groupsOn.has(name));
+      const { inside, outside } = assertions.split(name => isLicensed(c, op, 0, name));
       if (inside.size === 0) {
         return keep(assertionFilter(c, op, assertions));
       }
@@ -905,9 +922,8 @@ function pushIntoNamedOperation(
 }
 
 /**
- * Pushes the assertions into the operands of a JOIN their licence holds for (FJPush): an operand is licensed for `?x`
- * where it certainly binds `?x` or no other operand can. Any other operand that may bind `?x` takes the weakened
- * form, and what has no weak form stays on top.
+ * Pushes the assertions into the operands of a JOIN that are licensed for them ({@link isLicensed}). Any other operand
+ * that may bind `?x` takes the weakened form, and what has no weak form stays on top.
  * @param c - The transformation context
  * @param join - The JOIN the filter sits on
  * @param assertions - The conjunction to place
@@ -928,12 +944,11 @@ function pushIntoJoin(
   // Read before any rewriting: every rewrite preserves pVars and never shrinks cVars, so these licences
   // stay valid while the operands are rewritten.
   const operands = join.input.map(operand => cpMetaOf(c, operand));
-  const licences = licencesOfOperands(operands);
   // An operand takes what it is licensed for; it takes the weakened form of anything else it can bind, which the join
   // consumes; and it *connects* what it takes, join compatibility being what enforces an equality between two accesses
   // it binds on the output.
   const placed = placeOverTargets(assertions, operands.map((operand, index) => ({
-    licensed: licences[index],
+    licensed: name => isLicensed(c, join, index, name),
     admitsWeakened: name => operand.vRanges.canBind(name) && !readsServiceName(join.input[index], name),
     mayBind: name => operand.vRanges.canBind(name),
     connects: true,
@@ -945,27 +960,6 @@ function pushIntoJoin(
       assertionFilter(c, operand, AssertionConjunction.of(c, placed.intoTarget[index]))), false),
     AssertionConjunction.of(c, placed.kept),
   ));
-}
-
-/**
- * The licence of each operand of a join (FJPush): it certainly binds a variable, or no other operand can bind it, so
- * that each solution of the join has the value it gives.
- * @param operands - What each operand binds
- * @returns per operand, whether it is licensed for a variable
- */
-function licencesOfOperands(operands: CPMeta[]): ((name: string) => boolean)[] {
-  // Counted once per variable, as every operand is asked about it
-  const binderCounts = new Map<string, number>();
-  const binderCountOf = (name: string): number => {
-    let count = binderCounts.get(name);
-    if (count === undefined) {
-      count = operands.filter(operand => operand.vRanges.canBind(name)).length;
-      binderCounts.set(name, count);
-    }
-    return count;
-  };
-  return operands.map(({ cVars, vRanges }) => name =>
-    cVars.has(name) || binderCountOf(name) === (vRanges.canBind(name) ? 1 : 0));
 }
 
 /**
@@ -1042,7 +1036,7 @@ function pushIntoLeftJoin(
   // join where a join consumes it.
   const placed = placeOverTargets(assertions, [
     {
-      licensed: name => leftVars.cVars.has(name) || rightVars.vRanges.neverBinds(name),
+      licensed: name => isLicensed(c, leftJoin, 0, name),
       admitsWeakened: name => leftVars.vRanges.canBind(name),
       mayBind: name => leftVars.vRanges.canBind(name),
       connects: true,

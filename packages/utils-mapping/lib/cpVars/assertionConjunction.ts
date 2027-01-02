@@ -1439,8 +1439,7 @@ export interface AssertionFilterContext extends TransformationContext {
  * knows its own assertions.
  * @param c - The context of the pass
  * @param filter - The filter, as the pass created or met it
- * @returns what it carries, or `undefined` when it says nothing about any variable and is not contradictory, which
- * leaves it where it is
+ * @returns what it carries, or `undefined` when it says nothing about any variable and is not contradictory
  */
 export function assertionsCarriedBy(
   c: AssertionFilterContext,

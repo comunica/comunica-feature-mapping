@@ -4075,20 +4075,18 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
   });
 
-  describe('conditions that are no assertions', () => {
+  describe('residuals over a union', () => {
     // Only the first branch may bind ?o to a term with the string value of the condition
     const union = '{ { ?s :p ?o } UNION { VALUES ?o { :b } ?s :q ?o } }';
     const condition = 'STR(?o) = "a"';
 
     /**
-     * How often the pass writes a condition that filters a group graph pattern once.
+     * How often the pass writes the condition if it filters a group graph pattern.
      * @param where - The group graph pattern
-     * @param filter - The condition
      * @returns the number of times, one per union branch that takes it
      */
-    function countAfterPass(where: string, filter = condition): number {
-      const written = filter.slice(0, filter.indexOf('('));
-      return transform(`SELECT * WHERE { ${where} FILTER(${filter}) }`).split(`${written}(`).length - 1;
+    function countAfterPass(where: string): number {
+      return transform(`SELECT * WHERE { ${where} FILTER(${condition}) }`).split('STR(').length - 1;
     }
 
     it('go into the branches of a union, where what a branch binds may decide them', () => {
@@ -4126,9 +4124,37 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         `${union} MINUS { ?s :r ?o }`,
         `${union} FILTER(?s != ?o)`,
         `${union} FILTER(sameTerm(?s, :c))`,
+        `{ SELECT ?o (COUNT(*) AS ?n) WHERE { ${union} } GROUP BY ?o }`,
       ]) {
         expect(countAfterPass(where)).toBe(2);
       }
+    });
+
+    it('go into the branches below an assertion too, whichever filter or join gives it', () => {
+      for (const where of [
+        `{ ${union} FILTER(${condition}) } FILTER(sameTerm(?s, :c))`,
+        `VALUES ?s { :c } { ${union} FILTER(${condition}) }`,
+      ]) {
+        expect(transform(`SELECT * WHERE { ${where} }`).split('STR(')).toHaveLength(3);
+      }
+      expect(countAfterPass(`{ { ?s :z ?t . ${union} } UNION { ?s :r ?o } } FILTER(sameTerm(?s, :c))`)).toBe(3);
+    });
+
+    it('go into a branch as one filter, except for the conjuncts that stay above', () => {
+      expectTransform(
+        'SELECT * WHERE { { ?s :p ?o } UNION { ?s :q ?o } FILTER(?s != ?o && RAND() < 0.5 && STRLEN(?o) > 1) }',
+        `SELECT ?o ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+    FILTER ( ( ( ?s != ?o ) && ( STRLEN( ?o ) > "1"^^<http://www.w3.org/2001/XMLSchema#integer> ) ) )
+  }
+  UNION {
+    ?s <ex://q> ?o .
+    FILTER ( ( ( ?s != ?o ) && ( STRLEN( ?o ) > "1"^^<http://www.w3.org/2001/XMLSchema#integer> ) ) )
+  }
+  FILTER ( ( RAND( ) < "0.5"^^<http://www.w3.org/2001/XMLSchema#decimal> ) )
+}`,
+      );
     });
 
     it('go into the unions of every operand of a join that binds their variables, and into nested ones', () => {
@@ -4144,8 +4170,9 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         `?s :r ?t OPTIONAL ${union}`,
         `?s :r ?o MINUS ${union}`,
         '{ { ?s :p ?t } UNION { ?s :q ?o } } { { ?s :p ?t } UNION { ?s :r ?o } }',
+        `{ SELECT (SAMPLE(?o) AS ?o) WHERE { ${union} } GROUP BY ?s }`,
       ]) {
-        expect(countAfterPass(where)).toBeLessThan(2);
+        expect(countAfterPass(where)).toBe(1);
       }
     });
 
@@ -4154,8 +4181,11 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       expect(countAfterPass('{ { SERVICE :e { ?s :p ?o } } UNION { ?s :q ?o } }')).toBe(2);
     });
 
-    it('stay above a union if they may differ between evaluations, or read the solution of an EXISTS', () => {
-      expect(countAfterPass(union, 'RAND() < 0.5')).toBe(1);
+    it('stay above a union if they may differ between evaluations, or read no variable or that of an EXISTS', () => {
+      expect(transform(`SELECT * WHERE { ${union} FILTER(STRLEN(?s) > RAND()) }`).split('RAND(')).toHaveLength(2);
+      // Without solutions, this GROUP still gives a row
+      expect(transform(`SELECT * WHERE { { SELECT (COUNT(*) AS ?n) WHERE { ${union} } } FILTER(STRLEN("a") > 1) }`)
+        .split('STRLEN(')).toHaveLength(2);
       expect(transform(`SELECT * WHERE { ?x :r ?o FILTER EXISTS { ${union} FILTER(STRLEN(?s) > STRLEN(?o)) } }`)
         .split('STRLEN( ?s )')).toHaveLength(2);
     });
