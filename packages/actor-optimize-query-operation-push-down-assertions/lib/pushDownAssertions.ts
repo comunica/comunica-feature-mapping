@@ -21,6 +21,7 @@ import {
   collectAssertions,
   collectVariableNames,
   compareAccesses,
+  conjunctionOf,
   cpMetaOf,
   createFilterFalse,
   derivedVarNamer,
@@ -31,9 +32,12 @@ import {
   hasTarget,
   impliesBound,
   isAssertableTerm,
+  isOuterVariable,
+  isStableExpression,
   leaveExistencePatternsPreOrder,
   rewriteInExistenceScopes,
   sameTermExpression,
+  splitConjunction,
   substituteInExpression,
   substituteInPattern,
   substituteInTerm,
@@ -103,6 +107,13 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  * Every rewrite here preserves `pVars` exactly, never shrinks `cVars`, and preserves the multiplicity of
  * every surviving mapping - which is what lets the licences be read off the metadata of the operations
  * below without recomputing anything as they are rewritten.
+ *
+ * ## What a residual adds
+ *
+ * What is no assertion over a union may be one in a branch of it: `STR(?o) = "stop 2"` asserts a literal in a branch
+ * that binds ?o to strings, and empties one that binds it to the IRIs of a template. So a conjunct of a residual goes
+ * to the operations below that decide it ({@link isDecidedBy}), and also stays on top unless they give every solution.
+ * Elsewhere, it would only keep the joins of Comunica from binding into the operation that it filters.
  *
  * ## What a join adds
  *
@@ -176,7 +187,7 @@ export function pushDownAssertions<T extends Algebra.Operation>(c: Transformatio
 /**
  * Handles one filter met by the traversal: one carrying assertions is split first (SDecompI), so that the
  * assertions travel on their own and what is left of the condition stays on top with the strong ones
- * substituted into it (FReord).
+ * substituted into it (FReord), or goes to where it is decided ({@link pushResidual}).
  * @param c - The transformation context
  * @param namer - Coins the variables a materialised shape needs
  * @param filter - The copy of the filter the traversal met
@@ -191,7 +202,7 @@ function pushFilter(
 ): PreOrderMappingReturn {
   const carried = assertionsCarriedBy(c, original);
   if (carried === undefined) {
-    return keep(filter);
+    return pushResidual(c, filter, filter.expression, new AssertionConjunction(c));
   }
   const { assertions, residual, contradictory } = carried;
   if (contradictory) {
@@ -199,10 +210,156 @@ function pushFilter(
     return empty(c, filter.input);
   }
   if (residual !== undefined) {
-    // Leave behind the residual, we continue with remaining
-    return keep(c.AF.createFilter(assertionFilter(c, filter.input, assertions), residual));
+    return pushResidual(c, filter, residual, assertions);
   }
   return pushAssertions(c, namer, assertions, filter.input);
+}
+
+/**
+ * Pushes the conjuncts of a residual to the operations below that decide them, where the traversal reads them anew, and
+ * leaves those that are not decided for every solution on top of the assertions.
+ * @param c - The context of the pass
+ * @param filter - The filter that the residual is of
+ * @param residual - The residual
+ * @param assertions - The assertions of the filter, which the traversal still has to push
+ * @returns what the traversal should put in place of the filter
+ */
+function pushResidual(
+  c: AssertionFilterContext,
+  filter: Algebra.Filter,
+  residual: Algebra.Expression,
+  assertions: AssertionConjunction,
+): PreOrderMappingReturn {
+  const conjuncts = splitConjunction(residual);
+  // What a conjunct becomes below would keep a join from binding the name of a SERVICE into it. As for an assertion, a
+  // variable of the outer solution of an EXISTS may not be the one of an operation below.
+  const movable = (readsServiceName(filter.input) ? [] : conjuncts)
+    .map(expression => ({ expression, names: [ ...collectVariableNames(c.astTransformer, expression) ]}))
+    .filter(({ expression, names }) => isStableExpression(c, expression) &&
+      !names.some(name => isOuterVariable(c.existenceScope, name)));
+  const { operation, decided } = pushToWhereDecided(c, filter.input, movable);
+  const below = assertionFilter(c, operation, assertions);
+  const kept = conjuncts.filter(conjunct => !decided.includes(conjunct));
+  if (kept.length === 0) {
+    // Without a residual on top, the traversal still has to meet what is below it
+    return { newValue: below, reTransform: true };
+  }
+  const expression = conjunctionOf(c, kept);
+  // By its metadata, Comunica knows the filter of an OPTIONAL, which an assertion may have made a join of
+  return keep(assertions.size === 0 ? { ...filter, input: below, expression } : c.AF.createFilter(below, expression));
+}
+
+/**
+ * A conjunct of a residual, with the names of the variables it reads.
+ */
+interface ResidualConjunct {
+  expression: Algebra.Expression;
+  names: string[];
+}
+
+/**
+ * Pushes conjuncts to the closest operations below an operation that decide them ({@link isDecidedBy}), each through
+ * the inputs that are licensed for its variables ({@link isLicensed}).
+ * @param c - The context of the pass
+ * @param op - The operation the conjuncts filter
+ * @param conjuncts - The conjuncts
+ * @returns the operation with the conjuncts in place, and those that are decided for every solution of it
+ */
+function pushToWhereDecided(
+  c: AssertionFilterContext,
+  op: Algebra.Operation,
+  conjuncts: ResidualConjunct[],
+): { operation: Algebra.Operation; decided: Algebra.Expression[] } {
+  if (conjuncts.length === 0 || !('input' in op)) {
+    return { operation: op, decided: []};
+  }
+  const results = getInputs(op).map((input, index) => {
+    const licensed = conjuncts.filter(({ names }) => names.every(name => isLicensed(c, op, index, name)));
+    const decided = licensed
+      .map(({ expression }) => expression)
+      .filter(expression => isDecidedBy(c, expression, input));
+    const below = pushToWhereDecided(c, input, licensed.filter(({ expression }) => !decided.includes(expression)));
+    return {
+      operation: decided.length === 0 ?
+        below.operation :
+        c.AF.createFilter(below.operation, conjunctionOf(c, decided)),
+      decided: new Set([ ...decided, ...below.decided ]),
+    };
+  });
+  return {
+    operation: withInputs(op, results.map(({ operation }) => operation)),
+    // Each solution of a union comes from one branch, and that of another operation from every licensed input
+    decided: conjuncts.map(({ expression }) => expression).filter(expression => op.type === Algebra.Types.UNION ?
+      results.every(({ decided }) => decided.has(expression)) :
+      results.some(({ decided }) => decided.has(expression))),
+  };
+}
+
+/**
+ * Whether an operation decides a condition: none of its solutions satisfies it, or those that do bind a variable to one
+ * term.
+ * @param c - The context of the pass
+ * @param condition - The condition
+ * @param op - The operation
+ * @returns whether it does, which is false for another assertion, such as one that equates two variables
+ */
+function isDecidedBy(c: AssertionFilterContext, condition: Algebra.Expression, op: Algebra.Operation): boolean {
+  const carried = assertionsCarriedBy(c, c.AF.createFilter(op, condition));
+  return carried !== undefined && (carried.contradictory ||
+    [ ...carried.assertions.rebuildingSubstitution().values() ].some(term => isAssertableTerm(term)));
+}
+
+/**
+ * Whether an input of an operation is licensed for a variable: every solution of the operation that comes from that
+ * input has the value it gives the variable, so that a filter on it swaps places with the operation.
+ * @param c - The transformation context
+ * @param op - The operation
+ * @param index - The index of the input
+ * @param name - The name of the variable
+ * @returns whether it is licensed, which no input of a barrier is, such as a SLICE
+ */
+function isLicensed(c: TransformationContext, op: Algebra.Operation, index: number, name: string): boolean {
+  switch (op.type) {
+    case Algebra.Types.UNION:
+    case Algebra.Types.DISTINCT:
+    case Algebra.Types.REDUCED:
+    case Algebra.Types.ORDER_BY:
+    case Algebra.Types.FILTER:
+      return true;
+    // Below, a variable that is not projected, or no grouping key, is another one
+    case Algebra.Types.PROJECT:
+    case Algebra.Types.GROUP:
+      return op.variables.some(variable => variable.value === name);
+    case Algebra.Types.EXTEND:
+      return op.variable.value !== name;
+    // A MINUS or OPTIONAL keeps the solutions of its left side only
+    case Algebra.Types.MINUS:
+      return index === 0;
+    case Algebra.Types.LEFT_JOIN:
+      return index === 0 && isLicensedInJoin(c, op.input, index, name);
+    case Algebra.Types.JOIN:
+      return isLicensedInJoin(c, op.input, index, name);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether an operand of a join is licensed for a variable (FJPush): it certainly binds it, or no other operand can.
+ * @param c - The transformation context
+ * @param operands - The operands
+ * @param index - The index of the operand
+ * @param name - The name of the variable
+ * @returns whether it is licensed
+ */
+function isLicensedInJoin(
+  c: TransformationContext,
+  operands: Algebra.Operation[],
+  index: number,
+  name: string,
+): boolean {
+  return cpMetaOf(c, operands[index]).cVars.has(name) || operands.every((operand, otherIndex) =>
+    otherIndex === index || cpMetaOf(c, operand).vRanges.neverBinds(name));
 }
 
 /**
@@ -312,11 +469,10 @@ function swapWith(
       if (collected === undefined) {
         return empty(c, op);
       }
-      const below = assertionFilter(c, op.input, collected.assertions);
       return collected.residual === undefined ?
       // Nothing stays here, so the (bigger) conjunction has to be handed back to keep sinking.
-          { newValue: below, reTransform: true } :
-        keep(AF.createFilter(below, collected.residual));
+          { newValue: assertionFilter(c, op.input, collected.assertions), reTransform: true } :
+        pushResidual(c, op, collected.residual, collected.assertions);
     }
     case Algebra.Types.EXTEND: {
       return pushIntoExtend(c, op, assertions);
@@ -347,8 +503,7 @@ function swapWith(
       // those groups are formed from. Anything else stays above: filtering before the aggregation would
       // change the aggregate. An edge with one endpoint outside the keys is one of those, and kept on top
       // normalisation correctly empties the plan, that endpoint being out of scope above the GROUP.
-      const groupsOn = new Set(op.variables.map(variable => variable.value));
-      const { inside, outside } = assertions.split(name => groupsOn.has(name));
+      const { inside, outside } = assertions.split(name => isLicensed(c, op, 0, name));
       if (inside.size === 0) {
         return keep(assertionFilter(c, op, assertions));
       }
@@ -795,9 +950,8 @@ function pushIntoNamedOperation(
 }
 
 /**
- * Pushes the assertions into the operands of a JOIN their licence holds for (FJPush): an operand is licensed for `?x`
- * where it certainly binds `?x` or no other operand can. Any other operand that may bind `?x` takes the weakened
- * form, and what has no weak form stays on top.
+ * Pushes the assertions into the operands of a JOIN that are licensed for them ({@link isLicensed}). Any other operand
+ * that may bind `?x` takes the weakened form, and what has no weak form stays on top.
  * @param c - The transformation context
  * @param join - The JOIN the filter sits on
  * @param assertions - The conjunction to place
@@ -818,21 +972,11 @@ function pushIntoJoin(
   // Read before any rewriting: every rewrite preserves pVars and never shrinks cVars, so these licences
   // stay valid while the operands are rewritten.
   const operands = join.input.map(operand => cpMetaOf(c, operand));
-  // Memoization for binderCountOf
-  const binderCounts = new Map<string, number>();
-  const binderCountOf = (name: string): number => {
-    let count = binderCounts.get(name);
-    if (count === undefined) {
-      count = operands.filter(operand => operand.vRanges.canBind(name)).length;
-      binderCounts.set(name, count);
-    }
-    return count;
-  };
-  // An operand takes what it certainly binds, or what nothing else can bind; it takes the weakened form
-  // of anything else it can bind, which the join consumes; and it *connects* what it takes, join
-  // compatibility being what enforces an equality between two accesses it binds on the output.
+  // An operand takes what it is licensed for; it takes the weakened form of anything else it can bind, which the join
+  // consumes; and it *connects* what it takes, join compatibility being what enforces an equality between two accesses
+  // it binds on the output.
   const placed = placeOverTargets(assertions, operands.map((operand, index) => ({
-    licensed: name => operand.cVars.has(name) || binderCountOf(name) === (operand.vRanges.canBind(name) ? 1 : 0),
+    licensed: name => isLicensed(c, join, index, name),
     admitsWeakened: name => operand.vRanges.canBind(name) && !readsServiceName(join.input[index], name),
     mayBind: name => operand.vRanges.canBind(name),
     connects: true,
@@ -920,7 +1064,7 @@ function pushIntoLeftJoin(
   // join where a join consumes it.
   const placed = placeOverTargets(assertions, [
     {
-      licensed: name => leftVars.cVars.has(name) || rightVars.vRanges.neverBinds(name),
+      licensed: name => isLicensed(c, leftJoin, 0, name),
       admitsWeakened: name => leftVars.vRanges.canBind(name),
       mayBind: name => leftVars.vRanges.canBind(name),
       connects: true,
@@ -1006,11 +1150,12 @@ function assertConstants(
  * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
  * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
  * @param operation - The operation
- * @param name - The name of the variable
+ * @param name - The name of the variable, or `undefined` for any variable
  * @returns whether it holds one
  */
-function readsServiceName(operation: Algebra.Operation, name: string): boolean {
-  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
+function readsServiceName(operation: Algebra.Operation, name?: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.termType === 'Variable' &&
+    (name === undefined || operation.name.value === name)) ||
     algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
 }
 

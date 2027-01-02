@@ -533,6 +533,23 @@ describe('System test: QuerySparqlRml', () => {
       });
     });
 
+    // A join only binds the name of the service into it where no filter that decides nothing is in the way
+    it.each<[string, string, number]>([
+      [ 'in a union', `{ { SERVICE ?service { ?s foaf:name ?o } } UNION { ?s ex:livesIn ?o } }
+        FILTER(STR(?o) = "Nobody")`, 1 ],
+      [ 'next to a union', `SERVICE ?service { ?s ex:livesIn ?o }
+        { { ?s foaf:name ?n ; ?p ?o } UNION { ?s ex:knows ?n ; ?p ?o } } FILTER(STRLEN(STR(?n)) > 0)`, 3 ],
+      [ 'in an OPTIONAL', `?s foaf:name ?n
+        OPTIONAL { SERVICE ?service { ?s ex:livesIn ?o } FILTER(STR(?o) != "a") }`, 3 ],
+    ])('should query the service that a variable names %s, below a filter', async(_, where, solutionCount) => {
+      await withServedTurtle(serviceTurtle, async(service) => {
+        const query = `${prefixes}\nSELECT * WHERE { VALUES ?service { <${service}> } ${where} }`;
+        const bindings = await engine
+          .queryBindings(query, { sources: [ materialized ], serviceAllowVariableTargets: true });
+        await expect(bindings.toArray()).resolves.toHaveLength(solutionCount);
+      });
+    });
+
     it('should not query a service that another operand names if variable names are not allowed', async() => {
       let requests = 0;
       await withServer((_request, response) => {

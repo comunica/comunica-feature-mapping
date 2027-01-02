@@ -4073,6 +4073,182 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
     });
   });
 
+  describe('residuals over a union', () => {
+    const condition = 'STR(?o) = "a"';
+    // The condition is an assertion in the first branch, as that binds ?o to strings, and the other has no solutions
+    const union = '{ { VALUES ?o { "a" "b" } ?s :p ?o } UNION { VALUES ?o { :b } ?s :q ?o } }';
+
+    /**
+     * Apply the pass to a group graph pattern.
+     * @param where - The group graph pattern
+     * @returns if the condition is still written as it is, and if something is found to have no solutions
+     */
+    function transformPattern(where: string): { keepsCondition: boolean; isEmptied: boolean } {
+      const transformed = transform(`SELECT * WHERE { ${where} }`);
+      return { keepsCondition: transformed.includes('( STR( ?o ) ='), isEmptied: transformed.includes('( FALSE )') };
+    }
+
+    it('go to the branches that decide them, and the others stay on top', () => {
+      expectTransform(
+        `SELECT * WHERE { ${union} FILTER(${condition} && STRLEN(?o) > ?s) }`,
+        `SELECT ?o ?s WHERE {
+  {
+    {
+      BIND( "a" AS ?o )
+    }
+    {
+      ?s <ex://p> "a" .
+      BIND( "a" AS ?o )
+    }
+  }
+  UNION {
+    {
+      VALUES ?o {
+        <ex://b>
+      }
+      FILTER ( FALSE )
+    }
+    {
+      ?s <ex://q> ?o .
+      FILTER ( FALSE )
+    }
+  }
+  FILTER ( ( STRLEN( ?o ) > ?s ) )
+}`,
+      );
+    });
+
+    it('go to the branches that decide them, and stay on top too if another branch does not', () => {
+      expectTransform(
+        `SELECT * WHERE { { { ?s :p ?o } UNION { VALUES ?o { :b :c } } } FILTER(${condition}) }`,
+        `SELECT ?o ?s WHERE {
+  {
+    ?s <ex://p> ?o .
+  }
+  UNION {
+    VALUES ?o {
+      <ex://b>
+      <ex://c>
+    }
+    FILTER ( FALSE )
+  }
+  FILTER ( ( STR( ?o ) = "a" ) )
+}`,
+      );
+    });
+
+    it('go through what a filter on their variables swaps places with', () => {
+      for (const where of [
+        `{ SELECT DISTINCT ?s ?o WHERE { ${union} } ORDER BY ?s }`,
+        `{ SELECT REDUCED ?s ?o WHERE { ${union} } }`,
+        `{ SELECT ?o (COUNT(*) AS ?n) WHERE { ${union} } GROUP BY ?o }`,
+        `${union} BIND(STRLEN(?s) AS ?n)`,
+        `${union} ?s :r ?t`,
+        `${union} OPTIONAL { ?s :r ?t }`,
+        `${union} MINUS { ?s :r ?o }`,
+        `${union} FILTER(?s != ?o)`,
+        `${union} FILTER(sameTerm(?s, :c))`,
+        `{ ${union} UNION { VALUES ?o { "a" } ?s :r ?o } }`,
+      ]) {
+        expect(transformPattern(`${where} FILTER(${condition})`)).toEqual({ keepsCondition: false, isEmptied: true });
+      }
+    });
+
+    it('go to every operand of a join that binds their variables', () => {
+      const values = '{ { VALUES ?o { "a" "c" } } UNION { VALUES ?o { :c } } }';
+      expectTransform(
+        `SELECT * WHERE { ${values} ${values} FILTER(${condition}) }`,
+        `SELECT ?o WHERE {
+  {
+    BIND( "a" AS ?o )
+  }
+  UNION {
+    VALUES ?o {
+      <ex://c>
+    }
+    FILTER ( FALSE )
+  }
+  {
+    BIND( "a" AS ?o )
+  }
+  UNION {
+    VALUES ?o {
+      <ex://c>
+    }
+    FILTER ( FALSE )
+  }
+}`,
+      );
+    });
+
+    it('go below an assertion, whichever filter or join gives it', () => {
+      for (const where of [
+        `{ ${union} FILTER(${condition}) } FILTER(sameTerm(?s, :c))`,
+        `{ ${union} FILTER(sameTerm(?s, :c)) } FILTER(${condition})`,
+        `VALUES ?s { :c } { ${union} FILTER(${condition}) }`,
+      ]) {
+        expect(transformPattern(where)).toEqual({ keepsCondition: false, isEmptied: true });
+      }
+    });
+
+    it('stay above what gives their variables other values', () => {
+      for (const where of [
+        `?s :r ?t { SELECT ?s WHERE { ${union} } }`,
+        `{ SELECT ?s ?o WHERE { ${union} } LIMIT 1 }`,
+        `{ SELECT (SAMPLE(?o) AS ?o) WHERE { ${union} } GROUP BY ?s }`,
+        `?s :r ?t OPTIONAL ${union}`,
+        `?s :r ?o MINUS ${union}`,
+        '{ { ?s :p ?t } UNION { VALUES ?o { :b } } } { { ?s :p ?t } UNION { ?s :r ?o } }',
+      ]) {
+        expect(transformPattern(`${where} FILTER(${condition})`)).toEqual({ keepsCondition: true, isEmptied: false });
+      }
+      // Below the BIND, ?o is never bound
+      expect(transformPattern('{ { ?s :p ?t } UNION { ?s :q ?t } } BIND(STRLEN(?t) AS ?o) FILTER(?o = 7)').isEmptied)
+        .toBe(false);
+    });
+
+    it('stay on top if they only equate variables in a branch, or are above a SERVICE that a variable names', () => {
+      expectTransform(
+        'SELECT * WHERE { { { ?s :p ?o ; :q ?t } UNION { ?t :p ?o } } FILTER(?t = ?o) }',
+        `SELECT ?o ?s ?t WHERE {
+  {
+    ?s <ex://p> ?o .
+    ?s <ex://q> ?t .
+  }
+  UNION {
+    ?t <ex://p> ?o .
+  }
+  FILTER ( ( ?t = ?o ) )
+}`,
+      );
+      expect(transformPattern(`VALUES ?e { :e :f }
+        { { SERVICE ?e { ?s :p ?t } VALUES ?o { :b } } UNION { ?s :p ?o } } FILTER(${condition})`))
+        .toEqual({ keepsCondition: true, isEmptied: false });
+    });
+
+    it('stay on top if they may differ between evaluations, or read a variable of the solution of an EXISTS', () => {
+      for (const where of [
+        `${union} FILTER(sameTerm(?o, STR(RAND())))`,
+        '?x :r ?w FILTER EXISTS { { { ?w :p ?v } UNION { ?s :q ?w } } FILTER(?w = 1) }',
+      ]) {
+        expect(transformPattern(where).isEmptied).toBe(false);
+      }
+    });
+
+    it('keep the metadata of their filter, by which a join knows the one of an OPTIONAL', () => {
+      const input = AF.createBgp([ AF.createPattern(DF.variable('s'), DF.namedNode('ex://p'), DF.variable('o')) ]);
+      const expression = AF.createOperatorExpression('strlen', [ AF.createTermExpression(DF.variable('o')) ]);
+      const filter = { ...AF.createFilter(input, expression), metadata: { isHoistedLeftJoinFilter: true }};
+      expect(pushDownAssertions(createTransformationContext(AF), filter)).toEqual(filter);
+      // An assertion from above may have made a join of that OPTIONAL
+      const asserted = AF.createFilter(filter, AF.createOperatorExpression('isiri', [
+        AF.createTermExpression(DF.variable('o')),
+      ]));
+      expect(JSON.stringify(pushDownAssertions(createTransformationContext(AF), asserted)))
+        .not.toContain('isHoistedLeftJoinFilter');
+    });
+  });
+
   describe('semantic equivalence (evaluation)', () => {
     /** Comunica without the optimizations of mappings, which would rewrite the original query too. */
     let engine: QueryEngineBase;
@@ -4129,6 +4305,20 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         VALUES (?x) { (:a) (:b) }
         FILTER(sameTerm(?x, :a))
       }`, 1);
+    });
+
+    it('gives the same solutions for a condition in the branches of a union', async() => {
+      const union = '{ { ?x :p ?y } UNION { ?x :q ?y } UNION { ?x :r ?z } }';
+      for (const [ where, count ] of <const> [
+        [ `${union} FILTER(STRLEN(STR(?y)) > 0)`, 2 ],
+        [ `${union} FILTER(!BOUND(?y))`, 1 ],
+        [ `${union} FILTER(COALESCE(?y, ?x) = ?x)`, 1 ],
+        [ `${union} OPTIONAL { ?x :step ?y } FILTER(STRLEN(STR(?y)) > 0)`, 4 ],
+        [ `${union} ?x :step ?y FILTER(COALESCE(STR(?z), "") != STR(?y))`, 2 ],
+        [ `{ SELECT DISTINCT ?x ?y WHERE { ${union} } } FILTER(?x != ?y || !BOUND(?y))`, 3 ],
+      ]) {
+        await assertEquivalent(`SELECT * WHERE { ${where} }`, count);
+      }
     });
 
     it('matches a condition in an EXISTS against the solution it is evaluated for', async() => {
