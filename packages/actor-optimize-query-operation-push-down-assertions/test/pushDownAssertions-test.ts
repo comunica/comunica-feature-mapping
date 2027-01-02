@@ -4203,14 +4203,33 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
         expect(transformPattern(`${where} FILTER(${condition})`)).toEqual({ keepsCondition: true, isEmptied: false });
       }
       // Below the BIND, ?o is never bound
-      expect(transformPattern('{ { ?s :p ?t } UNION { ?s :q ?t } } BIND(STR(?t) AS ?o) FILTER(?o = ?t)').isEmptied)
+      expect(transformPattern('{ { ?s :p ?t } UNION { ?s :q ?t } } BIND(STRLEN(?t) AS ?o) FILTER(?o = 7)').isEmptied)
         .toBe(false);
+    });
+
+    it('stay on top if they only equate variables in a branch, or are above a SERVICE that a variable names', () => {
+      expectTransform(
+        'SELECT * WHERE { { { ?s :p ?o ; :q ?t } UNION { ?t :p ?o } } FILTER(?t = ?o) }',
+        `SELECT ?o ?s ?t WHERE {
+  {
+    ?s <ex://p> ?o .
+    ?s <ex://q> ?t .
+  }
+  UNION {
+    ?t <ex://p> ?o .
+  }
+  FILTER ( ( ?t = ?o ) )
+}`,
+      );
+      expect(transformPattern(`VALUES ?e { :e :f }
+        { { SERVICE ?e { ?s :p ?t } VALUES ?o { :b } } UNION { ?s :p ?o } } FILTER(${condition})`))
+        .toEqual({ keepsCondition: true, isEmptied: false });
     });
 
     it('stay on top if they may differ between evaluations, or read a variable of the solution of an EXISTS', () => {
       for (const where of [
         `${union} FILTER(sameTerm(?o, STR(RAND())))`,
-        '?x :r ?w FILTER EXISTS { { { ?o :p ?w } UNION { ?x :p ?v } } FILTER(?v = ?w) }',
+        '?x :r ?w FILTER EXISTS { { { ?w :p ?v } UNION { ?s :q ?w } } FILTER(?w = 1) }',
       ]) {
         expect(transformPattern(where).isEmptied).toBe(false);
       }
@@ -4221,6 +4240,12 @@ HAVING SAMETERM( ?y , SAMPLE( ?x ) )`,
       const expression = AF.createOperatorExpression('strlen', [ AF.createTermExpression(DF.variable('o')) ]);
       const filter = { ...AF.createFilter(input, expression), metadata: { isHoistedLeftJoinFilter: true }};
       expect(pushDownAssertions(createTransformationContext(AF), filter)).toEqual(filter);
+      // An assertion from above may have made a join of that OPTIONAL
+      const asserted = AF.createFilter(filter, AF.createOperatorExpression('isiri', [
+        AF.createTermExpression(DF.variable('o')),
+      ]));
+      expect(JSON.stringify(pushDownAssertions(createTransformationContext(AF), asserted)))
+        .not.toContain('isHoistedLeftJoinFilter');
     });
   });
 

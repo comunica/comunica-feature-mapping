@@ -112,7 +112,7 @@ import { pruneUnjoinableBranches } from './pruneUnjoinableBranches';
  *
  * What is no assertion over a union may be one in a branch of it: `STR(?o) = "stop 2"` asserts a literal in a branch
  * that binds ?o to strings, and empties one that binds it to the IRIs of a template. So a conjunct of a residual goes
- * to the operations below that decide it ({@link pushResidual}), and also stays on top unless they give every solution.
+ * to the operations below that decide it ({@link isDecidedBy}), and also stays on top unless they give every solution.
  * Elsewhere, it would only keep the joins of Comunica from binding into the operation that it filters.
  *
  * ## What a join adds
@@ -231,19 +231,22 @@ function pushResidual(
   assertions: AssertionConjunction,
 ): PreOrderMappingReturn {
   const conjuncts = splitConjunction(residual);
-  // As for an assertion, a variable of the outer solution of an EXISTS may not be the one of an operation below
-  const movable = conjuncts
+  // What a conjunct becomes below would keep a join from binding the name of a SERVICE into it. As for an assertion, a
+  // variable of the outer solution of an EXISTS may not be the one of an operation below.
+  const movable = (readsServiceName(filter.input) ? [] : conjuncts)
     .map(expression => ({ expression, names: [ ...collectVariableNames(c.astTransformer, expression) ]}))
     .filter(({ expression, names }) => isStableExpression(c, expression) &&
       !names.some(name => isOuterVariable(c.existenceScope, name)));
   const { operation, decided } = pushToWhereDecided(c, filter.input, movable);
   const below = assertionFilter(c, operation, assertions);
   const kept = conjuncts.filter(conjunct => !decided.includes(conjunct));
-  return kept.length === 0 ?
-  // Without a residual on top, the traversal still has to meet what is below it
-      { newValue: below, reTransform: true } :
-    // The metadata of the filter stays, by which Comunica knows the filter of an OPTIONAL
-    keep({ ...filter, input: below, expression: conjunctionOf(c, kept) });
+  if (kept.length === 0) {
+    // Without a residual on top, the traversal still has to meet what is below it
+    return { newValue: below, reTransform: true };
+  }
+  const expression = conjunctionOf(c, kept);
+  // By its metadata, Comunica knows the filter of an OPTIONAL, which an assertion may have made a join of
+  return keep(assertions.size === 0 ? { ...filter, input: below, expression } : c.AF.createFilter(below, expression));
 }
 
 /**
@@ -255,9 +258,8 @@ interface ResidualConjunct {
 }
 
 /**
- * Pushes conjuncts to the closest operations below an operation that decide them, each through the inputs that are
- * licensed for its variables ({@link isLicensed}). An operation decides a conjunct that is an assertion over what it
- * binds, or that none of its solutions satisfies.
+ * Pushes conjuncts to the closest operations below an operation that decide them ({@link isDecidedBy}), each through
+ * the inputs that are licensed for its variables ({@link isLicensed}).
  * @param c - The context of the pass
  * @param op - The operation the conjuncts filter
  * @param conjuncts - The conjuncts
@@ -275,7 +277,7 @@ function pushToWhereDecided(
     const licensed = conjuncts.filter(({ names }) => names.every(name => isLicensed(c, op, index, name)));
     const decided = licensed
       .map(({ expression }) => expression)
-      .filter(expression => assertionsCarriedBy(c, c.AF.createFilter(input, expression)) !== undefined);
+      .filter(expression => isDecidedBy(c, expression, input));
     const below = pushToWhereDecided(c, input, licensed.filter(({ expression }) => !decided.includes(expression)));
     return {
       operation: decided.length === 0 ?
@@ -291,6 +293,20 @@ function pushToWhereDecided(
       results.every(({ decided }) => decided.has(expression)) :
       results.some(({ decided }) => decided.has(expression))),
   };
+}
+
+/**
+ * Whether an operation decides a condition: none of its solutions satisfies it, or those that do bind a variable to one
+ * term.
+ * @param c - The context of the pass
+ * @param condition - The condition
+ * @param op - The operation
+ * @returns whether it does, which is false for another assertion, such as one that equates two variables
+ */
+function isDecidedBy(c: AssertionFilterContext, condition: Algebra.Expression, op: Algebra.Operation): boolean {
+  const carried = assertionsCarriedBy(c, c.AF.createFilter(op, condition));
+  return carried !== undefined && (carried.contradictory ||
+    [ ...carried.assertions.rebuildingSubstitution().values() ].some(term => isAssertableTerm(term)));
 }
 
 /**
@@ -1134,11 +1150,12 @@ function assertConstants(
  * Whether an operation holds a SERVICE that a variable names, which only the join with what binds the variable may
  * evaluate: a filter on it would block that join, and a term in its place would skip the check on variable targets.
  * @param operation - The operation
- * @param name - The name of the variable
+ * @param name - The name of the variable, or `undefined` for any variable
  * @returns whether it holds one
  */
-function readsServiceName(operation: Algebra.Operation, name: string): boolean {
-  return (operation.type === Algebra.Types.SERVICE && operation.name.equals(DF.variable(name))) ||
+function readsServiceName(operation: Algebra.Operation, name?: string): boolean {
+  return (operation.type === Algebra.Types.SERVICE && operation.name.termType === 'Variable' &&
+    (name === undefined || operation.name.value === name)) ||
     algebraUtils.getSubOperations(operation).some(input => readsServiceName(<Algebra.Operation> input, name));
 }
 
