@@ -32,13 +32,17 @@ project (calendarRule,endDate,service,startDate,trip)
                     distinct
                       project (calendarRule,startDate)
                         extend
-                          mappingsource
-                            mappingsource src:1
+                          filter
+                            extend
+                              mappingsource
+                                mappingsource src:1
                     distinct
                       project (calendarRule,endDate)
                         extend
-                          mappingsource
-                            mappingsource src:1
+                          filter
+                            extend
+                              mappingsource
+                                mappingsource src:1
                   pattern (?service http://vocab.gtfs.org/terms#serviceRule ?calendarRule) src:3
                   bindings
                     pattern (?service http://vocab.gtfs.org/terms#serviceRule http://transport.linkeddata.es/madrid/metro/calendar_rules/4_I12) src:3 compacted-occurrences:5
